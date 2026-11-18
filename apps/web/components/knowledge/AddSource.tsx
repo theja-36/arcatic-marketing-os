@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Button, Card, Input, cn } from "@arcatic/ui";
 import { api, ApiError } from "@/lib/api";
 import { uploadFile } from "@/lib/upload";
+import { UPLOAD_MAX_MB } from "@/lib/upload-limit";
 import { DriveImport } from "./DriveImport";
 
 const MODES = [
@@ -96,7 +97,7 @@ export function AddSource({ workspaceId, brandId, onAdded }: { workspaceId: stri
           )}
           {(mode === "file" || mode === "media") && (
             <label className="flex flex-col gap-1 text-sm sm:col-span-2">
-              <span className="font-medium">{mode === "file" ? "PDF, Word, PowerPoint, Excel, HTML, text, Markdown or CSV (up to 50 MB)" : "Video or audio (up to 500 MB)"}</span>
+              <span className="font-medium">{mode === "file" ? `PDF, Word, PowerPoint, Excel, HTML, text, Markdown or CSV (up to ${Math.min(50, UPLOAD_MAX_MB)} MB)` : `Video or audio (up to ${UPLOAD_MAX_MB} MB)`}</span>
               <input type="file" accept={mode === "file" ? DOC_ACCEPT : MEDIA_ACCEPT} onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
             </label>
           )}

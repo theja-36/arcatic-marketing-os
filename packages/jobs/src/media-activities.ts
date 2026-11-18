@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { ApplicationFailure, Context } from "@temporalio/activity";
 import {
-  AppError, IMAGE_KINDS, MEDIA_KINDS, TimelineSchema, buildRenderPlan, fromDbError, imageDimensions, parseProgress, posterArgs, sniffFile,
+  AppError, IMAGE_KINDS, MEDIA_KINDS, TimelineSchema, buildRenderPlan, fromDbError, imageDimensions, parseProgress, posterArgs, sniffFile, uploadMaxBytes,
   validateTimeline, type Timeline,
 } from "@arcatic/core";
 import { decryptSecret, jobsRepo, type Db } from "@arcatic/database";
@@ -169,7 +169,7 @@ export function createMediaActivities({ db, ffmpegBin = "ffmpeg", ffprobeBin = "
         if (existing.data) return { assetId: existing.data.id as string };
         const s = await db.from("ephemeral_secrets").select("ciphertext, expires_at").eq("id", input.secretId).eq("workspace_id", input.workspaceId).maybeSingle();
         if (!s.data || new Date(s.data.expires_at as string) < new Date()) throw new AppError("forbidden", "The Google Drive authorisation expired. Pick the file again.");
-        const drive = new GoogleDriveClient(decryptSecret(s.data.ciphertext as string, `${input.workspaceId}:drive`, encryptionKey), { maxBytes: 500 * 1024 * 1024 });
+        const drive = new GoogleDriveClient(decryptSecret(s.data.ciphertext as string, `${input.workspaceId}:drive`, encryptionKey), { maxBytes: uploadMaxBytes(process.env.UPLOAD_MAX_MB) });
         const meta = await drive.metadata(input.fileId, Context.current().cancellationSignal);
         if (meta.mimeType.startsWith("application/vnd.google-apps.")) throw new AppError("validation_failed", `${meta.name}: Google Docs/Sheets/Slides go to the knowledge library, not media.`);
         const file = await drive.download(meta, Context.current().cancellationSignal);

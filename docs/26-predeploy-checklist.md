@@ -24,7 +24,9 @@ Written 2026-11-18. **Nothing has been deployed, migrated, purchased or emailed.
 | # | Gate | Status |
 |---|---|---|
 | B1 | Supabase project created; publishable + secret keys, URL, project ref in hand | **FAIL — not done** |
-| B2 | Supabase settings applied (asymmetric signing key current, URL configuration, sign-ups off, anonymous off, token expiry ≤ 3600 s) | **FAIL — not done** |
+| B2 | Supabase settings applied (ES256 current — checked, not rotated unnecessarily; exact redirect URL; sign-ups off; anonymous off; token expiry ≤ 3600 s) | **FAIL — not done** |
+| B2a | Free-project allowance verified for the target organization (after `supabase login`: `orgs list`, `projects list`) | **FAIL — not done** |
+| B2b | First accounts created with sign-ups off (`staging:users`, dry-run reviewed) and buckets aligned to 50 MB (`staging:limits`) | **FAIL — after migrations** |
 | B3 | Email provider account, sending domain verified (DNS in Cloudflare), SMTP credentials | **FAIL — not done** |
 | B4 | Temporal Cloud namespace + API key; exact Namespace ID and endpoint copied from the console | **FAIL — not done** |
 | B5 | `.env.staging` complete; `pnpm staging:preflight --offline` shows 0 FAIL | **FAIL — blanks remain** |

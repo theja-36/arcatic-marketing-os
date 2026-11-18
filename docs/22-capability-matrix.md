@@ -76,7 +76,7 @@ Evidence key: **RLS-n** = smoke section n; **E2E** = `scripts/e2e/services-stagi
 |---|---|---|
 | Media folders, video projects, timeline data model | **V** (DB) | RLS-16,17; `core/test/video.test.ts` |
 | FFmpeg render pipeline | **U** | `scripts/verify-render.ts` and a Docker test exist; the Docker test is **skipped** in this run, so no render was verified this cycle. 60 s / 2 min target unmeasured |
-| Media library / video editor UI | **S** | page loads; no upload→render run in UI |
+| Media library / video editor UI | **S** | page loads; no upload→render run in UI. **Large-media tests (files over 50 MB, long renders) are BLOCKED on hosted staging while Supabase is on the Free plan** (50 MB upload cap; docs/25 §10B) |
 
 ### Phase 7 — Publishing & calendar
 

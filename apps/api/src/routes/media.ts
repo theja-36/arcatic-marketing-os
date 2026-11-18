@@ -1,3 +1,4 @@
+import { assertUploadSize } from "../upload-limit.js";
 import { randomUUID } from "node:crypto";
 import { lookup } from "node:dns/promises";
 import {
@@ -86,6 +87,7 @@ export const mediaRoutes = (deps: ApiDeps) => {
   // ---- replace a file in place (same id → every reference keeps working) ----------
   r.post("/media/:assetId/replace", can("media.update"), async (c) => {
     const i = await body(c, ReplaceSchema);
+    assertUploadSize(i.bytes);
     const asset = await getAsset(c, c.req.param("assetId"));
     const safe = i.filename.normalize("NFKC").replace(/[^\p{L}\p{N}._-]+/gu, "_").slice(0, 120);
     const path = `${c.get("workspaceId")}/${asset.brand_id ?? "_"}/${asset.id}/r${Date.now()}-${safe}`;

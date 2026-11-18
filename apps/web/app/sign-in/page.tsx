@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { Button, Card, Input } from "@arcatic/ui";
 import { supabase } from "@/lib/supabase";
+import { nextCookieHeader } from "@/lib/next-cookie";
 
 export default function SignIn() {
   const [email, setEmail] = useState("");
@@ -11,9 +12,11 @@ export default function SignIn() {
   async function send(e: React.FormEvent) {
     e.preventDefault();
     setState("sending");
+    // remember where to go in a cookie so the redirect URL is exactly `<origin>/auth/callback` (the entry on the Supabase allow-list)
+    document.cookie = nextCookieHeader(new URLSearchParams(window.location.search).get("next") ?? "/", window.location.protocol === "https:");
     const { error } = await supabase().auth.signInWithOtp({
       email,
-      options: { emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(new URLSearchParams(window.location.search).get("next") ?? "/")}` },
+      options: { emailRedirectTo: `${window.location.origin}/auth/callback` },
     });
     if (error) {
       setError(error.message);

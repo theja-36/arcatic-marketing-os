@@ -1,3 +1,4 @@
+import { assertUploadSize } from "../upload-limit.js";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import {
   AppError, CreateApiKeySchema, CreateBrandSchema, EstimateSchema, InviteSchema, PaginationSchema,
@@ -185,6 +186,7 @@ export const workspaceRoutes = (deps: ApiDeps) => {
   // ---- media --------------------------------------------------------------
   r.post("/:workspaceId/media/upload-url", can("media.create"), async (c) => {
     const input = await body(c, UploadUrlSchema);
+    assertUploadSize(input.bytes);
     const ws = c.get("workspaceId");
     const id = randomUUID();
     const safeName = input.filename.normalize("NFKC").replace(/[^\p{L}\p{N}._-]+/gu, "_").slice(0, 120);

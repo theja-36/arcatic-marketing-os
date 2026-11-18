@@ -1,4 +1,5 @@
 "use client";
+import { assertFileFits } from "@/lib/upload-limit";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -55,6 +56,7 @@ export default function DeskRequest() {
     if (!files?.length) return;
     setUploading(true); setMsg(undefined);
     try {
+      Array.from(files).forEach((f) => assertFileFits(f));   // refuse before any upload starts
       for (const f of Array.from(files)) {
         const t = await api<{ path: string; token: string }>(`/desk/requests/${d!.id}/files`, { method: "POST", body: JSON.stringify({ name: f.name, mime: f.type || "application/octet-stream", size: f.size }) });
         const up = await supabase().storage.from("service-files").uploadToSignedUrl(t.path, t.token, f, { contentType: f.type });

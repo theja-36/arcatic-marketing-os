@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { api } from "./api";
 import { supabase } from "./supabase";
+import { assertFileFits } from "./upload-limit";
 
 export type MediaAsset = {
   id: string; brand_id: string | null; collection_id: string | null; kind: string; status: string; mime_type: string | null; bytes: number | null;
@@ -36,6 +37,7 @@ export function useSignedUrl(workspaceId: string, assetId: string | null | undef
 
 /** Swap the file behind an asset (same kind); references to the asset keep working. */
 export async function replaceFile(workspaceId: string, assetId: string, file: File) {
+  assertFileFits(file);
   const t = await api<{ path: string; token: string }>(`/workspaces/${workspaceId}/media/${assetId}/replace`, {
     method: "POST", body: JSON.stringify({ filename: file.name, mimeType: file.type || "application/octet-stream", bytes: file.size }),
   });

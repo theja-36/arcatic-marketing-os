@@ -10,19 +10,22 @@ import nodemailer from "nodemailer";
 export interface Mail { to: string; subject: string; text: string; html?: string }
 export type MailResult = { sent: true; id: string } | { sent: false; reason: string };
 
+/** The staging guard as a pure function (also used by scripts that create test accounts). */
+export function isAllowedRecipient(mode: "off" | "allowlist" | "all", allowlist: string[], to: string): boolean {
+  if (mode === "off") return false;
+  if (mode === "all") return true;
+  const addr = to.trim().toLowerCase();
+  const domain = addr.split("@")[1] ?? "";
+  // an entry with "@" is one exact address (a tester's real inbox); otherwise it is a domain (and its subdomains)
+  return allowlist.some((d) => (d.includes("@") ? addr === d : domain === d || domain.endsWith(`.${d}`)));
+}
+
 export class Mailer {
   private readonly tx: nodemailer.Transporter;
   constructor(private readonly opts: { host: string; port: number; secure?: boolean; user?: string; pass?: string; from: string; mode: "off" | "allowlist" | "all"; allowlist: string[] }) {
     this.tx = nodemailer.createTransport({ host: opts.host, port: opts.port, secure: !!opts.secure, ...(opts.user && { auth: { user: opts.user, pass: opts.pass } }) });
   }
-  allowed(to: string): boolean {
-    if (this.opts.mode === "off") return false;
-    if (this.opts.mode === "all") return true;
-    const addr = to.trim().toLowerCase();
-    const domain = addr.split("@")[1] ?? "";
-    // an entry with "@" is one exact address (a tester's real inbox); otherwise it is a domain (and its subdomains)
-    return this.opts.allowlist.some((d) => (d.includes("@") ? addr === d : domain === d || domain.endsWith(`.${d}`)));
-  }
+  allowed(to: string): boolean { return isAllowedRecipient(this.opts.mode, this.opts.allowlist, to); }
   async send(m: Mail): Promise<MailResult> {
     if (!this.allowed(m.to)) return { sent: false, reason: this.opts.mode === "off" ? "email disabled" : "recipient not on the staging allowlist" };
     const info = await this.tx.sendMail({ from: this.opts.from, to: m.to, subject: m.subject, text: m.text, ...(m.html && { html: m.html }) });

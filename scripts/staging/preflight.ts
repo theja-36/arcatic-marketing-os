@@ -44,6 +44,13 @@ if (PUB && SEC) {
 const leaked = Object.entries(env).filter(([k, v]) => k.startsWith("NEXT_PUBLIC_") && v && (v === SEC || v === env.SUPABASE_SERVICE_ROLE_KEY || v === env.SUPABASE_SECRET_KEY || v.startsWith("sb_secret_") || roleOf(v) === "service_role")).map(([k]) => k);
 add("supabase-keys", "no NEXT_PUBLIC_ variable holds a privileged key", leaked.length ? "FAIL" : "PASS", leaked.length ? leaked.join(", ") : undefined);
 if (WEBPUB && PUB) add("supabase-keys", "browser and server public keys match", WEBPUB === PUB ? "PASS" : "WARN", "differ — fine only if both are valid public keys of the same project");
+{
+  const plan = env.STAGING_SUPABASE_PLAN ?? "";
+  add("limits", "STAGING_SUPABASE_PLAN is free or pro", ["free", "pro"].includes(plan) ? "PASS" : "FAIL", plan || "unset");
+  const api = Number(env.UPLOAD_MAX_MB || 500), web = Number(env.NEXT_PUBLIC_UPLOAD_MAX_MB || 500);
+  add("limits", "UPLOAD_MAX_MB (API) equals NEXT_PUBLIC_UPLOAD_MAX_MB (web build)", api === web ? "PASS" : "FAIL", `api=${api} web=${web}`);
+  if (plan === "free") add("limits", "Free plan: upload cap is ≤ 50 MB", api <= 50 && web <= 50 ? "PASS" : "FAIL", api <= 50 && web <= 50 ? undefined : "Supabase Free refuses uploads over 50 MB; set UPLOAD_MAX_MB=50 and NEXT_PUBLIC_UPLOAD_MAX_MB=50");
+}
 const required = ["SUPABASE_URL", "NEXT_PUBLIC_SUPABASE_URL", "APP_URL", "NEXT_PUBLIC_API_URL", "API_PUBLIC_URL", "API_CORS_ORIGINS",
   "TEMPORAL_ADDRESS", "TEMPORAL_NAMESPACE", "ENCRYPTION_KEY", "ADMIN_API_TOKEN", "VAPID_PUBLIC_KEY", "VAPID_PRIVATE_KEY", "VAPID_SUBJECT", "SMTP_HOST", "SMTP_PORT", "EMAIL_FROM", "EMAIL_MODE", "EMAIL_ALLOWLIST"];
 for (const k of required) add("config", k, has(k) ? "PASS" : "FAIL", has(k) ? (secretish.test(k) ? "set (value hidden)" : undefined) : "missing");
@@ -102,8 +109,9 @@ async function probe() {
   await to("offerings seeded", async () => { const r = await fetchT(`${sb}/rest/v1/service_offerings?select=key&active=eq.true`, { headers: sbH }); const j = (await r.json()) as unknown[]; add("migrations", "service offerings seeded", Array.isArray(j) && j.length > 0 ? "PASS" : "FAIL", `${Array.isArray(j) ? j.length : 0} active`); }, "migrations");
   await to("storage buckets", async () => {
     const r = await fetchT(`${sb}/storage/v1/bucket`, { headers: sbH });
-    const j = (await r.json()) as Array<{ id: string; public: boolean }>;
-    for (const b of ["media", "service-files"]) { const f = Array.isArray(j) ? j.find((x) => x.id === b) : undefined; add("storage", `bucket ${b} exists and is private`, f && !f.public ? "PASS" : "FAIL", !f ? "missing" : f.public ? "PUBLIC — must be private" : undefined); }
+    const j = (await r.json()) as Array<{ id: string; public: boolean; file_size_limit?: number | null }>;
+    for (const b of ["media", "service-files"]) { const f = Array.isArray(j) ? j.find((x) => x.id === b) : undefined; add("storage", `bucket ${b} exists and is private`, f && !f.public ? "PASS" : "FAIL", !f ? "missing" : f.public ? "PUBLIC — must be private" : undefined);
+      if (f && env.STAGING_SUPABASE_PLAN === "free") add("storage", `bucket ${b} limit is ≤ 50 MB`, typeof f.file_size_limit === "number" && f.file_size_limit <= 50 * 1048576 ? "PASS" : "FAIL", `limit=${f.file_size_limit ?? "none"} — run pnpm staging:limits -- --apply`); }
   }, "storage");
   await to("anon cannot read private tables", async () => { const r = await fetchT(`${sb}/rest/v1/service_requests?select=id&limit=1`, { headers: keyH(anon) }); const j = await r.json().catch(() => null); add("security", "anonymous read of service_requests returns nothing", r.ok && Array.isArray(j) && j.length === 0 || r.status === 401 || r.status === 403 ? "PASS" : "FAIL", `HTTP ${r.status}`); }, "security");
 

@@ -1,3 +1,4 @@
+import { assertUploadSize } from "../upload-limit.js";
 import { AppError, ContentDocSchema, fromDbError, rankSpecialists, transitionAllowed, type ContentDoc } from "@arcatic/core";
 import { Hono, type Context } from "hono";
 import { z } from "zod";
@@ -170,6 +171,7 @@ export const deskRoutes = (deps: ApiDeps) => {
   /** Signed upload into the private service-files bucket; the file joins the deliverable on confirm. */
   r.post("/requests/:requestId/files", async (c) => {
     const i = await body(c, z.object({ name: z.string().trim().min(1).max(200), mime: z.string().max(100), size: z.number().int().positive().max(FILE_LIMIT) }));
+    assertUploadSize(i.size);
     const s = await staff(c);
     const req = await request(c, s);
     if (req.assignee_id !== s.user_id || req.status !== "in_progress") throw new AppError("conflict", "Start the work first.");
@@ -182,6 +184,7 @@ export const deskRoutes = (deps: ApiDeps) => {
 
   r.post("/requests/:requestId/files/confirm", async (c) => {
     const i = await body(c, z.object({ path: z.string().min(1).max(500), name: z.string().trim().min(1).max(200), mime: z.string().max(100), size: z.number().int().positive().max(FILE_LIMIT) }));
+    assertUploadSize(i.size);
     const s = await staff(c);
     const req = await request(c, s);
     if (req.assignee_id !== s.user_id || req.status !== "in_progress" || !i.path.startsWith(`${req.id}/r${round(req)}/`)) throw new AppError("conflict", "That upload doesn't belong to this round.");

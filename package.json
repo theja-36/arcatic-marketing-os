@@ -21,7 +21,9 @@
     "staging:smtp": "tsx scripts/staging/smtp-check.ts",
     "staging:init": "tsx scripts/staging/init-env.ts",
     "staging:keys": "tsx scripts/staging/supabase-keys-check.ts",
-    "staging:auth": "tsx scripts/staging/auth-config-check.ts"
+    "staging:auth": "tsx scripts/staging/auth-config-check.ts",
+    "staging:limits": "tsx scripts/staging/storage-limits.ts",
+    "staging:users": "tsx scripts/staging/create-users.ts"
   },
   "devDependencies": {
     "turbo": "^2.3.3",

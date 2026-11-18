@@ -1,11 +1,13 @@
 "use client";
 import { api } from "./api";
 import { supabase } from "./supabase";
+import { assertFileFits } from "./upload-limit";
 
 export type Asset = { id: string; kind: string; status: string; title: string | null; mime_type: string | null; bytes: number | null; width: number | null; height: number | null; tags: string[]; created_at: string; source: string };
 
 /** Signed upload straight to Storage, then server-side verification of the real file type. */
 export async function uploadFile(workspaceId: string, file: File, brandId?: string, collectionId?: string): Promise<Asset> {
+  assertFileFits(file);
   const target = await api<{ assetId: string; path: string; token: string }>(`/workspaces/${workspaceId}/media/upload-url`, {
     method: "POST",
     body: JSON.stringify({ filename: file.name, mimeType: file.type || "application/octet-stream", bytes: file.size, brandId, collectionId }),
