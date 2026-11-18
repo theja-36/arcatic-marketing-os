@@ -19,7 +19,9 @@ const root = join(dirname(fileURLToPath(import.meta.url)), "../..");
 type Row = { area: string; name: string; verdict: "PASS" | "FAIL" | "WARN" | "SKIP"; note?: string };
 const rows: Row[] = [];
 const add = (area: string, name: string, verdict: Row["verdict"], note?: string) => { rows.push({ area, name, verdict, note }); };
-const has = (k: string) => !!env[k]?.trim();
+// a template placeholder such as https://staging.<your-domain> or <namespace>.<account> counts as "not filled in"
+const PLACEHOLDER = /<(your-domain|namespace|account|account-id|staging-ref|namespace-id)[^>]*>/i;
+const has = (k: string) => { const v = env[k]?.trim(); return !!v && !PLACEHOLDER.test(v); };
 const secretish = /KEY|SECRET|TOKEN|PASS/;
 
 // ---------------------------------------------------------------- 0. guard: right environment
