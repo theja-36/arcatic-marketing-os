@@ -86,9 +86,10 @@ case "$cmd" in
     precheck || { echo "Refusing to deploy: precheck failed."; exit 1; }
     commit="$(git rev-parse --short HEAD)"; git diff --quiet && git diff --cached --quiet || { echo "Refusing: uncommitted changes (deploy a commit)."; exit 2; }
     echo "== ship commit $commit (git archive; no secrets in it)"
-    remote "mkdir -p $DIR && chmod 700 $DIR && find $DIR -mindepth 1 -maxdepth 1 ! -name .env.staging -exec rm -rf {} +"
+    remote "mkdir -p $DIR && chmod 700 $DIR && find $DIR -mindepth 1 -maxdepth 1 ! -name '.env.staging*' -exec rm -rf {} +"
     git archive --format=tar HEAD | remote "tar -x -C $DIR"
     echo "== ship $ENV_FILE (mode 600, not printed)"
+    remote "[ -f $DIR/.env.staging ] && cp -p $DIR/.env.staging $DIR/.env.staging.prev || true"      # config rollback copy (mode 600)
     ssh -o BatchMode=yes "$SSH_HOST" "umask 177 && cat > $DIR/.env.staging" < "$ENV_FILE"
     WEB_HOST="$(val APP_URL | sed -E 's#^https?://##; s#/.*##')"; API_HOST="$(val API_PUBLIC_URL | sed -E 's#^https?://##; s#/.*##')"
     guard
@@ -99,6 +100,12 @@ case "$cmd" in
       avail="$(remote "awk '/MemAvailable/ {printf \"%d\", \$2/1024}' /proc/meminfo")"
       [ "$avail" -ge "$MIN_AVAIL_MB" ] || { echo "Stopping: only ${avail} MB available before building $svc."; exit 1; }
       remote "cd $DIR && WEB_HOST=$WEB_HOST API_HOST=$API_HOST nice -n 19 ionice -c3 docker compose -p $PROJECT -f $COMPOSE_FILE --env-file .env.staging build $svc"
+    done
+    echo "== verify the web image really contains THIS environment's public values (NEXT_PUBLIC_* are baked in at build time)"
+    NEXT_API="$(val NEXT_PUBLIC_API_URL)"; NEXT_SB="$(val NEXT_PUBLIC_SUPABASE_URL)"
+    for want in "$NEXT_API" "$NEXT_SB"; do
+      [ -n "$want" ] || { echo "Refusing: a NEXT_PUBLIC_ value is empty in $ENV_FILE"; exit 1; }
+      remote "docker run --rm --entrypoint sh arcatic-os-web:staging -c \"grep -rqF '$want' /app/apps/web/.next/static\"" || { echo "Refusing to start: the web image does not contain $want — rebuild after changing NEXT_PUBLIC_* values."; exit 1; }
     done
     echo "== start"
     remote "cd $DIR && WEB_HOST=$WEB_HOST API_HOST=$API_HOST $(dc) up -d"
