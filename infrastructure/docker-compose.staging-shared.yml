@@ -14,6 +14,8 @@ x-common: &common
   restart: unless-stopped
   logging: { driver: json-file, options: { max-size: "10m", max-file: "5" } }
   security_opt: ["no-new-privileges:true"]
+  init: true
+  stop_grace_period: 30s
 
 services:
   # The web container holds NO secrets: NEXT_PUBLIC_* values are baked in at build time.
@@ -32,9 +34,12 @@ services:
         NEXT_PUBLIC_GOOGLE_APP_ID: ${NEXT_PUBLIC_GOOGLE_APP_ID:-}
     networks: [coolify]
     mem_limit: 512m
+    memswap_limit: 512m             # never swap: the server is already swapping
+    cpus: 1.0
+    pids_limit: 512
     labels:
       - traefik.enable=true
-      - traefik.docker.network=coolify
+      - traefik.docker.network=${TRAEFIK_NETWORK:-coolify}
       - traefik.http.routers.arcatic-os-stg-web-http.rule=Host(`${WEB_HOST:?set WEB_HOST}`)
       - traefik.http.routers.arcatic-os-stg-web-http.entrypoints=http
       - traefik.http.routers.arcatic-os-stg-web-http.middlewares=arcatic-os-stg-redirect
@@ -49,15 +54,19 @@ services:
     <<: *common
     image: arcatic-os-api:staging
     build: { context: .., dockerfile: infrastructure/api.Dockerfile }
-    env_file: [../.env.staging]
+    env_file: ["${ENV_FILE:-../.env.staging}"]
     networks: [coolify, internal]
     mem_limit: 512m
+    memswap_limit: 512m             # never swap: the server is already swapping
+    cpus: 1.0
+    pids_limit: 512
     labels:
       - traefik.enable=true
-      - traefik.docker.network=coolify
+      - traefik.docker.network=${TRAEFIK_NETWORK:-coolify}
       - traefik.http.routers.arcatic-os-stg-api-http.rule=Host(`${API_HOST:?set API_HOST}`)
       - traefik.http.routers.arcatic-os-stg-api-http.entrypoints=http
-      - traefik.http.routers.arcatic-os-stg-api-http.middlewares=arcatic-os-stg-redirect
+      - traefik.http.routers.arcatic-os-stg-api-http.middlewares=arcatic-os-stg-api-redirect
+      - traefik.http.middlewares.arcatic-os-stg-api-redirect.redirectscheme.scheme=https
       - traefik.http.routers.arcatic-os-stg-api.rule=Host(`${API_HOST}`)
       - traefik.http.routers.arcatic-os-stg-api.entrypoints=https
       - traefik.http.routers.arcatic-os-stg-api.tls=true
@@ -70,12 +79,16 @@ services:
     <<: *common
     image: arcatic-os-worker:staging
     build: { context: .., dockerfile: infrastructure/worker.Dockerfile }
-    env_file: [../.env.staging]
+    env_file: ["${ENV_FILE:-../.env.staging}"]
     networks: [internal]            # outbound only; nothing routes to it
     mem_limit: 1536m
     memswap_limit: 1536m            # no swap for this container
     cpus: 1.5
+    pids_limit: 1024
+    # no HTTP port to probe: liveness is the process itself (restart: unless-stopped) and the worker's poller in the Temporal UI
 
 networks:
-  coolify: { external: true }       # the existing Traefik network
+  coolify:
+    external: true                  # the existing Traefik network: never created or removed by this project
+    name: ${TRAEFIK_NETWORK:-coolify}   # override only for a local rehearsal
   internal: {}

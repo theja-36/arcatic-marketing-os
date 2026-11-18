@@ -5,18 +5,31 @@
 #   scripts/staging/shared-server.sh deploy       NEEDS owner approval: APPROVED_DEPLOY=yes ... deploy
 #   scripts/staging/shared-server.sh status       read-only: our containers, memory, health
 #   scripts/staging/shared-server.sh stop         stops ONLY the arcatic-os-staging project
+#   scripts/staging/shared-server.sh rollback     ROLLBACK_CONFIRM=yes: previous images back, or remove ONLY the staging project
+#   scripts/staging/shared-server.sh down         DOWN_CONFIRM=yes: remove ONLY the staging containers/network (no volumes, no orphans)
 #
 # Uses the SSH host alias given in SSH_HOST (required). Never touches other containers,
 # the firewall, DNS or Traefik's configuration. Secrets travel over SSH to a mode-600 file and are never printed.
 set -euo pipefail
 SSH_HOST="${SSH_HOST:?set SSH_HOST to the SSH config alias of the staging server}"
-DIR=/srv/arcatic-os-staging
+DIR="${STAGING_DIR:-/srv/arcatic-os-staging}"   # fixed path; STAGING_DIR is only for local rehearsals
 PROJECT=arcatic-os-staging
 ENV_FILE="${ENV_FILE:-.env.staging}"
 MIN_AVAIL_MB="${MIN_AVAIL_MB:-3000}"      # refuse to build/start if the server has less memory available than this
 MIN_DISK_GB="${MIN_DISK_GB:-20}"
 cmd="${1:-}"
 remote() { ssh -o BatchMode=yes -o ConnectTimeout=15 "$SSH_HOST" "$@"; }
+COMPOSE_FILE=infrastructure/docker-compose.staging-shared.yml
+dc() { echo "docker compose -p $PROJECT -f $COMPOSE_FILE --env-file .env.staging"; }
+# Every state-changing command below goes through `dc` (project-scoped). Before any of them, prove that the
+# compose file defines exactly our three services and that the only external network is Traefik's (never created/removed).
+guard() {
+  local svcs ext
+  svcs="$(remote "cd $DIR && WEB_HOST=x API_HOST=x $(dc) config --services" | sort | tr '\n' ' ')"
+  [ "$svcs" = "api web worker " ] || { echo "Refusing: compose defines unexpected services: $svcs"; exit 3; }
+  ext="$(remote "cd $DIR && WEB_HOST=x API_HOST=x $(dc) config" | awk '/^networks:/ {n=1} n && /external: true/ {c++} END {print c+0}')"
+  [ "$ext" = "1" ] || { echo "Refusing: unexpected number of external networks ($ext)"; exit 3; }
+}
 val() { grep -E "^$1=" "$ENV_FILE" | head -1 | cut -d= -f2- | sed -E "s/[[:space:]]+#.*$//" | tr -d "\""; }
 
 precheck() {
@@ -51,7 +64,22 @@ case "$cmd" in
   precheck) precheck && echo "precheck OK" || { echo "precheck found problems"; exit 1; } ;;
   status)
     remote "docker ps -a --filter name=${PROJECT}- --format '{{.Names}}\t{{.Status}}'; docker stats --no-stream --format '{{.Name}}\t{{.MemUsage}}\t{{.CPUPerc}}' \$(docker ps -q --filter name=${PROJECT}-) 2>/dev/null; free -m | sed -n 1,3p" ;;
-  stop) remote "cd $DIR && docker compose -p $PROJECT -f infrastructure/docker-compose.staging-shared.yml stop" ;;
+  stop) guard; remote "cd $DIR && $(dc) stop" ;;
+  down)
+    [ "${DOWN_CONFIRM:-}" = "yes" ] || { echo "Refusing: set DOWN_CONFIRM=yes. This removes only the $PROJECT containers and its private network."; exit 2; }
+    guard; remote "cd $DIR && $(dc) down" ;;       # no -v (we have no volumes) and no --remove-orphans: nothing outside the project can be touched
+  rollback)
+    [ "${ROLLBACK_CONFIRM:-}" = "yes" ] || { echo "Refusing: set ROLLBACK_CONFIRM=yes."; exit 2; }
+    guard
+    if remote "docker image inspect arcatic-os-api:previous arcatic-os-web:previous arcatic-os-worker:previous >/dev/null 2>&1"; then
+      echo "== restore the previous images, recreate ONLY the three staging services"
+      for svc in api web worker; do remote "docker tag arcatic-os-$svc:previous arcatic-os-$svc:staging"; done
+      remote "cd $DIR && $(dc) up -d --no-build --force-recreate"
+    else
+      echo "== no previous images (first deploy): removing the staging project instead"
+      remote "cd $DIR && $(dc) down"
+    fi
+    "$0" status ;;
   deploy)
     [ "${APPROVED_DEPLOY:-}" = "yes" ] || { echo "Refusing: the owner has not approved a deploy (set APPROVED_DEPLOY=yes)."; exit 2; }
     [ "$(val STAGING_TARGET)" = "staging" ] || { echo "Refusing: STAGING_TARGET must be staging in $ENV_FILE"; exit 2; }
@@ -63,14 +91,17 @@ case "$cmd" in
     echo "== ship $ENV_FILE (mode 600, not printed)"
     ssh -o BatchMode=yes "$SSH_HOST" "umask 177 && cat > $DIR/.env.staging" < "$ENV_FILE"
     WEB_HOST="$(val APP_URL | sed -E 's#^https?://##; s#/.*##')"; API_HOST="$(val API_PUBLIC_URL | sed -E 's#^https?://##; s#/.*##')"
+    guard
+    echo "== keep the currently running images as :previous (for rollback)"
+    for svc in api web worker; do remote "docker image inspect arcatic-os-$svc:staging >/dev/null 2>&1 && docker tag arcatic-os-$svc:staging arcatic-os-$svc:previous || true"; done
     echo "== build one image at a time, lowest priority, memory-checked"
     for svc in api web worker; do
       avail="$(remote "awk '/MemAvailable/ {printf \"%d\", \$2/1024}' /proc/meminfo")"
       [ "$avail" -ge "$MIN_AVAIL_MB" ] || { echo "Stopping: only ${avail} MB available before building $svc."; exit 1; }
-      remote "cd $DIR && WEB_HOST=$WEB_HOST API_HOST=$API_HOST nice -n 19 ionice -c3 docker compose -p $PROJECT -f infrastructure/docker-compose.staging-shared.yml --env-file .env.staging build $svc"
+      remote "cd $DIR && WEB_HOST=$WEB_HOST API_HOST=$API_HOST nice -n 19 ionice -c3 docker compose -p $PROJECT -f $COMPOSE_FILE --env-file .env.staging build $svc"
     done
     echo "== start"
-    remote "cd $DIR && WEB_HOST=$WEB_HOST API_HOST=$API_HOST docker compose -p $PROJECT -f infrastructure/docker-compose.staging-shared.yml --env-file .env.staging up -d"
+    remote "cd $DIR && WEB_HOST=$WEB_HOST API_HOST=$API_HOST $(dc) up -d"
     echo "deployed commit $commit"; "$0" status ;;
   *) sed -n 2,12p "$0"; exit 1 ;;
 esac

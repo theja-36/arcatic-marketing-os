@@ -12,8 +12,23 @@ export function temporalConfigFromEnv(env: NodeJS.ProcessEnv = process.env): Tem
   return { address: env.TEMPORAL_ADDRESS ?? "localhost:7233", namespace: env.TEMPORAL_NAMESPACE ?? "default", apiKey: env.TEMPORAL_API_KEY || undefined };
 }
 
+/**
+ * Connection options shared by the API client and the worker (so they can never disagree).
+ *  - Temporal Cloud with an API key: TLS is on and the key is sent as the bearer credential. The address is the
+ *    Namespace endpoint `<namespace-id>.<account-id>.tmprl.cloud:7233` and the namespace is the full Namespace ID
+ *    `<namespace-id>.<account-id>` (both are shown on the namespace page of the Cloud console).
+ *  - Self-hosted inside a private network: plaintext, no key.
+ * A Cloud endpoint without a key is refused here, so a missing secret fails at start-up instead of as a vague
+ * connection error later.
+ */
+export function temporalConnectionOptions(cfg: TemporalConfig): { address: string; tls?: true; apiKey?: string } {
+  const cloud = /\.(tmprl\.cloud|api\.temporal\.io)(:\d+)?$/.test(cfg.address);
+  if (cloud && !cfg.apiKey) throw new Error("TEMPORAL_ADDRESS is a Temporal Cloud endpoint but TEMPORAL_API_KEY is not set");
+  return { address: cfg.address, ...(cfg.apiKey && { tls: true as const, apiKey: cfg.apiKey }) };
+}
+
 export async function connectTemporal(cfg: TemporalConfig): Promise<Client> {
-  const connection = await Connection.connect({ address: cfg.address, ...(cfg.apiKey && { tls: true, apiKey: cfg.apiKey }) });
+  const connection = await Connection.connect(temporalConnectionOptions(cfg));
   return new Client({ connection, namespace: cfg.namespace });
 }
 

@@ -49,6 +49,12 @@ const required = ["SUPABASE_URL", "NEXT_PUBLIC_SUPABASE_URL", "APP_URL", "NEXT_P
 for (const k of required) add("config", k, has(k) ? "PASS" : "FAIL", has(k) ? (secretish.test(k) ? "set (value hidden)" : undefined) : "missing");
 if (!has("SUPABASE_JWT_SECRET")) add("config", "JWT verification mode", "PASS", "asymmetric: API verifies tokens against the project's JWKS (ES256/RS256/EdDSA only)");
 else add("config", "JWT verification mode", "WARN", "legacy HS256 shared secret in use — migrate the project to JWT signing keys and unset SUPABASE_JWT_SECRET");
+if (/\.tmprl\.cloud(:\d+)?$/.test(env.TEMPORAL_ADDRESS ?? "")) {
+  const host = (env.TEMPORAL_ADDRESS ?? "").replace(/:\d+$/, ""), ns = env.TEMPORAL_NAMESPACE ?? "";
+  add("temporal", "Namespace ID is <namespace>.<account-id>", /^[a-z0-9-]+\.[a-z0-9]+$/i.test(ns) ? "PASS" : "FAIL", "copy the full Namespace ID from the Cloud console (it contains a dot)");
+  add("temporal", "endpoint is the Namespace endpoint for that Namespace ID", host === `${ns}.tmprl.cloud` ? "PASS" : "FAIL", `expected ${ns || "<namespace-id>"}.tmprl.cloud:7233`);
+  add("temporal", "port is 7233", /:7233$/.test(env.TEMPORAL_ADDRESS ?? "") ? "PASS" : "FAIL");
+}
 if (!has("TEMPORAL_API_KEY") && /tmprl\.cloud/.test(env.TEMPORAL_ADDRESS ?? "")) add("config", "TEMPORAL_API_KEY", "FAIL", "Temporal Cloud needs an API key");
 
 for (const k of ["SUPABASE_URL", "NEXT_PUBLIC_SUPABASE_URL", "APP_URL", "NEXT_PUBLIC_API_URL", "API_PUBLIC_URL"]) {

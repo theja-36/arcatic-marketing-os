@@ -17,7 +17,7 @@ import { createServiceActivities } from "@arcatic/jobs/service-activities";
 import { createNotifier } from "@arcatic/jobs/notifier";
 import { createBillingActivities } from "@arcatic/jobs/billing";
 import { AdsSyncClient, LagoClient, mailerFromEnv, pushFromEnv, ComfyUiClient, DoclingClient, FirecrawlClient, LangfuseTracer, OpenAiCompatibleTranscriber, embedderFromEnv, langfuseFromEnv } from "@arcatic/integrations";
-import { JobStarter, connectTemporal, temporalConfigFromEnv } from "@arcatic/jobs";
+import { JobStarter, connectTemporal, temporalConfigFromEnv, temporalConnectionOptions } from "@arcatic/jobs";
 import { NativeConnection, Worker } from "@temporalio/worker";
 
 /**
@@ -26,10 +26,7 @@ import { NativeConnection, Worker } from "@temporalio/worker";
  */
 async function main() {
   const cfg = temporalConfigFromEnv();
-  const connection = await NativeConnection.connect({
-    address: cfg.address,
-    ...(cfg.apiKey && { tls: true, apiKey: cfg.apiKey }),
-  });
+  const connection = await NativeConnection.connect(temporalConnectionOptions(cfg));   // same options as the API's client: TLS + API key for Temporal Cloud
 
   const db = getServiceClient(dbConfigFromEnv());
   const langfuse = langfuseFromEnv();
