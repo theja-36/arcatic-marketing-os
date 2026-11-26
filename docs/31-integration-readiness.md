@@ -92,7 +92,7 @@ Researched **2026-11-26** from the vendors' own pages. Companions: [32 — appro
 | Formats | MP4/WebM/MOV (H.264 recommended), 360–4096 px, up to 4 GB; photos WebP/JPEG up to 20 MB. `PULL_FROM_URL` needs a verified domain |
 | Failures | 403 expired upload URL / unverified URL; 429; per-creator posting refusal |
 | Approval time | Not stated |
-| Arcatic today | Through Postiz. **The composer does not implement TikTok's required posting-screen rules** — the audit would fail |
+| Arcatic today | Through Postiz. Visibility has no default, interaction boxes start unchecked and the music-usage line is shown. **Still missing from TikTok's required posting screen:** creator name and per-creator options, commercial-content disclosure wording, media preview — the audit would fail |
 | Approach | Build the TikTok-specific publish panel before applying |
 
 ## 5. YouTube
@@ -109,7 +109,7 @@ Researched **2026-11-26** from the vendors' own pages. Companions: [32 — appro
 | Events / failures | Push model not stated; `uploadLimitExceeded`, invalid title/tags |
 | Approval time | OAuth verification up to 10 days; audit not stated |
 | Arcatic today | Through Postiz |
-| Approach | Require an explicit privacy choice; start verification once the public site and privacy policy exist |
+| Approach | Explicit visibility and made-for-kids choices are now required (no defaults). Start verification once the public site and privacy policy exist |
 
 ## 6. Google Business Profile
 

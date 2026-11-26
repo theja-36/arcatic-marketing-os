@@ -3,7 +3,7 @@ import type { PublishChannel } from "@arcatic/core";
 import { Input } from "@arcatic/ui";
 
 type Field =
-  | { key: string; label: string; type: "select"; options: Array<[string, string]> }
+  | { key: string; label: string; type: "select"; options: Array<[string, string]>; mustChoose?: boolean }
   | { key: string; label: string; type: "text" | "url" | "date" | "time" | "email"; placeholder?: string }
   | { key: string; label: string; type: "checkbox" }
   | { key: string; label: string; type: "tags"; placeholder?: string };
@@ -22,7 +22,7 @@ export const CHANNEL_FIELDS: Record<PublishChannel, Field[]> = {
   x: [{ key: "who_can_reply_post", label: "Who can reply", type: "select", options: [["everyone", "Everyone"], ["following", "People you follow"], ["mentionedUsers", "Only people mentioned"], ["subscribers", "Subscribers"], ["verified", "Verified accounts"]] }],
   tiktok: [
     { key: "title", label: "Title (up to 90 characters)", type: "text" },
-    { key: "privacy_level", label: "Who can watch", type: "select", options: [["PUBLIC_TO_EVERYONE", "Everyone"], ["MUTUAL_FOLLOW_FRIENDS", "Friends"], ["FOLLOWER_OF_CREATOR", "Followers"], ["SELF_ONLY", "Only me"]] },
+    { key: "privacy_level", label: "Who can watch", type: "select", mustChoose: true, options: [["PUBLIC_TO_EVERYONE", "Everyone"], ["MUTUAL_FOLLOW_FRIENDS", "Friends"], ["FOLLOWER_OF_CREATOR", "Followers"], ["SELF_ONLY", "Only me"]] },
     { key: "content_posting_method", label: "How", type: "select", options: [["DIRECT_POST", "Post directly"], ["UPLOAD", "Send to TikTok inbox to finish in the app"]] },
     { key: "comment", label: "Allow comments", type: "checkbox" },
     { key: "duet", label: "Allow duets", type: "checkbox" },
@@ -33,8 +33,8 @@ export const CHANNEL_FIELDS: Record<PublishChannel, Field[]> = {
   ],
   youtube: [
     { key: "title", label: "Title (up to 100 characters)", type: "text" },
-    { key: "type", label: "Visibility", type: "select", options: [["public", "Public"], ["unlisted", "Unlisted"], ["private", "Private"]] },
-    { key: "selfDeclaredMadeForKids", label: "Made for kids", type: "select", options: [["no", "No"], ["yes", "Yes"]] },
+    { key: "type", label: "Visibility", type: "select", mustChoose: true, options: [["public", "Public"], ["unlisted", "Unlisted"], ["private", "Private"]] },
+    { key: "selfDeclaredMadeForKids", label: "Made for kids", type: "select", mustChoose: true, options: [["no", "No"], ["yes", "Yes"]] },
     { key: "tags", label: "Tags", type: "tags", placeholder: "hyderabad, cafe, offer" },
     { key: "made_with_ai", label: "Contains realistic AI-generated content", type: "checkbox" },
   ],
@@ -75,7 +75,8 @@ export function ChannelSettings({ channel, value, onChange, disabled }: { channe
           <label key={f.key} className="flex flex-col gap-1 text-xs">
             <span className="text-[var(--text-muted)]">{f.label}</span>
             {f.type === "select" ? (
-              <select disabled={disabled} className="h-8 rounded border border-[var(--border)] bg-[var(--surface)] px-1" value={String(value[f.key] ?? f.options[0]![0])} onChange={(e) => set(f.key, e.target.value)}>
+              <select disabled={disabled} className="h-8 rounded border border-[var(--border)] bg-[var(--surface)] px-1" value={String(value[f.key] ?? (f.mustChoose ? "" : f.options[0]![0]))} onChange={(e) => set(f.key, e.target.value)}>
+                {f.mustChoose && <option value="" disabled>Choose…</option>}
                 {f.options.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
               </select>
             ) : f.type === "tags" ? (
@@ -87,6 +88,7 @@ export function ChannelSettings({ channel, value, onChange, disabled }: { channe
           </label>
         );
       })}
+      {channel === "tiktok" && <p className="text-xs text-[var(--text-muted)] sm:col-span-2">By posting, you agree to TikTok&rsquo;s Music Usage Confirmation.</p>}
     </div>
   );
 }

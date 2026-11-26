@@ -36,12 +36,13 @@ const XSettings = z.object({
   made_with_ai: bool.optional(),
   paid_partnership: bool.optional(),
 });
+// TikTok and YouTube require the person to choose who can see a post: no default (docs/31 §4–5).
 const TikTokSettings = z.object({
   title: z.string().max(90).optional(),
-  privacy_level: z.enum(["PUBLIC_TO_EVERYONE", "MUTUAL_FOLLOW_FRIENDS", "FOLLOWER_OF_CREATOR", "SELF_ONLY"]).default("PUBLIC_TO_EVERYONE"),
+  privacy_level: z.enum(["PUBLIC_TO_EVERYONE", "MUTUAL_FOLLOW_FRIENDS", "FOLLOWER_OF_CREATOR", "SELF_ONLY"], { error: "Choose who can watch on TikTok" }),
   duet: bool.default(false),
   stitch: bool.default(false),
-  comment: bool.default(true),
+  comment: bool.default(false),
   autoAddMusic: z.enum(["yes", "no"]).default("no"),
   brand_content_toggle: bool.default(false),
   brand_organic_toggle: bool.default(false),
@@ -50,8 +51,8 @@ const TikTokSettings = z.object({
 });
 const YoutubeSettings = z.object({
   title: z.string({ error: "YouTube needs a title" }).trim().min(1, "YouTube needs a title").max(100, "YouTube titles are at most 100 characters"),
-  type: z.enum(["public", "private", "unlisted"]).default("public"),
-  selfDeclaredMadeForKids: z.enum(["yes", "no"]).default("no"),
+  type: z.enum(["public", "private", "unlisted"], { error: "Choose the YouTube visibility" }),
+  selfDeclaredMadeForKids: z.enum(["yes", "no"], { error: "Say whether this YouTube video is made for kids" }),
   tags: z.array(z.object({ value: z.string(), label: z.string() })).max(60).optional(),
   made_with_ai: bool.optional(),
 });

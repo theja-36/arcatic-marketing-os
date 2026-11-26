@@ -28,11 +28,16 @@ describe("validateTarget", () => {
     const yt = validateTarget({ channel: "youtube", text: "desc", media: [img()], settings: {} });
     expect(yt.issues.map((i) => i.message).join(" ")).toMatch(/title/);
     expect(yt.issues.map((i) => i.message).join(" ")).toMatch(/exactly one video/);
-    expect(validateTarget({ channel: "youtube", text: "d", media: [vid()], settings: { title: "Launch" } }).passed).toBe(true);
+    expect(validateTarget({ channel: "youtube", text: "d", media: [vid()], settings: { title: "Launch", type: "unlisted", selfDeclaredMadeForKids: "no" } }).passed).toBe(true);
   });
-  it("applies defaults from the Postiz settings DTOs", () => {
-    const r = validateTarget({ channel: "tiktok", text: "x", media: [vid()], settings: {} });
-    expect(r.settings).toMatchObject({ privacy_level: "PUBLIC_TO_EVERYONE", content_posting_method: "DIRECT_POST", duet: false });
+  it("never chooses who can see a TikTok or YouTube post for you", () => {
+    const messages = (channel: "tiktok" | "youtube", settings: Record<string, unknown>) => validateTarget({ channel, text: "x", media: [vid()], settings }).issues.map((i) => i.message).join(" ");
+    expect(messages("tiktok", {})).toMatch(/Choose who can watch/);
+    expect(messages("youtube", { title: "Launch" })).toMatch(/Choose the YouTube visibility.*made for kids/);
+  });
+  it("applies defaults from the Postiz settings DTOs, with TikTok interactions off", () => {
+    const r = validateTarget({ channel: "tiktok", text: "x", media: [vid()], settings: { privacy_level: "SELF_ONLY" } });
+    expect(r.settings).toMatchObject({ privacy_level: "SELF_ONLY", content_posting_method: "DIRECT_POST", duet: false, stitch: false, comment: false });
     expect(validateTarget({ channel: "x", text: "x", media: [], settings: {} }).settings).toMatchObject({ who_can_reply_post: "everyone" });
   });
   it("refuses media formats Postiz won't take", () => {
@@ -43,7 +48,7 @@ describe("validateTarget", () => {
   it("TikTok: no mixing, photos ≤ 1080 short side, horizontal video warns", () => {
     expect(validateTarget({ channel: "tiktok", text: "x", media: [vid(), img()], settings: {} }).passed).toBe(false);
     expect(validateTarget({ channel: "tiktok", text: "x", media: [img(1440, 1800)], settings: {} }).passed).toBe(false);
-    const h = validateTarget({ channel: "tiktok", text: "x", media: [vid(1920, 1080)], settings: {} });
+    const h = validateTarget({ channel: "tiktok", text: "x", media: [vid(1920, 1080)], settings: { privacy_level: "SELF_ONLY" } });
     expect(h.passed).toBe(true);
     expect(h.issues.some((i) => i.severity === "warning")).toBe(true);
   });
