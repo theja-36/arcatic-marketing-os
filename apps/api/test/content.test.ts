@@ -101,3 +101,39 @@ describe("editing & approvals API", () => {
     expect((await call("POST", `/content/${ITEM}/regenerate`, {}, idem)).status).toBe(422);
   });
 });
+
+describe("copy a draft to another channel", () => {
+  const source = { id: ITEM, brand_id: BRAND, type: "social_post", channel: "instagram", status: "draft", current_version_id: "v3", language: "en", title: "Weekend menu", campaign_id: "camp", project_id: null };
+  const tables = async (extra: unknown[] = []) => ({
+    content_items: [source, ...extra], content_versions: [{ id: "v3", version: 3, body: { format: 1, doc: docFrom([["hook", "Fresh idli"], ["cta", "Order now"]]) }, source_chunk_ids: ["chunk"], depends_on_facts: ["identity.name"] }],
+    brands: [{ active_kit_version_id: "kv" }], brand_contexts: [{ context: await compileBrandContext(emptyKit(BRAND, "A")) }],
+  });
+  const adapt = (call: ReturnType<typeof setup>["call"], channel: string) => call("POST", `/content/${ITEM}/adapt`, { channel });
+
+  it("makes a linked draft with the same text, sources and campaign, and spends nothing", async () => {
+    const { call, svc, generateContent } = setup("editor", await tables());
+    const res = await adapt(call, "linkedin");
+    expect(res.status).toBe(201);
+    expect(svc.ops.find((o) => o.table === "content_items" && o.op === "insert")?.payload).toMatchObject({ source_item_id: ITEM, channel: "linkedin", campaign_id: "camp", status: "draft", metadata: { adapted_from_version: 3 } });
+    expect(svc.ops.find((o) => o.table === "content_versions" && o.op === "insert")?.payload).toMatchObject({ version: 1, origin: "human", source_chunk_ids: ["chunk"], depends_on_facts: ["identity.name"], plain_text: "Fresh idli\n\nOrder now" });
+    expect(svc.ops.some((o) => o.op === "rpc")).toBe(false);
+    expect(generateContent).not.toHaveBeenCalled();
+  });
+
+  it("refuses the same channel, an unsupported channel, viewers and non-text drafts", async () => {
+    const { call } = setup("editor", await tables());
+    expect((await adapt(call, "instagram")).status).toBe(422);
+    expect((await adapt(call, "carrier-pigeon")).status).toBe(422);
+    expect((await adapt(setup("viewer", await tables()).call, "linkedin")).status).toBe(403);
+    expect((await adapt(setup("editor", { content_items: [{ ...source, type: "image" }] }).call, "linkedin")).status).toBe(422);
+  });
+
+  it("points at the existing version instead of making a second one", async () => {
+    const copy = { id: "copy", source_item_id: ITEM, type: "social_post", channel: "linkedin", language: "en", status: "draft" };
+    const { call, svc } = setup("editor", await tables([copy]));
+    const res = await adapt(call, "linkedin");
+    expect(res.status).toBe(409);
+    expect((await res.json()).error.details.id).toBe("copy");
+    expect(svc.ops.some((o) => o.op === "insert")).toBe(false);
+  });
+});

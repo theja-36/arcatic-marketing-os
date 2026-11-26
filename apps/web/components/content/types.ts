@@ -12,7 +12,9 @@ export type Item = {
   project_id?: string | null; repurpose_run_id?: string | null; source_ref?: { kind: string; id: string; title: string; url?: string | null; sourceType?: string | null } | null;
   version: Version | null; editable: boolean;
   approvals: Array<{ id: string; status: string; comment: string | null; requested_by: string | null; decided_at: string | null; created_at: string; content_version_id: string }>;
-  translations: Array<{ id: string; language: string; status: string }>;
+  /** other items made from this one: translations and copies for other channels */
+  translations: Array<{ id: string; type: string; language: string; channel: string | null; status: string }>;
+  metadata?: { adapted_from_version?: number } | null;
 };
 
 export const KIND_LABEL: Record<string, string> = {

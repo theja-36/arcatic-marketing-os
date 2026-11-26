@@ -87,6 +87,28 @@ const JOURNEYS = [
     await p.go(`${B}/content`);
     await p.shows("Journey draft");
   }],
+  ["Copy a draft to another channel; the copies link to each other", "desktop", async (p) => {
+    await p.go(`${B}/create`);
+    await p.type("Title", "Channel draft");
+    await p.click("Start writing");
+    await p.until(`/\\/content\\/[0-9a-f-]{36}$/.test(location.pathname) && !!document.querySelector("main textarea")`, "the editor");
+    await p.run(`document.querySelector("main textarea").focus()`);
+    await p.type(await p.run(`document.querySelector("main textarea").getAttribute("aria-label")`), "Open from seven on Sunday.");
+    await p.click("Save version");
+    await p.shows("Saved as a new version.");
+    const source = await p.run("location.pathname");
+    await p.shows("Other channels");
+    // the buttons are named after channels, inside the "Other channels" card
+    const copies = `[...[...document.querySelectorAll("main h3")].find((h) => h.textContent === "Other channels").parentElement.querySelectorAll("button")]`;
+    const first = await p.until(`${copies}[0]?.textContent.trim()`, "a copy button");
+    await p.click(first);
+    await p.until(`location.pathname !== ${JSON.stringify(source)} && /\\/content\\/[0-9a-f-]{36}$/.test(location.pathname)`, "the copy");
+    await p.until(`[...document.querySelectorAll("main textarea")].some((e) => e.value === "Open from seven on Sunday.")`, "the copied text");
+    await p.shows("copied from another channel");
+    await p.go(source);
+    await p.shows(`${first} version`);
+    if (await p.run(`${copies}.some((b) => b.textContent.trim() === ${JSON.stringify(first)})`)) throw new Error("a second copy for the same channel was offered");
+  }],
   ["Add a brand", "desktop", async (p) => {
     await p.go(`${W}/brands`);
     await p.click("Add brand");

@@ -12,7 +12,7 @@ import { startCostedJob } from "../job-start.js";
 import { requirePermission as can } from "../middleware/workspace.js";
 import type { ApiDeps, AppEnv } from "../types.js";
 
-const ITEM_COLUMNS = "id, brand_id, campaign_id, topic_id, project_id, repurpose_run_id, source_ref, type, channel, language, title, status, current_version_id, approved_version_id, source_item_id, template, due_at, assignee_id, created_by, created_at, updated_at";
+const ITEM_COLUMNS = "id, brand_id, campaign_id, topic_id, project_id, repurpose_run_id, source_ref, type, channel, language, title, status, current_version_id, approved_version_id, source_item_id, template, due_at, assignee_id, created_by, created_at, updated_at, metadata";
 const VERSION_LIST = "id, version, origin, transform, base_version, model, prompt_template, credits_cost, created_by, created_at, validation_report, regenerated_block_ids";
 const Tier = z.enum(["economy", "standard", "premium"]);
 const TYPE_KEYS = Object.keys(CONTENT_TYPE_DEFS) as [ContentType, ...ContentType[]];
@@ -55,7 +55,7 @@ export const contentRoutes = (deps: ApiDeps) => {
     const res = await c.get("db").from("content_items").select(ITEM_COLUMNS).eq("workspace_id", c.get("workspaceId")).eq("brand_id", brandId(c)).eq("id", c.req.param("contentId")!).maybeSingle();
     if (res.error) throw fromDbError(res.error);
     if (!res.data) throw new AppError("not_found", "Content not found.");
-    return res.data as unknown as { id: string; type: string; channel: string | null; status: string; current_version_id: string | null; language: string };
+    return res.data as unknown as { id: string; type: string; channel: string | null; status: string; current_version_id: string | null; language: string; title: string | null; campaign_id: string | null; project_id: string | null };
   }
   async function currentVersion(c: Context<AppEnv>, versionId: string | null) {
     if (!versionId) throw new AppError("conflict", "This content is still being generated.");
@@ -120,7 +120,7 @@ export const contentRoutes = (deps: ApiDeps) => {
       ? check(await c.get("db").from("content_versions").select(`${VERSION_LIST}, body, prompt, inputs, source_chunk_ids, depends_on_facts, brand_context_version, media_asset_ids`).eq("id", it.current_version_id).single())
       : null;
     const approvals = check(await c.get("db").from("approvals").select("id, status, comment, requested_by, reviewer_id, decided_at, created_at, content_version_id").eq("content_item_id", it.id).order("created_at", { ascending: false }).limit(10));
-    const translations = check(await c.get("db").from("content_items").select("id, language, status").eq("source_item_id", it.id));
+    const translations = check(await c.get("db").from("content_items").select("id, type, language, channel, status").eq("source_item_id", it.id));
     return c.json({ ...it, version, approvals, translations, editable: canEditContent(it.status as never) });
   });
 
@@ -166,6 +166,37 @@ export const contentRoutes = (deps: ApiDeps) => {
     ok(await svc.from("content_items").update({ current_version_id: v.id }).eq("id", created.id));
     if (topic) ok(await svc.from("campaign_topics").update({ content_item_id: created.id, status: "in_production" }).eq("id", topic.id));
     return c.json({ id: created.id }, 201);
+  });
+
+  /** A linked copy of a draft for another channel: its own checks, edits, approval and schedule. No AI. */
+  r.post("/brands/:brandId/content/:contentId/adapt", can("content.create"), async (c) => {
+    const { channel } = await body(c, z.object({ channel: z.string().max(40) }));
+    const it = await item(c);
+    if (!isContentType(it.type) || !isHandWritable(it.type)) throw new AppError("validation_failed", "Only text drafts can be copied to another channel.");
+    const def = CONTENT_TYPE_DEFS[it.type];
+    if (channel === it.channel || !(def.channels as readonly string[] | null)?.includes(channel)) throw new AppError("validation_failed", `Choose another channel a ${def.label.toLowerCase()} can be written for.`);
+    if (!it.current_version_id) throw new AppError("conflict", "This content is still being generated.");
+    const cur = check(await c.get("db").from("content_versions").select("version, body, source_chunk_ids, depends_on_facts").eq("id", it.current_version_id).single()) as { version: number; body: { doc?: ContentDoc }; source_chunk_ids: string[] | null; depends_on_facts: string[] | null };
+    if (!cur.body.doc) throw new AppError("validation_failed", "There is no text to copy.");
+    const existing = check(await c.get("db").from("content_items").select("id, status").eq("source_item_id", it.id).eq("type", it.type).eq("channel", channel).eq("language", it.language)) as Array<{ id: string; status: string }>;
+    const live = existing.find((x) => x.status !== "archived");
+    if (live) throw new AppError("conflict", `There is already a ${channel} version.`, { details: { id: live.id } });
+    const brand = await brandContext(c);
+    const ws = c.get("workspaceId");
+    const svc = deps.serviceDb();
+    const created = check(await svc.from("content_items").insert({
+      workspace_id: ws, brand_id: brandId(c), type: it.type, channel, language: it.language, title: it.title, status: "draft", created_by: actor(c),
+      campaign_id: it.campaign_id, project_id: it.project_id, source_item_id: it.id, metadata: { adapted_from_version: cur.version },
+    }).select("id").single()) as { id: string };
+    const validation = validateDoc(it.type, cur.body.doc, channel, brandRules(brand, []));
+    const v = check(await svc.from("content_versions").insert({
+      workspace_id: ws, brand_id: brandId(c), content_item_id: created.id, version: 1, origin: "human", body: { format: 1, doc: cur.body.doc },
+      plain_text: cur.body.doc.blocks.map((b) => b.text).join("\n\n").slice(0, 50_000), created_by: actor(c), brand_context_version: brand.version, brand_context_hash: brand.hash,
+      source_chunk_ids: cur.source_chunk_ids ?? [], depends_on_facts: cur.depends_on_facts ?? [],
+      validation_report: { passed: validation.passed, issues: validation.issues, stats: validation.stats },
+    }).select("id").single()) as { id: string };
+    ok(await svc.from("content_items").update({ current_version_id: v.id }).eq("id", created.id));
+    return c.json({ id: created.id, checklistPassed: validation.passed }, 201);
   });
 
   // ---- export (the persisted hand-off when nothing can publish) ---------------------

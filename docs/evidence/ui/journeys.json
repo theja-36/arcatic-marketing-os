@@ -8,6 +8,11 @@
    "passed": true
   },
   {
+   "name": "Copy a draft to another channel; the copies link to each other",
+   "view": "desktop",
+   "passed": true
+  },
+  {
    "name": "Add a brand",
    "view": "desktop",
    "passed": true

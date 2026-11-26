@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { CONTENT_TYPE_DEFS, LANGUAGES, TONE_OPTIONS, docText, type ContentDoc, type Scene } from "@arcatic/core";
 import { Badge, Button, Card, Input, cn } from "@arcatic/ui";
@@ -60,6 +60,7 @@ const SEO_TYPES = new Set(["blog", "landing_page", "case_study", "press_release"
 
 export default function Editor() {
   const { workspaceId, brandId, contentId } = useParams<{ workspaceId: string; brandId: string; contentId: string }>();
+  const router = useRouter();
   const base = `/workspaces/${workspaceId}/brands/${brandId}`;
   const { data, reload, error } = useApi<Item>(`${base}/content/${contentId}`);
   const versions = useApi<{ data: Version[] }>(`${base}/content/${contentId}/versions`);
@@ -95,6 +96,8 @@ export default function Editor() {
   const dirty = !!v?.body && (JSON.stringify(doc) !== JSON.stringify(v.body.doc) || JSON.stringify(scene) !== JSON.stringify(v.body.scene));
   const pending = data.approvals.find((a) => a.status === "pending");
   const isImage = def?.category === "image";
+  // channels this draft could be copied to: text types only, and not one that already has a live copy
+  const otherChannels = def?.category === "text" ? ((def.channels ?? []) as readonly string[]).filter((c) => c !== data.channel && !data.translations.some((t) => t.channel === c && t.type === data.type && t.language === data.language && t.status !== "archived")) : [];
 
   const run = async (fn: () => Promise<unknown>, ok?: string) => {
     setMsg(undefined);
@@ -127,11 +130,11 @@ export default function Editor() {
         <div className="mt-1 flex flex-wrap gap-1">
           <Badge>{def?.label ?? data.type}</Badge>{data.channel && <Badge>{data.channel}</Badge>}<Badge>{LANGUAGES[data.language as keyof typeof LANGUAGES] ?? data.language}</Badge>
           <Badge tone={statusTone(data.status)}>{data.status.replace("_", " ")}</Badge>{v && <Badge>v{v.version}</Badge>}
-          {data.source_item_id && !data.source_ref && <Link href={`/w/${workspaceId}/b/${brandId}/content/${data.source_item_id}`}><Badge tone="accent">translation of original</Badge></Link>}
+          {data.source_item_id && !data.source_ref && <Link href={`/w/${workspaceId}/b/${brandId}/content/${data.source_item_id}`}><Badge tone="accent">{data.metadata?.adapted_from_version ? "copied from another channel" : "translation of original"}</Badge></Link>}
           {data.source_ref && (data.source_ref.kind === "content"
             ? <Link href={`/w/${workspaceId}/b/${brandId}/content/${data.source_ref.id}`}><Badge tone="accent">made from “{data.source_ref.title}”</Badge></Link>
             : <Link href={`/w/${workspaceId}/b/${brandId}/knowledge?source=${data.source_ref.id}`}><Badge tone="accent">made from “{data.source_ref.title}”</Badge></Link>)}
-          {data.translations.map((t) => <Link key={t.id} href={`/w/${workspaceId}/b/${brandId}/content/${t.id}`}><Badge tone="accent">{t.language} version</Badge></Link>)}
+          {data.translations.map((t) => <Link key={t.id} href={`/w/${workspaceId}/b/${brandId}/content/${t.id}`}><Badge tone="accent">{t.language === data.language && t.channel ? `${t.channel} version` : `${t.language} version`}</Badge></Link>)}
         </div>
         {!isImage && v && (
           <div className="mt-3 flex flex-wrap items-center gap-2 text-sm">
@@ -185,6 +188,20 @@ export default function Editor() {
             return <PlatformPreview doc={doc} channel={data.channel} type={data.type} brandName={kitInfo.data?.brand.name ?? "Brand"} primary={cols.find((c) => c.role === "primary")?.hex} accent={cols.find((c) => c.role === "accent")?.hex} />;
           })()}
           <Checklist report={v?.validation_report ?? null} dirty={dirty} />
+          {canEdit && !isImage && v && otherChannels.length > 0 && (
+            <Card className="flex flex-col gap-2">
+              <h3 className="font-semibold">Other channels</h3>
+              <p className="text-xs text-[var(--text-muted)]">Copies this saved version into its own draft, checked against that channel&apos;s limits. Edit, approve and schedule it separately.</p>
+              <div className="flex flex-wrap gap-1">
+                {otherChannels.map((c) => (
+                  <Button key={c} variant="secondary" className="h-8 px-3 text-xs capitalize" disabled={dirty} onClick={() => void api<{ id: string }>(`${base}/content/${contentId}/adapt`, { method: "POST", body: JSON.stringify({ channel: c }) })
+                    .then((r) => router.push(`/w/${workspaceId}/b/${brandId}/content/${r.id}`))
+                    .catch((e: Error) => setMsg({ err: true, text: e.message }))}>{c}</Button>
+                ))}
+              </div>
+              {dirty && <p className="text-xs text-[var(--warning)]">Save your edits before copying.</p>}
+            </Card>
+          )}
           {data.type === "brainstorm" && doc && canEdit && <IdeasPanel workspaceId={workspaceId} brandId={brandId} contentId={contentId} doc={doc} />}
           {SEO_TYPES.has(data.type) && <SeoPanel base={base} contentId={contentId} doc={doc} editable={editable} dirty={dirty} onDocChange={setDoc} />}
           {canEdit && <ProjectSelect workspaceId={workspaceId} brandId={brandId} contentId={contentId} value={data.project_id ?? null} onChanged={() => void reload()} />}
