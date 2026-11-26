@@ -1,5 +1,5 @@
 import { assertUploadSize } from "../upload-limit.js";
-import { AppError, ContentDocSchema, fromDbError, rankSpecialists, transitionAllowed, type ContentDoc } from "@arcatic/core";
+import { AppError, ContentDocSchema, fromDbError, rankSpecialists, sniffFile, transitionAllowed, type ContentDoc } from "@arcatic/core";
 import { Hono, type Context } from "hono";
 import { z } from "zod";
 import { body, check, ok } from "../http.js";
@@ -16,7 +16,8 @@ import { linkFor, moveRequest, signedFiles, type Deliverable, type Offering, typ
  */
 type Staff = { user_id: string; role: "manager" | "specialist"; display_name: string; skills: string[]; active: boolean; max_active: number };
 const FILE_LIMIT = 200 * 1024 * 1024;
-const MIME_OK = /^(image\/(png|jpeg|webp|gif|svg\+xml)|video\/(mp4|quicktime|webm)|audio\/(mpeg|wav|mp4)|application\/(pdf|zip)|text\/plain)$/;
+const SNIFFED_DOCS = new Set(["pdf", "docx", "pptx", "xlsx", "csv", "markdown", "text"]);
+const MIME_OK = /^(image\/(png|jpeg|webp|gif)|video\/(mp4|quicktime|webm)|audio\/(mpeg|wav|mp4)|application\/(pdf|zip)|text\/plain)$/;
 
 function maybe<T>(res: { data: T; error: { message: string; code?: string } | null }): T | null {
   if (res.error) throw fromDbError(res.error);
@@ -191,8 +192,24 @@ export const deskRoutes = (deps: ApiDeps) => {
     const d = await currentDeliverable(req);
     if (!d) throw new AppError("conflict", "Start the work first.");
     const head = await svc().storage.from("service-files").createSignedUrl(i.path, 60);
-    if (head.error || !(head.data as { signedUrl?: string } | null)?.signedUrl) throw new AppError("validation_failed", "The upload wasn't found; upload it again.");
-    const files = [...(d.files ?? []).filter((f) => f.path !== i.path), { path: i.path, name: i.name, mime: i.mime, size: i.size }].slice(0, 30);
+    const url = (head.data as { signedUrl?: string } | null)?.signedUrl;
+    if (head.error || !url) throw new AppError("validation_failed", "The upload wasn't found; upload it again.");
+    // the customer will download this: trust the stored bytes, not what the uploader declared
+    const got = await (deps.fetchImpl ?? fetch)(url, { headers: { range: "bytes=0-65535" } });
+    if (!got.ok) throw new AppError("validation_failed", "The upload wasn't found; upload it again.");
+    const sniffed = sniffFile(new Uint8Array(await got.arrayBuffer()), i.name);
+    if (!MIME_OK.test(sniffed.mime) && !SNIFFED_DOCS.has(sniffed.kind)) {
+      await svc().storage.from("service-files").remove([i.path]);
+      throw new AppError("validation_failed", "That file's content isn't an accepted type.");
+    }
+    const total = Number(got.headers.get("content-range")?.split("/")[1]);
+    const size = Number.isFinite(total) && total > 0 ? total : i.size;
+    if (size > FILE_LIMIT) {
+      await svc().storage.from("service-files").remove([i.path]);
+      throw new AppError("validation_failed", "That file is too large.");
+    }
+    assertUploadSize(size);
+    const files = [...(d.files ?? []).filter((f) => f.path !== i.path), { path: i.path, name: i.name, mime: sniffed.mime, size }].slice(0, 30);
     const up = check(await svc().from("service_deliverables").update({ files }).eq("id", d.id).select("id, files").single());
     await svc().from("service_events").insert({ request_id: req.id, workspace_id: req.workspace_id, brand_id: req.brand_id, kind: "file_added", actor_id: s.user_id, actor_kind: "staff", note: i.name, visibility: "internal" });
     return c.json(up);

@@ -220,3 +220,29 @@ describe("mobile-ready endpoints", () => {
     expect((await setup("viewer", {}, { apiKey: true }).v1("GET", "/me/notifications")).status).toBe(403);
   });
 });
+
+describe("service desk: delivered files are checked by content (audit D-10)", () => {
+  const PATH = `${REQ}/r1/hero.png`;
+  const confirm = async (bytes: Uint8Array) => {
+    const removed: string[] = [];
+    const s = setup("viewer", { service_staff: [{ user_id: "u1", role: "specialist", display_name: "s", skills: ["writing"], active: true, max_active: 5 }], service_requests: [request({ status: "in_progress", assignee_id: "u1" })], service_deliverables: [{ id: "d1", request_id: REQ, round: 1, doc, files: [], status: "draft" }] });
+    (s.svc.db as unknown as { storage: unknown }).storage = { from: () => ({ createSignedUrl: async () => ({ data: { signedUrl: "https://storage.test/f" }, error: null }), remove: async (p: string[]) => { removed.push(...p); return { error: null }; } }) };
+    vi.stubGlobal("fetch", async () => new Response(bytes as Uint8Array<ArrayBuffer>, { status: 206, headers: { "content-range": `bytes 0-${bytes.length - 1}/4096` } }));
+    const res = await s.v1("POST", `/desk/requests/${REQ}/files/confirm`, { path: PATH, name: "hero.png", mime: "image/png", size: 10 });
+    vi.unstubAllGlobals();
+    return { res, removed, saved: ops(s.svc, "service_deliverables")[0] };
+  };
+
+  it("stores the detected type and real size", async () => {
+    const r = await confirm(new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]));
+    expect(r.res.status).toBe(200);
+    expect(r.saved).toMatchObject({ files: [{ mime: "image/png", size: 4096 }] });
+  });
+
+  it("refuses and deletes a script dressed up as an image", async () => {
+    const r = await confirm(new TextEncoder().encode("<!doctype html><script>alert(1)</script>"));
+    expect(r.res.status).toBe(422);
+    expect(r.removed).toEqual([PATH]);
+    expect(r.saved).toBeUndefined();
+  });
+});

@@ -1,3 +1,4 @@
+import { UploadUrlSchema } from "../src/schemas.js";
 import { describe, expect, it } from "vitest";
 import { findTerm, graphemeLength, validateContent, xWeightedLength } from "../src/validation/index.js";
 
@@ -45,5 +46,13 @@ describe("validateContent", () => {
     });
     expect(r.passed).toBe(true);
     expect(r.issues).toEqual([]);
+  });
+});
+
+describe("library upload types (audit D-10)", () => {
+  const ok = (mimeType: string) => UploadUrlSchema.safeParse({ filename: "f", mimeType, bytes: 1 }).success;
+  it("accepts media and documents, refuses everything else", () => {
+    for (const m of ["image/png", "video/quicktime", "audio/mpeg", "application/pdf", "text/markdown", "application/octet-stream"]) expect(ok(m), m).toBe(true);
+    for (const m of ["image/svg+xml", "application/x-msdownload", "application/javascript", "application/zip", "text/xml", "image/png; x=1", ""]) expect(ok(m), m).toBe(false);
   });
 });

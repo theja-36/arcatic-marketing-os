@@ -1,3 +1,4 @@
+import { UPLOAD_MIME } from "./knowledge/files.js";
 import { z } from "zod";
 import { ROLES } from "./rbac.js";
 import { BASE_COSTS, MODEL_TIER_MULTIPLIER } from "./credits.js";
@@ -47,7 +48,7 @@ export const CreateApiKeySchema = z.object({
 
 export const UploadUrlSchema = z.object({
   filename: z.string().min(1).max(200),
-  mimeType: z.string().min(3).max(120),
+  mimeType: z.string().max(120).regex(UPLOAD_MIME, "That file type isn't accepted."),
   bytes: z.number().int().positive().max(500 * 1024 * 1024),
   brandId: z.uuid().optional(),
   collectionId: z.uuid().optional(),

@@ -66,6 +66,13 @@ export function sniffFile(bytes: Uint8Array, filename: string): { kind: FileKind
   return { kind: "unknown", mime: "application/octet-stream" };
 }
 
+/**
+ * Declared types a browser may announce for a library upload. The bytes are still checked by `sniffFile`
+ * when the upload is finalized; this stops anything else from being stored at all. Browsers send
+ * application/octet-stream (or nothing) for types they don't know, e.g. some .md files.
+ */
+export const UPLOAD_MIME = /^(image\/(png|jpeg|gif|webp)|video\/(mp4|quicktime|webm)|audio\/(mpeg|mp3|mp4|x-m4a|aac|wav|x-wav|ogg|flac|x-flac|webm)|text\/(plain|csv|markdown|x-markdown|html|tab-separated-values)|application\/(pdf|octet-stream|vnd\.ms-excel|vnd\.openxmlformats-officedocument\.(wordprocessingml\.document|presentationml\.presentation|spreadsheetml\.sheet)))$/;
+
 /** Width/height from image headers (PNG, JPEG, GIF, WebP) without decoding pixels. */
 export function imageDimensions(b: Uint8Array): { width: number; height: number } | undefined {
   const dv = new DataView(b.buffer, b.byteOffset, b.byteLength);
