@@ -92,16 +92,19 @@ export function VisualEditor({ scene, workspaceId, brandId, readOnly, onChange, 
 
   useEffect(() => () => void canvasRef.current?.dispose(), []);
 
-  async function exportPng() {
+  // JPEG is accepted by every channel (Instagram takes nothing else); PNG only when transparency must survive
+  const format = scene.background.transparent ? "png" : "jpeg";
+
+  async function exportImage() {
     const c = canvasRef.current;
     if (!c) return;
     setBusy(true);
     setErr("");
     try {
       c.discardActiveObject();
-      const blob = await c.toBlob({ format: "png", multiplier: 1 / scale, enableRetinaScaling: false });
+      const blob = await c.toBlob({ format, quality: 0.95, multiplier: 1 / scale, enableRetinaScaling: false });
       if (!blob) throw new Error("Could not render the image.");
-      const asset = await uploadFile(workspaceId, new File([blob], `${scene.preset}.png`, { type: "image/png" }), brandId);
+      const asset = await uploadFile(workspaceId, new File([blob], `${scene.preset}.${format === "jpeg" ? "jpg" : "png"}`, { type: `image/${format}` }), brandId);
       onExported(asset.id);
     } catch (e) {
       setErr((e as Error).message.includes("tainted") ? "An image couldn't be loaded for export (storage CORS). Check the media bucket's CORS settings." : (e as Error).message);
@@ -116,7 +119,7 @@ export function VisualEditor({ scene, workspaceId, brandId, readOnly, onChange, 
         <canvas ref={el} />
       </div>
       <p className="text-xs text-[var(--text-muted)]">{scene.width}×{scene.height}px · double-click text to edit · drag to move</p>
-      {!readOnly && <div><Button variant="secondary" onClick={exportPng} disabled={busy}>{busy ? "Exporting…" : scene.exportAssetId ? "Export again" : "Export PNG to media"}</Button></div>}
+      {!readOnly && <div><Button variant="secondary" onClick={exportImage} disabled={busy}>{busy ? "Exporting…" : scene.exportAssetId ? "Export again" : `Export ${format.toUpperCase()} to media`}</Button></div>}
       {err && <p className="text-xs text-[var(--danger)]">{err}</p>}
     </div>
   );

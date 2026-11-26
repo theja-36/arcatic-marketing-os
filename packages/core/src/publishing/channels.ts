@@ -99,6 +99,8 @@ export interface ChannelRule {
   accountTypes: AccountType[];
   maxChars: number | null;
   counting: "graphemes" | "x_weighted";
+  /** what validateTarget() enforces about media, in words; keep the two in step */
+  media: string;
   /** Postiz maxConcurrentJob for the provider (its own publish concurrency) */
   concurrency?: number;
   source: string;
@@ -107,27 +109,27 @@ export interface ChannelRule {
 const SRC = "postiz-app-main/libraries/nestjs-libraries/src/integrations/social";
 export const CHANNEL_RULES: Record<PublishChannel, ChannelRule> = {
   instagram: {
-    label: "Instagram", transport: "postiz", maxChars: 2200, counting: "graphemes", concurrency: 400, source: `${SRC}/instagram.provider.ts`,
+    label: "Instagram", transport: "postiz", media: "Required. Up to 20 items. Images must be JPEG.", maxChars: 2200, counting: "graphemes", concurrency: 400, source: `${SRC}/instagram.provider.ts`,
     accountTypes: [
       { identifier: "instagram", label: "Instagram (via Facebook Page)", note: "Business or Creator account linked to a Facebook Page" },
       { identifier: "instagram-standalone", label: "Instagram (Instagram login)", note: "Professional account without a Facebook Page" },
     ],
   },
-  facebook: { label: "Facebook Page", transport: "postiz", maxChars: 63206, counting: "graphemes", concurrency: 500, source: `${SRC}/facebook.provider.ts`, accountTypes: [{ identifier: "facebook", label: "Facebook Page" }] },
+  facebook: { label: "Facebook Page", transport: "postiz", media: "Optional. A story needs an image or video.", maxChars: 63206, counting: "graphemes", concurrency: 500, source: `${SRC}/facebook.provider.ts`, accountTypes: [{ identifier: "facebook", label: "Facebook Page" }] },
   linkedin: {
-    label: "LinkedIn", transport: "postiz", maxChars: 3000, counting: "graphemes", concurrency: 8, source: `${SRC}/linkedin.provider.ts`,
+    label: "LinkedIn", transport: "postiz", media: "Optional. A video must be the only item. A carousel needs 2 or more images.", maxChars: 3000, counting: "graphemes", concurrency: 8, source: `${SRC}/linkedin.provider.ts`,
     accountTypes: [{ identifier: "linkedin", label: "LinkedIn profile" }, { identifier: "linkedin-page", label: "LinkedIn company page" }],
   },
-  x: { label: "X", transport: "postiz", maxChars: 280, counting: "x_weighted", concurrency: 10, source: `${SRC}/x.provider.ts`, accountTypes: [{ identifier: "x", label: "X account", note: "Premium 4,000-character posts aren't used; Arcatic keeps posts within 280" }] },
+  x: { label: "X", transport: "postiz", media: "Optional.", maxChars: 280, counting: "x_weighted", concurrency: 10, source: `${SRC}/x.provider.ts`, accountTypes: [{ identifier: "x", label: "X account", note: "Premium 4,000-character posts aren't used; Arcatic keeps posts within 280" }] },
   tiktok: {
-    label: "TikTok", transport: "postiz", maxChars: 2000, counting: "graphemes", source: `${SRC}/tiktok.provider.ts`,
+    label: "TikTok", transport: "postiz", media: "Required. One video, or photos up to 1080 px on the shorter side.", maxChars: 2000, counting: "graphemes", source: `${SRC}/tiktok.provider.ts`,
     accountTypes: [{ identifier: "tiktok", label: "TikTok" }, { identifier: "tiktok-business", label: "TikTok Business" }],
   },
-  youtube: { label: "YouTube", transport: "postiz", maxChars: 5000, counting: "graphemes", concurrency: 200, source: `${SRC}/youtube.provider.ts`, accountTypes: [{ identifier: "youtube", label: "YouTube channel" }] },
-  threads: { label: "Threads", transport: "postiz", maxChars: 500, counting: "graphemes", concurrency: 20, source: `${SRC}/threads.provider.ts`, accountTypes: [{ identifier: "threads", label: "Threads" }] },
-  gbp: { label: "Google Business Profile", transport: "postiz", maxChars: 1500, counting: "graphemes", concurrency: 3, source: `${SRC}/gmb.provider.ts`, accountTypes: [{ identifier: "gmb", label: "Business Profile location" }] },
-  wordpress: { label: "WordPress", transport: "wordpress", maxChars: null, counting: "graphemes", source: "Arcatic WordPress REST adapter (endpoints as used by Postiz wordpress.provider.ts)", accountTypes: [] },
-  email: { label: "Email (Mautic segment)", transport: "mautic", maxChars: null, counting: "graphemes", source: "Arcatic Mautic adapter (mautic-7.x EmailBundle API)", accountTypes: [] },
+  youtube: { label: "YouTube", transport: "postiz", media: "Required. Exactly one video.", maxChars: 5000, counting: "graphemes", concurrency: 200, source: `${SRC}/youtube.provider.ts`, accountTypes: [{ identifier: "youtube", label: "YouTube channel" }] },
+  threads: { label: "Threads", transport: "postiz", media: "Optional.", maxChars: 500, counting: "graphemes", concurrency: 20, source: `${SRC}/threads.provider.ts`, accountTypes: [{ identifier: "threads", label: "Threads" }] },
+  gbp: { label: "Google Business Profile", transport: "postiz", media: "Optional. One image; no video.", maxChars: 1500, counting: "graphemes", concurrency: 3, source: `${SRC}/gmb.provider.ts`, accountTypes: [{ identifier: "gmb", label: "Business Profile location" }] },
+  wordpress: { label: "WordPress", transport: "wordpress", media: "Optional. The first image becomes the featured image; videos are not uploaded.", maxChars: null, counting: "graphemes", source: "Arcatic WordPress REST adapter (endpoints as used by Postiz wordpress.provider.ts)", accountTypes: [] },
+  email: { label: "Email (Mautic segment)", transport: "mautic", media: "Attachments are not sent.", maxChars: null, counting: "graphemes", source: "Arcatic Mautic adapter (mautic-7.x EmailBundle API)", accountTypes: [] },
 };
 
 export const isPublishChannel = (c: string): c is PublishChannel => (PUBLISH_CHANNELS as readonly string[]).includes(c);

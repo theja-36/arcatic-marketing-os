@@ -26,7 +26,9 @@ export function Button({ variant = "primary", className, ...p }: ButtonHTMLAttri
 }
 
 export function Card({ className, ...p }: HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn("rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] p-5 shadow-[var(--shadow-1)]", className)} {...p} />;
+  // cn() only joins, and the stylesheet order would let p-5 beat a smaller padding the caller asked for
+  const padded = /(^|\s)p-\d/.test(className ?? "");
+  return <div className={cn("rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] shadow-[var(--shadow-1)]", !padded && "p-5", className)} {...p} />;
 }
 
 export function Input({ className, ...p }: InputHTMLAttributes<HTMLInputElement>) {

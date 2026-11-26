@@ -30,6 +30,14 @@ describe("validateTarget", () => {
     expect(yt.issues.map((i) => i.message).join(" ")).toMatch(/exactly one video/);
     expect(validateTarget({ channel: "youtube", text: "d", media: [vid()], settings: { title: "Launch", type: "unlisted", selfDeclaredMadeForKids: "no" } }).passed).toBe(true);
   });
+  it("Instagram images must be JPEG; other channels take PNG", () => {
+    const png = img(1080, 1350, "png");
+    const r = validateTarget({ channel: "instagram", text: "hi", media: [png], settings: {} });
+    expect(r.passed).toBe(false);
+    expect(r.issues[0]!.message).toMatch(/JPEG images only; one is \.png/);
+    expect(validateTarget({ channel: "instagram", text: "hi", media: [img(1080, 1350, "jpeg"), vid()], settings: {} }).passed).toBe(true);
+    expect(validateTarget({ channel: "facebook", text: "hi", media: [png], settings: {} }).passed).toBe(true);
+  });
   it("never chooses who can see a TikTok or YouTube post for you", () => {
     const messages = (channel: "tiktok" | "youtube", settings: Record<string, unknown>) => validateTarget({ channel, text: "x", media: [vid()], settings }).issues.map((i) => i.message).join(" ");
     expect(messages("tiktok", {})).toMatch(/Choose who can watch/);

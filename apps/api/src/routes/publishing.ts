@@ -96,7 +96,10 @@ export const publishingRoutes = (deps: ApiDeps) => {
   // ---------------------------------------------------------------- workspace: back-ends
   r.get("/publishing/connections", can("channel.read"), async (c) => {
     const rows = check(await c.get("db").from("publishing_connections").select("provider, base_url, username, status, last_checked_at, last_error, updated_at").eq("workspace_id", ws(c)));
-    return c.json({ data: rows, postizConfigured: !!deps.postizUrl, channels: PUBLISH_CHANNELS.map((k) => ({ key: k, label: CHANNEL_RULES[k].label, transport: CHANNEL_RULES[k].transport, accountTypes: CHANNEL_RULES[k].accountTypes })) });
+    return c.json({ data: rows, postizConfigured: !!deps.postizUrl, mode: deps.publishMode ?? "dry_run", channels: PUBLISH_CHANNELS.map((k) => {
+      const { label, transport, accountTypes, maxChars, media } = CHANNEL_RULES[k];
+      return { key: k, label, transport, accountTypes, maxChars, media };
+    }) });
   });
 
   /** One Postiz organisation per workspace: the admin pastes that organisation's public API key. */

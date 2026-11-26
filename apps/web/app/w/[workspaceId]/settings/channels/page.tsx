@@ -12,7 +12,8 @@ type Account = {
   id: string; brand_id: string | null; provider: string; display_name: string | null; avatar_url: string | null; status: string; channel: string; transport: string;
   enabled: boolean; min_role: string; settings: { identifier?: string; siteUrl?: string }; last_synced_at: string | null; last_error: string | null;
 };
-type Overview = { data: Conn[]; postizConfigured: boolean; channels: Array<{ key: string; label: string; transport: string; accountTypes: AccountType[] }> };
+type Overview = { data: Conn[]; postizConfigured: boolean; mode: "dry_run" | "live"; channels: Array<{ key: string; label: string; transport: string; accountTypes: AccountType[]; maxChars: number | null; media: string }> };
+const ROUTE: Record<string, string> = { postiz: "Publishing service (Postiz)", wordpress: "Your WordPress site", mautic: "Your Mautic instance" };
 const statusTone = (s: string) => (s === "active" ? "success" : s === "refresh_needed" ? "warning" : s === "disconnected" ? "neutral" : "danger");
 
 function Channels() {
@@ -141,6 +142,33 @@ function Channels() {
           ))}
         </div>
       </Card>
+
+      {overview.data && (
+        <Card className="flex flex-col gap-3">
+          <h2 className="font-semibold">What each channel accepts</h2>
+          <p className="text-sm text-[var(--text-muted)]">
+            Checked before anything is queued. The platform can still refuse a post, for example over its daily quota or file size.
+            {overview.data.mode === "dry_run" && " This installation is in dry-run mode: scheduled posts are checked and recorded, not sent."}
+          </p>
+          <div>
+            <table className="w-full text-left text-sm">
+              <thead className="text-xs text-[var(--text-muted)]">
+                <tr><th className="py-2 pr-3 font-medium">Channel</th><th className="hidden py-2 pr-3 font-medium md:table-cell">Sent through</th><th className="py-2 pr-3 font-medium">Text limit</th><th className="py-2 font-medium">Media</th></tr>
+              </thead>
+              <tbody className="divide-y divide-[var(--border)]">
+                {overview.data.channels.map((c) => (
+                  <tr key={c.key} className="align-top">
+                    <th scope="row" className="py-2 pr-3 font-medium">{c.label}</th>
+                    <td className="hidden py-2 pr-3 md:table-cell">{ROUTE[c.transport] ?? c.transport}</td>
+                    <td className="py-2 pr-3 tabular-nums">{c.maxChars ? c.maxChars.toLocaleString("en-US") : "—"}</td>
+                    <td className="py-2">{c.media}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </Card>
+      )}
 
       <AnalyticsSources workspaceId={workspaceId} brands={brands.data?.data ?? []} manage={manage} />
 
