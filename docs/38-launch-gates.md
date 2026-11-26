@@ -8,13 +8,13 @@ Labels: **local verified** → **hosted-staging verified** → **launch ready**.
 
 | # | Gate | Result |
 |---|---|---|
-| A1 | Typecheck, unit and API tests | **Pass** (1 render test skipped) |
+| A1 | Typecheck, unit and API tests | **Pass** (1 render test skipped by default; it passes when run against an installed FFmpeg) |
 | A2 | Migrations apply to an empty database; row-level security and grants checks | **Pass** (29 migrations, smoke sections 1–29, on a real Supabase database; all 30 on a throwaway Postgres) |
 | A3 | Production web build | **Pass** |
 | A4 | Screen and journey checks | **Pass** on a fixture backend |
 | A5 | Journeys against a real local database and worker with the current code | **Pass** (45/45 and 57/57; Temporal schedules not covered) |
 | A6 | Vector search checked with real pgvector | **Pass** (made-up vectors; no embedding model) |
-| A7 | Video render with FFmpeg | **Fail — not run** |
+| A7 | Video render with FFmpeg | **Pass on this machine** (FFmpeg 9.1; the worker image's FFmpeg is not verified) |
 | A8 | No critical or high dependency advisories | **Pass** (1 moderate remains, audit §5) |
 | A9 | Secret scan of tree and history | **Pass**, rerun at the end of 2026-11-26 (own scanner) |
 

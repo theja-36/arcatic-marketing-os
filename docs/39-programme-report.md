@@ -12,25 +12,25 @@
 
 | Status | Count | At audit |
 |---|---|---|
-| Verified end to end (V) | 24 | 21 |
-| Built, unverified (U) | 38 | 31 |
-| Partial (P) | 20 | 28 |
+| Verified end to end (V) | 25 | 21 |
+| Built, unverified (U) | 35 | 31 |
+| Partial (P) | 23 | 28 |
 | Scaffold or sample only (S) | 0 | 0 |
 | Missing (M) | 3 | 5 |
-| Externally blocked (B) | 32 | 32 |
+| Externally blocked (B) | 31 | 32 |
 | **Total** | 117 | 117 |
 
 Competitive gaps G1–G13: V 1 · U 2 · P 7 · M 2 · B 1.
 
-New in V: 1.4 (roles and brand access), 1.5 (audit log), 7.11 (publishing dry run). Counts are rows of very different size, not a percentage done.
+New in V: 1.4 (roles and brand access), 1.5 (audit log), 7.11 (publishing dry run), 6.7 (video render, on this Mac only). Counts are rows of very different size, not a percentage done.
 
 | | IDs (without the `PB-` prefix) |
 |---|---|
-| V | 0.3, 1.1, 1.2, 1.4, 1.5, 1.8, 1.12, 2.3, 2.4, 3.1, 4.4, 4.7, 5.2, 5.11, 5.13, 5.14, 5.17, 7.4, 7.11, 8.1, 8.11, 10.3, 12.1, 12.3 |
-| U | 0.1, 0.2, 0.5, 1.3, 1.6, 1.7, 1.10, 1.11, 2.1, 2.6, 2.7, 3.4, 3.9, 3.11, 4.3, 4.6, 4.9, 5.3, 5.8, 5.16, 6.4–6.6, 6.8, 7.3, 7.5, 7.6, 8.7, 8.8, 10.1, 10.2, 10.5, 11.3, 11.5, 12.2, 12.6, X.1, X.4 |
-| P | 0.4, 1.9, 3.8, 4.5, 5.9, 5.15, 5.18, 6.1, 6.2, 7.1, 7.10, 7.12, 8.9, 8.10, 9.3, 10.6, 12.4, 12.5, X.2, X.3 |
+| V | 0.3, 1.1, 1.2, 1.4, 1.5, 1.8, 1.12, 2.3, 2.4, 3.1, 4.4, 4.7, 5.2, 5.11, 5.13, 5.14, 5.17, 6.7, 7.4, 7.11, 8.1, 8.11, 10.3, 12.1, 12.3 |
+| U | 0.1, 0.2, 0.5, 1.3, 1.6, 1.7, 1.10, 1.11, 2.1, 2.6, 2.7, 3.4, 3.9, 3.11, 4.3, 4.6, 4.9, 5.3, 5.8, 5.16, 6.4, 7.3, 7.5, 7.6, 8.7, 8.8, 10.1, 10.2, 10.5, 11.3, 11.5, 12.2, 12.6, X.1, X.4 |
+| P | 0.4, 1.9, 3.8, 4.5, 5.9, 5.15, 5.18, 6.1, 6.2, 6.5, 6.6, 6.8, 7.1, 7.10, 7.12, 8.9, 8.10, 9.3, 10.6, 12.4, 12.5, X.2, X.3 |
 | M | 3.7 social-account reference sources · 5.5 AI video · 8.4 Google Analytics and Search Console |
-| B | 2.2, 2.5, 3.2, 3.3, 3.5, 3.6, 3.10, 4.1, 4.2, 4.8, 5.1, 5.4, 5.6, 5.7, 5.10, 5.12, 6.3, 6.7, 7.2, 7.7–7.9, 8.2, 8.3, 8.5, 8.6, 9.1, 9.2, 10.4, 11.1, 11.2, 11.4 |
+| B | 2.2, 2.5, 3.2, 3.3, 3.5, 3.6, 3.10, 4.1, 4.2, 4.8, 5.1, 5.4, 5.6, 5.7, 5.10, 5.12, 6.3, 7.2, 7.7–7.9, 8.2, 8.3, 8.5, 8.6, 9.1, 9.2, 10.4, 11.1, 11.2, 11.4 |
 
 ## 2. What works end to end locally
 
@@ -54,14 +54,15 @@ From 2026-11-18/19 and not repeated: install and offline in desktop Chrome, the 
 | Check on 2026-11-26 | Result |
 |---|---|
 | Typecheck | 9/9 packages |
-| Unit and API tests | 690 passed, 1 skipped (external services faked) |
+| Unit and API tests | 693 passed, 1 skipped (external services faked). The skipped render test passes against the installed FFmpeg |
 | 29 migrations, row-level security, grants, real pgvector | Pass on a real Supabase database; migration `0030` applied there afterwards, and all 30 pass the throwaway-database check |
 | Real-stack journeys | 45/45 and 57/57 |
 | 16 clicked journeys on an in-memory fixture | 16/16 |
 | Secret scan, tree and history | 0 hits (849 files and history; own scanner) |
 | Dependency audit | **Pass**: 0 critical, 0 high, 1 moderate (was 3 critical, 7 high) |
 | 46 screens on the in-memory fixture, production web build | Pass |
-| Temporal schedules, Docker images, FFmpeg render, Playwright, lint, load and security testing | Not run |
+| Video and audio with FFmpeg 9.1 on the real local stack: upload, playback, render, review, approval | Pass for what was tried; three faults found and fixed (D-26 to D-28, `docs/evidence/local-ffmpeg/20261126.md`) |
+| Temporal schedules, Docker images, Playwright, lint, load and security testing | Not run |
 
 **Found by the real-database run and fixed:** on a Supabase database with its older default privileges, visitor and signed-in roles held more table permissions than intended, including `TRUNCATE` (D-19, migration `0029`). Row-level security still hid the rows. The earlier throwaway-database check did not model this; it does now.
 
@@ -75,7 +76,6 @@ From 2026-11-18/19 and not repeated: install and offline in desktop Chrome, the 
 | Embedding provider | 3.10 |
 | Google OAuth client | 3.6 |
 | Image generation provider or GPU | 5.4 |
-| FFmpeg | 6.7 |
 | Postiz, platform developer apps and reviews | 7.2, 7.7, 7.8, 8.2 |
 | WordPress test site | 7.9 |
 | Matomo, Mautic, ad accounts | 8.3, 8.5, 8.6, 11.4 |
@@ -105,7 +105,7 @@ Judgement, not measurement. One engineer; platform review waiting time is not in
 
 Unblocked and not built:
 
-- Studio: rich text editing; video playback in the library picker; try upload, processing and the review inbox with FFmpeg installed and a video rendered by the app
+- Studio: rich text editing; video playback in the library picker; check image and logo overlays, trim, split, reorder, audio replace and the other export presets on a real render; show render errors next to the Render button
 - Publishing: queue reordering and shuffling, recurring posts and other scheduling modes; channel groups and suggested times; Mailchimp; Instagram data-deletion callback and comment webhooks; TikTok's required posting screen; JPEG conversion at publish time (Instagram drafts have a button that makes a JPEG copy instead)
 - Onboarding: guided confirm step; social-account reference sources; persona records
 - Mobile composing
@@ -179,7 +179,7 @@ In order. Gates and pass marks: [38](38-launch-gates.md).
 6. Email delivering sign-up and reset messages.
 7. Publishing routes approved and used once from test accounts, or sell without publishing.
 8. Payment provider live after one reconciled test cycle.
-9. FFmpeg render proven, or video editing left out.
+9. A video render proven inside the worker image on hosting (so far only on this Mac), or video editing left out.
 10. Independent security test, load test, accessibility check with a screen reader and real phones.
 11. Private beta with no severity-1 or -2 incident.
 

@@ -48,14 +48,15 @@ Evidence keys: **J** = `docs/evidence/local-journey/20261119141435.md` (33/33, 2
 | Check | Result |
 |---|---|
 | Typecheck | Pass, 9/9 |
-| Unit + API tests | Pass: core 255, api 225, jobs 94 (1 skipped), ai 41, integrations 37, web 28, database 10 |
+| Unit + API tests | Pass: core 255, api 228, jobs 94 (1 skipped), ai 41, integrations 37, web 28, database 10 |
 | Migrations on a real Supabase database (PostgreSQL 17, pgvector 0.8.2) | Pass: 29 migrations, then `0030` (posting times) applied on top |
 | Row-level security smoke (sections 1–29) and grants, on that database | Pass, after D-19 was fixed (grants failed before); run before `0030` |
 | Vector and hybrid knowledge search with real pgvector | Pass (`supabase/tests/real/30_vector_search.sql`) |
 | `scripts/local/db-check.sh` (throwaway Postgres) | Pass with all 30 migrations (plain Postgres, vector replaced by a placeholder); also checks a database with Supabase's older default privileges |
 | Demo seed and `demo:verify` through the real API, worker and web app | Pass: every listed page and API read |
-| Real journeys | `demo:journey` 45/45 (`docs/evidence/local-journey/20261126202714.md`), `demo:programme` 57/57 including posting times and the queue (`docs/evidence/local-programme/20261126202727.md`) |
+| Real journeys | `demo:journey` 45/45 (`docs/evidence/local-journey/20261126210814.md`), `demo:programme` 57/57 including posting times and the queue (`docs/evidence/local-programme/20261126210822.md`) |
 | Built-in browser on the real stack | Sign-in, Team, Audit log, Channels, content editor, one channel copy by click; review inbox (comparison, checklist, one approval by click; a design before and after, and the files, viewed); publishing queue (reschedule, turn off, cancel by click); a draft with two attached library images (thumbnails, preview and the format warning viewed; adding files by click only on the fixture); two PNGs turned into JPEG copies from real storage and saved (the saved files read back as JPEG); an image uploaded and attached from inside a draft; a video upload through real storage ending in the “FFmpeg isn't available” notice; that test clip, then marked ready by hand in the local database, played in the draft |
+| Video and audio with FFmpeg 9.1 on the real stack | Uploads processed and played, a damaged file refused, a preview and a final render, then sent to a draft, reviewed and approved. Found D-26 to D-28 (`docs/evidence/local-ffmpeg/20261126.md`). The worker image's own FFmpeg was not run |
 | Screen checks on the fixture | 46 routes and 16/16 journeys, with draft attachments, uploads and video playback, JPEG copies and posting times (includes a production web build). The posting-times editor and “Add to queue” have been seen only here, not on the real stack |
 | Secret scan, tree and history | 0 hits (849 files and history; own scanner) |
 | Dependency audit | **Pass at high level**: 0 critical, 0 high, 1 moderate (§5). Before the upgrade: 3 critical, 7 high, 28 moderate, 2 low |
@@ -93,6 +94,9 @@ Evidence keys: **J** = `docs/evidence/local-journey/20261119141435.md` (33/33, 2
 | D-23 | High | The design editor drew every layer from its centre while designs are measured from the top-left corner (a Fabric 7 default), so text, shapes and pictures sat half a box up and left, partly off the canvas, and exported images were wrong the same way. **Fixed**. Images exported before the fix should be exported again, and a text box dragged in the editor before it may have a shifted position saved | Seen in the browser; a pixel check in the fixture journeys fails with the old setting |
 | D-24 | Low | Saving a text edit did not copy the draft's list of attached files to the new version. **Fixed** | Code review; API test |
 | D-25 | Medium | AI rewrites, translations, copies to another channel and restores of an earlier version did not carry the draft's attached files. **Fixed**: each keeps them; a restore brings back the files that version had | API and activity tests; copy and restore on the real stack. The AI rewrite and translation paths are tested with a fake model only |
+| D-26 | Medium | A video sent to content without a caption had no text box, so the draft could never be completed. **Fixed**: Caption and Hashtags boxes are always made, and a stuck draft offers “Add caption” | Seen in the browser; API test |
+| D-27 | Medium | A saved draft with every box blank and no attached file or design passed the checklist, so it could be submitted empty. **Fixed** | API test (found while fixing D-26) |
+| D-28 | High | Sending a rendered video to content ignored the Brand Kit's banned words and required disclaimers, and approval relies on that check. **Fixed** | Code review during the real run; API test; disclaimer seen in the browser |
 
 ### 2.1 Fixes made after the audit (2026-11-26)
 
@@ -150,13 +154,13 @@ These are own scripts, not Playwright (installing it needs a download). Neither 
 
 A **new, separate** Supabase project (`arcatic-verify`, outside the repository) held a fresh database with all 29 migrations. The existing demo volumes were backed up and never mounted. Temporal was the local test server; email, AI and social providers were not configured. Publishing used a **stand-in for Postiz on this machine**, in dry run: it received two read requests and no post or upload.
 
-Not covered: Temporal schedules (the test server refused both, so billing, analytics and maintenance runs did not execute), real file deletion, invitations by email, API keys from an external client, video rendering, any provider.
+Not covered: Temporal schedules (the test server refused both, so billing, analytics and maintenance runs did not execute), real file deletion, invitations by email, API keys from an external client, video rendering (run later, see §1.1), any provider.
 
 Observed once and not explained: on first visits to the development web server some screens waited about 20 seconds before requesting data; repeat visits took about 2 seconds. A production build against this stack was not measured.
 
 ## 3. Capability matrix (provisional IDs)
 
-**Totals now (117 provisional rows):** V 24 · U 38 · P 20 · S 0 · M 3 · B 32. At audit time: V 21 · U 31 · P 28 · S 0 · M 5 · B 32. Three rows moved to **V** on the real-stack run of §2.3: PB-1.4, 1.5 and 7.11. These are counts of rows, not a percentage of completeness; rows differ greatly in size. Competitive gaps (13): V 0 · U 2 · P 7 · M 3 · B 1.
+**Totals now (117 provisional rows):** V 25 · U 35 · P 23 · S 0 · M 3 · B 31. At audit time: V 21 · U 31 · P 28 · S 0 · M 5 · B 32. Three rows moved to **V** on the real-stack run of §2.3: PB-1.4, 1.5 and 7.11; the FFmpeg run added PB-6.7 to **V** and moved 6.5, 6.6 and 6.8 from U to P. These are counts of rows, not a percentage of completeness; rows differ greatly in size. Competitive gaps (13): V 1 · U 2 · P 7 · M 2 · B 1.
 
 ### Phase 0 — Audit and architecture
 | ID | Capability | St | Evidence / reason |
@@ -201,7 +205,7 @@ Observed once and not explained: on first visits to the development web server s
 | PB-3.2 | URL and full-site crawl | B | Code + UT; Firecrawl |
 | PB-3.3 | PDF/DOCX/HTML upload and parsing | B | Code + UT; Docling service not run (could run locally) |
 | PB-3.4 | TXT/CSV ingestion | U | Native parsing code; not driven |
-| PB-3.5 | Audio/video transcription | B | Code + UT; Whisper and FFmpeg absent |
+| PB-3.5 | Audio/video transcription | B | Code + UT; Whisper absent (FFmpeg is installed on this Mac) |
 | PB-3.6 | Google Drive import | B | Code + UI; needs Google OAuth client and review |
 | PB-3.7 | Social-account reference sources | M | Not built |
 | PB-3.8 | Media library | P | Folders, upload, picker; tagging/search/replace not verified |
@@ -251,10 +255,10 @@ Observed once and not explained: on first visits to the development web server s
 | PB-6.2 | Drive and URL import | P | URL import built (D-01); Drive B |
 | PB-6.3 | Save generated assets to library | B | Needs generation |
 | PB-6.4 | Timeline: trim, split, reorder | U | Editor + `video/timeline.ts` UT; not driven |
-| PB-6.5 | Text/image/logo overlays | U | Same |
-| PB-6.6 | Audio add/replace/trim/align | U | Same |
-| PB-6.7 | Preview and FFmpeg render | B | Filter graph UT; FFmpeg not installed, Docker test skipped |
-| PB-6.8 | Platform export presets; send to scheduling | U | Presets in code |
+| PB-6.5 | Text/image/logo overlays | P | One text overlay rendered on the real stack; image and logo overlays not tried |
+| PB-6.6 | Audio add/replace/trim/align | P | Adding a track rendered on the real stack; replace, trim and align not tried |
+| PB-6.7 | Preview and FFmpeg render | V | Preview and final square render on the real local stack (`docs/evidence/local-ffmpeg/20261126.md`); render test passes with the installed FFmpeg. Worker image and hosting not run |
+| PB-6.8 | Platform export presets; send to scheduling | P | Square preset rendered, sent to content, reviewed and approved; other presets and scheduling the video not tried |
 
 ### Phase 7 — Publishing and calendar
 | ID | Capability | St | Evidence / reason |
@@ -344,8 +348,8 @@ Documents 01–09 exist (PRD, IA, schema, API, AI workflows, integration matrix,
 | G4 | Per-channel customisation in composer | P | = PB-5.18 |
 | G5 | Queue and scheduling modes, list view | P | List view built and driven on the real stack: upcoming, needs attention and done, with reschedule, turn off, retry and cancel. Posting times per account (weekly, in the account's time zone) and “Add to queue”, which takes the next free one; the database stops two queued posts sharing a time (programme check 4q–4z2). No reordering or shuffling of the queue, recurring posts or suggested times. A role that cannot read channels (reviewer) sees posts without the account or channel name |
 | G6 | Drag to reschedule | U | Built; real-pointer drag not verified |
-| G7 | Approvals inbox presentation | V | Review inbox: list, differences since the last decision, preview, checklist, decide; designs shown before and after with the changes in words; the files each version would publish. `docs/evidence/local-journey/20261126191227.md` (41/41); one approval clicked on the real stack. Video plays in the inbox on the fixture, with a clip recorded in the browser (16/16 journeys). Not tried with a video rendered by the app, or in the inbox on the real stack |
-| G8 | Brand assets in editor and previews | P | Preview uses some kit values and shows the first attached image. Drafts attach, order and remove images and videos from the media library, with the channel's format problems shown and, for Instagram, a JPEG copy of a PNG or WebP made in the browser (`docs/evidence/local-journey/20261126194144.md`). Images and video can also be uploaded from inside the draft, and an attached video plays in the preview and in the attachment list (the library picker shows still thumbnails only). Video needs FFmpeg to be processed; it is not installed here, so real-stack video uploads end as failed and playback there was checked with a clip marked ready by hand. No real social channel has received an attached file |
+| G7 | Approvals inbox presentation | V | Review inbox: list, differences since the last decision, preview, checklist, decide; designs shown before and after with the changes in words; the files each version would publish. `docs/evidence/local-journey/20261126191227.md` (41/41); one approval clicked on the real stack. Video plays in the inbox on the fixture, and on the real stack with a video rendered by the app, which was then approved (`docs/evidence/local-ffmpeg/20261126.md`) |
+| G8 | Brand assets in editor and previews | P | Preview uses some kit values and shows the first attached image. Drafts attach, order and remove images and videos from the media library, with the channel's format problems shown and, for Instagram, a JPEG copy of a PNG or WebP made in the browser (`docs/evidence/local-journey/20261126194144.md`). Images and video can also be uploaded from inside the draft, and an attached video plays in the preview and in the attachment list (the library picker shows still thumbnails only). With FFmpeg installed, MP4, MOV and WebM uploaded on the real stack are processed and play; without it they end as failed. No real social channel has received an attached file |
 | G9 | Home with performance and generated content | U | Command centre built; sample data only |
 | G10 | Analytics learning loop | P | Human-approved insights only |
 | G11 | Paid ads management | B | |
