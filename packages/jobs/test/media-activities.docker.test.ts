@@ -1,29 +1,38 @@
 /**
- * Real FFmpeg through Docker (opt-in): ARCATIC_FFMPEG_DOCKER=1 TMPDIR=<shared dir> pnpm vitest run test/media-activities.docker.test.ts
+ * Real FFmpeg (opt-in). Installed binaries: ARCATIC_FFMPEG_LOCAL=1 pnpm vitest run test/media-activities.docker.test.ts
+ * Through Docker: ARCATIC_FFMPEG_DOCKER=1 TMPDIR=<shared dir> pnpm vitest run test/media-activities.docker.test.ts
  * Exercises renderVideo/probeMedia end to end: download → plan → ffmpeg with progress → upload → probe → poster → DB.
  */
-import { chmodSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { execFileSync } from "node:child_process";
 import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 
-const enabled = process.env.ARCATIC_FFMPEG_DOCKER === "1";
+const docker = process.env.ARCATIC_FFMPEG_DOCKER === "1";
+const enabled = docker || process.env.ARCATIC_FFMPEG_LOCAL === "1";
 const run = enabled ? describe : describe.skip;
 
 vi.mock("@temporalio/activity", () => ({ ApplicationFailure: { create: (o: { message: string }) => new Error(o.message) }, Context: { current: () => ({ heartbeat: () => undefined, cancellationSignal: new AbortController().signal, cancelled: new Promise(() => undefined) }) } }));
 
 run("media activities with real ffmpeg", () => {
   it("probes uploads and renders a project to a new media asset", async () => {
-    const tmp = process.env.TMPDIR!.replace(/\/$/, "");
-    const bin = join(tmp, "bin");
-    mkdirSync(bin, { recursive: true });
-    for (const tool of ["ffmpeg", "ffprobe"]) {
-      writeFileSync(join(bin, tool), `#!/bin/sh\nexec docker run --rm -i -v "${tmp}:${tmp}" --entrypoint ${tool} arcatic-ffmpeg:test "$@"\n`);
-      chmodSync(join(bin, tool), 0o755);
+    const tmp = docker ? process.env.TMPDIR!.replace(/\/$/, "") : mkdtempSync(join(tmpdir(), "arcatic-ffmpeg-"));
+    let ffmpegBin = process.env.FFMPEG_PATH || "ffmpeg";
+    let ffprobeBin = process.env.FFPROBE_PATH || "ffprobe";
+    if (docker) {
+      const bin = join(tmp, "bin");
+      mkdirSync(bin, { recursive: true });
+      for (const tool of ["ffmpeg", "ffprobe"]) {
+        writeFileSync(join(bin, tool), `#!/bin/sh\nexec docker run --rm -i -v "${tmp}:${tmp}" --entrypoint ${tool} arcatic-ffmpeg:test "$@"\n`);
+        chmodSync(join(bin, tool), 0o755);
+      }
+      ffmpegBin = join(bin, "ffmpeg");
+      ffprobeBin = join(bin, "ffprobe");
     }
     const media = join(tmp, "src");
     mkdirSync(media, { recursive: true });
-    const ff = (...a: string[]) => execFileSync(join(bin, "ffmpeg"), ["-hide_banner", "-loglevel", "error", "-y", ...a]);
+    const ff = (...a: string[]) => execFileSync(ffmpegBin, ["-hide_banner", "-loglevel", "error", "-y", ...a]);
     ff("-f", "lavfi", "-i", "testsrc2=size=1280x720:rate=30:duration=4", "-f", "lavfi", "-i", "sine=duration=4", "-shortest", "-c:v", "libx264", "-preset", "ultrafast", "-c:a", "aac", join(media, "clip.mp4"));
     ff("-f", "lavfi", "-i", "sine=frequency=330:duration=10", "-c:a", "aac", join(media, "music.m4a"));
 
@@ -42,7 +51,7 @@ run("media activities with real ffmpeg", () => {
     });
     storage.set("w/b/clip/clip.mp4", new Uint8Array(readFileSync(join(media, "clip.mp4"))));
     storage.set("w/b/music/music.m4a", new Uint8Array(readFileSync(join(media, "music.m4a"))));
-    const acts = createMediaActivities({ db, ffmpegBin: join(bin, "ffmpeg"), ffprobeBin: join(bin, "ffprobe") });
+    const acts = createMediaActivities({ db, ffmpegBin, ffprobeBin });
 
     const probed = await acts.probeMedia({ jobId: "jp", workspaceId: "w", assetId: "clip", chargeCredits: 0 });
     expect(probed).toMatchObject({ hasAudio: true, hasVideo: true });

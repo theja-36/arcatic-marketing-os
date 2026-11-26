@@ -1,5 +1,6 @@
-import { addClip, emptyTimeline } from "@arcatic/core";
+import { addClip, compileBrandContext, emptyKit, emptyTimeline } from "@arcatic/core";
 import { describe, expect, it, vi } from "vitest";
+import { memDb } from "../../../packages/jobs/test/mem-db.js";
 import { buildApp } from "../src/app.js";
 import { renderCost } from "../src/routes/video.js";
 import type { ApiDeps, Membership } from "../src/types.js";
@@ -56,5 +57,37 @@ describe("video projects API", () => {
     expect(svc.ops.find((o) => o.table === "video_projects" && o.op === "update")?.payload).toMatchObject({ status: "rendering" });
     const { call: viewer } = setup("viewer", { video_projects: [{ id: P, status: "draft", revision: 4, timeline: tl, title: "x" }] });
     expect((await viewer("POST", `/video-projects/${P}/render`, { mode: "final" }, { "idempotency-key": "render-0004" })).status).toBe(403);
+  });
+});
+
+describe("sending a rendered video to content", () => {
+  async function send(payload: Record<string, unknown>) {
+    const kit = { ...emptyKit(BRAND, "A"), facts: { "vocabulary.banned": { id: "vocabulary.banned", value: ["cheap"], status: "approved" as const, origin: "human" as const, sources: [] } } };
+    const m = memDb({
+      brands: [{ id: BRAND, workspace_id: WS, languages: ["en"], active_kit_version_id: "kv" }],
+      brand_contexts: [{ kit_version_id: "kv", context: await compileBrandContext(kit) }],
+      video_projects: [{ id: P, workspace_id: WS, brand_id: BRAND, status: "rendered", revision: 2, rendered_revision: 2, output_asset_id: A, timeline: tl, title: "x" }],
+      content_items: [], content_versions: [],
+    });
+    const deps: ApiDeps = {
+      corsOrigins: [], verifyJwt: async () => ({ sub: "u1" }), resolveApiKey: async () => null, resolveMembership: async () => ({ role: "editor", brandRestricted: false }),
+      userDb: () => m.db, serviceDb: () => m.db, jobs: (async () => ({})) as never,
+    };
+    const res = await buildApp(deps).request(`/v1/workspaces/${WS}/brands/${BRAND}/video-projects/${P}/send-to-content`, { method: "POST", body: JSON.stringify(payload), headers: { authorization: "Bearer t", "content-type": "application/json" } });
+    expect(res.status).toBe(201);
+    return m.tables.content_versions![0] as { body: { doc: { blocks: Array<{ kind: string; text: string }> }; video: { assetId: string } }; validation_report: { passed: boolean; issues: Array<{ code: string }> } };
+  }
+
+  it("makes caption and hashtag boxes even when both are left blank", async () => {
+    const v = await send({ channel: "instagram" });
+    expect(v.body.doc.blocks.map((b) => [b.kind, b.text])).toEqual([["caption", ""], ["hashtags", ""]]);
+    expect(v.body.video.assetId).toBe(A);
+    expect(v.validation_report.passed).toBe(true);
+  });
+
+  it("holds the caption to the Brand Kit's rules", async () => {
+    const v = await send({ channel: "instagram", caption: "So cheap today" });
+    expect(v.validation_report.passed).toBe(false);
+    expect(v.validation_report.issues.map((i) => i.code)).toContain("banned_word");
   });
 });

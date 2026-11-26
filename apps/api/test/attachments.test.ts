@@ -1,4 +1,4 @@
-import { compileBrandContext, docFrom, emptyKit } from "@arcatic/core";
+import { compileBrandContext, docFrom, emptyKit, starterDoc } from "@arcatic/core";
 import { describe, expect, it } from "vitest";
 import { memDb } from "../../../packages/jobs/test/mem-db.js";
 import { buildApp } from "../src/app.js";
@@ -65,6 +65,19 @@ describe("attaching files to a draft", () => {
     const { call, newest } = await setup("editor", [GONE]);
     expect((await save(call, [GONE, PHOTO])).status).toBe(201);
     expect(newest()).toEqual([GONE, PHOTO]);
+  });
+
+  it("fails the checklist when every box is blank, unless a file goes with the draft", async () => {
+    const blank = starterDoc("social_post");
+    const passed = async (mediaAssetIds: string[]) => {
+      const { call } = await setup("editor");
+      const res = (await (await call("POST", "/versions", { baseVersion: 2, doc: blank, mediaAssetIds })).json()) as { validation: { passed: boolean; issues: Array<{ code: string }> } };
+      return res.validation;
+    };
+    const empty = await passed([]);
+    expect(empty.passed).toBe(false);
+    expect(empty.issues.map((i) => i.code)).toEqual(["empty"]);
+    expect((await passed([PHOTO])).passed).toBe(true);
   });
 
   it("is refused to viewers", async () => {

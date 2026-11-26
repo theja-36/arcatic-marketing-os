@@ -1,6 +1,7 @@
+import { brandRules } from "@arcatic/ai";
 import {
-  AppError, EXPORT_PRESETS, TimelineSchema, addClip, docFrom, emptyTimeline, estimateCredits, fromDbError, validateDoc, validateTimeline,
-  type ExportPreset, type Timeline,
+  AppError, EXPORT_PRESETS, TimelineSchema, addClip, emptyTimeline, estimateCredits, fromDbError, validateDoc, validateTimeline,
+  type BrandContext, type ContentDoc, type ExportPreset, type Timeline,
 } from "@arcatic/core";
 import { Hono, type Context } from "hono";
 import { z } from "zod";
@@ -114,9 +115,12 @@ export const videoRoutes = (deps: ApiDeps) => {
     const p = await project(c);
     if (!p.output_asset_id || p.rendered_revision !== p.revision) throw new AppError("conflict", "Render the latest version first.");
     const svc = deps.serviceDb();
-    const brand = check(await c.get("db").from("brands").select("languages").eq("id", brandId(c)).single()) as { languages: string[] };
-    const doc = docFrom([["caption", i.caption], ["hashtags", i.hashtags]], "human");
-    const validation = validateDoc("video", doc, i.channel);
+    const brand = check(await c.get("db").from("brands").select("languages, active_kit_version_id").eq("id", brandId(c)).single()) as { languages: string[]; active_kit_version_id: string | null };
+    const kit = brand.active_kit_version_id ? (check(await deps.serviceDb().from("brand_contexts").select("context").eq("kit_version_id", brand.active_kit_version_id).single()) as { context: BrandContext }).context : null;
+    // both boxes are made even when left blank, so the caption can still be written on the post
+    const doc: ContentDoc = { format: 1, blocks: ([["caption", i.caption], ["hashtags", i.hashtags]] as const).map(([kind, text], n) => ({ id: `b${n + 1}`, kind, text: text.trim(), origin: "human" as const })) };
+    // approval trusts this report, so the Brand Kit's rules apply here as they do to any draft
+    const validation = validateDoc("video", doc, i.channel, kit ? brandRules(kit, []) : {});
     const item = check(await svc.from("content_items").insert({
       workspace_id: c.get("workspaceId"), brand_id: brandId(c), type: "video", channel: i.channel, language: brand.languages[0] ?? "en", title: p.title,
       status: "draft", template: null, created_by: actor(c), metadata: { videoProjectId: p.id, revision: p.revision },
@@ -124,7 +128,7 @@ export const videoRoutes = (deps: ApiDeps) => {
     const v = check(await svc.from("content_versions").insert({
       workspace_id: c.get("workspaceId"), brand_id: brandId(c), content_item_id: item.id, version: 1, origin: "human",
       body: { format: 1, doc, video: { assetId: p.output_asset_id, projectId: p.id, revision: p.revision } }, media_asset_ids: [p.output_asset_id],
-      plain_text: `${i.caption}\n\n${i.hashtags}`.trim(), created_by: actor(c), validation_report: { passed: validation.passed, issues: validation.issues, stats: validation.stats },
+      plain_text: `${i.caption}\n\n${i.hashtags}`.trim(), created_by: actor(c), brand_context_version: kit?.version ?? null, brand_context_hash: kit?.hash ?? null, validation_report: { passed: validation.passed, issues: validation.issues, stats: validation.stats },
     }).select("id").single()) as { id: string };
     ok(await svc.from("content_items").update({ current_version_id: v.id }).eq("id", item.id));
     ok(await svc.from("video_projects").update({ content_item_id: item.id }).eq("id", p.id));

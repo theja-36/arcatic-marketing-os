@@ -110,20 +110,24 @@ export const contentRoutes = (deps: ApiDeps) => {
     const marked = transform?.startsWith("restore") || transform?.startsWith("variant") ? { doc, changed: [], added: [], removed: [] } : markHumanEdits(prev.body.doc ?? null, doc);
     const validation = validateDoc(it.type, marked.doc, it.channel, brandRules(brand, []));
     const sceneCheck = scene ? validateScene(scene, { colors: brand.data.visual.colors, fonts: brand.data.visual.fonts }) : undefined;
-    const passed = validation.passed && (sceneCheck?.passed ?? true);
+    // boxes alone aren't a post: it needs words, or a file or design to send
+    const made = prev.body as { scene?: Scene; video?: unknown; images?: unknown[] };
+    const blank = !marked.doc.blocks.some((b) => b.text.trim()) && !prev.media_asset_ids?.length && !(scene ?? made.scene) && !made.video && !made.images?.length;
+    const issues: typeof validation.issues = blank && !validation.issues.some((x) => x.code === "empty") ? [{ code: "empty", severity: "error", message: "There's nothing here yet." }, ...validation.issues] : validation.issues;
+    const passed = !blank && validation.passed && (sceneCheck?.passed ?? true);
     const svc = deps.serviceDb();
     const v = check(await svc.from("content_versions").insert({
       workspace_id: c.get("workspaceId"), brand_id: brandId(c), content_item_id: it.id, version: prev.version + 1, origin: transform ? "ai_edit" : "human",
       body: { ...prev.body, format: 1, doc: marked.doc, ...(scene && { scene }) }, plain_text: marked.doc.blocks.map((b) => b.text).join("\n\n").slice(0, 50_000),
       base_version: prev.version, transform, created_by: actor(c), media_asset_ids: prev.media_asset_ids ?? [], brand_context_version: brand.version, brand_context_hash: brand.hash,
-      validation_report: { passed, issues: validation.issues, stats: validation.stats, ...(sceneCheck && { scene: sceneCheck }) },
+      validation_report: { passed, issues, stats: validation.stats, ...(sceneCheck && { scene: sceneCheck }) },
     }).select(VERSION_LIST).single());   // unique (item, version) turns a concurrent save into a 409
     ok(await svc.from("content_items").update({ current_version_id: v.id }).eq("id", it.id));
     if (!transform && prev.body.doc) {
       const classes = classifyEdit(prev.body.doc, marked.doc);
       if (classes.length) await svc.from("learning_signals").insert({ workspace_id: c.get("workspaceId"), brand_id: brandId(c), content_item_id: it.id, content_version_id: v.id, signal: "edit", edit_class: classes.join(","), details: { changed: marked.changed, added: marked.added, removed: marked.removed }, actor_id: actor(c) });
     }
-    return { version: v, validation: { passed, issues: validation.issues, scene: sceneCheck } };
+    return { version: v, validation: { passed, issues, scene: sceneCheck } };
   }
   // ---- read -----------------------------------------------------------------
   r.get("/brands/:brandId/content", can("content.read"), async (c) => {

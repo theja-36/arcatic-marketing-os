@@ -7,12 +7,14 @@ import { KIND_LABEL } from "./types";
  * Block editor: each block is edited in place; locking a block protects it from regeneration.
  * Blocks you change become "yours" when saved.
  */
-export function BlockEditor({ doc, onChange, issues, selected, onSelect, readOnly }: {
-  doc: ContentDoc; onChange: (d: ContentDoc) => void; issues: DocIssue[]; selected: Set<string>; onSelect: (s: Set<string>) => void; readOnly: boolean;
+export function BlockEditor({ doc, type, onChange, issues, selected, onSelect, readOnly }: {
+  doc: ContentDoc; type?: string; onChange: (d: ContentDoc) => void; issues: DocIssue[]; selected: Set<string>; onSelect: (s: Set<string>) => void; readOnly: boolean;
 }) {
   const set = (id: string, patch: Partial<Block>) => onChange({ ...doc, blocks: doc.blocks.map((b) => (b.id === id ? { ...b, ...patch } : b)) });
   const canAddParagraph = doc.blocks.some((b) => b.kind === "paragraph" || b.kind === "body" || b.kind === "tweet");
   const addKind = doc.blocks.find((b) => b.kind === "tweet") ? "tweet" : doc.blocks.find((b) => b.kind === "paragraph") ? "paragraph" : "body";
+  // a post with nothing to type in would be stuck: a video can always get a caption, anything else a first block
+  const missing = type === "video" ? (doc.blocks.some((b) => b.kind === "caption") ? null : "caption") : doc.blocks.length ? null : "body";
   return (
     <div className="flex flex-col gap-3">
       {doc.blocks.map((b) => {
@@ -51,7 +53,10 @@ export function BlockEditor({ doc, onChange, issues, selected, onSelect, readOnl
           </div>
         );
       })}
-      {!readOnly && canAddParagraph && (
+      {!readOnly && missing && (
+        <div><Button variant="ghost" onClick={() => onChange({ ...doc, blocks: [{ id: nextBlockId(doc), kind: missing, text: "", origin: "human" }, ...doc.blocks] })}>Add {KIND_LABEL[missing]?.toLowerCase()}</Button></div>
+      )}
+      {!readOnly && !missing && canAddParagraph && (
         <div><Button variant="ghost" onClick={() => onChange({ ...doc, blocks: [...doc.blocks, { id: nextBlockId(doc), kind: addKind, text: "", origin: "human" }] })}>Add {KIND_LABEL[addKind]?.toLowerCase()}</Button></div>
       )}
     </div>

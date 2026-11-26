@@ -179,7 +179,7 @@ export default function Editor() {
           {scene && <Card><VisualEditor scene={scene} workspaceId={workspaceId} brandId={brandId} readOnly={!editable} onChange={setScene} onExported={(id) => { const s = { ...scene, exportAssetId: id }; setScene(s); void save(s); }} /></Card>}
           {v?.body?.video && <Card><VideoAttachment workspaceId={workspaceId} brandId={brandId} video={v.body.video} /></Card>}
           {isImage && v?.body?.images && <Card><GeneratedImages workspaceId={workspaceId} ids={v.body.images} /></Card>}
-          {doc && !isImage && <BlockEditor doc={doc} onChange={setDoc} issues={v?.validation_report?.issues ?? []} selected={selected} onSelect={setSelected} readOnly={!editable} />}
+          {doc && !isImage && <BlockEditor doc={doc} type={data.type} onChange={setDoc} issues={v?.validation_report?.issues ?? []} selected={selected} onSelect={setSelected} readOnly={!editable} />}
           {showAttachments && <Attachments key={contentId} workspaceId={workspaceId} brandId={brandId} channel={data.channel} ids={media} files={files} readOnly={!editable} afterDesign={!!v?.body?.scene}
             onChange={(ids, added) => { if (added) setPicked((p) => ({ ...p, ...Object.fromEntries(added.map((a) => [a.id, a])) })); setMedia(ids); }}
             onUploaded={(a) => { setPicked((p) => ({ ...p, [a.id]: a })); setMedia((list) => (list.includes(a.id) ? list : [...list, a.id])); }} />}
