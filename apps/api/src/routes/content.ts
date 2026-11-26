@@ -1,7 +1,7 @@
 import { TEMPLATES, brandRules, checkImagePrompt } from "@arcatic/ai";
 import {
   AppError, CONTENT_TYPE_DEFS, ContentDocSchema, LANGUAGES, PaginationSchema, SIZE_PRESETS, SceneSchema, TONE_OPTIONS, TRANSFORMS, VISUAL_TEMPLATES,
-  canEditContent, classifyEdit, contentCost, fromDbError, isContentType, isHandWritable, markHumanEdits, starterDoc, validateDoc, validateScene,
+  apiKeyCan, canEditContent, classifyEdit, contentCost, diffDocs, fromDbError, isContentType, isHandWritable, markHumanEdits, roleCan, starterDoc, validateDoc, validateScene,
   type BrandContext, type ContentDoc, type ContentType, type Estimate, type ModelTier, type Scene,
 } from "@arcatic/core";
 import type { GenerateContentInput } from "@arcatic/jobs";
@@ -15,6 +15,20 @@ import type { ApiDeps, AppEnv } from "../types.js";
 const ITEM_COLUMNS = "id, brand_id, campaign_id, topic_id, project_id, repurpose_run_id, source_ref, type, channel, language, title, status, current_version_id, approved_version_id, source_item_id, template, due_at, assignee_id, created_by, created_at, updated_at, metadata";
 const VERSION_LIST = "id, version, origin, transform, base_version, model, prompt_template, credits_cost, created_by, created_at, validation_report, regenerated_block_ids";
 const Tier = z.enum(["economy", "standard", "premium"]);
+const APPROVAL_COLUMNS = "id, content_item_id, content_version_id, status, comment, requested_by, reviewer_id, due_at, decided_at, created_at";
+const DECIDED = ["approved", "rejected", "changes_requested"];
+const ApprovalListSchema = z.object({ status: z.enum(["pending", "decided", "approved", "rejected", "changes_requested", "cancelled"]).default("pending") });
+type Approval = { id: string; content_item_id: string; content_version_id: string; status: string; comment: string | null; requested_by: string | null; reviewer_id: string | null; due_at: string | null; decided_at: string | null; created_at: string };
+type Report = { passed?: boolean; issues?: Array<{ severity: string }>; scene?: { passed?: boolean; issues?: Array<{ severity: string }> } } | null;
+type ReviewedVersion = { id: string; version: number; body: { doc?: ContentDoc; scene?: Scene; images?: string[]; video?: { revision?: number } }; validation_report: Report; media_asset_ids?: string[] | null };
+
+/** The checklist in numbers, for the inbox list. */
+function checkCounts(report: Report) {
+  if (!report) return null;
+  const issues = [...(report.issues ?? []), ...(report.scene?.issues ?? [])];
+  const count = (severity: string) => issues.filter((i) => i.severity === severity).length;
+  return { passed: !!report.passed && (report.scene?.passed ?? true), errors: count("error"), warnings: count("warning") };
+}
 const TYPE_KEYS = Object.keys(CONTENT_TYPE_DEFS) as [ContentType, ...ContentType[]];
 
 const GenerateSchema = z.object({
@@ -351,11 +365,79 @@ export const contentRoutes = (deps: ApiDeps) => {
     return c.json(a, 201);
   });
 
+  /** Names for the people on a review. API keys get none: reading approvals doesn't include reading members. */
+  async function peopleNames(c: Context<AppEnv>, ids: Array<string | null>) {
+    const wanted = [...new Set(ids.filter((x): x is string => !!x))];
+    if (!wanted.length || c.get("principal").kind !== "user") return new Map<string, string>();
+    const rows = check(await c.get("db").from("users").select("id, email, full_name").in("id", wanted)) as Array<{ id: string; email: string | null; full_name: string | null }>;
+    return new Map(rows.map((u) => [u.id, u.full_name || u.email || "A teammate"]));
+  }
+  const named = (names: Map<string, string>, id: string | null) => (id ? names.get(id) ?? null : null);
+
   r.get("/brands/:brandId/approvals", can("approval.read"), async (c) => {
-    const status = c.req.query("status") ?? "pending";
-    const rows = check(await c.get("db").from("approvals").select("id, status, comment, requested_by, reviewer_id, due_at, decided_at, created_at, content_version_id, item:content_items(id, title, type, channel, language)")
-      .eq("workspace_id", c.get("workspaceId")).eq("brand_id", brandId(c)).eq("status", status).order("created_at").limit(200));
-    return c.json({ data: rows });
+    const { status } = parse(ApprovalListSchema, c.req.query());
+    const base = c.get("db").from("approvals").select(APPROVAL_COLUMNS).eq("workspace_id", c.get("workspaceId")).eq("brand_id", brandId(c));
+    // 100 keeps the follow-up id filters inside the database gateway's URL limit
+    const rows = check(await (status === "decided" ? base.in("status", DECIDED).order("decided_at", { ascending: false }).limit(50) : base.eq("status", status).order("created_at").limit(100))) as Approval[];
+    if (!rows.length) return c.json({ data: [] });
+    const items = check(await c.get("db").from("content_items").select("id, title, type, channel, language").in("id", [...new Set(rows.map((a) => a.content_item_id))])) as Array<{ id: string }>;
+    const versions = check(await c.get("db").from("content_versions").select("id, version, validation_report").in("id", [...new Set(rows.map((a) => a.content_version_id))])) as Array<{ id: string; version: number; validation_report: Report }>;
+    const names = await peopleNames(c, rows.flatMap((a) => [a.requested_by, a.reviewer_id]));
+    return c.json({
+      data: rows.map((a) => {
+        const v = versions.find((x) => x.id === a.content_version_id);
+        return { ...a, item: items.find((x) => x.id === a.content_item_id) ?? null, version: v?.version ?? null, checks: checkCounts(v?.validation_report ?? null), requested_by_name: named(names, a.requested_by), reviewer_name: named(names, a.reviewer_id) };
+      }),
+    });
+  });
+
+  /** One submission as the reviewer needs it: what was sent, its checklist, and what changed since the last decision. */
+  r.get("/brands/:brandId/approvals/:approvalId", can("approval.read"), async (c) => {
+    const found = await c.get("db").from("approvals").select(APPROVAL_COLUMNS).eq("workspace_id", c.get("workspaceId")).eq("brand_id", brandId(c)).eq("id", c.req.param("approvalId")).maybeSingle();
+    if (found.error) throw fromDbError(found.error);
+    const a = found.data as Approval | null;
+    if (!a) throw new AppError("not_found", "Review not found.");
+    const it = check(await c.get("db").from("content_items").select(ITEM_COLUMNS).eq("id", a.content_item_id).single()) as unknown as { id: string; title: string | null; type: string; channel: string | null; language: string; status: string; current_version_id: string | null };
+    const all = check(await c.get("db").from("approvals").select(APPROVAL_COLUMNS).eq("content_item_id", a.content_item_id).order("created_at", { ascending: false }).limit(50)) as Approval[];
+    const earlier = all
+      .filter((x) => x.id !== a.id && DECIDED.includes(x.status) && x.decided_at && Date.parse(x.decided_at) <= Date.parse(a.created_at))
+      .sort((x, y) => Date.parse(y.decided_at!) - Date.parse(x.decided_at!));
+    const versionIds = [...new Set([a.content_version_id, ...earlier.map((x) => x.content_version_id)])];
+    const versions = check(await c.get("db").from("content_versions").select("id, version, body, validation_report, media_asset_ids").in("id", versionIds)) as ReviewedVersion[];
+    const submitted = versions.find((v) => v.id === a.content_version_id);
+    if (!submitted) throw new AppError("not_found", "The submitted version no longer exists.");
+    const last = earlier[0];
+    const before = last ? versions.find((v) => v.id === last.content_version_id) : undefined;
+    const names = await peopleNames(c, [a.requested_by, a.reviewer_id, ...earlier.map((x) => x.reviewer_id)]);
+    const differs = (x: unknown, y: unknown) => JSON.stringify(x ?? null) !== JSON.stringify(y ?? null);
+
+    const p = c.get("principal");
+    const role = c.get("role");
+    const may = p.kind === "api_key" ? apiKeyCan(role, p.scopes, "approval.decide") : roleCan(role, "approval.decide");
+    const ws = check(await c.get("db").from("workspaces").select("settings").eq("id", c.get("workspaceId")).single()) as { settings: { requireSeparateApprover?: boolean } | null };
+    const current = it.current_version_id === a.content_version_id;
+    const blocked = a.status !== "pending" ? null
+      : !may ? "Your role can read reviews but not decide them."
+      : ws.settings?.requireSeparateApprover && actor(c) && a.requested_by === actor(c) ? "You submitted this, and this workspace needs someone else to review it."
+      : !current ? "The draft changed after it was submitted. It needs to be submitted again."
+      : null;
+
+    return c.json({
+      approval: { id: a.id, status: a.status, comment: a.comment, created_at: a.created_at, due_at: a.due_at, decided_at: a.decided_at, requested_by_name: named(names, a.requested_by), reviewer_name: named(names, a.reviewer_id) },
+      item: { id: it.id, title: it.title, type: it.type, channel: it.channel, language: it.language, status: it.status },
+      version: { version: submitted.version, doc: submitted.body.doc ?? null, validation_report: submitted.validation_report },
+      baseline: last && before ? { version: before.version, decision: last.status, comment: last.comment, decided_at: last.decided_at, reviewer_name: named(names, last.reviewer_id) } : null,
+      diff: before?.body.doc && submitted.body.doc ? diffDocs(before.body.doc, submitted.body.doc) : null,
+      otherChanges: before ? [
+        ...(differs(before.body.scene, submitted.body.scene) ? ["design"] : []),
+        ...(differs(before.media_asset_ids, submitted.media_asset_ids) || differs(before.body.images, submitted.body.images) ? ["media"] : []),
+        ...(differs(before.body.video?.revision, submitted.body.video?.revision) ? ["video"] : []),
+      ] : [],
+      history: earlier.map((x) => ({ id: x.id, status: x.status, comment: x.comment, decided_at: x.decided_at, reviewer_name: named(names, x.reviewer_id), version: versions.find((v) => v.id === x.content_version_id)?.version ?? null })),
+      current,
+      canDecide: a.status === "pending" && !blocked,
+      blocked,
+    });
   });
 
   r.post("/brands/:brandId/approvals/:approvalId/decide", can("approval.decide"), async (c) => {

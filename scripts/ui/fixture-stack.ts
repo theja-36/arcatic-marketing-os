@@ -18,7 +18,23 @@ import { IDS, seed } from "./fixtures.js";
 const PORT = Number(process.env.FIXTURE_PORT ?? 4599);
 const WEB = process.env.FIXTURE_WEB_ORIGIN ?? "http://127.0.0.1:4600";
 
-const store = memDb(seed(), { post_performance: () => [], entitlement_usage: () => ({}) });
+/** The two approval functions, with the status changes the database makes (not its checks or locks). */
+const approvals = {
+  submit_for_approval: (a: Record<string, unknown>) => {
+    const item = store.tables.content_items!.find((i) => i.id === a.p_item)!;
+    const row = { id: crypto.randomUUID(), workspace_id: item.workspace_id, brand_id: item.brand_id, content_item_id: item.id, content_version_id: a.p_version, requested_by: a.p_actor, reviewer_id: null, status: "pending", comment: null, due_at: a.p_due, decided_at: null, created_at: new Date().toISOString() };
+    (store.tables.approvals ??= []).push(row);
+    item.status = "in_review";
+    return row;
+  },
+  decide_approval: (a: Record<string, unknown>) => {
+    const row = store.tables.approvals!.find((r) => r.id === a.p_approval)!;
+    Object.assign(row, { status: a.p_decision, comment: a.p_comment, reviewer_id: a.p_actor, decided_at: new Date().toISOString() });
+    store.tables.content_items!.find((i) => i.id === row.content_item_id)!.status = a.p_decision === "approved" ? "approved" : a.p_decision === "rejected" ? "draft" : "changes_requested";
+    return row;
+  },
+};
+const store: ReturnType<typeof memDb> = memDb(seed(), { post_performance: () => [], entitlement_usage: () => ({}), ...approvals });
 /** The in-memory builder lacks a few filters the routes use; they are accepted and ignored. */
 const lenient = (builder: any): any => new Proxy(builder, {
   get(target, prop) {

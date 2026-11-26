@@ -7,3 +7,4 @@ export * from "./cost.js";
 export * from "./wizards.js";
 export * from "./repurpose.js";
 export * from "./starter.js";
+export * from "./diff.js";

@@ -109,6 +109,45 @@ const JOURNEYS = [
     await p.shows(`${first} version`);
     if (await p.run(`${copies}.some((b) => b.textContent.trim() === ${JSON.stringify(first)})`)) throw new Error("a second copy for the same channel was offered");
   }],
+  ["Send a draft back, resubmit it: the review inbox shows what changed", "desktop", async (p) => {
+    const write = async (text) => {
+      await p.run(`document.querySelector("main textarea").focus(); document.querySelector("main textarea").select()`);
+      await p.type(await p.run(`document.querySelector("main textarea").getAttribute("aria-label")`), text);
+      await p.click("Save version");
+      await p.shows("Saved as a new version.");
+      await p.click("Submit for approval");
+      await p.shows("Submitted for review.");
+    };
+    await p.go(`${B}/create`);
+    await p.type("Title", "Review draft");
+    await p.click("Start writing");
+    await p.until(`/\\/content\\/[0-9a-f-]{36}$/.test(location.pathname) && !!document.querySelector("main textarea")`, "the editor");
+    const draft = await p.run("location.pathname");
+    await write("Order the box today.");
+
+    await p.go(`${B}/review`);
+    await p.shows("First review");
+    await p.shows("by Fixture Owner");
+    await p.click("Request changes");
+    await p.shows("Say what needs to change");
+    await p.type("Review comment", "Say hamper, not box.");
+    await p.click("Request changes");
+    await p.shows("Changes requested for “Review draft”.");
+    await p.shows("Nothing waiting for review");
+
+    await p.go(draft);
+    await p.until(`!!document.querySelector("main textarea")`, "the editor");
+    await write("Order the hamper today.");
+
+    await p.go(`${B}/review`);
+    await p.shows("Compared with version 2");
+    await p.shows("Say hamper, not box.");
+    await p.until(`document.querySelector("main del")?.textContent.includes("box") && document.querySelector("main ins")?.textContent.includes("hamper")`, "the changed word marked");
+    await p.click("Approve");
+    await p.shows("Approved “Review draft”.");
+    await p.click("Decided");
+    await p.until(`document.querySelector("main article")?.innerText.includes("Approved by Fixture Owner")`, "the decision on record");
+  }],
   ["Add a brand", "desktop", async (p) => {
     await p.go(`${W}/brands`);
     await p.click("Add brand");

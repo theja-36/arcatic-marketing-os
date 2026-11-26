@@ -45,8 +45,23 @@ async function main() {
   check("5 submitted for approval", sub.status === 201, sub.body?.status);
   check("5b the reviewer sees it in the approval queue", ((await call(reviewer, "GET", `${bp}/approvals`)).body.data as any[]).some((a) => a.item.id === draft.body.id));
   check("6 role boundary: reviewer cannot create drafts (403)", (await call(reviewer, "POST", `${bp}/content/draft`, { type: "social_post", title: "x" })).status === 403);
-  const dec = await call(reviewer, "POST", `${bp}/approvals/${sub.body.id}/decide`, { decision: "approved", comment: "Good — approved." });
+  // ---- review inbox: send it back, change one line, resubmit, and compare
+  const back = await call(reviewer, "POST", `${bp}/approvals/${sub.body.id}/decide`, { decision: "changes_requested", comment: "Say monthly boxes, not bags." });
+  check("6b reviewer sends it back with a comment", back.status === 200, back.body?.status);
+  const fixed = { format: 1, blocks: good.blocks.map((b) => (b.kind === "cta" ? { ...b, text: b.text.replace("monthly bags", "monthly boxes") } : b)) };
+  const s3 = await call(editor, "POST", `${bp}/content/${draft.body.id}/versions`, { baseVersion: 3, doc: fixed });
+  const again = await call(editor, "POST", `${bp}/content/${draft.body.id}/submit`, {});
+  check("6c the editor changes one line and resubmits", s3.status === 201 && again.status === 201);
+  const seen = (await call(reviewer, "GET", `${bp}/approvals/${again.body.id}`)).body;
+  const words = (op: string) => (seen.diff?.blocks ?? []).flatMap((b: any) => b.segments).filter((x: any) => x.op === op).map((x: any) => x.text).join(" ");
+  check("6d the inbox compares it with the version sent back", seen.baseline?.version === 3 && seen.diff?.changed === 1 && words("del").includes("bags") && words("add").includes("boxes"), `v${seen.baseline?.version} → v${seen.version?.version}`);
+  check("6e it shows the earlier comment, who submitted and who sent it back", seen.baseline?.comment === "Say monthly boxes, not bags." && !!seen.approval?.requested_by_name && !!seen.baseline?.reviewer_name, `${seen.approval?.requested_by_name} / ${seen.baseline?.reviewer_name}`);
+  check("6f the reviewer may decide; the editor who can also decide sees the same", seen.canDecide === true && (await call(editor, "GET", `${bp}/approvals/${again.body.id}`)).body.canDecide === true);
+  const peek = await call(await login("demo-manager@arcatic.test"), "GET", `${bp}/approvals/${again.body.id}`);
+  check("6g someone outside the workspace cannot open it", [403, 404].includes(peek.status), `HTTP ${peek.status}`);
+  const dec = await call(reviewer, "POST", `${bp}/approvals/${again.body.id}/decide`, { decision: "approved", comment: "Good — approved." });
   check("7 reviewer approves", dec.status === 200, dec.body?.status);
+  check("7a it is listed under decided reviews", ((await call(reviewer, "GET", `${bp}/approvals?status=decided`)).body.data as any[]).some((a) => a.id === again.body.id && a.status === "approved"));
   check("7b content is now approved", (await call(owner, "GET", `${bp}/content/${draft.body.id}`)).body.status === "approved");
   const exp = await call(owner, "GET", `${bp}/content/${draft.body.id}/export?format=md`);
   check("8 export (markdown) contains the approved text and metadata", exp.status === 200 && String(exp.body).includes("Tuesdays smell like caramel") && String(exp.body).includes('"status": "approved"') === false && String(exp.body).includes("status: \"approved\""), String(exp.headers.get("content-disposition")));
