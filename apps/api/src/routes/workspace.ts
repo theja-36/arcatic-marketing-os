@@ -9,6 +9,7 @@ import { Hono } from "hono";
 import { body, check, ok, parse } from "../http.js";
 import { requirePermission as can, workspaceContext } from "../middleware/workspace.js";
 import type { ApiDeps, AppEnv } from "../types.js";
+import { providerRows } from "../providers.js";
 import { brandKitRoutes } from "./brand-kit.js";
 import { jobRoutes } from "./jobs.js";
 import { knowledgeRoutes } from "./knowledge.js";
@@ -20,6 +21,7 @@ import { videoRoutes } from "./video.js";
 import { publishingRoutes } from "./publishing.js";
 import { analyticsRoutes } from "./analytics.js";
 import { growthRoutes } from "./growth.js";
+import { communityRoutes } from "./community.js";
 import { seoRoutes } from "./seo.js";
 import { adsRoutes } from "./ads.js";
 import { serviceRoutes } from "./services.js";
@@ -49,6 +51,16 @@ export const workspaceRoutes = (deps: ApiDeps) => {
   r.get("/:workspaceId", can("workspace.read"), async (c) => {
     const ws = check(await c.get("db").from("workspaces").select("*").eq("id", c.get("workspaceId")).single());
     return c.json({ ...ws, role: c.get("role") });
+  });
+
+  // Which external providers this environment is connected to (configuration only; no secrets). Powers the Integrations page.
+  r.get("/:workspaceId/providers", can("workspace.read"), async (c) => {
+    let temporalUp: boolean | null = null;
+    try {
+      await Promise.race([deps.jobs(), new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), 2500))]);
+      temporalUp = true;
+    } catch { temporalUp = false; }
+    return c.json({ data: providerRows(process.env, temporalUp) });
   });
 
   r.patch("/:workspaceId", can("workspace.update"), async (c) => {
@@ -245,6 +257,7 @@ export const workspaceRoutes = (deps: ApiDeps) => {
   r.route("/:workspaceId", publishingRoutes(deps));
   r.route("/:workspaceId", analyticsRoutes(deps));
   r.route("/:workspaceId", growthRoutes(deps));
+  r.route("/:workspaceId", communityRoutes(deps));
   r.route("/:workspaceId", seoRoutes(deps));
   r.route("/:workspaceId", adsRoutes(deps));
   r.route("/:workspaceId", serviceRoutes(deps));

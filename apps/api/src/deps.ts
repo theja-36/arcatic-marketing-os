@@ -4,6 +4,7 @@ import { createUserClient, dbConfigFromEnv, getServiceClient } from "@arcatic/da
 import { AdsSyncClient, LagoClient, embedderFromEnv, mailerFromEnv, pushFromEnv } from "@arcatic/integrations";
 import { JobStarter, connectTemporal, temporalConfigFromEnv } from "@arcatic/jobs";
 import { createJwtVerifier } from "./jwt.js";
+import { providerFlags } from "./providers.js";
 import type { ApiDeps } from "./types.js";
 
 export function realDeps(env: NodeJS.ProcessEnv = process.env): ApiDeps {
@@ -16,6 +17,7 @@ export function realDeps(env: NodeJS.ProcessEnv = process.env): ApiDeps {
   let starter: Promise<JobStarter> | undefined;
 
   return {
+    providers: providerFlags(env),
     embedder: embedderFromEnv(env),
     encryptionKey: env.ENCRYPTION_KEY,
     postizUrl: env.POSTIZ_URL || undefined,

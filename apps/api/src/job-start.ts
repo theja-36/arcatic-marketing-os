@@ -5,6 +5,7 @@ import type { JobStarter } from "@arcatic/jobs";
 import type { Context } from "hono";
 import type { ApiDeps, AppEnv } from "./types.js";
 import { assertCanSpend } from "./routes/billing.js";
+import { providerRows, requiredProvider } from "./providers.js";
 
 type JobRow = { id: string; kind: string; status: string };
 
@@ -37,6 +38,12 @@ export async function startCostedJob(
 
   const prior = await existing();
   if (prior) return { job: prior, credits: null, replay: true };
+  // refuse up front (no credits held, no job row) when the provider this kind of work needs isn't configured
+  const need = requiredProvider(opts.kind);
+  if (need && deps.providers && !deps.providers[need]) {
+    const row = providerRows(process.env, null).find((r) => r.key === need);
+    throw new AppError("not_configured", `${row?.label ?? need} is not configured in this environment, so this can't run. ${row?.setup ?? ""}`.trim(), { details: { provider: need } });
+  }
   if (opts.cost.max > 0) await assertCanSpend(deps, ws);   // trial ended / overdue / cancelled → no new paid work
 
   const jobId = randomUUID();

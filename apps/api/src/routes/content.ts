@@ -1,7 +1,7 @@
 import { TEMPLATES, brandRules, checkImagePrompt } from "@arcatic/ai";
 import {
   AppError, CONTENT_TYPE_DEFS, ContentDocSchema, LANGUAGES, PaginationSchema, SIZE_PRESETS, SceneSchema, TONE_OPTIONS, TRANSFORMS, VISUAL_TEMPLATES,
-  canEditContent, classifyEdit, contentCost, fromDbError, isContentType, markHumanEdits, validateDoc, validateScene,
+  canEditContent, classifyEdit, contentCost, fromDbError, isContentType, isHandWritable, markHumanEdits, starterDoc, validateDoc, validateScene,
   type BrandContext, type ContentDoc, type ContentType, type Estimate, type ModelTier, type Scene,
 } from "@arcatic/core";
 import type { GenerateContentInput } from "@arcatic/jobs";
@@ -32,6 +32,7 @@ const GenerateSchema = z.object({
   }).optional(),
 });
 const EstimateSchema = z.object({ type: z.enum(TYPE_KEYS), modelTier: Tier.default("standard"), count: z.number().int().min(1).max(4).default(1), mode: z.enum(["create", "regenerate", "transform", "translate"]).default("create") });
+const DraftSchema = z.object({ type: z.enum(TYPE_KEYS), channel: z.string().max(40).optional(), title: z.string().trim().min(1).max(200), language: z.string().max(10).default("en"), topicId: z.uuid().optional() });
 const SaveSchema = z.object({ baseVersion: z.number().int().positive(), doc: ContentDocSchema, scene: SceneSchema.optional(), note: z.string().max(300).optional() });
 const RegenerateSchema = z.object({ focus: z.string().max(1000).optional(), blockIds: z.array(z.string()).max(200).optional(), modelTier: Tier.optional() });
 const TransformSchema = z.object({ transform: z.enum(TRANSFORMS), tone: z.enum(TONE_OPTIONS).optional(), instruction: z.string().max(500).optional(), blockIds: z.array(z.string()).max(200).optional() });
@@ -136,6 +137,51 @@ export const contentRoutes = (deps: ApiDeps) => {
   r.post("/brands/:brandId/content/estimate", can("content.read"), async (c) => {
     const i = await body(c, EstimateSchema);
     return c.json(contentCost(i.type, { modelTier: i.modelTier, count: i.count, mode: i.mode }));
+  });
+
+  // ---- write by hand (no AI, no credits) ------------------------------------------
+  r.post("/brands/:brandId/content/draft", can("content.create"), async (c) => {
+    const i = await body(c, DraftSchema);
+    if (!isHandWritable(i.type)) throw new AppError("validation_failed", "Only text content can be written here; images and videos have their own editors.");
+    const def = CONTENT_TYPE_DEFS[i.type as ContentType];
+    const channel = i.channel ?? ("defaultChannel" in def ? def.defaultChannel : null) ?? null;
+    if (channel && def.channels && !(def.channels as readonly string[]).includes(channel)) throw new AppError("validation_failed", `${def.label} can't be written for ${channel}.`);
+    const brand = await brandContext(c);   // the Brand Kit's rules apply to hand-written drafts too
+    const ws = c.get("workspaceId");
+    const svc = deps.serviceDb();
+    type TopicRow = { id: string; campaign_id: string; status: string; content_item_id: string | null };
+    let topic: TopicRow | null = null;
+    if (i.topicId) {
+      const row = check(await c.get("db").from("campaign_topics").select("id, campaign_id, status, content_item_id").eq("workspace_id", ws).eq("brand_id", brandId(c)).eq("id", i.topicId).single()) as TopicRow;
+      if (row.content_item_id) throw new AppError("conflict", "This topic already has a draft.");
+      topic = row;
+    }
+    const created = check(await svc.from("content_items").insert({ workspace_id: ws, brand_id: brandId(c), type: i.type, channel, language: i.language, title: i.title, status: "draft", created_by: actor(c), ...(topic && { topic_id: topic.id, campaign_id: topic.campaign_id }) }).select("id").single()) as { id: string };
+    const doc = starterDoc(i.type);
+    const validation = validateDoc(i.type as ContentType, doc, channel, brandRules(brand, []));
+    const v = check(await svc.from("content_versions").insert({
+      workspace_id: ws, brand_id: brandId(c), content_item_id: created.id, version: 1, origin: "human", body: { format: 1, doc }, plain_text: "", created_by: actor(c),
+      brand_context_version: brand.version, brand_context_hash: brand.hash, validation_report: { passed: false, issues: validation.issues, stats: validation.stats },
+    }).select("id").single()) as { id: string };
+    ok(await svc.from("content_items").update({ current_version_id: v.id }).eq("id", created.id));
+    if (topic) ok(await svc.from("campaign_topics").update({ content_item_id: created.id, status: "in_production" }).eq("id", topic.id));
+    return c.json({ id: created.id }, 201);
+  });
+
+  // ---- export (the persisted hand-off when nothing can publish) ---------------------
+  r.get("/brands/:brandId/content/:contentId/export", can("content.read"), async (c) => {
+    const format = z.enum(["md", "txt", "json"]).default("md").parse(c.req.query("format") ?? "md");
+    const it = await item(c);
+    const cur = await currentVersion(c, it.current_version_id);
+    const title = (check(await c.get("db").from("content_items").select("title").eq("id", it.id).single()) as { title: string | null }).title ?? "Untitled";
+    const blocks = cur.body.doc?.blocks ?? [];
+    const meta = { title, type: it.type, channel: it.channel, language: it.language, status: it.status, version: cur.version, checklistPassed: (cur.validation_report as { passed?: boolean } | null)?.passed ?? null, exportedAt: new Date().toISOString() };
+    const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60) || "draft";
+    const text = blocks.map((b) => b.text).filter(Boolean).join("\n\n");
+    const md = blocks.filter((b) => b.text).map((b) => (b.kind === "title" || b.kind === "heading" ? `# ${b.text}` : b.kind === "subject" ? `**Subject:** ${b.text}` : b.kind === "hashtags" ? b.text : b.text)).join("\n\n");
+    const out = format === "json" ? JSON.stringify({ ...meta, blocks: blocks.map(({ id, kind, text, origin }) => ({ id, kind, text, origin })) }, null, 2)
+      : format === "txt" ? text : `---\n${Object.entries(meta).map(([k, v]) => `${k}: ${JSON.stringify(v)}`).join("\n")}\n---\n\n${md}\n`;
+    return new Response(out, { headers: { "content-type": format === "json" ? "application/json; charset=utf-8" : format === "md" ? "text/markdown; charset=utf-8" : "text/plain; charset=utf-8", "content-disposition": `attachment; filename="${slug}.${format}"` } });
   });
 
   // ---- generate ---------------------------------------------------------------

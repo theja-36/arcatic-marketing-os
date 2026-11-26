@@ -2,6 +2,7 @@ import type { Permission, Role } from "@arcatic/core";
 import type { Db } from "@arcatic/database";
 import type { Embedder } from "@arcatic/integrations";
 import type { JobStarter } from "@arcatic/jobs";
+import type { ProviderFlags } from "./providers.js";
 
 export type Principal =
   | { kind: "user"; userId: string; token: string }
@@ -22,6 +23,8 @@ export interface ApiDeps {
   /** Service-role client — callers must filter by workspace_id. */
   serviceDb(): Db;
   jobs(): Promise<JobStarter>;
+  /** Which external providers are configured; when set, work that needs a missing one is refused up front. */
+  providers?: ProviderFlags;
   /** DNS lookup for SSRF checks (injectable for tests). */
   resolveHost?(hostname: string): Promise<string[]>;
   /** query embeddings for knowledge search; null → keyword search only */
