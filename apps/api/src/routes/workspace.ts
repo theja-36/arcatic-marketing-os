@@ -3,9 +3,10 @@ import { createHash, randomBytes, randomUUID } from "node:crypto";
 import {
   AppError, CreateApiKeySchema, CreateBrandSchema, EstimateSchema, InviteSchema, PaginationSchema,
   UpdateBrandSchema, UpdateMemberSchema, UpdateWorkspaceSchema, UploadUrlSchema,
-  assertWithinLimit, canAssignRole, estimateCredits, type PlanLimits,
+  assertWithinLimit, blocksDeletion, canAssignRole, estimateCredits, fromDbError, WORKSPACE_GRACE_DAYS, type PlanLimits,
 } from "@arcatic/core";
 import { Hono } from "hono";
+import { z } from "zod";
 import { body, check, ok, parse } from "../http.js";
 import { assertCanManageMember, brandContext, requirePermission as can, workspaceContext } from "../middleware/workspace.js";
 import type { ApiDeps, AppEnv } from "../types.js";
@@ -243,6 +244,44 @@ export const workspaceRoutes = (deps: ApiDeps) => {
 
   // ---- data export ---------------------------------------------------------
   // owners and admins only, signed in themselves (never an API key)
+  // ---- delete workspace (audit D-05): a request, a grace period, then the maintenance job removes it
+  const openRequest = (ws: string) => deps.serviceDb().from("deletion_requests").select("id, requested_at, purge_after, last_error").eq("workspace_id", ws).is("cancelled_at", null).is("purged_at", null).maybeSingle();
+
+  r.get("/:workspaceId/deletion", can("workspace.delete"), async (c) => {
+    const found = await openRequest(c.get("workspaceId"));
+    if (found.error) throw fromDbError(found.error);
+    return c.json({ request: found.data ?? null, graceDays: WORKSPACE_GRACE_DAYS, mode: deps.purgeMode ?? "dry_run" });
+  });
+
+  r.post("/:workspaceId/deletion", can("workspace.delete"), async (c) => {
+    const p = c.get("principal");
+    if (p.kind !== "user") throw new AppError("forbidden", "Deleting a workspace needs a signed-in owner.");
+    const i = await body(c, z.object({ confirmName: z.string().max(200) }));
+    const ws = c.get("workspaceId");
+    const w = check(await deps.serviceDb().from("workspaces").select("name").eq("id", ws).single()) as { name: string };
+    if (i.confirmName.trim() !== w.name) throw new AppError("validation_failed", "Type the workspace name exactly to confirm.");
+    const sub = await deps.serviceDb().from("subscriptions").select("plan_key, status").eq("workspace_id", ws).maybeSingle();
+    if (sub.error) throw fromDbError(sub.error);
+    if (blocksDeletion(sub.data as { plan_key: string; status: string } | null)) throw new AppError("conflict", "Cancel the paid plan first (Billing); then delete the workspace.");
+    const purgeAfter = new Date(Date.now() + WORKSPACE_GRACE_DAYS * 86_400_000).toISOString();
+    const ins = await deps.serviceDb().from("deletion_requests").insert({ workspace_id: ws, requested_by: p.userId, purge_after: purgeAfter }).select("id, requested_at, purge_after").single();
+    if (ins.error?.code === "23505") throw new AppError("conflict", "Deletion is already scheduled.");
+    if (ins.error) throw fromDbError(ins.error);
+    ok(await deps.serviceDb().from("audit_logs").insert({ workspace_id: ws, actor_id: p.userId, actor_type: "user", action: "request_deletion", entity_type: "workspaces", entity_id: ws }));
+    return c.json({ request: ins.data }, 201);
+  });
+
+  r.delete("/:workspaceId/deletion", can("workspace.delete"), async (c) => {
+    const p = c.get("principal");
+    if (p.kind !== "user") throw new AppError("forbidden", "Cancelling needs a signed-in owner.");
+    const ws = c.get("workspaceId");
+    const done = await deps.serviceDb().from("deletion_requests").update({ cancelled_at: new Date().toISOString(), cancelled_by: p.userId })
+      .eq("workspace_id", ws).is("cancelled_at", null).is("purged_at", null).is("purge_started_at", null).select("id");
+    if (done.error) throw fromDbError(done.error);
+    if (!done.data?.length) throw new AppError("conflict", "There's nothing to cancel, or removal has already started.");
+    return c.body(null, 204);
+  });
+
   r.get("/:workspaceId/export", can("workspace.update"), async (c) => {
     const p = c.get("principal");
     if (p.kind !== "user") throw new AppError("forbidden", "Exports need a user session.");

@@ -1,3 +1,5 @@
+import type { SendMode } from "@arcatic/core";
+import { purgeDeleted, type PurgeResult } from "./purge.js";
 import { creditsForInvoice, fromDbError, type PlanRow } from "@arcatic/core";
 import type { Db } from "@arcatic/database";
 import { reconcileStuckJobs, type WorkflowState } from "./reconcile-jobs.js";
@@ -147,8 +149,12 @@ export async function reconcileTopups(db: Db): Promise<number> {
   return n;
 }
 
-export function createBillingActivities(deps: { db: Db; lago: LagoClient | null; workflowState?: (jobId: string) => Promise<WorkflowState> }) {
+export function createBillingActivities(deps: { db: Db; lago: LagoClient | null; workflowState?: (jobId: string) => Promise<WorkflowState>; purgeMode?: SendMode }) {
   return {
+    /** DATA_PURGE_MODE; anything but "live" only counts what would go. */
+    async purgeDeletedData(): Promise<PurgeResult> {
+      return purgeDeleted(deps.db, deps.purgeMode ?? "dry_run");
+    },
     async reconcileStuckJobs(): Promise<{ failed: number; cancelled: number }> {
       return deps.workflowState ? reconcileStuckJobs(deps.db, deps.workflowState) : { failed: 0, cancelled: 0 };
     },

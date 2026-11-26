@@ -1119,4 +1119,61 @@ begin
   assert pg_get_constraintdef((select oid from pg_constraint where conname = 'publishing_jobs_status_check')) like '%dry_run%', 'publishing_jobs accept dry_run';
 end $$;
 
+
+-- 27. Deletion (0026): requests are server-only; removing a brand, then a workspace, as the worker does leaves
+--     nothing behind except blanked audit entries and the deletion record itself.
+set role authenticated;
+select set_config('request.jwt.claim.sub', '25000000-0000-4000-8000-000000000002', false);
+do $$
+begin
+  begin perform 1 from public.deletion_requests; raise exception 'a signed-in user read deletion requests'; exception when insufficient_privilege then null; end;
+  begin insert into public.deletion_requests (workspace_id, purge_after) values ((select v from ctx where k='wsA'), now()); raise exception 'a signed-in user scheduled a deletion'; exception when insufficient_privilege then null; end;
+end $$;
+reset role; select set_config('request.jwt.claim.sub', '', false);
+create temp table doomed as select id, workspace_id from public.brands;
+grant select on doomed to service_role;
+grant select on ctx to service_role;
+insert into public.deletion_requests (workspace_id, purge_after) select v, now() from ctx where k='wsA';
+do $$
+begin
+  begin insert into public.deletion_requests (workspace_id, purge_after) select v, now() from ctx where k='wsA'; raise exception 'two open deletion requests for one workspace';
+  exception when unique_violation then null; end;
+end $$;
+set role service_role;
+do $$
+declare b record; t record; n bigint;
+begin
+  assert (select count(*) from doomed) > 0, 'there are brands to remove';
+  for b in select * from doomed loop
+    delete from public.performance_metrics where workspace_id = b.workspace_id and brand_id = b.id;
+    delete from public.analytics_events where workspace_id = b.workspace_id and brand_id = b.id;
+    delete from public.brands where workspace_id = b.workspace_id and id = b.id;
+    update public.audit_logs set before = null, after = null, ip = null, user_agent = null where workspace_id = b.workspace_id and after->>'brand_id' = b.id::text;
+    update public.audit_logs set before = null, after = null, ip = null, user_agent = null where workspace_id = b.workspace_id and before->>'brand_id' = b.id::text;
+    update public.audit_logs set before = null, after = null, ip = null, user_agent = null where workspace_id = b.workspace_id and entity_type = 'brands' and entity_id = b.id::text;
+  end loop;
+  for t in select c.table_name from information_schema.columns c join information_schema.tables i using (table_schema, table_name)
+           where c.table_schema = 'public' and c.column_name = 'brand_id' and i.table_type = 'BASE TABLE' loop
+    execute format('select count(*) from public.%I where brand_id in (select id from doomed)', t.table_name) into n;
+    assert n = 0, format('%s rows left in %s after removing brands', n, t.table_name);
+  end loop;
+  assert (select count(*) from public.audit_logs a join doomed d on a.entity_id = d.id::text where a.entity_type = 'brands' and (a.before is not null or a.after is not null)) = 0, 'brand audit entries are blanked';
+end $$;
+do $$
+declare wsA uuid := (select v from ctx where k='wsA'); t record; n bigint;
+begin
+  delete from public.workspaces where id = wsA;
+  update public.audit_logs set before = null, after = null, ip = null, user_agent = null where workspace_id = wsA;
+  for t in select c.table_name from information_schema.columns c join information_schema.tables i using (table_schema, table_name)
+           where c.table_schema = 'public' and c.column_name = 'workspace_id' and i.table_type = 'BASE TABLE'
+             and c.table_name not in ('audit_logs', 'deletion_requests', 'ai_usage') loop
+    execute format('select count(*) from public.%I where workspace_id = $1', t.table_name) into n using wsA;
+    assert n = 0, format('%s rows left in %s after removing the workspace', n, t.table_name);
+  end loop;
+  assert (select count(*) from public.audit_logs where workspace_id = wsA) > 0, 'audit entries are kept';
+  assert (select count(*) from public.audit_logs where workspace_id = wsA and (before is not null or after is not null)) = 0, 'and blanked';
+  assert (select count(*) from public.deletion_requests where workspace_id = wsA) = 1, 'the deletion record survives';
+end $$;
+reset role;
+
 select 'RLS SMOKE: ALL PASSED' as result;

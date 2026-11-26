@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Badge, Button, Card, Input } from "@arcatic/ui";
 import { api } from "@/lib/api";
 import { downloadFromApi } from "@/lib/download";
+import { DangerZone } from "./danger-zone";
 import { useApi } from "@/lib/use-api";
 
 type Member = { user_id: string; role: string; status: string; user: { email: string; full_name: string | null } };
@@ -93,6 +94,7 @@ export default function Members() {
         </div>
         {exportMsg && <p role="status" className="text-sm">{exportMsg}</p>}
       </Card>
+      <DangerZone workspaceId={workspaceId} />
     </div>
   );
 }

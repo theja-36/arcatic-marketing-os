@@ -68,7 +68,7 @@ Evidence keys: **J** = `docs/evidence/local-journey/20261119141435.md` (33/33, 2
 
 "Tests" means unit/API tests with fakes. **Nothing here has been run on hosting.**
 
-**Database re-check (later on 2026-11-26, `sh scripts/local/db-check.sh`).** All 25 migrations apply to an empty Postgres, the RLS smoke test passes (sections 1–26) and the hosted-style grants check passes. The image available has no pgvector, so the vector type was replaced by a placeholder in a scratch copy: **vector search and its index are not checked**. Section 25 of the smoke test, added earlier with migration 0022, had a SQL error that would have failed CI; fixed. Every query the data export makes runs against the migrated schema.
+**Database re-check (later on 2026-11-26, `sh scripts/local/db-check.sh`).** All 26 migrations apply to an empty Postgres, the RLS smoke test passes (sections 1–27) and the hosted-style grants check passes. The image available has no pgvector, so the vector type was replaced by a placeholder in a scratch copy: **vector search and its index are not checked**. Section 25 of the smoke test, added earlier with migration 0022, had a SQL error that would have failed CI; fixed. Every query the data export makes runs against the migrated schema.
 
 | ID | State | What changed | Still open |
 |---|---|---|---|
@@ -76,7 +76,7 @@ Evidence keys: **J** = `docs/evidence/local-journey/20261119141435.md` (33/33, 2
 | D-02 | Fixed (tests + RLS smoke) | API checks target rank; migration `0022` adds the database guard | Applying 0022 to the demo or hosted database needs the stack and your approval |
 | D-03 | Fixed (tests) | Every brand route and `/generations` checks brand visibility and per-brand role | Re-check against real row-level security |
 | D-04 | Fixed (tests) | Per-principal, per-workspace and per-address limits; 2 MB body limit | Counters are per API process: needs a shared limiter before running several |
-| D-05 | **Partly** | Workspace and account export (API + Team page) | Account/workspace deletion and the brand purge job: not built |
+| D-05 | **Built, switched off by default** | Export (API + Team page). Owner schedules workspace deletion (7-day grace, cancellable); account deletion (refused for a sole owner); worker job removes files then rows for due workspaces and brands deleted 30+ days ago (`0026`, `purge.ts`; tests; RLS smoke §27 finds no rows left) | Does nothing until `DATA_PURGE_MODE=live`. Never run against real storage; Team page controls not seen in a browser. Gaps below |
 | D-06 | **Open** | Nothing: upgrading needs approval to download packages | All of it |
 | D-07 | Fixed (production build checked) | CSP and security headers | CSP keeps `'unsafe-inline'` for scripts; signed-in pages not checked in a browser |
 | D-08 | Fixed (404 checked in browser) | Error, not-found and loading boundaries | Error boundary never triggered in a browser |
@@ -88,6 +88,16 @@ Evidence keys: **J** = `docs/evidence/local-journey/20261119141435.md` (33/33, 2
 | D-14 | Fixed (tests) | Request ids restricted to safe characters, 100 max | |
 | PB-7.11 | Added (tests, RLS smoke) | Publishing and ad spend are dry runs unless `PUBLISH_MODE` / `ADS_MODE` say `live` (migration `0024`) | Not seen in a browser; never run with a real scheduler |
 | PB-X.3 (cost) | Added (tests) | Tokens and estimated provider cost recorded per call (`ai_usage`, `0025`), summary at `/admin/ai-usage` | No real model call yet; no spend ceiling |
+
+**What deletion does and does not do.**
+
+- Invoices and billing records are removed with the workspace. Whether tax law requires keeping them is a legal decision to make **before** `DATA_PURGE_MODE=live`.
+- Audit entries are kept (action, record id, user id, time) with record contents and network details blanked. How long to keep even that is undecided.
+- Provider cost records (`ai_usage`) keep their workspace id.
+- Not removed: copies already held by providers (published posts, connected-account services, email and AI providers, model traces) and database backups.
+- The workspace stays fully usable during the grace period, and no email announces the schedule (email is off).
+- Account deletion leaves the person's email on any invitation row that was addressed to them.
+- A deleted brand cannot be restored from the product, even inside its 30 days.
 | D-15, D-16 | Open | | Invitation email needs a provider; D-16 is your decision before pushing |
 
 ## 3. Capability matrix (provisional IDs)

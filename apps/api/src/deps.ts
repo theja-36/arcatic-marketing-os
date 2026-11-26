@@ -25,6 +25,7 @@ export function realDeps(env: NodeJS.ProcessEnv = process.env): ApiDeps {
     embedder: embedderFromEnv(env),
     encryptionKey: env.ENCRYPTION_KEY,
     publishMode: sendModeFromEnv(env.PUBLISH_MODE, "PUBLISH_MODE"),
+    purgeMode: sendModeFromEnv(env.DATA_PURGE_MODE, "DATA_PURGE_MODE"),
     postizUrl: env.POSTIZ_URL || undefined,
     lago: env.LAGO_API_URL && env.LAGO_API_KEY ? new LagoClient({ baseUrl: env.LAGO_API_URL, apiKey: env.LAGO_API_KEY }) : null,
     lagoWebhookKey: env.LAGO_WEBHOOK_SECRET || undefined,

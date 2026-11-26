@@ -70,7 +70,7 @@ As of **2026-11-26**. Nothing below has been applied for. Sources and detail: [3
 |---|---|---|---|
 | Privacy policy, terms of service, acceptable use | Approve and publish | First drafts from the real data inventory | **Yes** |
 | Data processing agreement and sub-processor list | Sign with providers; offer to customers | Sub-processor table | Yes for business customers |
-| Data-protection duties (India DPDP; GDPR if you serve the EU) | Legal review | Gap list; export and deletion flows (export done, deletion missing) | Yes |
+| Data-protection duties (India DPDP; GDPR if you serve the EU) | Legal review | Gap list; export and deletion flows (built; deletion is off until you decide invoice and audit retention) | Yes |
 | AGPL obligations (Postiz, Firecrawl, Lago) | Legal opinion | Licence inventory (31 §17) | Yes — confirm before commercial use |
 | AI-generated content disclosure and rights | Policy decision | Product labels | Advised |
 | GST invoicing | Accountant | Invoice fields | Yes for paid plans |

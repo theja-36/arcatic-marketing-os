@@ -80,7 +80,7 @@ export function buildApp(deps: ApiDeps) {
   });
   v1.use(authenticate(deps));
   v1.use(principalLimit(limiter, limits));
-  v1.route("/", accountRoutes());
+  v1.route("/", accountRoutes(deps));
   v1.route("/me", meRoutes(deps));
   v1.route("/desk", deskRoutes(deps));
   v1.route("/workspaces", workspaceRoutes(deps));

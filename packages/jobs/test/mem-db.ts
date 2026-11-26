@@ -65,6 +65,18 @@ export function memDb(seed: Record<string, Row[]> = {}, rpcs: Record<string, (ar
         download: async (p: string) => (storage.has(p) ? { data: new Blob([storage.get(p)!.slice()]), error: null } : { data: null, error: { message: "not found" } }),
         upload: async (p: string, bytes: Uint8Array) => (storage.set(p, bytes), { data: { path: p }, error: null }),
         createSignedUrl: async (p: string) => ({ data: { signedUrl: `https://storage.test/${p}?token=t` }, error: null }),
+        // like Supabase: one level at a time, folders have a null id
+        list: async (prefix: string, o?: { limit?: number; offset?: number }) => {
+          const names = new Map<string, string | null>();
+          for (const key of storage.keys()) {
+            if (!key.startsWith(`${prefix}/`)) continue;
+            const [head, ...rest] = key.slice(prefix.length + 1).split("/");
+            names.set(head!, rest.length ? null : key);
+          }
+          const all = [...names].map(([name, id]) => ({ name, id }));
+          return { data: all.slice(o?.offset ?? 0, (o?.offset ?? 0) + (o?.limit ?? 100)), error: null };
+        },
+        remove: async (paths: string[]) => (paths.forEach((p) => storage.delete(p)), { data: [], error: null }),
       }),
     },
   };
