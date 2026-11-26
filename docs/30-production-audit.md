@@ -64,6 +64,28 @@ Evidence keys: **J** = `docs/evidence/local-journey/20261119141435.md` (33/33, 2
 | D-15 | Low | Invitation links are returned to the inviter; no invitation email is sent | Code review |
 | D-16 | Info | The GitHub repository `theja-36/arcatic-os` is **public**. Pushed files reveal a shared Coolify/Traefik host (no hostname or IP). Four older local commits not yet pushed include the staging domain and a server IP (`docs/26`). Decide before pushing | `gh repo view`, grep |
 
+### 2.1 Fixes made after the audit (2026-11-26)
+
+"Tests" means unit/API tests with fakes. **None of these has been run against a real database or on hosting.**
+
+| ID | State | What changed | Still open |
+|---|---|---|---|
+| D-01 | Fixed (tests) | IPv6 allow-list, trailing-dot names, extra reserved ranges | DNS rebinding between check and fetch |
+| D-02 | Fixed (tests); database half **not applied** | API checks target rank; migration `0022` adds the database guard (exercised in a throwaway Postgres with a stand-in schema) | Apply 0022 locally and run the RLS smoke; hosted apply needs approval |
+| D-03 | Fixed (tests) | Every brand route and `/generations` checks brand visibility and per-brand role | Re-check against real row-level security |
+| D-04 | Fixed (tests) | Per-principal, per-workspace and per-address limits; 2 MB body limit | Counters are per API process: needs a shared limiter before running several |
+| D-05 | **Partly** | Workspace and account export (API + Team page) | Account/workspace deletion and the brand purge job: not built |
+| D-06 | **Open** | Nothing: upgrading needs approval to download packages | All of it |
+| D-07 | Fixed (production build checked) | CSP and security headers | CSP keeps `'unsafe-inline'` for scripts; signed-in pages not checked in a browser |
+| D-08 | Fixed (404 checked in browser) | Error, not-found and loading boundaries | Error boundary never triggered in a browser |
+| D-09 | Fixed for generation jobs (tests) | Maintenance run closes jobs whose workflow is gone and releases holds | Campaign topic / repurpose output rows are not updated by it; no retry button; relies on the Temporal schedule |
+| D-10 | Fixed (tests); `0023` **not applied** | Declared-type allow-list; delivered files checked by content; `service-files` size limit | No malware scanning |
+| D-11 | Partly | Access log; worker health endpoint and Docker health check | Metrics, error tracking, alerting; image not rebuilt |
+| D-12 | Partly | CI adds web build, dependency audit (report only), Python tests | Secret scan, lint, grant checks; CI has not run (branch not pushed) |
+| D-13 | **Open** | | Adding a linter needs a package download |
+| D-14 | Fixed (tests) | Request ids restricted to safe characters, 100 max | |
+| D-15, D-16 | Open | | Invitation email needs a provider; D-16 is your decision before pushing |
+
 ## 3. Capability matrix (provisional IDs)
 
 **Totals at audit time (117 provisional rows):** V 21 · U 31 · P 28 · S 0 · M 5 · B 32. These are counts of rows, not a percentage of completeness; rows differ greatly in size. Competitive gaps (13): V 0 · U 2 · P 6 · M 4 · B 1.
