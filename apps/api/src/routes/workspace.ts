@@ -45,6 +45,24 @@ export const workspaceRoutes = (deps: ApiDeps) => {
     return p.kind === "user" ? p.userId : null;
   };
 
+  /** No text a workspace chooses goes into the message, so invites can't be used to send someone else's words. */
+  async function emailInvite(to: string, role: string, token: string, inviterId: string | null): Promise<boolean> {
+    if (!deps.mailer || !deps.appUrl) return false;
+    try {
+      const inviter = inviterId ? ((await deps.serviceDb().from("users").select("email").eq("id", inviterId).maybeSingle()).data as { email?: string } | null)?.email : undefined;
+      const link = `${deps.appUrl.replace(/\/$/, "")}/invite/${token}`;
+      const sent = await deps.mailer.send({
+        to,
+        subject: "You're invited to a workspace on Arcatic",
+        text: `${inviter ?? "A teammate"} invited you to join their workspace on Arcatic Marketing OS as ${role}.\n\nAccept (valid 7 days): ${link}\n\nIf you weren't expecting this, ignore this message.`,
+      });
+      return sent.sent;
+    } catch (e) {
+      console.warn(JSON.stringify({ level: "warn", msg: "Invitation email failed", error: e instanceof Error ? e.name : "failed" }));
+      return false;
+    }
+  }
+
   async function planLimits(ws: string): Promise<PlanLimits> {
     const sub = check(await deps.serviceDb().from("subscriptions").select("plan:plans!subscriptions_plan_key_fkey(limits)").eq("workspace_id", ws).single()) as unknown as {
       plan: { limits: PlanLimits } | null;
@@ -92,6 +110,7 @@ export const workspaceRoutes = (deps: ApiDeps) => {
     const input = await body(c, InviteSchema);
     if (!canAssignRole(c.get("role"), input.role)) throw new AppError("forbidden", "You cannot invite above your own role.");
     const ws = c.get("workspaceId");
+    enforce(c, c.get("limiter"), `invite:${ws}`, 20);   // each one can send an email
     const limits = await planLimits(ws);
     const { count } = await deps.serviceDb().from("workspace_members").select("user_id", { count: "exact", head: true }).eq("workspace_id", ws);
     assertWithinLimit(limits, "max_seats", count ?? 0);
@@ -102,8 +121,8 @@ export const workspaceRoutes = (deps: ApiDeps) => {
         .insert({ workspace_id: ws, email: input.email, role: input.role, brand_ids: input.brandIds ?? null, token_hash: sha256(token), invited_by: actorId(c) })
         .select("id, email, role, expires_at").single(),
     );
-    // Email delivery is wired with the notification service; until then the inviter shares the link.
-    return c.json({ ...invite, token }, 201);
+    // Best effort: the inviter always gets the link too, and is told whether the email went.
+    return c.json({ ...invite, token, emailed: await emailInvite(input.email, input.role, token, actorId(c)) }, 201);
   });
 
   r.patch("/:workspaceId/members/:userId", can("member.update"), async (c) => {

@@ -98,7 +98,8 @@ Evidence keys: **J** = `docs/evidence/local-journey/20261119141435.md` (33/33, 2
 - The workspace stays fully usable during the grace period, and no email announces the schedule (email is off).
 - Account deletion leaves the person's email on any invitation row that was addressed to them.
 - A deleted brand cannot be restored from the product, even inside its 30 days.
-| D-15, D-16 | Open | | Invitation email needs a provider; D-16 is your decision before pushing |
+| D-15 | Built (tests) | The invitation is emailed through the guarded mailer; the inviter still gets the link and is told whether an email went | No email has been delivered; needs a provider and domain |
+| D-16 | Open | | Your decision before pushing |
 
 ## 3. Capability matrix (provisional IDs)
 

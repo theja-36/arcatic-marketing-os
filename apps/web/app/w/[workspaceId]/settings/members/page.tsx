@@ -16,6 +16,7 @@ export default function Members() {
   const [email, setEmail] = useState("");
   const [role, setRole] = useState("editor");
   const [link, setLink] = useState("");
+  const [emailed, setEmailed] = useState(false);
   const [msg, setMsg] = useState("");
   const [exporting, setExporting] = useState("");
   const [exportMsg, setExportMsg] = useState("");
@@ -36,8 +37,9 @@ export default function Members() {
     e.preventDefault();
     setMsg("");
     try {
-      const r = await api<{ token: string }>(`/workspaces/${workspaceId}/invites`, { method: "POST", body: JSON.stringify({ email, role }) });
+      const r = await api<{ token: string; emailed?: boolean }>(`/workspaces/${workspaceId}/invites`, { method: "POST", body: JSON.stringify({ email, role }) });
       setLink(`${window.location.origin}/invite/${r.token}`);
+      setEmailed(!!r.emailed);
       setEmail("");
     } catch (err) {
       setMsg((err as Error).message);
@@ -64,7 +66,7 @@ export default function Members() {
           </select>
           <Button type="submit">Invite</Button>
         </form>
-        {link && <p className="mt-3 break-all text-sm">Share this invite link (valid 7 days): <code>{link}</code></p>}
+        {link && <p role="status" className="mt-3 break-all text-sm">{emailed ? "Invitation emailed. You can also share this link" : "No email was sent. Share this invite link yourself"} (valid 7 days): <code>{link}</code></p>}
         {msg && <p className="mt-3 text-sm text-[var(--danger)]">{msg}</p>}
       </Card>
       <Card className="divide-y divide-[var(--border)] p-0">
