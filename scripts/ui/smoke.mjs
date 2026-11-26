@@ -19,7 +19,7 @@ const W = `/w/${ids.w}`, B = `${W}/b/${ids.b}`;
 const ROUTES = [
   ["sign-in", "/sign-in", { anonymous: true }], ["offline", "/offline", { anonymous: true }], ["onboarding", "/onboarding"], ["invite", "/invite/not-a-real-token"],
   ["home", W], ["brands", `${W}/brands`], ["jobs", `${W}/jobs`], ["media", `${W}/media`],
-  ...["ads", "api-keys", "billing", "channels", "integrations", "members"].map((s) => [`settings-${s}`, `${W}/settings/${s}`]),
+  ...["ads", "api-keys", "audit", "billing", "channels", "integrations", "members"].map((s) => [`settings-${s}`, `${W}/settings/${s}`]),
   ...["ads", "analytics", "calendar", "campaigns", "community", "content", "create", "create/classic", "insights", "kit", "knowledge", "onboarding", "planner", "projects", "repurpose", "review", "seo", "services", "strategy", "videos"]
     .map((s) => [`brand-${s.replace("/", "-")}`, `${B}/${s}`]),
   ...["ads", "campaigns", "content", "create", "projects", "services", "videos"].map((s) => [`missing-${s}`, `${B}/${s}/${ids.x}`, { missing: true }]),

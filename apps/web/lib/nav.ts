@@ -36,6 +36,7 @@ export const SECTIONS: Section[] = [
     { label: "Ad accounts", href: w("/settings/ads"), match: /\/settings\/ads/ }, { label: "Team", href: w("/settings/members"), match: /\/settings\/members/ },
     { label: "API keys", href: w("/settings/api-keys"), match: /\/settings\/api-keys/ }, { label: "Billing", href: w("/settings/billing"), match: /\/settings\/billing/ },
     { label: "Brands", href: w("/brands"), match: /\/brands/ }, { label: "Activity", href: w("/jobs"), match: /\/jobs/ },
+    { label: "Audit log", href: w("/settings/audit"), match: /\/settings\/audit/ },
   ] },
 ];
 

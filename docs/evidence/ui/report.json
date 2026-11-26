@@ -224,11 +224,11 @@
    "saysSomething": true,
    "stillLoading": false,
    "errors": [],
-   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / Channels Integrations Ad accounts Team API keys Billing Brands Activity Brands Add bra"
+   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / Channels Integrations Ad accounts Team API keys Billing Brands Activity Audit log Bran"
   },
   "slow": {
    "showsProgress": true,
-   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / Channels Integrations Ad accounts Team API keys Billing Brands Activity Brands Add bra"
+   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / Channels Integrations Ad accounts Team API keys Billing Brands Activity Audit log Bran"
   }
  },
  {
@@ -267,11 +267,11 @@
    "saysSomething": true,
    "stillLoading": false,
    "errors": [],
-   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / Channels Integrations Ad accounts Team API keys Billing Brands Activity Activity Some "
+   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / Channels Integrations Ad accounts Team API keys Billing Brands Activity Audit log Acti"
   },
   "slow": {
    "showsProgress": true,
-   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / Channels Integrations Ad accounts Team API keys Billing Brands Activity Activity"
+   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / Channels Integrations Ad accounts Team API keys Billing Brands Activity Audit log Acti"
   }
  },
  {
@@ -353,11 +353,11 @@
    "saysSomething": true,
    "stillLoading": false,
    "errors": [],
-   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / Channels Integrations Ad accounts Team API keys Billing Brands Activity Ad accounts Co"
+   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / Channels Integrations Ad accounts Team API keys Billing Brands Activity Audit log Ad a"
   },
   "slow": {
    "showsProgress": true,
-   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / Channels Integrations Ad accounts Team API keys Billing Brands Activity Ad accounts Co"
+   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / Channels Integrations Ad accounts Team API keys Billing Brands Activity Audit log Ad a"
   }
  },
  {
@@ -396,11 +396,54 @@
    "saysSomething": true,
    "stillLoading": false,
    "errors": [],
-   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / Channels Integrations Ad accounts Team API keys Billing Brands Activity API keys Fixtu"
+   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / Channels Integrations Ad accounts Team API keys Billing Brands Activity Audit log API "
   },
   "slow": {
    "showsProgress": true,
-   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / Channels Integrations Ad accounts Team API keys Billing Brands Activity API keys Creat"
+   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / Channels Integrations Ad accounts Team API keys Billing Brands Activity Audit log API "
+  }
+ },
+ {
+  "name": "settings-audit",
+  "path": "/w/00000000-0000-4000-8000-0000000000b1/settings/audit",
+  "views": {
+   "desktop-light": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/w/00000000-0000-4000-8000-0000000000b1/settings/audit",
+    "stillLoading": false
+   },
+   "desktop-dark": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/w/00000000-0000-4000-8000-0000000000b1/settings/audit",
+    "stillLoading": false
+   },
+   "mobile-light": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/w/00000000-0000-4000-8000-0000000000b1/settings/audit",
+    "stillLoading": false
+   },
+   "mobile-dark": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/w/00000000-0000-4000-8000-0000000000b1/settings/audit",
+    "stillLoading": false
+   }
+  },
+  "apiProblems": [
+   "404 GET /v1/desk/me"
+  ],
+  "serverError": {
+   "saysSomething": true,
+   "stillLoading": false,
+   "errors": [],
+   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / Channels Integrations Ad accounts Team API keys Billing Brands Activity Audit log Audi"
+  },
+  "slow": {
+   "showsProgress": true,
+   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / Channels Integrations Ad accounts Team API keys Billing Brands Activity Audit log Audi"
   }
  },
  {
@@ -439,11 +482,11 @@
    "saysSomething": true,
    "stillLoading": false,
    "errors": [],
-   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / Channels Integrations Ad accounts Team API keys Billing Brands Activity Billing & cred"
+   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / Channels Integrations Ad accounts Team API keys Billing Brands Activity Audit log Bill"
   },
   "slow": {
    "showsProgress": true,
-   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / Channels Integrations Ad accounts Team API keys Billing Brands Activity Billing & cred"
+   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / Channels Integrations Ad accounts Team API keys Billing Brands Activity Audit log Bill"
   }
  },
  {
@@ -482,11 +525,11 @@
    "saysSomething": true,
    "stillLoading": false,
    "errors": [],
-   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / Channels Integrations Ad accounts Team API keys Billing Brands Activity Channels Conne"
+   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / Channels Integrations Ad accounts Team API keys Billing Brands Activity Audit log Chan"
   },
   "slow": {
    "showsProgress": true,
-   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / Channels Integrations Ad accounts Team API keys Billing Brands Activity Channels Conne"
+   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / Channels Integrations Ad accounts Team API keys Billing Brands Activity Audit log Chan"
   }
  },
  {
@@ -525,11 +568,11 @@
    "saysSomething": true,
    "stillLoading": false,
    "errors": [],
-   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / Channels Integrations Ad accounts Team API keys Billing Brands Activity Integrations W"
+   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / Channels Integrations Ad accounts Team API keys Billing Brands Activity Audit log Inte"
   },
   "slow": {
    "showsProgress": true,
-   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / Channels Integrations Ad accounts Team API keys Billing Brands Activity Integrations W"
+   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / Channels Integrations Ad accounts Team API keys Billing Brands Activity Audit log Inte"
   }
  },
  {
@@ -568,11 +611,11 @@
    "saysSomething": true,
    "stillLoading": false,
    "errors": [],
-   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / Channels Integrations Ad accounts Team API keys Billing Brands Activity Team admin edi"
+   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / Channels Integrations Ad accounts Team API keys Billing Brands Activity Audit log Team"
   },
   "slow": {
    "showsProgress": true,
-   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / Channels Integrations Ad accounts Team API keys Billing Brands Activity Team admin edi"
+   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / Channels Integrations Ad accounts Team API keys Billing Brands Activity Audit log Team"
   }
  },
  {

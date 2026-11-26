@@ -74,6 +74,8 @@ export type AppEnv = {
     principal: Principal;
     workspaceId: string;
     role: Role;
+    /** the caller only sees brands they were given; such a caller may not hand out access */
+    brandRestricted: boolean;
     /** RLS client for users, service client (+ explicit filters) for API keys. */
     db: Db;
   };

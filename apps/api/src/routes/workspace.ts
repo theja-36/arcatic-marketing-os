@@ -1,7 +1,8 @@
+import type { Context } from "hono";
 import { assertUploadSize } from "../upload-limit.js";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import {
-  AppError, CreateApiKeySchema, CreateBrandSchema, EstimateSchema, InviteSchema, PaginationSchema,
+  AppError, CreateApiKeySchema, CreateBrandSchema, EstimateSchema, BrandAccessSchema, InviteSchema, PaginationSchema,
   UpdateBrandSchema, UpdateMemberSchema, UpdateWorkspaceSchema, UploadUrlSchema,
   assertWithinLimit, blocksDeletion, canAssignRole, estimateCredits, fromDbError, WORKSPACE_GRACE_DAYS, type PlanLimits,
 } from "@arcatic/core";
@@ -102,13 +103,45 @@ export const workspaceRoutes = (deps: ApiDeps) => {
       await c.get("db").from("workspace_members")
         .select("user_id, role, status, brand_restricted, created_at, user:users!workspace_members_user_id_fkey(email, full_name, avatar_url)")
         .eq("workspace_id", c.get("workspaceId")).order("created_at"),
-    );
-    return c.json({ data: rows });
+    ) as Array<{ user_id: string; brand_restricted: boolean }>;
+    const given = check(await c.get("db").from("brand_members").select("user_id, brand_id").eq("workspace_id", c.get("workspaceId"))) as Array<{ user_id: string; brand_id: string }>;
+    return c.json({ data: rows.map((m) => ({ ...m, brand_ids: m.brand_restricted ? given.filter((g) => g.user_id === m.user_id).map((g) => g.brand_id) : null })) });
+  });
+
+  /** Handing out brand access: not for people who are themselves limited, and only for brands that exist here. */
+  async function assertCanGrantBrands(c: Context<AppEnv>, brandIds: string[] | null | undefined) {
+    if (c.get("brandRestricted")) throw new AppError("forbidden", "Your access is limited to some brands, so someone with access to all of them has to do this.");
+    if (!brandIds?.length) return;
+    const found = check(await c.get("db").from("brands").select("id").eq("workspace_id", c.get("workspaceId")).in("id", brandIds).is("deleted_at", null)) as Array<{ id: string }>;
+    if (brandIds.some((id) => !found.some((b) => b.id === id))) throw new AppError("validation_failed", "One of those brands isn't in this workspace.");
+  }
+
+  r.put("/:workspaceId/members/:userId/brands", can("member.update"), async (c) => {
+    const { brandIds } = await body(c, BrandAccessSchema);
+    const ws = c.get("workspaceId"), userId = c.req.param("userId")!;
+    if (actorId(c) === userId) throw new AppError("validation_failed", "You can't change your own brand access.");
+    await assertCanManageMember(c, userId);
+    await assertCanGrantBrands(c, brandIds);
+    const db = c.get("db");
+    const member = check(await db.from("workspace_members").select("role").eq("workspace_id", ws).eq("user_id", userId).maybeSingle()) as { role: string } | null;
+    if (!member) throw new AppError("not_found", "Member not found.");
+    if (member.role === "owner") throw new AppError("validation_failed", "Owners always see every brand.");
+    // limit first, then adjust the list: a failure part-way leaves less access, never more
+    ok(await db.from("workspace_members").update({ brand_restricted: brandIds !== null }).eq("workspace_id", ws).eq("user_id", userId));
+    if (brandIds) {
+      const rows = check(await db.from("brand_members").select("brand_id").eq("workspace_id", ws).eq("user_id", userId)) as Array<{ brand_id: string }>;
+      // rows that stay keep any per-brand role
+      for (const row of rows.filter((x) => !brandIds.includes(x.brand_id))) ok(await db.from("brand_members").delete().eq("workspace_id", ws).eq("user_id", userId).eq("brand_id", row.brand_id));
+      const add = brandIds.filter((id) => !rows.some((x) => x.brand_id === id));
+      if (add.length) ok(await db.from("brand_members").insert(add.map((brand_id) => ({ workspace_id: ws, user_id: userId, brand_id }))));
+    }
+    return c.json({ brand_ids: brandIds });
   });
 
   r.post("/:workspaceId/invites", can("member.invite"), async (c) => {
     const input = await body(c, InviteSchema);
     if (!canAssignRole(c.get("role"), input.role)) throw new AppError("forbidden", "You cannot invite above your own role.");
+    await assertCanGrantBrands(c, input.brandIds);
     const ws = c.get("workspaceId");
     enforce(c, c.get("limiter"), `invite:${ws}`, 20);   // each one can send an email
     const limits = await planLimits(ws);

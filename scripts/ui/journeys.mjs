@@ -125,6 +125,26 @@ const JOURNEYS = [
     await p.shows("No email was sent. Share this invite link yourself");
     await p.shows("/invite/");
   }],
+  ["Limit a teammate to one brand, then give all back; the audit log names who acted", "desktop", async (p) => {
+    const access = (value) => `document.querySelector('main button[aria-label="Brand access for client@example.test: ${value}"]')`;
+    await p.go(`${W}/settings/members`);
+    await p.until(`!!(${access("All brands")})`, "the client's access");
+    await p.run(`(${access("All brands")}).click()`);
+    const panel = `${access("All brands")}.closest("div.flex-wrap")`;
+    await p.run(`${panel}.querySelectorAll("input[type=radio]")[1].click()`);
+    await p.until(`[...${panel}.querySelectorAll("button")].find((b) => b.textContent === "Save access")?.disabled`, "Save to wait for a brand");
+    await p.run(`${panel}.querySelector("input[type=checkbox]").click()`);
+    await p.click("Save access");
+    await p.until(`!!(${access("Fixture Bakery")})`, "the limited label");
+    await p.go(`${W}/settings/members`);
+    await p.until(`!!(${access("Fixture Bakery")})`, "the limit after a reload");
+    await p.run(`(${access("Fixture Bakery")}).click()`);
+    await p.run(`${access("Fixture Bakery")}.closest("div.flex-wrap").querySelectorAll("input[type=radio]")[0].click()`);
+    await p.click("Save access");
+    await p.until(`!!(${access("All brands")})`, "all brands again");
+    await p.go(`${W}/settings/audit`);
+    await p.shows("Fixture Owner · insert · brands");
+  }],
   ["Create an API key, see it once, revoke it", "desktop", async (p) => {
     await p.go(`${W}/settings/api-keys`);
     await p.type("Key name", "Journey key");

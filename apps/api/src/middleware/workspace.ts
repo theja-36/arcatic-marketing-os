@@ -14,10 +14,12 @@ export const workspaceContext = (deps: ApiDeps) =>
     if (p.kind === "api_key") {
       if (p.workspaceId !== ws) throw new AppError("not_found", "Workspace not found.");
       c.set("role", p.role);
+      c.set("brandRestricted", false);
     } else {
       const m = await deps.resolveMembership(ws, p.userId);
       if (!m) throw new AppError("not_found", "Workspace not found.");
       c.set("role", m.role);
+      c.set("brandRestricted", m.brandRestricted);
     }
     c.set("workspaceId", ws);
     await next();

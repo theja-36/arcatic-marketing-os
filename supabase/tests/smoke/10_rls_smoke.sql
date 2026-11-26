@@ -1200,4 +1200,41 @@ set role service_role;
 do $$ begin perform public.ai_spend_micros(now() - interval '1 day'); end $$;
 reset role;
 
+-- 29. Brand access: the statements the API runs for a user token (PUT /members/:id/brands).
+\set o '99999999-0000-4000-8000-000000000001'
+\set m '99999999-0000-4000-8000-000000000002'
+insert into auth.users (id, email) values (:'o','o29@example.test'), (:'m','m29@example.test');
+set role authenticated;
+select set_config('request.jwt.claim.sub', :'o', false);
+insert into ctx select 'ws29', public.create_organization('Org 29', 'Workspace 29', 'ws-29');
+with x as (insert into public.brands (workspace_id, name) select v, 'One' from ctx where k='ws29' returning id) insert into ctx select 'b29a', id from x;
+with x as (insert into public.brands (workspace_id, name) select v, 'Two' from ctx where k='ws29' returning id) insert into ctx select 'b29b', id from x;
+reset role; select set_config('request.jwt.claim.sub', '', false);
+insert into public.workspace_members (workspace_id, user_id, role) select v, :'m', 'reviewer' from ctx where k='ws29';
+-- the owner limits the reviewer to one brand
+set role authenticated;
+select set_config('request.jwt.claim.sub', :'o', false);
+update public.workspace_members set brand_restricted = true where workspace_id = (select v from ctx where k='ws29') and user_id = :'m';
+insert into public.brand_members (workspace_id, user_id, brand_id) select w.v, :'m', b.v from ctx w, ctx b where w.k='ws29' and b.k='b29a';
+select set_config('request.jwt.claim.sub', :'m', false);
+do $$
+declare ws uuid := (select v from ctx where k='ws29'); n int;
+begin
+  assert (select count(*) from public.brands where workspace_id = ws) = 1, 'limited member sees one brand';
+  assert (select count(*) from public.brands where id = (select v from ctx where k='b29b')) = 0, 'and not the other';
+  -- cannot lift their own limit or grant themselves a brand
+  begin update public.workspace_members set brand_restricted = false where workspace_id = ws and user_id = auth.uid(); get diagnostics n = row_count; exception when insufficient_privilege then n := 0; end;
+  assert n = 0, 'limited member lifted their own limit';
+  begin
+    insert into public.brand_members (workspace_id, user_id, brand_id) values (ws, auth.uid(), (select v from ctx where k='b29b'));
+    raise exception 'limited member granted themselves a brand';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+select set_config('request.jwt.claim.sub', :'o', false);
+update public.workspace_members set brand_restricted = false where workspace_id = (select v from ctx where k='ws29') and user_id = :'m';
+select set_config('request.jwt.claim.sub', :'m', false);
+do $$ begin assert (select count(*) from public.brands where workspace_id = (select v from ctx where k='ws29')) = 2, 'all brands again'; end $$;
+reset role; select set_config('request.jwt.claim.sub', '', false);
+
 select 'RLS SMOKE: ALL PASSED' as result;

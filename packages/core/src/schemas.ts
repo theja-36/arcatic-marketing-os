@@ -39,6 +39,9 @@ export const UpdateMemberSchema = z.object({
   brandRestricted: z.boolean().optional(),
 });
 
+/** null = every brand, including ones added later */
+export const BrandAccessSchema = z.object({ brandIds: z.array(z.uuid()).min(1, "Choose at least one brand, or give access to all").max(200).nullable() });
+
 export const CreateApiKeySchema = z.object({
   name: z.string().trim().min(1).max(80),
   role: z.enum(ROLES).refine((r) => r !== "owner", "API keys cannot be owners").default("editor"),

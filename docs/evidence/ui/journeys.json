@@ -23,6 +23,11 @@
    "passed": true
   },
   {
+   "name": "Limit a teammate to one brand, then give all back; the audit log names who acted",
+   "view": "desktop",
+   "passed": true
+  },
+  {
    "name": "Create an API key, see it once, revoke it",
    "view": "desktop",
    "passed": true
