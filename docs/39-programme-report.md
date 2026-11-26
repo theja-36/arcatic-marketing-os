@@ -54,7 +54,7 @@ From 2026-11-18/19 and not repeated: install and offline in desktop Chrome, the 
 | Check on 2026-11-26 | Result |
 |---|---|
 | Typecheck | 9/9 packages |
-| Unit and API tests | 700 passed, 1 skipped (external services faked). The skipped render test passes against the installed FFmpeg |
+| Unit and API tests | 704 passed, 1 skipped (external services faked). The skipped render test passes against the installed FFmpeg |
 | 29 migrations, row-level security, grants, real pgvector | Pass on a real Supabase database; migration `0030` applied there afterwards, and all 30 pass the throwaway-database check |
 | Real-stack journeys | 45/45 and 57/57 |
 | 16 clicked journeys on an in-memory fixture | 16/16 |
@@ -106,7 +106,7 @@ Judgement, not measurement. One engineer; platform review waiting time is not in
 
 Unblocked and not built:
 
-- Studio: rich text editing; video playback in the library picker; video editor: keep a picture's shape on "Change image", show "Send to content" messages next to that button, clear out unused text pictures; try footage from a phone
+- Studio: rich text editing; video playback in the library picker; video editor: show "Send to content" messages next to that button, clear out unused text pictures; try footage from a phone
 - Publishing: queue reordering and shuffling, recurring posts and other scheduling modes; channel groups and suggested times; Mailchimp; Instagram data-deletion callback and comment webhooks; TikTok's required posting screen; JPEG conversion at publish time (Instagram drafts have a button that makes a JPEG copy instead)
 - Onboarding: guided confirm step; social-account reference sources; persona records
 - Mobile composing
