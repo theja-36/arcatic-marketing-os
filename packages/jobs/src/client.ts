@@ -45,6 +45,17 @@ export class JobStarter {
     });
   }
 
+  /** Where the workflow of a job stands. "missing" also covers histories past Temporal's retention. */
+  async workflowState(jobId: string): Promise<"running" | "closed" | "missing"> {
+    try {
+      const d = await this.client.workflow.getHandle(jobId).describe();
+      return d.status.name === "RUNNING" ? "running" : "closed";
+    } catch (e) {
+      if (e instanceof WorkflowNotFoundError) return "missing";
+      throw e;
+    }
+  }
+
   selfTest(input: SelfTestInput) {
     return this.start(WORKFLOWS.selfTest, TASK_QUEUES.default, input.jobId, [input]);
   }

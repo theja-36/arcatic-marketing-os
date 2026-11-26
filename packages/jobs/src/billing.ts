@@ -1,5 +1,6 @@
 import { creditsForInvoice, fromDbError, type PlanRow } from "@arcatic/core";
 import type { Db } from "@arcatic/database";
+import { reconcileStuckJobs, type WorkflowState } from "./reconcile-jobs.js";
 import type { LagoClient, LagoInvoice, LagoSubscription } from "@arcatic/integrations";
 
 /**
@@ -146,8 +147,11 @@ export async function reconcileTopups(db: Db): Promise<number> {
   return n;
 }
 
-export function createBillingActivities(deps: { db: Db; lago: LagoClient | null }) {
+export function createBillingActivities(deps: { db: Db; lago: LagoClient | null; workflowState?: (jobId: string) => Promise<WorkflowState> }) {
   return {
+    async reconcileStuckJobs(): Promise<{ failed: number; cancelled: number }> {
+      return deps.workflowState ? reconcileStuckJobs(deps.db, deps.workflowState) : { failed: 0, cancelled: 0 };
+    },
     async reconcileTopups(): Promise<number> {
       return reconcileTopups(deps.db);
     },

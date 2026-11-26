@@ -55,10 +55,11 @@ run("billing maintenance", () => {
       serviceMaintenance: async () => { calls.push("services"); return { extended: 1, overdue: 0, reminded: 0 }; },
       expireReservations: async () => { calls.push("expire"); return 0; },
       reconcileTopups: async () => 0, syncUsage: async () => ({ sent: 0 }),
+      reconcileStuckJobs: async () => { calls.push("stuck"); return { failed: 1, cancelled: 0 }; },
     };
     const worker = await Worker.create({ connection: env.nativeConnection, taskQueue: "q-bill", activities: acts, workflowsPath: fileURLToPath(new URL("../src/workflows/index.ts", import.meta.url)) });
     const r = await worker.runUntil(env.client.workflow.execute("billingMaintenanceWorkflow", { taskQueue: "q-bill", workflowId: "bm-1", args: [] }));
-    expect(calls).toEqual(["services", "expire"]);
-    expect(r).toMatchObject({ services: { extended: 1 } });
+    expect(calls).toEqual(["services", "expire", "stuck"]);
+    expect(r).toMatchObject({ services: { extended: 1 }, stuck: { failed: 1 } });
   });
 });

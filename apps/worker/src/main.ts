@@ -39,6 +39,8 @@ async function main() {
   });
   const embedder = embedderFromEnv();
   if (!embedder) console.warn(JSON.stringify({ level: "warn", msg: "No embedding service configured; knowledge search will be keyword-only" }));
+  let jobStarter: Promise<JobStarter> | null = null;   // connected on first use
+  const jobs = () => (jobStarter ??= connectTemporal(cfg).then((c) => new JobStarter(c)).catch((e) => { jobStarter = null; throw e; }));
   const activities = {
     ...createActivities({ db, llm, embedder }),
     ...createBrandActivities({ db, llm, firecrawl }),
@@ -50,7 +52,7 @@ async function main() {
     ...createSeoActivities({ db, llm, firecrawl, embedder, ads, encryptionKey: process.env.ENCRYPTION_KEY }),
     ...createAdsActivities({ db, llm, ads, embedder, encryptionKey: process.env.ENCRYPTION_KEY }),
     ...createServiceActivities({ db, appUrl: process.env.APP_URL, notifier: createNotifier({ db, push: pushFromEnv(), mailer: mailerFromEnv(), appUrl: process.env.APP_URL, receiptSecret: process.env.PUSH_RECEIPT_SECRET || process.env.VAPID_PRIVATE_KEY, receiptUrl: process.env.API_PUBLIC_URL ? `${process.env.API_PUBLIC_URL}/push/receipt` : undefined }) }),
-    ...createBillingActivities({ db, lago: process.env.LAGO_API_URL && process.env.LAGO_API_KEY ? new LagoClient({ baseUrl: process.env.LAGO_API_URL, apiKey: process.env.LAGO_API_KEY }) : null }),
+    ...createBillingActivities({ db, workflowState: async (jobId) => (await jobs()).workflowState(jobId), lago: process.env.LAGO_API_URL && process.env.LAGO_API_KEY ? new LagoClient({ baseUrl: process.env.LAGO_API_URL, apiKey: process.env.LAGO_API_KEY }) : null }),
     ...createImageActivities({ db, comfy: new ComfyUiClient({ baseUrl: process.env.COMFYUI_URL ?? "http://localhost:8188", sharedSecret: process.env.COMFYUI_SHARED_SECRET || undefined }) }),
     ...createKnowledgeActivities({
       db, llm, firecrawl, embedder,
@@ -72,7 +74,7 @@ async function main() {
   });
 
   if ((process.env.ARCATIC_TASK_QUEUE || TASK_QUEUES.default) === TASK_QUEUES.default) {
-    const starter = new JobStarter(await connectTemporal(cfg));
+    const starter = await jobs();
     await starter.ensureAnalyticsSchedule().catch((e) => console.warn(JSON.stringify({ level: "warn", msg: "Could not create the analytics schedule", error: String(e) })));
     await starter.ensureBillingSchedule().catch((e) => console.warn(JSON.stringify({ level: "warn", msg: "Could not create the billing schedule", error: String(e) })));
   }
