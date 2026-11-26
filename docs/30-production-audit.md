@@ -48,7 +48,7 @@ Evidence keys: **J** = `docs/evidence/local-journey/20261119141435.md` (33/33, 2
 | Check | Result |
 |---|---|
 | Typecheck | Pass, 9/9 |
-| Unit + API tests | Pass: core 256, api 229, jobs 94 (1 skipped), ai 41, integrations 37, web 28, database 10 |
+| Unit + API tests | Pass: core 259, api 231, jobs 94 (1 skipped), ai 41, integrations 37, web 28, database 10 |
 | Migrations on a real Supabase database (PostgreSQL 17, pgvector 0.8.2) | Pass: 29 migrations, then `0030` (posting times) applied on top |
 | Row-level security smoke (sections 1–29) and grants, on that database | Pass, after D-19 was fixed (grants failed before); run before `0030` |
 | Vector and hybrid knowledge search with real pgvector | Pass (`supabase/tests/real/30_vector_search.sql`) |
@@ -260,7 +260,7 @@ Observed once and not explained: on first visits to the development web server s
 | PB-6.2 | Drive and URL import | P | URL import built (D-01); Drive B |
 | PB-6.3 | Save generated assets to library | B | Needs generation |
 | PB-6.4 | Timeline: trim, split, reorder | V | Driven in the editor and checked in the rendered file (`docs/evidence/local-ffmpeg/20261126-editor.md`) |
-| PB-6.5 | Text/image/logo overlays | V | Text (including Telugu), image, logo and shape rendered from the editor and checked. Overlays cannot be reordered |
+| PB-6.5 | Text/image/logo overlays | V | Text (including Telugu), image, logo and shape rendered from the editor and checked. Overlays can be reordered |
 | PB-6.6 | Audio add/replace/trim/align | V | Add, trim, place and replace driven in the editor; volume and fades by the render check |
 | PB-6.7 | Preview and FFmpeg render | V | Preview and final square render on the real local stack (`docs/evidence/local-ffmpeg/20261126.md`); render test passes with the installed FFmpeg. Worker image and hosting not run |
 | PB-6.8 | Platform export presets; send to scheduling | V | All nine sizes rendered by the render check; two from the editor. A video was reviewed and scheduled in dry run only |
