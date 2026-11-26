@@ -18,6 +18,11 @@
    "passed": true
   },
   {
+   "name": "Upload a picture and a video from inside a draft; play the video in the draft and in review",
+   "view": "mobile",
+   "passed": true
+  },
+  {
    "name": "Make a JPEG copy of a PNG for Instagram and save it on the draft",
    "view": "desktop",
    "passed": true
