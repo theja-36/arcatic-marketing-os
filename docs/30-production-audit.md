@@ -48,15 +48,15 @@ Evidence keys: **J** = `docs/evidence/local-journey/20261119141435.md` (33/33, 2
 | Check | Result |
 |---|---|
 | Typecheck | Pass, 9/9 |
-| Unit + API tests | Pass: core 242, api 199, jobs 94 (1 skipped), ai 41, integrations 37, web 22, database 10 |
+| Unit + API tests | Pass: core 242, api 202, jobs 94 (1 skipped), ai 41, integrations 37, web 22, database 10 |
 | Migrations on a real Supabase database (PostgreSQL 17, pgvector 0.8.2) | Pass: 29 migrations |
 | Row-level security smoke (sections 1–29) and grants, on that database | Pass, after D-19 was fixed (grants failed before) |
 | Vector and hybrid knowledge search with real pgvector | Pass (`supabase/tests/real/30_vector_search.sql`) |
 | `scripts/local/db-check.sh` (throwaway Postgres) | Pass: now also checks a database with Supabase's older default privileges |
 | Demo seed and `demo:verify` through the real API, worker and web app | Pass: every listed page and API read |
-| Real journeys | `demo:journey` 38/38 (with the review inbox), `demo:programme` 40/40 (not re-run since the inbox) |
-| Built-in browser on the real stack | Sign-in, Team, Audit log, Channels, content editor, one channel copy by click; review inbox (comparison, checklist, one approval by click) |
-| Screen checks on the fixture | 46 routes and 10/10 journeys, after the review inbox (includes a production web build) |
+| Real journeys | `demo:journey` 38/38 (`docs/evidence/local-journey/20261126190037.md`), `demo:programme` 46/46 with the publishing queue (`docs/evidence/local-programme/20261126190033.md`) |
+| Built-in browser on the real stack | Sign-in, Team, Audit log, Channels, content editor, one channel copy by click; review inbox (comparison, checklist, one approval by click); publishing queue (reschedule, turn off, cancel by click) |
+| Screen checks on the fixture | 46 routes and 11/11 journeys, with the publishing queue (includes a production web build) |
 | Secret scan, tree and history | 0 hits (829 files and history; own scanner) |
 | Dependency audit | **Pass at high level**: 0 critical, 0 high, 1 moderate (§5). Before the upgrade: 3 critical, 7 high, 28 moderate, 2 low |
 | Email library after the upgrade | One message caught by the local mail catcher through the app's mailer; a recipient off the allow-list was refused. No external email |
@@ -135,7 +135,7 @@ Both use an installed Chrome, headless, with the real web app and real API route
 | Check | Command | Result |
 |---|---|---|
 | Screens: 46 routes × desktop/mobile × light/dark, plus a failing and a slow server | `node scripts/ui/smoke.mjs` | 0 hard failures, no console errors. One flag: `/onboarding` shows no message when the server fails, which is expected (it loads nothing before you submit). Report and screenshots: `docs/evidence/ui/` |
-| Journeys: hand-written draft → save → reload → export; copy a draft to another channel; send back and resubmit in the review inbox; add brand; invite; limit a teammate to a brand and read the audit log; API key create/revoke; schedule/cancel deletion; sole-owner refusal; mobile navigation | `node scripts/ui/journeys.mjs` | 10/10 pass (`docs/evidence/ui/journeys.json`) |
+| Journeys: hand-written draft → save → reload → export; copy a draft to another channel; send back and resubmit in the review inbox; retry and cancel posts in the publishing queue; add brand; invite; limit a teammate to a brand and read the audit log; API key create/revoke; schedule/cancel deletion; sole-owner refusal; mobile navigation | `node scripts/ui/journeys.mjs` | 11/11 pass (`docs/evidence/ui/journeys.json`) |
 
 These are own scripts, not Playwright (installing it needs a download). Neither runs in CI.
 
@@ -256,7 +256,7 @@ Observed once and not explained: on first visits to the development web server s
 ### Phase 7 — Publishing and calendar
 | ID | Capability | St | Evidence / reason |
 |---|---|---|---|
-| PB-7.1 | Unified calendar (campaigns, drafts, approvals, scheduled, published, failed) | P | Month/agenda, move by drag or date field; real-pointer drag unverified; no queue/list view |
+| PB-7.1 | Unified calendar (campaigns, drafts, approvals, scheduled, published, failed) | P | Month/agenda/queue, move by drag or date field; the queue was driven on the real stack (programme check 4k–4p); real-pointer drag unverified |
 | PB-7.2 | Connected accounts, OAuth flows, account permissions | B | Via Postiz; code + UT |
 | PB-7.3 | Channel selection, crossposting, target toggles | U | `PublishPanel`; one target scheduled through the real API (PR 4e). Crossposting to several accounts not driven; delivery blocked |
 | PB-7.4 | Scheduling and approval gate before publishing | V | RLS-18; PR 4e–4i through the real API and worker; delivery not possible |
@@ -339,7 +339,7 @@ Documents 01–09 exist (PRD, IA, schema, API, AI workflows, integration matrix,
 | G2 | Content plan with scheduled generation | P | Campaign workspace V for manual path; generation B |
 | G3 | Community inbox | P | Inbox, saved replies, manual import V (J); provider comment sync M/B |
 | G4 | Per-channel customisation in composer | P | = PB-5.18 |
-| G5 | Queue and scheduling modes, list view | M | |
+| G5 | Queue and scheduling modes, list view | P | List view built and driven on the real stack: upcoming, needs attention and done, with reschedule, turn off, retry and cancel. No posting-slot queue or other scheduling modes. A role that cannot read channels (reviewer) sees posts without the account or channel name |
 | G6 | Drag to reschedule | U | Built; real-pointer drag not verified |
 | G7 | Approvals inbox presentation | V | Review inbox: list, differences since the last decision, preview, checklist, decide. `docs/evidence/local-journey/20261126183634.md` (38/38); one approval clicked on the real stack. Design, media and video changes are named but not shown |
 | G8 | Brand assets in editor and previews | P | Preview uses some kit values; no media panel in studio |
