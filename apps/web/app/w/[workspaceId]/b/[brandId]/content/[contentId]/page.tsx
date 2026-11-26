@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { CONTENT_TYPE_DEFS, LANGUAGES, TONE_OPTIONS, docText, type ContentDoc, type Scene } from "@arcatic/core";
+import { CONTENT_TYPE_DEFS, LANGUAGES, TONE_OPTIONS, channelName, docText, type ContentDoc, type Scene } from "@arcatic/core";
 import { Badge, Button, Card, Input, cn } from "@arcatic/ui";
 import { api, ApiError } from "@/lib/api";
 import { supabase } from "@/lib/supabase";
@@ -128,13 +128,13 @@ export default function Editor() {
         <p className="text-sm text-[var(--text-muted)]"><Link className="hover:underline" href={`/w/${workspaceId}/b/${brandId}/content`}>Content</Link> /</p>
         <h1 className="font-display text-[28px] font-semibold">{data.title ?? "Untitled"}</h1>
         <div className="mt-1 flex flex-wrap gap-1">
-          <Badge>{def?.label ?? data.type}</Badge>{data.channel && <Badge>{data.channel}</Badge>}<Badge>{LANGUAGES[data.language as keyof typeof LANGUAGES] ?? data.language}</Badge>
+          <Badge>{def?.label ?? data.type}</Badge>{data.channel && <Badge>{channelName(data.channel)}</Badge>}<Badge>{LANGUAGES[data.language as keyof typeof LANGUAGES] ?? data.language}</Badge>
           <Badge tone={statusTone(data.status)}>{data.status.replace("_", " ")}</Badge>{v && <Badge>v{v.version}</Badge>}
           {data.source_item_id && !data.source_ref && <Link href={`/w/${workspaceId}/b/${brandId}/content/${data.source_item_id}`}><Badge tone="accent">{data.metadata?.adapted_from_version ? "copied from another channel" : "translation of original"}</Badge></Link>}
           {data.source_ref && (data.source_ref.kind === "content"
             ? <Link href={`/w/${workspaceId}/b/${brandId}/content/${data.source_ref.id}`}><Badge tone="accent">made from “{data.source_ref.title}”</Badge></Link>
             : <Link href={`/w/${workspaceId}/b/${brandId}/knowledge?source=${data.source_ref.id}`}><Badge tone="accent">made from “{data.source_ref.title}”</Badge></Link>)}
-          {data.translations.map((t) => <Link key={t.id} href={`/w/${workspaceId}/b/${brandId}/content/${t.id}`}><Badge tone="accent">{t.language === data.language && t.channel ? `${t.channel} version` : `${t.language} version`}</Badge></Link>)}
+          {data.translations.map((t) => <Link key={t.id} href={`/w/${workspaceId}/b/${brandId}/content/${t.id}`}><Badge tone="accent">{t.language === data.language && t.channel ? `${channelName(t.channel)} version` : `${LANGUAGES[t.language as keyof typeof LANGUAGES] ?? t.language} version`}</Badge></Link>)}
         </div>
         {!isImage && v && (
           <div className="mt-3 flex flex-wrap items-center gap-2 text-sm">
@@ -194,9 +194,9 @@ export default function Editor() {
               <p className="text-xs text-[var(--text-muted)]">Copies this saved version into its own draft, checked against that channel&apos;s limits. Edit, approve and schedule it separately.</p>
               <div className="flex flex-wrap gap-1">
                 {otherChannels.map((c) => (
-                  <Button key={c} variant="secondary" className="h-8 px-3 text-xs capitalize" disabled={dirty} onClick={() => void api<{ id: string }>(`${base}/content/${contentId}/adapt`, { method: "POST", body: JSON.stringify({ channel: c }) })
+                  <Button key={c} variant="secondary" className="h-8 px-3 text-xs" disabled={dirty} onClick={() => void api<{ id: string }>(`${base}/content/${contentId}/adapt`, { method: "POST", body: JSON.stringify({ channel: c }) })
                     .then((r) => router.push(`/w/${workspaceId}/b/${brandId}/content/${r.id}`))
-                    .catch((e: Error) => setMsg({ err: true, text: e.message }))}>{c}</Button>
+                    .catch((e: Error) => setMsg({ err: true, text: e.message }))}>{channelName(c)}</Button>
                 ))}
               </div>
               {dirty && <p className="text-xs text-[var(--warning)]">Save your edits before copying.</p>}

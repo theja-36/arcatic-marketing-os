@@ -79,9 +79,11 @@ function Channels() {
       <Card className="flex flex-col gap-3">
         <div className="flex items-center justify-between gap-2">
           <h2 className="font-semibold">Social accounts</h2>
-          {postiz ? <Badge tone="success">publishing service connected</Badge> : <Badge>not set up</Badge>}
+          {overview.data && (postiz ? <Badge tone="success">publishing service connected</Badge> : <Badge>not set up</Badge>)}
         </div>
-        {!overview.data?.postizConfigured ? (
+        {!overview.data ? (
+          <p className={cn("text-sm", overview.error ? "text-[var(--danger)]" : "text-[var(--text-muted)]")} role="status">{overview.error ?? "Loading…"}</p>
+        ) : !overview.data.postizConfigured ? (
           <p className="text-sm text-[var(--text-muted)]">Social publishing isn&apos;t available on this installation yet (the Postiz service URL isn&apos;t configured).</p>
         ) : !postiz ? (
           manage ? (
@@ -109,7 +111,8 @@ function Channels() {
 
       <Card className="flex flex-col gap-3 p-0">
         <h2 className="px-5 pt-5 font-semibold">Connected accounts</h2>
-        {list.length === 0 && <div className="px-5 pb-5"><EmptyState title="No accounts yet" body="Connect social accounts, a WordPress site or a Mautic instance above." /></div>}
+        {!accounts.data && <p className={cn("px-5 pb-5 text-sm", accounts.error ? "text-[var(--danger)]" : "text-[var(--text-muted)]")} role="status">{accounts.error ?? "Loading…"}</p>}
+        {accounts.data && list.length === 0 && <div className="px-5 pb-5"><EmptyState title="No accounts yet" body="Connect social accounts, a WordPress site or a Mautic instance above." /></div>}
         <div className="divide-y divide-[var(--border)]">
           {list.map((a) => (
             <div key={a.id} className="flex flex-col gap-2 px-5 py-3 lg:flex-row lg:items-center">

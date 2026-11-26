@@ -14,6 +14,13 @@ export interface ChannelLimits {
   linksClickable: boolean;
 }
 
+/** How a channel key is written for people. Unknown keys are shown as they are. */
+const NAMES: Record<string, string> = {
+  instagram: "Instagram", facebook: "Facebook", linkedin: "LinkedIn", x: "X", threads: "Threads", tiktok: "TikTok", youtube: "YouTube",
+  pinterest: "Pinterest", gbp: "Google Business Profile", whatsapp: "WhatsApp", email: "Email", blog: "Blog", website: "Website", wordpress: "WordPress",
+};
+export const channelName = (key: string) => NAMES[key] ?? key;
+
 export const CHANNEL_LIMITS: Record<Channel, ChannelLimits> = {
   instagram: { maxChars: 2200, maxHashtags: 30, counting: "graphemes", linksClickable: false },
   facebook: { maxChars: 63206, counting: "graphemes", linksClickable: true },
