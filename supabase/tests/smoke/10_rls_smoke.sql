@@ -1166,7 +1166,7 @@ begin
   update public.audit_logs set before = null, after = null, ip = null, user_agent = null where workspace_id = wsA;
   for t in select c.table_name from information_schema.columns c join information_schema.tables i using (table_schema, table_name)
            where c.table_schema = 'public' and c.column_name = 'workspace_id' and i.table_type = 'BASE TABLE'
-             and c.table_name not in ('audit_logs', 'deletion_requests', 'ai_usage') loop
+             and c.table_name not in ('audit_logs', 'deletion_requests') loop
     execute format('select count(*) from public.%I where workspace_id = $1', t.table_name) into n using wsA;
     assert n = 0, format('%s rows left in %s after removing the workspace', n, t.table_name);
   end loop;
@@ -1174,6 +1174,30 @@ begin
   assert (select count(*) from public.audit_logs where workspace_id = wsA and (before is not null or after is not null)) = 0, 'and blanked';
   assert (select count(*) from public.deletion_requests where workspace_id = wsA) = 1, 'the deletion record survives';
 end $$;
+reset role;
+
+-- 28. The spending total (0027) is for the server only and adds up the right rows.
+set role authenticated;
+do $$
+begin
+  begin perform public.ai_spend_micros(now() - interval '1 day'); raise exception 'a signed-in user read AI spending'; exception when insufficient_privilege then null; end;
+end $$;
+reset role;
+do $$
+declare w uuid; before_total bigint; before_one bigint;
+begin
+  select id into w from public.workspaces limit 1;
+  assert w is not null, 'a workspace remains';
+  before_total := public.ai_spend_micros(now() - interval '1 day');
+  before_one := public.ai_spend_micros(now() - interval '1 day', w);
+  insert into public.ai_usage (workspace_id, template, model, cost_usd_micros) values (w, 't', 'm', 5), (w, 't', 'm', 7), (w, 't', 'm', null);
+  insert into public.ai_usage (workspace_id, template, model, cost_usd_micros, created_at) values (w, 't', 'm', 100, now() - interval '3 days');
+  assert public.ai_spend_micros(now() - interval '1 day', w) = before_one + 12, 'workspace total since the date';
+  assert public.ai_spend_micros(now() - interval '1 day') = before_total + 12, 'overall total since the date';
+  assert public.ai_spend_micros(now() - interval '1 day', gen_random_uuid()) = 0, 'another workspace spent nothing';
+end $$;
+set role service_role;
+do $$ begin perform public.ai_spend_micros(now() - interval '1 day'); end $$;
 reset role;
 
 select 'RLS SMOKE: ALL PASSED' as result;

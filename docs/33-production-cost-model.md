@@ -19,7 +19,7 @@ Before any fixed cost, GST or support. *Assumed:* ₹90 per US$ (not a quoted ra
 1. Measure real token usage on a small, approved set of generations.
 2. Record provider tokens **and dollar cost** for every job. Today token usage is saved only with generated content versions; other job types do not store it, and no money figure is computed.
 3. Route work by tier. Today "economy" charges **half** the credits but still uses Opus (at lower effort).
-4. Set a per-workspace and a global monthly spend ceiling.
+4. Set the monthly spending limits (`AI_MONTHLY_SPEND_LIMIT_USD`, `AI_WORKSPACE_MONTHLY_SPEND_LIMIT_USD`; built, empty by default) **and** a limit on the provider account.
 5. Then reprice credits from measured numbers.
 
 ## Unit prices

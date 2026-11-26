@@ -68,7 +68,7 @@ Evidence keys: **J** = `docs/evidence/local-journey/20261119141435.md` (33/33, 2
 
 "Tests" means unit/API tests with fakes. **Nothing here has been run on hosting.**
 
-**Database re-check (later on 2026-11-26, `sh scripts/local/db-check.sh`).** All 26 migrations apply to an empty Postgres, the RLS smoke test passes (sections 1–27) and the hosted-style grants check passes. The image available has no pgvector, so the vector type was replaced by a placeholder in a scratch copy: **vector search and its index are not checked**. Section 25 of the smoke test, added earlier with migration 0022, had a SQL error that would have failed CI; fixed. Every query the data export makes runs against the migrated schema.
+**Database re-check (later on 2026-11-26, `sh scripts/local/db-check.sh`).** All 27 migrations apply to an empty Postgres, the RLS smoke test passes (sections 1–28) and the hosted-style grants check passes. The image available has no pgvector, so the vector type was replaced by a placeholder in a scratch copy: **vector search and its index are not checked**. Section 25 of the smoke test, added earlier with migration 0022, had a SQL error that would have failed CI; fixed. Every query the data export makes runs against the migrated schema.
 
 | ID | State | What changed | Still open |
 |---|---|---|---|
@@ -87,13 +87,13 @@ Evidence keys: **J** = `docs/evidence/local-journey/20261119141435.md` (33/33, 2
 | D-13 | **Open** | | Adding a linter needs a package download |
 | D-14 | Fixed (tests) | Request ids restricted to safe characters, 100 max | |
 | PB-7.11 | Added (tests, RLS smoke) | Publishing and ad spend are dry runs unless `PUBLISH_MODE` / `ADS_MODE` say `live` (migration `0024`) | Not seen in a browser; never run with a real scheduler |
-| PB-X.3 (cost) | Added (tests) | Tokens and estimated provider cost recorded per call (`ai_usage`, `0025`), summary at `/admin/ai-usage` | No real model call yet; no spend ceiling |
+| PB-X.3 (cost) | Added (tests) | Tokens and estimated provider cost recorded per call (`ai_usage`, `0025`), summary at `/admin/ai-usage` | No real model call yet. Monthly spending limits (`0027`, tests) apply once `AI_MONTHLY_SPEND_LIMIT_USD` is set; they are a backstop that concurrent calls can slightly overshoot |
 
 **What deletion does and does not do.**
 
 - Invoices and billing records are removed with the workspace. Whether tax law requires keeping them is a legal decision to make **before** `DATA_PURGE_MODE=live`.
 - Audit entries are kept (action, record id, user id, time) with record contents and network details blanked. How long to keep even that is undecided.
-- Provider cost records (`ai_usage`) keep their workspace id.
+- Provider cost records (`ai_usage`) are removed with the workspace, so operator totals for earlier periods shrink after a purge.
 - Not removed: copies already held by providers (published posts, connected-account services, email and AI providers, model traces) and database backups.
 - The workspace stays fully usable during the grace period, and no email announces the schedule (email is off).
 - Account deletion leaves the person's email on any invitation row that was addressed to them.
