@@ -63,7 +63,7 @@ export default function CommunityPage() {
         <>
           <div role="status" className="mb-4 flex items-start gap-3 rounded-[var(--radius)] border border-[var(--border-strong)] bg-[var(--surface)] p-3 text-sm">
             <Info size={18} aria-hidden className="mt-0.5 shrink-0 text-[var(--text-muted)]" />
-            <p><strong>Comments are added by hand for now.</strong> {caps.data?.commentSync.reason ?? "No integration reads comments from a social network yet."} Replies are saved as drafts; Arcatic does not send them. Use <em>I sent this</em> after you reply on the platform. <button type="button" className="font-medium text-[var(--accent)] hover:underline" onClick={() => setTab("channels")}>What each channel supports</button></p>
+            <p><strong>Comments are added by hand for now.</strong> {caps.data?.commentSync.reason ?? "No integration reads comments from a social network yet."} Replies are saved as drafts; Arcatic does not send them. Use <em>I sent this</em> after you reply on the platform. <button type="button" className="inline-flex min-h-6 items-center font-medium text-[var(--accent)] hover:underline" onClick={() => setTab("channels")}>What each channel supports</button></p>
           </div>
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,380px)_1fr]">
             <Card className="flex min-w-0 flex-col gap-3 p-4">

@@ -15,11 +15,14 @@ export default function Desk() {
   const effective = me.data?.role === "manager" ? scope : "mine";
   const list = useApi<{ data: Row[] }>(me.data && effective !== "ops" ? `/desk/requests?scope=${effective}` : null);
   const ops = useApi<Ops>(me.data?.role === "manager" && scope === "ops" ? "/desk/ops" : null);
-  if (me.error) return <main className="mx-auto max-w-3xl p-6"><EmptyState title="Service desk" body="This area is for Arcatic's service team." /></main>;
+  // only a refusal means "not staff"; a failing server must not say that
+  if (me.error && (me.status === undefined || me.status >= 500)) return <main id="main" className="mx-auto max-w-3xl p-6"><h1 className="text-xl font-semibold">Service desk</h1><p role="alert" className="mt-2 text-sm text-[var(--danger)]">The service desk couldn&rsquo;t be loaded. Reload to try again.</p></main>;
+  if (me.error) return <main id="main" className="mx-auto max-w-3xl p-6"><h1 className="sr-only">Service desk</h1><EmptyState title="Service desk" body="This area is for Arcatic's service team." /></main>;
   const now = Date.now();
   return (
-    <main className="mx-auto flex max-w-4xl flex-col gap-4 p-4 md:p-8">
+    <main id="main" className="mx-auto flex max-w-4xl flex-col gap-4 p-4 md:p-8">
       <div className="flex items-center gap-2"><h1 className="text-xl font-semibold">Service desk</h1>{me.data && <Badge>{me.data.display_name} · {me.data.role}</Badge>}</div>
+      {me.loading && !me.data && <p className="text-sm text-[var(--text-muted)]">Loading…</p>}
       {me.data?.role === "manager" && (
         <div role="tablist" className="flex gap-3 border-b border-[var(--border)] text-sm">
           {(["queue", "open", "mine", "all", "ops"] as const).map((s) => <button key={s} role="tab" aria-selected={scope === s} className={cn("-mb-px border-b-2 pb-1", scope === s ? "border-[var(--accent)] font-medium" : "border-transparent text-[var(--text-muted)]")} onClick={() => setScope(s)}>{s === "queue" ? "Needs triage / QA" : s === "open" ? "All open" : s === "mine" ? "Mine" : s === "all" ? "Everything" : "Operations"}</button>)}

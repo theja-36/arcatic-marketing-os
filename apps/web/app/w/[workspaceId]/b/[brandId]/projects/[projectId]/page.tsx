@@ -7,6 +7,7 @@ import { Badge, Button, Card, EmptyState, Input } from "@arcatic/ui";
 import { api } from "@/lib/api";
 import { useApi } from "@/lib/use-api";
 import { BrandTabs } from "@/components/BrandTabs";
+import { LoadFailed } from "@/components/LoadFailed";
 
 type Item = { id: string; type: string; channel: string | null; title: string | null; status: string; source_ref: { title: string } | null; updated_at: string };
 type Project = { id: string; name: string; description: string | null; status: string; items: Item[]; runs: Array<{ id: string; status: string; source_ref: { title: string }; created_at: string }> };
@@ -20,7 +21,7 @@ export default function ProjectPage() {
   const [form, setForm] = useState({ name: "", description: "" });
   const [err, setErr] = useState("");
   const save = (patch: Record<string, unknown>) => api(`${base}/projects/${projectId}`, { method: "PATCH", body: JSON.stringify(patch) }).then(() => { setEditing(false); return p.reload(); }).catch((e) => setErr((e as Error).message));
-  if (p.error) return <p className="text-sm text-[var(--danger)]">{p.error}</p>;
+  if (p.error) return <LoadFailed what="This project" message={p.error} />;
   if (!p.data) return <p className="text-sm text-[var(--text-muted)]">Loading…</p>;
   const d = p.data;
   const byType = d.items.reduce<Record<string, Item[]>>((m, i) => ((m[i.type] ??= []).push(i), m), {});

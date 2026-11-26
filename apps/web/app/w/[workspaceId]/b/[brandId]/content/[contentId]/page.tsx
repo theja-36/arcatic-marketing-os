@@ -20,6 +20,7 @@ import { PlatformPreview } from "@/components/content/PlatformPreview";
 import { IdeasPanel } from "@/components/content/IdeasPanel";
 import { SeoPanel } from "@/components/content/SeoPanel";
 import type { Item, Version } from "@/components/content/types";
+import { LoadFailed } from "@/components/LoadFailed";
 
 const statusTone = (s: string) => (s === "approved" ? "success" : s === "in_review" ? "accent" : s === "changes_requested" || s === "failed" ? "danger" : "neutral");
 
@@ -87,7 +88,7 @@ export default function Editor() {
     return () => void supabase().removeChannel(ch);
   }, [contentId]);  // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (error) return <p className="text-sm text-[var(--danger)]">{error}</p>;
+  if (error) return <LoadFailed what="This piece of content" message={error} />;
   if (!data) return <p className="text-sm text-[var(--text-muted)]">Loading…</p>;
   const def = CONTENT_TYPE_DEFS[data.type as keyof typeof CONTENT_TYPE_DEFS];
   const editable = canEdit && data.editable && !job;

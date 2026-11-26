@@ -69,7 +69,7 @@ export default function Members() {
         {link && <p role="status" className="mt-3 break-all text-sm">{emailed ? "Invitation emailed. You can also share this link" : "No email was sent. Share this invite link yourself"} (valid 7 days): <code>{link}</code></p>}
         {msg && <p className="mt-3 text-sm text-[var(--danger)]">{msg}</p>}
       </Card>
-      <Card className="divide-y divide-[var(--border)] p-0">
+      <Card className="divide-y divide-[var(--border)] p-0 empty:hidden">
         {data?.data.map((m) => (
           <div key={m.user_id} className="flex items-center justify-between gap-3 px-4 py-3">
             <div className="min-w-0">

@@ -24,7 +24,7 @@ export function LineChart({ points, label, format = (n) => n.toLocaleString("en-
 
   return (
     <div className="flex flex-col gap-1">
-      <div className="flex justify-end"><button type="button" className="text-xs text-[var(--text-muted)] hover:underline" onClick={() => setTable(!table)}>{table ? "Show chart" : "Show table"}</button></div>
+      <div className="flex justify-end"><button type="button" className="inline-flex min-h-6 items-center text-xs text-[var(--text-muted)] hover:underline" onClick={() => setTable(!table)}>{table ? "Show chart" : "Show table"}</button></div>
       {table ? (
         <div className="max-h-56 overflow-auto"><table className="w-full text-xs"><thead><tr className="text-left text-[var(--text-muted)]"><th className="py-1">Date</th><th className="py-1 text-right">{label}</th></tr></thead>
           <tbody>{points.map((p) => <tr key={p.date} className="border-t border-[var(--border)]"><td className="py-1">{p.date}</td><td className="py-1 text-right tabular-nums">{format(p.value)}</td></tr>)}</tbody></table></div>

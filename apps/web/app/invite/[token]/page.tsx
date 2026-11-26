@@ -12,5 +12,10 @@ export default function AcceptInvite() {
       .then((r) => router.replace(`/w/${r.workspaceId}`))
       .catch((e: Error) => setError(e.message));
   }, [token, router]);
-  return <p className="p-8 text-sm">{error ? `This invite can't be used: ${error}` : "Joining workspace…"}</p>;
+  return (
+    <main id="main" className="p-8">
+      <h1 className="text-xl font-semibold">Join a workspace</h1>
+      <p role="status" className="mt-2 text-sm">{error ? `This invite can't be used: ${error}` : "Joining workspace…"}</p>
+    </main>
+  );
 }

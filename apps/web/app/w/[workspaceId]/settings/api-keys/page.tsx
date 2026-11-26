@@ -13,13 +13,24 @@ export default function ApiKeys() {
   const [name, setName] = useState("");
   const [secret, setSecret] = useState("");
 
+  const [msg, setMsg] = useState("");
+
   async function create(e: React.FormEvent) {
     e.preventDefault();
-    const r = await api<{ key: string }>(`/workspaces/${workspaceId}/api-keys`, { method: "POST", body: JSON.stringify({ name, role: "editor" }) });
-    setSecret(r.key);
-    setName("");
-    await reload();
+    setMsg("");
+    try {
+      const r = await api<{ key: string }>(`/workspaces/${workspaceId}/api-keys`, { method: "POST", body: JSON.stringify({ name, role: "editor" }) });
+      setSecret(r.key);
+      setName("");
+      await reload();
+    } catch (err) {
+      setMsg((err as Error).message);
+    }
   }
+  const revoke = (id: string) => {
+    setMsg("");
+    api(`/workspaces/${workspaceId}/api-keys/${id}`, { method: "DELETE" }).then(reload).catch((err: Error) => setMsg(err.message));
+  };
 
   return (
     <div className="flex flex-col gap-4">
@@ -28,8 +39,9 @@ export default function ApiKeys() {
       <Card>
         <form onSubmit={create} className="flex flex-col gap-2 sm:flex-row">
           <Input required placeholder="Key name, e.g. Zapier" value={name} onChange={(e) => setName(e.target.value)} aria-label="Key name" />
-          <Button type="submit">Create key</Button>
+          <Button type="submit" className="shrink-0 whitespace-nowrap">Create key</Button>
         </form>
+        {msg && <p role="alert" className="mt-3 text-sm text-[var(--danger)]">{msg}</p>}
         {secret && (
           <div className="mt-3 rounded-md bg-[var(--surface-2)] p-3 text-sm">
             <p className="font-medium">Copy this key now — it won't be shown again.</p>
@@ -37,7 +49,7 @@ export default function ApiKeys() {
           </div>
         )}
       </Card>
-      <Card className="divide-y divide-[var(--border)] p-0">
+      <Card className="divide-y divide-[var(--border)] p-0 empty:hidden">
         {data?.data.map((k) => (
           <div key={k.id} className="flex items-center justify-between gap-3 px-4 py-3 text-sm">
             <div>
@@ -45,7 +57,7 @@ export default function ApiKeys() {
               <p className="text-xs text-[var(--text-muted)]">{k.prefix}… · {k.role} · {k.last_used_at ? `used ${new Date(k.last_used_at).toLocaleDateString()}` : "never used"}</p>
             </div>
             {k.revoked_at ? <Badge>revoked</Badge> : (
-              <Button variant="ghost" onClick={() => api(`/workspaces/${workspaceId}/api-keys/${k.id}`, { method: "DELETE" }).then(reload)}>Revoke</Button>
+              <Button variant="ghost" onClick={() => revoke(k.id)}>Revoke</Button>
             )}
           </div>
         ))}

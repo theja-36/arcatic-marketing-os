@@ -46,7 +46,7 @@ function Wizard() {
     api<{ estimate: number; max: number }>(`${base}/content/estimate`, { method: "POST", body: JSON.stringify({ type }) }).then(setCost).catch(() => setCost(undefined));
   }, [base, type]);
 
-  if (!w || !w.steps.length) return <p className="text-sm">Unknown guide. <Link className="text-[var(--accent)]" href={`/w/${workspaceId}/b/${brandId}/create`}>Back to Create</Link></p>;
+  if (!w || !w.steps.length) return <div><h1 className="text-xl font-semibold">Unknown guide</h1><p className="mt-2 text-sm"><Link className="text-[var(--accent)]" href={`/w/${workspaceId}/b/${brandId}/create`}>Back to Create</Link></p></div>;
   const steps = w.steps;
   const last = step === steps.length - 1;
   const set = (k: string, val: unknown) => setV((x) => ({ ...x, [k]: val }));

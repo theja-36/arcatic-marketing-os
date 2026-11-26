@@ -13,14 +13,14 @@
   --border-strong: #cfc6b6;
   --text: #1c1a17;
   --text-muted: #5f584d;
-  --text-subtle: #7d7567;
+  --text-subtle: #6d6558;
   --accent: #4c3fd1;
   --accent-fg: #ffffff;
   --accent-soft: #ebe8fb;
   --accent-2: #c2410c;          /* ember: highlights, "needs attention" that isn't an error */
   --danger: #b42318;
-  --warning: #a15c07;
-  --success: #0b7a52;
+  --warning: #874e05;
+  --success: #096a47;
   --info: #1d5fb8;
   --ring: #4c3fd1;
   --radius-sm: 8px;

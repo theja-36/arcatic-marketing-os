@@ -34,7 +34,7 @@ export default function ContentList() {
         <Link href={`/w/${workspaceId}/b/${brandId}/create`} className="ml-auto"><Button>Create</Button></Link>
       </div>
       {data?.data.length === 0 && <EmptyState title="Nothing here yet" body="Create a post, email, blog, visual or image, or generate drafts from a campaign." />}
-      <Card className="divide-y divide-[var(--border)] p-0">
+      <Card className="divide-y divide-[var(--border)] p-0 empty:hidden">
         {data?.data.map((c) => (
           <Link key={c.id} href={`/w/${workspaceId}/b/${brandId}/content/${c.id}`} className="flex flex-col gap-1 px-4 py-3 hover:bg-[var(--surface-2)] sm:flex-row sm:items-center sm:gap-3">
             <span className="min-w-0 flex-1 truncate font-medium">{c.title ?? "Untitled"}</span>

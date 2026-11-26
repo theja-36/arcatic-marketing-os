@@ -35,13 +35,17 @@ function Chips<T extends string>({ options, value, onChange, labels, max }: { op
   );
 }
 
-const Field = ({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) => (
-  <div className="flex flex-col gap-1.5">
-    <span className="text-sm font-medium">{label}</span>
-    {hint && <span className="text-xs text-[var(--text-muted)]">{hint}</span>}
-    {children}
-  </div>
-);
+/** A single control gets a <label>; `group` is for several controls under one heading. */
+const Field = ({ label, hint, group, children }: { label: string; hint?: string; group?: boolean; children: React.ReactNode }) => {
+  const Tag = group ? "div" : "label";
+  return (
+    <Tag className="flex flex-col gap-1.5" {...(group && { role: "group", "aria-label": label })}>
+      <span className="text-sm font-medium">{label}</span>
+      {hint && <span className="text-xs text-[var(--text-muted)]">{hint}</span>}
+      {children}
+    </Tag>
+  );
+};
 const lines = (s: string) => s.split("\n").map((x) => x.trim()).filter(Boolean);
 
 export default function Onboarding() {
@@ -109,7 +113,7 @@ export default function Onboarding() {
           </div>
         </>)}
         {step === 1 && (<>
-          <Field label="What should marketing achieve?" hint="Pick up to 3."><Chips options={GOALS} value={a.goals} onChange={(v) => set("goals", v)} labels={GOAL_LABEL} max={3} /></Field>
+          <Field group label="What should marketing achieve?" hint="Pick up to 3."><Chips options={GOALS} value={a.goals} onChange={(v) => set("goals", v)} labels={GOAL_LABEL} max={3} /></Field>
           <Field label="Who are your customers?" hint="Who they are, what they need, what makes them hesitate.">
             <textarea className="min-h-24 rounded-md border border-[var(--border)] bg-[var(--surface)] p-2 text-sm" value={a.audience?.description ?? ""} onChange={(e) => set("audience", { ...a.audience, description: e.target.value })} />
           </Field>
@@ -122,9 +126,9 @@ export default function Onboarding() {
           <Field label="Competitors" hint="One per line (optional)."><textarea className="min-h-20 rounded-md border border-[var(--border)] bg-[var(--surface)] p-2 text-sm" value={competitorsText} onChange={(e) => setCompetitorsText(e.target.value)} /></Field>
         </>)}
         {step === 3 && (<>
-          <Field label="How should you sound?" hint="Pick up to 4."><Chips options={TONES} value={a.tone} onChange={(v) => set("tone", v)} max={4} /></Field>
+          <Field group label="How should you sound?" hint="Pick up to 4."><Chips options={TONES} value={a.tone} onChange={(v) => set("tone", v)} max={4} /></Field>
           <Field label="Words you never want used" hint="One per line. Checked automatically on every draft."><textarea className="min-h-20 rounded-md border border-[var(--border)] bg-[var(--surface)] p-2 text-sm" value={bannedText} onChange={(e) => setBannedText(e.target.value)} /></Field>
-          <Field label="Languages for your content">
+          <Field group label="Languages for your content">
             <div className="flex flex-wrap gap-3">
               {Object.entries(LANGUAGES).map(([code, label]) => (
                 <label key={code} className="flex items-center gap-2 text-sm">
@@ -144,8 +148,8 @@ export default function Onboarding() {
           </Field>
         </>)}
         {step === 4 && (<>
-          <Field label="Where do you want to show up?"><Chips options={CHANNELS} value={a.channels} onChange={(v) => set("channels", v)} /></Field>
-          <Field label="How much marketing do you do today?"><Chips options={MATURITY} value={a.maturity ? [a.maturity] : []} onChange={(v) => set("maturity", v.at(-1))} labels={MATURITY_LABEL} /></Field>
+          <Field group label="Where do you want to show up?"><Chips options={CHANNELS} value={a.channels} onChange={(v) => set("channels", v)} /></Field>
+          <Field group label="How much marketing do you do today?"><Chips options={MATURITY} value={a.maturity ? [a.maturity] : []} onChange={(v) => set("maturity", v.at(-1))} labels={MATURITY_LABEL} /></Field>
           <p className="text-sm text-[var(--text-muted)]">Finishing creates a Brand Kit draft from your answers. Next you can analyse your website to fill in the rest, with sources for every suggestion.</p>
         </>)}
         {err && <p className="text-sm text-[var(--danger)]">{err}</p>}

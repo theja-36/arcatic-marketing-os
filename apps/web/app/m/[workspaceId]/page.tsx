@@ -238,9 +238,10 @@ function Hub() {
         <Link href="/m" className="min-w-0 flex-1"><p className="truncate font-semibold">{w.data?.name ?? "…"}</p><p className="text-xs text-[var(--text-muted)]">{TABS.find((t) => t.id === tab)?.label}</p></Link>
         <InstallButton className="rounded-full border border-[var(--accent)] px-3 py-1 text-xs text-[var(--accent)]" />
         <NotificationsBell />
-        <Link href={`/w/${ws}`} className="text-xs text-[var(--accent)]">Full app</Link>
+        <Link href={`/w/${ws}`} className="inline-flex min-h-9 items-center text-xs text-[var(--accent)]">Full app</Link>
       </header>
-      <main className="flex-1 pb-24">
+      <main id="main" className="flex-1 pb-24">
+        <h1 className="sr-only">{TABS.find((t) => t.id === tab)?.label}</h1>
         {tab === "inbox" && <><ServiceUpdate ws={ws} /><Inbox ws={ws} /></>}
         {tab === "create" && <QuickCreate ws={ws} />}
         {tab === "calendar" && <Agenda ws={ws} />}

@@ -37,7 +37,7 @@ function Panel({ title, action, children, className }: { title: string; action?:
   );
 }
 const More = ({ href, children }: { href: string; children: React.ReactNode }) => (
-  <Link href={href} className="inline-flex items-center gap-1 text-sm font-medium text-[var(--accent)] hover:underline">{children}<ArrowRight size={14} aria-hidden /></Link>
+  <Link href={href} className="inline-flex min-h-6 items-center gap-1 text-sm font-medium text-[var(--accent)] hover:underline">{children}<ArrowRight size={14} aria-hidden /></Link>
 );
 const Rows = () => <div className="flex flex-col gap-2"><Skeleton className="h-10" /><Skeleton className="h-10" /><Skeleton className="h-10" /></div>;
 

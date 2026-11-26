@@ -65,7 +65,7 @@ export function DangerZone({ workspaceId }: { workspaceId: string }) {
               <p className="text-sm text-[var(--text-muted)]">Removes brands, content, files, billing records and members after {data.graceDays} days. You can cancel until then. Export anything you need first. Type the workspace name to confirm.</p>
               <div className="flex flex-col gap-2 sm:flex-row">
                 <Input required value={name} onChange={(e) => setName(e.target.value)} aria-label="Workspace name" placeholder="Workspace name" />
-                <Button type="submit" variant="secondary" disabled={busy}>Schedule deletion</Button>
+                <Button type="submit" variant="secondary" disabled={busy} className="shrink-0 whitespace-nowrap">Schedule deletion</Button>
               </div>
             </form>
           )}
@@ -77,7 +77,7 @@ export function DangerZone({ workspaceId }: { workspaceId: string }) {
         <p className="text-sm text-[var(--text-muted)]">Takes effect immediately and cannot be undone. Work you did stays in its workspaces without your name. Type your email address to confirm.</p>
         <form onSubmit={deleteMe} className="flex flex-col gap-2 sm:flex-row">
           <Input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} aria-label="Your email address" placeholder="Your email address" />
-          <Button type="submit" variant="secondary" disabled={busy}>Delete account</Button>
+          <Button type="submit" variant="secondary" disabled={busy} className="shrink-0 whitespace-nowrap">Delete account</Button>
         </form>
         {meMsg && <p role="alert" className="text-sm text-[var(--danger)]">{meMsg}</p>}
       </Card>

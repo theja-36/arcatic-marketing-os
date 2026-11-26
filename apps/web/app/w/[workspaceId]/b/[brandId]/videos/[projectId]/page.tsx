@@ -17,6 +17,7 @@ import { Inspector } from "@/components/video/Inspector";
 import { Stage } from "@/components/video/Stage";
 import { TimelineStrip, type Selection } from "@/components/video/TimelineStrip";
 import { renderStaleText } from "@/components/video/render-text";
+import { LoadFailed } from "@/components/LoadFailed";
 
 type Project = {
   id: string; title: string; export_preset: ExportPreset; status: string; revision: number; rendered_revision: number | null; duration_ms: number;
@@ -102,7 +103,7 @@ export default function VideoEditor() {
     return () => window.removeEventListener("keydown", key);
   });
 
-  if (proj.error) return <p className="text-sm text-[var(--danger)]">{proj.error}</p>;
+  if (proj.error) return <LoadFailed what="This video" message={proj.error} />;
   if (!p || !t) return <p className="text-sm text-[var(--text-muted)]">Loading…</p>;
 
   const dur = timelineDuration(t);

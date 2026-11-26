@@ -65,7 +65,7 @@ export default function Videos() {
       </Card>
       {picking && <MediaPicker workspaceId={workspaceId} kinds={["video", "image"]} multiple title="Choose clips and images" onClose={() => setPicking(false)} onPick={(a) => { setPicked(a); setPicking(false); }} />}
       {data?.data.length === 0 && <EmptyState title="No videos yet" body="Combine your clips, product photos, logo, text and music into a branded video sized for each platform." />}
-      <Card className="divide-y divide-[var(--border)] p-0">
+      <Card className="divide-y divide-[var(--border)] p-0 empty:hidden">
         {data?.data.map((p) => (
           <Link key={p.id} href={`/w/${workspaceId}/b/${brandId}/videos/${p.id}`} className="flex flex-col gap-1 px-4 py-3 hover:bg-[var(--surface-2)] sm:flex-row sm:items-center sm:gap-3">
             <span className="min-w-0 flex-1 truncate font-medium">{p.title}</span>

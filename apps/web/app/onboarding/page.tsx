@@ -32,7 +32,7 @@ export default function Onboarding() {
   }
 
   return (
-    <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center px-4">
+    <main id="main" className="mx-auto flex min-h-dvh max-w-md flex-col justify-center px-4">
       <h1 className="text-2xl font-semibold">Set up your workspace</h1>
       <p className="mb-6 mt-1 text-sm text-[var(--text-muted)]">A workspace holds your brands, team, connected channels and credits. Agencies can add more later.</p>
       <Card>

@@ -9,6 +9,7 @@ import { api, ApiError } from "@/lib/api";
 import { supabase } from "@/lib/supabase";
 import { useApi } from "@/lib/use-api";
 import { CadenceGrid, Pipeline, STAGES, stageOf, type ItemLite } from "@/components/campaign/parts";
+import { LoadFailed } from "@/components/LoadFailed";
 
 type Topic = { id: string; title: string; angle: string | null; pillar: string | null; channel: string | null; content_type: string; planned_for: string | null; cta: string | null; notes: string | null; status: string; status_note: string | null; origin: string; content_item_id: string | null };
 type Campaign = {
@@ -86,7 +87,7 @@ export default function CampaignPage() {
     catch (e) { setMsg({ err: true, text: e instanceof ApiError && e.code === "conflict" ? e.message : (e as Error).message }); }
   };
 
-  if (error) return <p className="text-sm text-[var(--danger)]">{error}</p>;
+  if (error) return <LoadFailed what="This campaign" message={error} />;
   if (!data || !draft) return <div className="flex flex-col gap-3"><Skeleton className="h-8 w-1/3" /><Skeleton className="h-32" /><Skeleton className="h-48" /></div>;
 
   const closed = data.status === "completed" || data.status === "cancelled";

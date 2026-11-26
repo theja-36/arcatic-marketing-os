@@ -44,8 +44,8 @@ export default function DeskRequest() {
     return () => void supabase().removeChannel(ch);
   }, [requestId]);  // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (error) return <main className="p-6 text-sm text-[var(--danger)]">{error}</main>;
-  if (!d) return <main className="p-6 text-sm text-[var(--text-muted)]">Loading…</main>;
+  if (error) return <main id="main" className="p-6"><h1 className="text-xl font-semibold">This request couldn&rsquo;t be opened</h1><p role="alert" className="text-sm text-[var(--danger)]">{error}</p></main>;
+  if (!d) return <main id="main" className="p-6 text-sm text-[var(--text-muted)]">Loading…</main>;
   const run = async (fn: () => Promise<unknown>, ok: string) => { setMsg(undefined); try { await fn(); setMsg({ text: ok }); await reload(); } catch (e) { setMsg({ err: true, text: (e as Error).message }); } };
   const working = d.mine && d.status === "in_progress";
   const needsText = d.offering.deliverable_kind !== "files";
@@ -69,7 +69,7 @@ export default function DeskRequest() {
 
   const b = d.brief;
   return (
-    <main className="mx-auto flex max-w-6xl flex-col gap-4 p-4 md:p-8">
+    <main id="main" className="mx-auto flex max-w-6xl flex-col gap-4 p-4 md:p-8">
       <div>
         <Link href="/desk" className="text-sm text-[var(--text-muted)] hover:underline">← Service desk</Link>
         <div className="mt-1 flex flex-wrap items-center gap-2"><h1 className="text-xl font-semibold">{d.title}</h1><Badge>{d.offering.name}</Badge><Badge tone="warning">{STATUS_LABEL[d.status] ?? d.status}</Badge><span className="text-sm text-[var(--text-muted)]">{d.brandName}</span>

@@ -5,6 +5,7 @@ node_modules
 !.env.staging.example
 dist
 .next
+.next-uitest
 .turbo
 coverage
 supabase/.temp

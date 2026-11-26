@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useParams, usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { FlaskConical, Headset, Plus } from "lucide-react";
 import { cn } from "@arcatic/ui";
 import { useApi } from "@/lib/use-api";
@@ -51,6 +51,12 @@ export default function WorkspaceLayout({ children }: { children: React.ReactNod
   const ctx: NavCtx = { ws: workspaceId, brand };
   const section = sectionFor(path);
   const hrefOf = (s: (typeof SECTIONS)[number]) => (s.needsBrand && !brand ? `/w/${workspaceId}/brands` : s.href(ctx));
+  // The small-screen bar scrolls sideways: bring the current section into view.
+  const bottomBar = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const bar = bottomBar.current, item = bar?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (bar && item) bar.scrollLeft = item.offsetLeft - (bar.clientWidth - item.offsetWidth) / 2;
+  }, [section?.key]);
 
   return (
     <div className="min-h-dvh">
@@ -123,13 +129,13 @@ export default function WorkspaceLayout({ children }: { children: React.ReactNod
       </div>
 
       {/* bottom bar (small screens) */}
-      <nav className="fixed inset-x-0 bottom-0 z-30 flex overflow-x-auto border-t border-[var(--border)] bg-[var(--surface)] pb-[env(safe-area-inset-bottom)] md:hidden" aria-label="Primary">
+      <nav ref={bottomBar} className="fixed inset-x-0 bottom-0 z-30 flex overflow-x-auto border-t border-[var(--border)] bg-[var(--surface)] pb-[env(safe-area-inset-bottom)] md:hidden" aria-label="Primary">
         {SECTIONS.map((s) => {
           const active = section?.key === s.key;
           const Icon = s.icon;
           return (
             <Link key={s.key} href={hrefOf(s)} aria-current={active ? "page" : undefined}
-              className={cn("flex min-w-[64px] flex-1 flex-col items-center gap-0.5 px-2 py-2 text-[10px]", active ? "font-semibold text-[var(--accent)]" : "text-[var(--text-muted)]")}>
+              className={cn("flex min-w-[68px] flex-1 flex-col items-center gap-0.5 px-2 py-2 text-[10px]", active ? "font-semibold text-[var(--accent)]" : "text-[var(--text-muted)]")}>
               <Icon size={20} aria-hidden /><span>{s.label}</span>
             </Link>
           );

@@ -17,7 +17,7 @@ export default function MobileStart() {
     else if (last && list.some((m) => m.workspace!.id === last)) router.replace(`/m/${last}`);
   }, [list.length]);  // eslint-disable-line react-hooks/exhaustive-deps
   return (
-    <main className="mx-auto flex max-w-md flex-col gap-3 p-4">
+    <main id="main" className="mx-auto flex max-w-md flex-col gap-3 p-4">
       <h1 className="text-lg font-semibold">Choose a workspace</h1>
       {me.loading && <p className="text-sm text-[var(--text-muted)]">Loading…</p>}
       {list.map((m) => <Link key={m.workspace!.id} href={`/m/${m.workspace!.id}`}><Card className="p-4"><p className="font-medium">{m.workspace!.name}</p><p className="text-xs capitalize text-[var(--text-muted)]">{m.role}</p></Card></Link>)}

@@ -100,7 +100,7 @@ function Repurpose() {
           <h2 className="font-semibold">2. What to make</h2>
           <div className="grid grid-cols-2 gap-1">
             {o?.outputs.map((x) => (
-              <label key={x.id} className="flex items-center gap-2 text-sm">
+              <label key={x.id} className="min-h-6 flex items-center gap-2 text-sm">
                 <input type="checkbox" checked={outputs.includes(x.id)} onChange={(e) => setOutputs(e.target.checked ? [...outputs, x.id] : outputs.filter((y) => y !== x.id))} />
                 {x.label} <span className="text-xs text-[var(--text-muted)]">{x.cost.estimate}</span>
               </label>

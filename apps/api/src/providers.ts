@@ -69,13 +69,13 @@ export function providerRows(env: NodeJS.ProcessEnv, temporalUp: boolean | null)
     }
     return { key, ...meta, status: "configured" as const, detail: "Configured" };
   });
-  const addr = env.TEMPORAL_ADDRESS ?? "";
+  const addr = env.TEMPORAL_ADDRESS || "localhost:7233";   // the same default the client uses
   const local = /^(127\.0\.0\.1|localhost)(:|$)/.test(addr);
   rows.unshift({
     key: "temporal", label: "Background workflows (Temporal)", affects: "Everything that runs in the background: ingestion, generation, campaigns, service workflows.",
     setup: "Run Temporal (local dev server or Temporal Cloud) and a worker.",
     status: temporalUp === true ? (local ? "local_only" : "configured") : "not_configured",
-    detail: temporalUp === true ? (local ? "Local development server (in memory; scheduled analytics/billing jobs are not available on it)." : `Connected to ${addr}`) : temporalUp === false ? `Not reachable at ${addr || "(not set)"}` : "Unknown",
+    detail: temporalUp === true ? (local ? "Local development server (in memory; scheduled analytics/billing jobs are not available on it)." : `Connected to ${addr}`) : temporalUp === false ? `Not reachable at ${addr}` : "Unknown",
   });
   return rows;
 }

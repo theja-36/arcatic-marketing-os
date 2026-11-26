@@ -7,6 +7,7 @@ import { Badge, Button, Card, Input, cn } from "@arcatic/ui";
 import { api, ApiError } from "@/lib/api";
 import { supabase } from "@/lib/supabase";
 import { useApi } from "@/lib/use-api";
+import { LoadFailed } from "@/components/LoadFailed";
 import { BrandTabs } from "@/components/BrandTabs";
 import { ConfirmDialog } from "@/components/ads/ConfirmDialog";
 import { OBJECTIVES, money, statusTone } from "@/components/ads/format";
@@ -40,7 +41,7 @@ export default function CampaignPage() {
   const role = ws.data?.role ?? "";
   const canManage = ["owner", "admin", "editor"].includes(role);
   const canApprove = ["owner", "admin"].includes(role);
-  const { data: c, reload } = useApi<Campaign>(`${base}/ads/campaigns/${campaignId}`);
+  const { data: c, reload, error: loadError } = useApi<Campaign>(`${base}/ads/campaigns/${campaignId}`);
   const report = useApi<Report>(`${base}/ads/campaigns/${campaignId}/report?days=30`);
   const [draft, setDraft] = useState<Campaign>();
   const [msg, setMsg] = useState<{ err?: boolean; text: string }>();
@@ -56,7 +57,7 @@ export default function CampaignPage() {
     return () => void supabase().removeChannel(ch);
   }, [campaignId]);  // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (!c || !draft) return <p className="text-sm text-[var(--text-muted)]">Loading…</p>;
+  if (!c || !draft) return loadError ? <LoadFailed what="This ad campaign" message={loadError} /> : <p className="text-sm text-[var(--text-muted)]">Loading…</p>;
   const editable = canManage && (c.status === "draft" || c.status === "failed") && !job;
   const dirty = JSON.stringify(draft) !== JSON.stringify(c);
   const g = draft.creative as unknown as G;

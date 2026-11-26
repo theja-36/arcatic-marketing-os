@@ -7,6 +7,7 @@ import { Badge, Button, Card, Input, cn } from "@arcatic/ui";
 import { api, ApiError } from "@/lib/api";
 import { supabase } from "@/lib/supabase";
 import { useApi } from "@/lib/use-api";
+import { LoadFailed } from "@/components/LoadFailed";
 import { BrandTabs } from "@/components/BrandTabs";
 import { Thread, Timeline, type Message } from "@/components/services/Thread";
 import { fileSize, stageTone } from "@/components/services/format";
@@ -26,7 +27,7 @@ export default function ServiceRequestPage() {
   const ws = useApi<{ role: string }>(`/workspaces/${workspaceId}`);
   const canDecide = ["owner", "admin", "editor", "reviewer"].includes(ws.data?.role ?? "");
   const canRequest = ["owner", "admin", "editor", "contributor"].includes(ws.data?.role ?? "");
-  const { data: d, reload } = useApi<Detail>(`${base}/services/${requestId}`);
+  const { data: d, reload, error: loadError } = useApi<Detail>(`${base}/services/${requestId}`);
   const [msg, setMsg] = useState<{ err?: boolean; text: string }>();
   const [rating, setRating] = useState(5);
   const [feedback, setFeedback] = useState("");
@@ -40,7 +41,7 @@ export default function ServiceRequestPage() {
     return () => void supabase().removeChannel(ch);
   }, [requestId]);  // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (!d) return <p className="text-sm text-[var(--text-muted)]">Loading…</p>;
+  if (!d) return loadError ? <LoadFailed what="This request" message={loadError} /> : <p className="text-sm text-[var(--text-muted)]">Loading…</p>;
   const run = async (fn: () => Promise<unknown>, ok: string) => {
     setMsg(undefined);
     try { await fn(); setMsg({ text: ok }); setMode(null); await reload(); } catch (e) { setMsg({ err: true, text: e instanceof ApiError && e.code === "insufficient_credits" ? "Not enough credits." : (e as Error).message }); }

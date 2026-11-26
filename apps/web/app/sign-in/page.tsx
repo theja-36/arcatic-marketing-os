@@ -34,7 +34,7 @@ export default function SignIn() {
   }
 
   return (
-    <main className="mx-auto flex min-h-dvh max-w-sm flex-col justify-center px-4">
+    <main id="main" className="mx-auto flex min-h-dvh max-w-sm flex-col justify-center px-4">
       <h1 className="mb-1 text-2xl font-semibold">Arcatic</h1>
       <p className="mb-6 text-sm text-[var(--text-muted)]">Your brand, planned, made and measured in one place.</p>
       <Card>

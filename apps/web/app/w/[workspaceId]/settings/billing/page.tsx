@@ -41,7 +41,7 @@ export default function BillingPage() {
   }
   const redirect = (path: string, method = "POST") => run(async () => { const r = await api<{ url: string }>(`${base}${path}`, { method }); window.location.href = r.url; }, "Opening…");
 
-  if (b.error) return <p className="text-sm text-[var(--danger)]">{b.error}</p>;
+  if (b.error) return <div><h1 className="text-xl font-semibold">Billing &amp; credits</h1><p role="alert" className="mt-2 text-sm text-[var(--danger)]">{b.error}</p></div>;
   const d = b.data;
   const days = Array.from({ length: 30 }, (_, i) => new Date(Date.now() - (29 - i) * 86_400_000).toISOString().slice(0, 10));
   const used = new Map((usage.data?.byDay ?? []).map((x) => [x.date, x.used]));
