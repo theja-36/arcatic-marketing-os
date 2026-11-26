@@ -169,6 +169,24 @@ const JOURNEYS = [
     await p.shows("Cancelled");
     if (await p.run("document.documentElement.scrollWidth > innerWidth + 1")) throw new Error("the page scrolls sideways");
   }],
+  ["Review a changed design: both versions, the changes in words, the files", "mobile", async (p) => {
+    await fetch(`${API}/__visuals`, { method: "POST" });
+    await p.go(`${B}/review`);
+    await p.until(`!![...document.querySelectorAll("main button")].find((b) => b.textContent.includes("Sunday poster"))`, "the submission in the list");
+    await p.run(`[...document.querySelectorAll("main button")].find((b) => b.textContent.includes("Sunday poster")).click()`);
+    await p.shows("Compared with version 1");
+    await p.shows("Background colour changed from #102030 to #203010.");
+    await p.shows("Headline changed from “Open Sunday” to “Open every Sunday”.");
+    await p.until(`document.querySelectorAll("main figure canvas").length >= 2`, "both designs drawn");
+    await p.shows("hasn’t been exported");
+    // the headline's box is centred, so its white pixels must be too (layers once drew from their centre, half off the canvas)
+    await p.until(`(() => { const c = document.querySelector("main figure canvas"); const { data, width, height } = c.getContext("2d").getImageData(0, 0, c.width, c.height); let n = 0, x = 0, y = 0; for (let i = 0; i < data.length; i += 4) if (data[i] > 200 && data[i + 1] > 200 && data[i + 2] > 200) { n++; x += (i / 4) % width; y += Math.floor(i / 4 / width); } return n > 50 && Math.abs(x / n / width - 0.5) < 0.08 && Math.abs(y / n / height - 0.48) < 0.1; })()`, "the headline drawn in the middle of the design");
+    await p.shows("Files to be published");
+    await p.shows("New loaf photo · no alt text");
+    await p.shows("No longer included");
+    await p.shows("Old loaf photo");
+    if (await p.run("document.documentElement.scrollWidth > innerWidth + 1")) throw new Error("the page scrolls sideways");
+  }],
   ["Add a brand", "desktop", async (p) => {
     await p.go(`${W}/brands`);
     await p.click("Add brand");

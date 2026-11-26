@@ -23,6 +23,11 @@
    "passed": true
   },
   {
+   "name": "Review a changed design: both versions, the changes in words, the files",
+   "view": "mobile",
+   "passed": true
+  },
+  {
    "name": "Add a brand",
    "view": "desktop",
    "passed": true

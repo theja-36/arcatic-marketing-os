@@ -40,9 +40,20 @@ describe("approvals inbox API", () => {
     expect(d).toMatchObject({ current: true, canDecide: true, blocked: null });
   });
 
+  it("lists the files each version would publish, and says when one is gone", async () => {
+    const design = (color: string) => ({ format: 1, preset: "square", width: 1080, height: 1080, template: "bold", background: { color, imageAssetId: null, overlay: null }, layers: [], exportAssetId: null });
+    const withDesign = [{ ...versions[0]!, media_asset_ids: ["m0"], body: { ...versions[0]!.body, scene: design("#000000") } }, { ...versions[1]!, body: { ...versions[1]!.body, scene: design("#ffffff") } }];
+    const media_assets = [{ id: "m1", workspace_id: WS, kind: "image", status: "ready", title: "Hamper" }];
+    const d = await (await setup("reviewer", { content_versions: withDesign, media_assets })("/approvals/a-new")).json();
+    expect(d.files.now).toEqual([expect.objectContaining({ id: "m1", title: "Hamper" })]);
+    expect(d.files.before).toEqual([{ id: "m0", missing: true }]);
+    expect(d.design.changes).toEqual(["Background colour changed from #000000 to #ffffff."]);
+    expect(d.otherChanges).toEqual(["design", "media"]);
+  });
+
   it("has nothing to compare on a first review", async () => {
     const d = await (await setup("reviewer", { approvals: [row("a-new", {})] })("/approvals/a-new")).json();
-    expect(d).toMatchObject({ baseline: null, diff: null, otherChanges: [], history: [] });
+    expect(d).toMatchObject({ baseline: null, diff: null, otherChanges: [], history: [], design: null, files: { before: null } });
   });
 
   it("explains why a decision isn't offered", async () => {

@@ -8,25 +8,30 @@ import { useApi } from "@/lib/use-api";
 import { Checklist } from "@/components/content/Checklist";
 import { PlatformPreview } from "@/components/content/PlatformPreview";
 import type { Version } from "@/components/content/types";
+import { useSignedUrl } from "@/lib/media";
 import { Changes, type Baseline } from "./Changes";
+import { Design, Files, type ReviewDesign, type ReviewFile } from "./Visuals";
 
 type Detail = {
   approval: { id: string; status: string; comment: string | null; created_at: string; due_at: string | null; decided_at: string | null; requested_by_name: string | null; reviewer_name: string | null };
   item: { id: string; title: string | null; type: string; channel: string | null; language: string };
   version: { version: number; doc: ContentDoc | null; validation_report: Version["validation_report"] };
   baseline: Baseline | null; diff: DocDiff | null; otherChanges: string[];
+  files: { now: ReviewFile[]; before: ReviewFile[] | null }; design: ReviewDesign | null;
   history: Array<{ id: string; status: string; comment: string | null; decided_at: string; reviewer_name: string | null; version: number | null }>;
   current: boolean; canDecide: boolean; blocked: string | null;
 };
 export type Decision = "approved" | "changes_requested" | "rejected";
 export const DECIDED_LABEL: Record<string, string> = { approved: "Approved", changes_requested: "Changes requested", rejected: "Rejected" };
 
-export function Submission({ base, contentBase, approvalId, onDecided }: { base: string; contentBase: string; approvalId: string; onDecided: (decision: Decision, title: string) => void }) {
+export function Submission({ workspaceId, brandId, base, contentBase, approvalId, onDecided }: { workspaceId: string; brandId: string; base: string; contentBase: string; approvalId: string; onDecided: (decision: Decision, title: string) => void }) {
   const { data, error, reload } = useApi<Detail>(`${base}/approvals/${approvalId}`);
   const kit = useApi<{ brand: { name: string }; kit: { facts: Record<string, { value: unknown } | undefined> } }>(`${base}/kit`);
   const [comment, setComment] = useState("");
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string>();
+  const lead = data?.files.now.find((f) => f.kind === "image" && f.status === "ready");
+  const leadUrl = useSignedUrl(workspaceId, lead?.id, { enabled: !!lead });
 
   if (error) return <p role="alert" className="text-sm text-[var(--danger)]">This submission couldn’t be opened: {error}</p>;
   if (!data || data.approval.id !== approvalId) return <p className="text-sm text-[var(--text-muted)]">Loading…</p>;
@@ -71,9 +76,13 @@ export function Submission({ base, contentBase, approvalId, onDecided }: { base:
       <Changes key={a.id} baseline={data.baseline} diff={data.diff} otherChanges={data.otherChanges} />
 
       {version.doc && def?.category !== "image" && (
-        <PlatformPreview doc={version.doc} channel={item.channel} type={item.type} brandName={kit.data?.brand.name ?? "Brand"} primary={colours.find((c) => c.role === "primary")?.hex} accent={colours.find((c) => c.role === "accent")?.hex} />
+        <PlatformPreview doc={version.doc} channel={item.channel} type={item.type} brandName={kit.data?.brand.name ?? "Brand"} primary={colours.find((c) => c.role === "primary")?.hex} accent={colours.find((c) => c.role === "accent")?.hex}
+          image={lead && leadUrl ? { src: leadUrl, alt: lead.alt_text ?? lead.title ?? "Attached image" } : undefined}
+          mediaNote={data.files.now.length ? "See Files to be published below." : "This version has no image or video."} />
       )}
-      {(!version.doc || def?.category === "image") && <Card><p className="text-sm">This kind of content has no text preview here. Open the draft to see it before deciding.</p></Card>}
+      {data.design && <Design key={`design-${a.id}`} workspaceId={workspaceId} brandId={brandId} design={data.design} version={version.version} baselineVersion={data.baseline?.version ?? null} />}
+      <Files workspaceId={workspaceId} now={data.files.now} before={data.files.before} version={data.baseline?.version ?? null} />
+      {(!version.doc || def?.category === "image") && !data.design?.now && !data.files.now.length && <Card><p className="text-sm">There is nothing to preview here. Open the draft to see it before deciding.</p></Card>}
       <Checklist report={version.validation_report} dirty={false} passedTitle="✓ Checklist passed" />
 
       <Card className="flex flex-col gap-2">

@@ -7,7 +7,7 @@ import { KIND_LABEL } from "@/components/content/types";
 export type Baseline = { version: number; decision: string; comment: string | null; decided_at: string; reviewer_name: string | null };
 
 const DECISION: Record<string, string> = { approved: "approved", rejected: "rejected", changes_requested: "sent back for changes" };
-const OTHER: Record<string, string> = { design: "The visual design changed.", media: "The attached media changed.", video: "The video changed." };
+const OTHER: Record<string, string> = { design: "The design changed: see Design below.", media: "The files changed: see Files to be published below.", video: "The video changed: see Files to be published below." };
 const STATUS: Record<BlockDiff["status"], { label: string; tone: "accent" | "success" | "danger" | "neutral" }> = {
   changed: { label: "changed", tone: "accent" }, added: { label: "added", tone: "success" }, removed: { label: "removed", tone: "danger" }, same: { label: "unchanged", tone: "neutral" },
 };
@@ -49,7 +49,7 @@ export function Changes({ baseline, diff, otherChanges }: { baseline: Baseline |
           {!diff && <p className="text-sm">These two versions can’t be compared as text. Open the draft to look at them.</p>}
           {nothing && <p className="text-sm font-medium">Nothing changed since then.</p>}
           {diff?.moved && <p className="text-sm">The blocks were put in a different order.</p>}
-          {otherChanges.map((o) => <p key={o} className="text-sm">{OTHER[o] ?? o} Open the draft to see it.</p>)}
+          {otherChanges.map((o) => <p key={o} className="text-sm">{OTHER[o] ?? o}</p>)}
           {diff && changed.length > 0 && <ul className="flex flex-col gap-3">{(all ? filled : changed).map((b) => <Block key={b.id} block={b} />)}</ul>}
           {diff && changed.length > 0 && same > 0 && (
             <Button variant="ghost" className="h-8 self-start px-2 text-xs" aria-expanded={all} onClick={() => setAll(!all)}>{all ? "Hide unchanged parts" : `Show ${same} unchanged ${same === 1 ? "part" : "parts"}`}</Button>

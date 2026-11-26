@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { diffDocs, diffWords, docFrom } from "../src/index.js";
+import { diffDocs, diffScenes, diffWords, docFrom, type Scene } from "../src/index.js";
 
 const side = (ops: ReturnType<typeof diffWords>, drop: "add" | "del") => ops.filter((s) => s.op !== drop).map((s) => s.text).join("");
 
@@ -50,5 +50,42 @@ describe("document differences", () => {
     const same = diffDocs(before, before);
     expect([same.changed, same.added, same.removed, same.moved]).toEqual([0, 0, 0, false]);
     expect(diffDocs(before, { format: 1, blocks: [before.blocks[1]!, before.blocks[0]!, before.blocks[2]!] }).moved).toBe(true);
+  });
+});
+
+describe("design differences", () => {
+  const box = { x: 0.1, y: 0.1, w: 0.8, h: 0.2 };
+  const scene: Scene = {
+    format: 1, preset: "square", width: 1080, height: 1080, template: "bold",
+    background: { color: "#102030", imageAssetId: null, overlay: null },
+    layers: [
+      { id: "h", type: "text", role: "headline", text: "Open Sundays", ...box, fontFamily: "Inter", fontSize: 80, fontWeight: "700", color: "#ffffff", align: "left" },
+      { id: "p", type: "image", assetId: "photo-1", ...box, fit: "cover" },
+      { id: "r", type: "rect", ...box, fill: "#ff0000", opacity: 1 },
+    ],
+  };
+
+  it("says nothing about identical designs", () => {
+    expect(diffScenes(scene, structuredClone(scene))).toEqual([]);
+  });
+
+  it("names each change in words", () => {
+    const next = structuredClone(scene);
+    next.height = 1350;
+    next.background = { color: "#000000", imageAssetId: "bg-1", overlay: null };
+    next.layers = [
+      { ...next.layers[1]!, assetId: "photo-2" } as Scene["layers"][number],
+      { ...next.layers[0]!, text: "Open every Sunday", y: 0.3 } as Scene["layers"][number],
+    ];
+    expect(diffScenes(scene, next)).toEqual([
+      "Size changed from 1080×1080 to 1080×1350.",
+      "Background colour changed from #102030 to #000000.",
+      "Background picture added.",
+      "Picture replaced.",
+      "Headline changed from “Open Sundays” to “Open every Sunday”.",
+      "Headline moved or resized.",
+      "Shape removed.",
+      "Stacking order changed.",
+    ]);
   });
 });

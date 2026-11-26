@@ -1,10 +1,11 @@
 import { TEMPLATES, brandRules, checkImagePrompt } from "@arcatic/ai";
 import {
   AppError, CONTENT_TYPE_DEFS, ContentDocSchema, LANGUAGES, PaginationSchema, SIZE_PRESETS, SceneSchema, TONE_OPTIONS, TRANSFORMS, VISUAL_TEMPLATES,
-  apiKeyCan, canEditContent, classifyEdit, contentCost, diffDocs, fromDbError, isContentType, isHandWritable, markHumanEdits, roleCan, starterDoc, validateDoc, validateScene,
+  apiKeyCan, canEditContent, classifyEdit, contentCost, diffDocs, diffScenes, fromDbError, isContentType, isHandWritable, markHumanEdits, roleCan, starterDoc, validateDoc, validateScene,
   type BrandContext, type ContentDoc, type ContentType, type Estimate, type ModelTier, type Scene,
 } from "@arcatic/core";
 import type { GenerateContentInput } from "@arcatic/jobs";
+import { contentMediaIds } from "@arcatic/jobs/publishing";
 import { Hono, type Context } from "hono";
 import { z } from "zod";
 import { body, check, idempotencyKey, ok, parse } from "../http.js";
@@ -20,7 +21,8 @@ const DECIDED = ["approved", "rejected", "changes_requested"];
 const ApprovalListSchema = z.object({ status: z.enum(["pending", "decided", "approved", "rejected", "changes_requested", "cancelled"]).default("pending") });
 type Approval = { id: string; content_item_id: string; content_version_id: string; status: string; comment: string | null; requested_by: string | null; reviewer_id: string | null; due_at: string | null; decided_at: string | null; created_at: string };
 type Report = { passed?: boolean; issues?: Array<{ severity: string }>; scene?: { passed?: boolean; issues?: Array<{ severity: string }> } } | null;
-type ReviewedVersion = { id: string; version: number; body: { doc?: ContentDoc; scene?: Scene; images?: string[]; video?: { revision?: number } }; validation_report: Report; media_asset_ids?: string[] | null };
+type ReviewedVersion = { id: string; version: number; body: { doc?: ContentDoc; scene?: Scene; images?: string[]; video?: { assetId: string; revision?: number } }; validation_report: Report; media_asset_ids: string[] | null };
+const FILE_COLUMNS = "id, kind, status, title, alt_text, mime_type, duration_ms, metadata";
 
 /** The checklist in numbers, for the inbox list. */
 function checkCounts(report: Report) {
@@ -73,7 +75,7 @@ export const contentRoutes = (deps: ApiDeps) => {
   }
   async function currentVersion(c: Context<AppEnv>, versionId: string | null) {
     if (!versionId) throw new AppError("conflict", "This content is still being generated.");
-    return check(await c.get("db").from("content_versions").select("id, version, body, validation_report").eq("id", versionId).single()) as { id: string; version: number; body: { doc?: ContentDoc; scene?: Scene; variants?: ContentDoc[] }; validation_report: unknown };
+    return check(await c.get("db").from("content_versions").select("id, version, body, validation_report, media_asset_ids").eq("id", versionId).single()) as { id: string; version: number; body: { doc?: ContentDoc; scene?: Scene; variants?: ContentDoc[] }; validation_report: unknown; media_asset_ids: string[] | null };
   }
   async function brandContext(c: Context<AppEnv>): Promise<BrandContext> {
     const b = check(await c.get("db").from("brands").select("active_kit_version_id").eq("id", brandId(c)).single());
@@ -90,7 +92,7 @@ export const contentRoutes = (deps: ApiDeps) => {
     });
   }
   /** Save a version written by a person (or derived without AI) and return its checklist. */
-  async function saveHumanVersion(c: Context<AppEnv>, it: { id: string; type: string; channel: string | null }, prev: { version: number; body: { doc?: ContentDoc; scene?: Scene } }, doc: ContentDoc, scene: Scene | undefined, transform: string | null) {
+  async function saveHumanVersion(c: Context<AppEnv>, it: { id: string; type: string; channel: string | null }, prev: { version: number; body: { doc?: ContentDoc; scene?: Scene }; media_asset_ids?: string[] | null }, doc: ContentDoc, scene: Scene | undefined, transform: string | null) {
     if (!isContentType(it.type)) throw new AppError("validation_failed", "Unsupported content type.");
     const brand = await brandContext(c);
     const marked = transform?.startsWith("restore") || transform?.startsWith("variant") ? { doc, changed: [], added: [], removed: [] } : markHumanEdits(prev.body.doc ?? null, doc);
@@ -101,7 +103,7 @@ export const contentRoutes = (deps: ApiDeps) => {
     const v = check(await svc.from("content_versions").insert({
       workspace_id: c.get("workspaceId"), brand_id: brandId(c), content_item_id: it.id, version: prev.version + 1, origin: transform ? "ai_edit" : "human",
       body: { ...prev.body, format: 1, doc: marked.doc, ...(scene && { scene }) }, plain_text: marked.doc.blocks.map((b) => b.text).join("\n\n").slice(0, 50_000),
-      base_version: prev.version, transform, created_by: actor(c), brand_context_version: brand.version, brand_context_hash: brand.hash,
+      base_version: prev.version, transform, created_by: actor(c), media_asset_ids: prev.media_asset_ids ?? [], brand_context_version: brand.version, brand_context_hash: brand.hash,
       validation_report: { passed, issues: validation.issues, stats: validation.stats, ...(sceneCheck && { scene: sceneCheck }) },
     }).select(VERSION_LIST).single());   // unique (item, version) turns a concurrent save into a 409
     ok(await svc.from("content_items").update({ current_version_id: v.id }).eq("id", it.id));
@@ -409,6 +411,12 @@ export const contentRoutes = (deps: ApiDeps) => {
     const last = earlier[0];
     const before = last ? versions.find((v) => v.id === last.content_version_id) : undefined;
     const names = await peopleNames(c, [a.requested_by, a.reviewer_id, ...earlier.map((x) => x.reviewer_id)]);
+    // the files this version would publish, and those of the one last decided on
+    const nowIds = contentMediaIds(submitted);
+    const beforeIds = before ? contentMediaIds(before) : [];
+    const ids = [...new Set([...nowIds, ...beforeIds])];
+    const assets = ids.length ? check(await c.get("db").from("media_assets").select(FILE_COLUMNS).eq("workspace_id", c.get("workspaceId")).in("id", ids)) as Array<{ id: string }> : [];
+    const files = (list: string[]) => list.map((id) => assets.find((x) => x.id === id) ?? { id, missing: true });
     const differs = (x: unknown, y: unknown) => JSON.stringify(x ?? null) !== JSON.stringify(y ?? null);
 
     const p = c.get("principal");
@@ -428,9 +436,14 @@ export const contentRoutes = (deps: ApiDeps) => {
       version: { version: submitted.version, doc: submitted.body.doc ?? null, validation_report: submitted.validation_report },
       baseline: last && before ? { version: before.version, decision: last.status, comment: last.comment, decided_at: last.decided_at, reviewer_name: named(names, last.reviewer_id) } : null,
       diff: before?.body.doc && submitted.body.doc ? diffDocs(before.body.doc, submitted.body.doc) : null,
+      files: { now: files(nowIds), before: before ? files(beforeIds) : null },
+      design: submitted.body.scene || before?.body.scene ? {
+        now: submitted.body.scene ?? null, before: before?.body.scene ?? null,
+        changes: before?.body.scene && submitted.body.scene ? diffScenes(before.body.scene, submitted.body.scene) : [],
+      } : null,
       otherChanges: before ? [
         ...(differs(before.body.scene, submitted.body.scene) ? ["design"] : []),
-        ...(differs(before.media_asset_ids, submitted.media_asset_ids) || differs(before.body.images, submitted.body.images) ? ["media"] : []),
+        ...(differs(beforeIds, nowIds) ? ["media"] : []),
         ...(differs(before.body.video?.revision, submitted.body.video?.revision) ? ["video"] : []),
       ] : [],
       history: earlier.map((x) => ({ id: x.id, status: x.status, comment: x.comment, decided_at: x.decided_at, reviewer_name: named(names, x.reviewer_id), version: versions.find((v) => v.id === x.content_version_id)?.version ?? null })),

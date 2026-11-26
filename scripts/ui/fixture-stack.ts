@@ -6,6 +6,7 @@
  *   npx tsx scripts/ui/fixture-stack.ts            listens on 127.0.0.1:4599
  *   POST /__mode?m=ok|error|slow                   how /v1 answers (for error and loading states)
  *   POST /__kit                                    give the brand an approved Brand Kit (journeys that write drafts need one)
+ *   POST /__visuals                                a draft resubmitted with a changed design and file (the visual review journey)
  *   POST /__posts                                  give the brand one scheduled and one failed post (the queue journey)
  */
 import { createServer } from "node:http";
@@ -80,6 +81,24 @@ createServer(async (req, res) => {
     const context = await compileBrandContext(emptyKit(IDS.brand, "Fixture Bakery", ["en"]));
     await store.db.from("brand_contexts").insert({ kit_version_id: "fixture-kit", workspace_id: IDS.workspace, context });
     await store.db.from("brands").update({ active_kit_version_id: "fixture-kit" }).eq("id", IDS.brand);
+    return json(200, { ok: true });
+  }
+  if (url.pathname === "/__visuals") {
+    const mine = { workspace_id: IDS.workspace, brand_id: IDS.brand };
+    const design = (color: string, headline: string) => ({ format: 1, preset: "square", width: 1080, height: 1080, template: "bold", exportAssetId: null, background: { color, imageAssetId: null, overlay: null },
+      layers: [{ id: "h", type: "text", role: "headline", text: headline, x: 0.1, y: 0.4, w: 0.8, h: 0.2, fontFamily: "Arial", fontSize: 90, fontWeight: "700", color: "#ffffff", align: "center" }] });
+    const version = (id: string, n: number, color: string, headline: string, media: string) => ({ id, ...mine, content_item_id: "visual-item", version: n, body: { format: 1, scene: design(color, headline) }, media_asset_ids: [media], validation_report: { passed: true, issues: [] } });
+    await store.db.from("media_assets").insert([
+      { id: "old-photo", ...mine, kind: "image", status: "ready", title: "Old loaf photo", alt_text: "A loaf" },
+      { id: "new-photo", ...mine, kind: "image", status: "ready", title: "New loaf photo", alt_text: null },
+    ]);
+    await store.db.from("content_versions").insert([version("visual-v1", 1, "#102030", "Open Sunday", "old-photo"), version("visual-v2", 2, "#203010", "Open every Sunday", "new-photo")]);
+    await store.db.from("content_items").insert({ id: "visual-item", ...mine, type: "social_post", channel: "instagram", language: "en", title: "Sunday poster", status: "in_review", current_version_id: "visual-v2" });
+    const request = { ...mine, content_item_id: "visual-item", requested_by: IDS.user, due_at: null };
+    await store.db.from("approvals").insert([
+      { id: "visual-first", ...request, content_version_id: "visual-v1", status: "changes_requested", comment: "Use the new photo", reviewer_id: IDS.user, decided_at: "2026-11-20T10:00:00Z", created_at: "2026-11-20T09:00:00Z" },
+      { id: "visual-second", ...request, content_version_id: "visual-v2", status: "pending", comment: null, reviewer_id: null, decided_at: null, created_at: new Date().toISOString() },
+    ]);
     return json(200, { ok: true });
   }
   if (url.pathname === "/__posts") {

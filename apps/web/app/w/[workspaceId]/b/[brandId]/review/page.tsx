@@ -75,7 +75,7 @@ export default function Review() {
             </Card>
             <div className={cn("min-w-0 flex-col gap-3", selected ? "flex" : "hidden lg:flex")}>
               {selected && <Button variant="ghost" className="h-8 self-start px-2 lg:hidden" onClick={() => setSelected(undefined)}>← All reviews</Button>}
-              {open && <Submission key={open} base={base} contentBase={`/w/${workspaceId}/b/${brandId}/content`} approvalId={open} onDecided={decided} />}
+              {open && <Submission key={open} workspaceId={workspaceId} brandId={brandId} base={base} contentBase={`/w/${workspaceId}/b/${brandId}/content`} approvalId={open} onDecided={decided} />}
             </div>
           </div>
         )}

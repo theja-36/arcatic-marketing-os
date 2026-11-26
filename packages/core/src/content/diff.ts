@@ -1,4 +1,5 @@
 import type { BlockKind, ContentDoc } from "./doc.js";
+import type { Layer, Scene } from "./visual.js";
 
 /** What a reviewer sees when comparing two versions of a draft: block by block, then word by word. */
 export type DiffSegment = { op: "same" | "add" | "del"; text: string };
@@ -92,4 +93,37 @@ export function diffDocs(before: ContentDoc, after: ContentDoc): DocDiff {
   const moved = after.blocks.filter((b) => old.has(b.id)).some((b, i) => b.id !== surviving[i]);
   const count = (s: BlockDiff["status"]) => blocks.filter((b) => b.status === s).length;
   return { blocks, changed: count("changed"), added: count("added"), removed: count("removed"), moved };
+}
+
+const ROLE: Record<string, string> = { headline: "Headline", subhead: "Subheading", cta: "Call to action", body: "Body text" };
+const layerName = (l: Layer) => (l.type === "text" ? ROLE[l.role]! : l.type === "image" ? "Picture" : l.type === "logo" ? "Logo" : "Shape");
+const same = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+const pick = (o: object, keys: string[]) => keys.map((k) => (o as Record<string, unknown>)[k]);
+const BOX = ["x", "y", "w", "h"];
+
+/** What differs between two designs, one plain sentence each. Layers are matched by id. */
+export function diffScenes(before: Scene, after: Scene): string[] {
+  const out: string[] = [];
+  if (before.width !== after.width || before.height !== after.height) out.push(`Size changed from ${before.width}×${before.height} to ${after.width}×${after.height}.`);
+  if (before.template !== after.template) out.push("Layout template changed.");
+  const bg = before.background, next = after.background;
+  if (bg.color !== next.color) out.push(`Background colour changed from ${bg.color} to ${next.color}.`);
+  if (bg.imageAssetId !== next.imageAssetId) out.push(!bg.imageAssetId ? "Background picture added." : !next.imageAssetId ? "Background picture removed." : "Background picture replaced.");
+  if (!same(bg.overlay, next.overlay)) out.push("Background tint changed.");
+  if (!!bg.transparent !== !!next.transparent) out.push(next.transparent ? "Background is now transparent." : "Background is no longer transparent.");
+
+  const old = new Map(before.layers.map((l) => [l.id, l]));
+  const kept = new Set(after.layers.map((l) => l.id));
+  for (const l of after.layers) {
+    const was = old.get(l.id);
+    if (!was || was.type !== l.type) { out.push(`${layerName(l)} added.`); if (was) out.push(`${layerName(was)} removed.`); continue; }
+    if (l.type === "text" && was.type === "text" && l.text !== was.text) out.push(`${layerName(l)} changed from “${was.text}” to “${l.text}”.`);
+    if ((l.type === "image" || l.type === "logo") && !same(pick(was, ["assetId", "url"]), pick(l, ["assetId", "url"]))) out.push(`${layerName(l)} replaced.`);
+    if (!same(pick(was, BOX), pick(l, BOX))) out.push(`${layerName(l)} moved or resized.`);
+    if (!same(pick(was, ["fontFamily", "fontSize", "fontWeight", "color", "align", "fill", "radius", "opacity", "fit"]), pick(l, ["fontFamily", "fontSize", "fontWeight", "color", "align", "fill", "radius", "opacity", "fit"]))) out.push(`${layerName(l)} style changed.`);
+  }
+  for (const l of before.layers) if (!kept.has(l.id)) out.push(`${layerName(l)} removed.`);
+  const order = before.layers.filter((l) => kept.has(l.id)).map((l) => l.id);
+  if (after.layers.filter((l) => old.has(l.id)).some((l, i) => l.id !== order[i])) out.push("Stacking order changed.");
+  return out;
 }

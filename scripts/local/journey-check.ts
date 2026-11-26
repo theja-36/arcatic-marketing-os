@@ -63,6 +63,22 @@ async function main() {
   check("7 reviewer approves", dec.status === 200, dec.body?.status);
   check("7a it is listed under decided reviews", ((await call(reviewer, "GET", `${bp}/approvals?status=decided`)).body.data as any[]).some((a) => a.id === again.body.id && a.status === "approved"));
   check("7b content is now approved", (await call(owner, "GET", `${bp}/content/${draft.body.id}`)).body.status === "approved");
+  // ---- review inbox, designs and files: send a design back, change it, resubmit
+  const photos = ((await call(editor, "GET", `/workspaces/${ws}/media?brandId=${B}`)).body.data as Array<{ id: string; kind: string; status: string }>).filter((m) => m.kind === "image" && m.status === "ready");
+  const poster = (await call(editor, "POST", `${bp}/content/draft`, { type: "social_post", title: "Journey check: roast day poster" })).body.id as string;
+  const posterDoc = (await call(editor, "GET", `${bp}/content/${poster}`)).body.version.body.doc;
+  const copy = { format: 1, blocks: posterDoc.blocks.map((b: any) => ({ ...b, text: good.blocks.find((g) => g.kind === b.kind)?.text ?? "" })).filter((b: any) => b.text) };
+  const design = (color: string, headline: string, photo: string) => ({ format: 1, preset: "square", width: 1080, height: 1080, template: "bold", exportAssetId: photo, background: { color, imageAssetId: null, overlay: null },
+    layers: [{ id: "h", type: "text", role: "headline", text: headline, x: 0.1, y: 0.4, w: 0.8, h: 0.2, fontFamily: "Inter", fontSize: 90, fontWeight: "700", color: "#ffffff", align: "center" }] });
+  const d1 = await call(editor, "POST", `${bp}/content/${poster}/versions`, { baseVersion: 1, doc: copy, scene: design("#1b120c", "Roast day", photos[0]?.id ?? "") });
+  const p1 = await call(editor, "POST", `${bp}/content/${poster}/submit`, {});
+  await call(reviewer, "POST", `${bp}/approvals/${p1.body.id}/decide`, { decision: "changes_requested", comment: "Name the day." });
+  const d2 = await call(editor, "POST", `${bp}/content/${poster}/versions`, { baseVersion: 2, doc: copy, scene: design("#0c1b12", "Tuesday is roast day", photos[1]?.id ?? "") });
+  const p2 = await call(editor, "POST", `${bp}/content/${poster}/submit`, {});
+  const shown = (await call(reviewer, "GET", `${bp}/approvals/${p2.body.id}`)).body;
+  check("7c the inbox says what changed on a design", d1.status === 201 && d2.status === 201 && shown.design?.changes?.length === 2 && shown.design.changes[0].startsWith("Background colour") && shown.design.changes[1].includes("Tuesday is roast day"), JSON.stringify(shown.design?.changes ?? [p1.body, p2.body]).slice(0, 200));
+  check("7d it lists the file each version would publish", photos.length >= 2 && shown.files?.now?.[0]?.id === photos[1]!.id && shown.files.now[0].status === "ready" && shown.files.before?.[0]?.id === photos[0]!.id, `${shown.files?.before?.[0]?.title} → ${shown.files?.now?.[0]?.title}`);
+  check("7e the reviewer can open that file", !!(await call(reviewer, "GET", `/workspaces/${ws}/media/${photos[1]?.id}/url`)).body.url);
   const exp = await call(owner, "GET", `${bp}/content/${draft.body.id}/export?format=md`);
   check("8 export (markdown) contains the approved text and metadata", exp.status === 200 && String(exp.body).includes("Tuesdays smell like caramel") && String(exp.body).includes('"status": "approved"') === false && String(exp.body).includes("status: \"approved\""), String(exp.headers.get("content-disposition")));
   check("8b export json", (await call(owner, "GET", `${bp}/content/${draft.body.id}/export?format=json`)).body.blocks?.length >= 2);

@@ -76,7 +76,7 @@ describe("editing & approvals API", () => {
   it("validates human edits and records a learning signal", async () => {
     const brand = await compileBrandContext({ ...emptyKit(BRAND, "A"), facts: { "vocabulary.banned": { id: "vocabulary.banned", value: ["cheap"], status: "approved", origin: "human", sources: [] } } });
     const { call, svc } = setup("editor", {
-      content_items: [item], content_versions: [{ id: "v3", version: 3, body: { format: 1, doc: docFrom([["hook", "Fresh idli"], ["cta", "Order now"]]) } }],
+      content_items: [item], content_versions: [{ id: "v3", version: 3, body: { format: 1, doc: docFrom([["hook", "Fresh idli"], ["cta", "Order now"]]) }, media_asset_ids: ["photo"] }],
       brands: [{ active_kit_version_id: "kv" }], brand_contexts: [{ context: brand }],
     });
     const res = await call("POST", `/content/${ITEM}/versions`, { baseVersion: 3, doc: docFrom([["hook", "Cheap idli"], ["cta", "Order now"]]) });
@@ -84,7 +84,7 @@ describe("editing & approvals API", () => {
     const out = await res.json();
     expect(out.validation.passed).toBe(false);
     const inserted = svc.ops.find((o) => o.table === "content_versions" && o.op === "insert")!.payload as { origin: string; version: number; body: { doc: { blocks: Array<{ origin: string }> } } };
-    expect(inserted).toMatchObject({ origin: "human", version: 4 });
+    expect(inserted).toMatchObject({ origin: "human", version: 4, media_asset_ids: ["photo"] });   // attachments stay with the draft
     expect(inserted.body.doc.blocks[0]!.origin).toBe("human");
     expect(svc.ops.find((o) => o.table === "learning_signals")?.payload).toMatchObject({ signal: "edit", edit_class: "headline,wording" });
   });
