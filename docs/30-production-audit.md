@@ -48,16 +48,16 @@ Evidence keys: **J** = `docs/evidence/local-journey/20261119141435.md` (33/33, 2
 | Check | Result |
 |---|---|
 | Typecheck | Pass, 9/9 |
-| Unit + API tests | Pass: core 244, api 216, jobs 94 (1 skipped), ai 41, integrations 37, web 22, database 10 |
+| Unit + API tests | Pass: core 244, api 216, jobs 94 (1 skipped), ai 41, integrations 37, web 24, database 10 |
 | Migrations on a real Supabase database (PostgreSQL 17, pgvector 0.8.2) | Pass: 29 migrations |
 | Row-level security smoke (sections 1–29) and grants, on that database | Pass, after D-19 was fixed (grants failed before) |
 | Vector and hybrid knowledge search with real pgvector | Pass (`supabase/tests/real/30_vector_search.sql`) |
 | `scripts/local/db-check.sh` (throwaway Postgres) | Pass: now also checks a database with Supabase's older default privileges |
 | Demo seed and `demo:verify` through the real API, worker and web app | Pass: every listed page and API read |
-| Real journeys | `demo:journey` 45/45 with draft attachments (`docs/evidence/local-journey/20261126194144.md`), `demo:programme` 46/46 (`docs/evidence/local-programme/20261126194151.md`) |
-| Built-in browser on the real stack | Sign-in, Team, Audit log, Channels, content editor, one channel copy by click; review inbox (comparison, checklist, one approval by click; a design before and after, and the files, viewed); publishing queue (reschedule, turn off, cancel by click); a draft with two attached library images (thumbnails, preview and the format warning viewed; adding files by click only on the fixture) |
-| Screen checks on the fixture | 46 routes and 13/13 journeys, with draft attachments (includes a production web build) |
-| Secret scan, tree and history | 0 hits (847 files and history; own scanner) |
+| Real journeys | `demo:journey` 45/45 with draft attachments (`docs/evidence/local-journey/20261126194144.md`), `demo:programme` 46/46 (`docs/evidence/local-programme/20261126194151.md`); both run before the JPEG button, which changes no API route |
+| Built-in browser on the real stack | Sign-in, Team, Audit log, Channels, content editor, one channel copy by click; review inbox (comparison, checklist, one approval by click; a design before and after, and the files, viewed); publishing queue (reschedule, turn off, cancel by click); a draft with two attached library images (thumbnails, preview and the format warning viewed; adding files by click only on the fixture); two PNGs turned into JPEG copies from real storage and saved (the saved files read back as JPEG) |
+| Screen checks on the fixture | 46 routes and 14/14 journeys, with draft attachments and JPEG copies (includes a production web build) |
+| Secret scan, tree and history | 0 hits (849 files and history; own scanner) |
 | Dependency audit | **Pass at high level**: 0 critical, 0 high, 1 moderate (§5). Before the upgrade: 3 critical, 7 high, 28 moderate, 2 low |
 | Email library after the upgrade | One message caught by the local mail catcher through the app's mailer; a recipient off the allow-list was refused. No external email |
 | Hosted anything, any AI, social, payment or email provider | **Not run** |
@@ -138,7 +138,7 @@ Both use an installed Chrome, headless, with the real web app and real API route
 | Check | Command | Result |
 |---|---|---|
 | Screens: 46 routes × desktop/mobile × light/dark, plus a failing and a slow server | `node scripts/ui/smoke.mjs` | 0 hard failures, no console errors. One flag: `/onboarding` shows no message when the server fails, which is expected (it loads nothing before you submit). Report and screenshots: `docs/evidence/ui/` |
-| Journeys: hand-written draft → save → reload → export; copy a draft to another channel; send back and resubmit in the review inbox; retry and cancel posts in the publishing queue; review a changed design and its files; attach, reorder and remove images on a draft; add brand; invite; limit a teammate to a brand and read the audit log; API key create/revoke; schedule/cancel deletion; sole-owner refusal; mobile navigation | `node scripts/ui/journeys.mjs` | 13/13 pass (`docs/evidence/ui/journeys.json`) |
+| Journeys: hand-written draft → save → reload → export; copy a draft to another channel; send back and resubmit in the review inbox; retry and cancel posts in the publishing queue; review a changed design and its files; attach, reorder and remove images on a draft; make a JPEG copy of a PNG; add brand; invite; limit a teammate to a brand and read the audit log; API key create/revoke; schedule/cancel deletion; sole-owner refusal; mobile navigation | `node scripts/ui/journeys.mjs` | 14/14 pass (`docs/evidence/ui/journeys.json`) |
 
 These are own scripts, not Playwright (installing it needs a download). Neither runs in CI.
 
@@ -345,7 +345,7 @@ Documents 01–09 exist (PRD, IA, schema, API, AI workflows, integration matrix,
 | G5 | Queue and scheduling modes, list view | P | List view built and driven on the real stack: upcoming, needs attention and done, with reschedule, turn off, retry and cancel. No posting-slot queue or other scheduling modes. A role that cannot read channels (reviewer) sees posts without the account or channel name |
 | G6 | Drag to reschedule | U | Built; real-pointer drag not verified |
 | G7 | Approvals inbox presentation | V | Review inbox: list, differences since the last decision, preview, checklist, decide; designs shown before and after with the changes in words; the files each version would publish. `docs/evidence/local-journey/20261126191227.md` (41/41); one approval clicked on the real stack. Video playback in the inbox is built but has not been tried with a real video |
-| G8 | Brand assets in editor and previews | P | Preview uses some kit values and shows the first attached image. Drafts attach, order and remove images and videos from the media library, with the channel's format problems shown (`docs/evidence/local-journey/20261126194144.md`). No upload from inside the editor, no video playback in the preview, and no real social channel has received an attached file |
+| G8 | Brand assets in editor and previews | P | Preview uses some kit values and shows the first attached image. Drafts attach, order and remove images and videos from the media library, with the channel's format problems shown and, for Instagram, a JPEG copy of a PNG or WebP made in the browser (`docs/evidence/local-journey/20261126194144.md`). No upload from inside the editor, no video playback in the preview, and no real social channel has received an attached file |
 | G9 | Home with performance and generated content | U | Command centre built; sample data only |
 | G10 | Analytics learning loop | P | Human-approved insights only |
 | G11 | Paid ads management | B | |

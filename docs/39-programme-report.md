@@ -54,11 +54,11 @@ From 2026-11-18/19 and not repeated: install and offline in desktop Chrome, the 
 | Check on 2026-11-26 | Result |
 |---|---|
 | Typecheck | 9/9 packages |
-| Unit and API tests | 664 passed, 1 skipped (external services faked) |
+| Unit and API tests | 666 passed, 1 skipped (external services faked) |
 | 29 migrations, row-level security, grants, real pgvector | Pass on a real Supabase database |
-| Real-stack journeys | 45/45 and 46/46 |
-| 13 clicked journeys on an in-memory fixture | 13/13 |
-| Secret scan, tree and history | 0 hits (847 files and history; own scanner) |
+| Real-stack journeys | 45/45 and 46/46 (run before the JPEG button, which changes no API route) |
+| 14 clicked journeys on an in-memory fixture | 14/14 |
+| Secret scan, tree and history | 0 hits (849 files and history; own scanner) |
 | Dependency audit | **Pass**: 0 critical, 0 high, 1 moderate (was 3 critical, 7 high) |
 | 46 screens on the in-memory fixture, production web build | Pass |
 | Temporal schedules, Docker images, FFmpeg render, Playwright, lint, load and security testing | Not run |
@@ -106,7 +106,7 @@ Judgement, not measurement. One engineer; platform review waiting time is not in
 Unblocked and not built:
 
 - Studio: rich text editing; upload from inside a draft and video playback in its preview; try the review inbox with a real rendered video
-- Publishing: posting-slot queue and other scheduling modes; channel groups and suggested times; Mailchimp; Instagram data-deletion callback and comment webhooks; TikTok's required posting screen; automatic JPEG conversion
+- Publishing: posting-slot queue and other scheduling modes; channel groups and suggested times; Mailchimp; Instagram data-deletion callback and comment webhooks; TikTok's required posting screen; JPEG conversion at publish time (Instagram drafts have a button that makes a JPEG copy instead)
 - Onboarding: guided confirm step; social-account reference sources; persona records
 - Mobile composing
 - Insights and billing: Google Analytics and Search Console adapter; ledger-against-invoice report; removing the Google Ads developer-token requirement

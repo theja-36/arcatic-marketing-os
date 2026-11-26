@@ -18,6 +18,11 @@
    "passed": true
   },
   {
+   "name": "Make a JPEG copy of a PNG for Instagram and save it on the draft",
+   "view": "desktop",
+   "passed": true
+  },
+  {
    "name": "Send a draft back, resubmit it: the review inbox shows what changed",
    "view": "desktop",
    "passed": true

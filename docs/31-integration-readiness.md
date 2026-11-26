@@ -40,8 +40,8 @@ Researched **2026-11-26** from the vendors' own pages. Companions: [32 — appro
 | Formats | Images **JPEG only**; carousel up to 20; Reels; Stories. Media must be at a public URL Meta can fetch. Page scheduled posts 10 min–30 days ahead. Video size/duration limits: not stated on the pages read |
 | Failure modes | Long-lived tokens last 60 days; permissions unused 90 days must be re-granted; media containers expire after 24 h; throttle codes 4, 17, 32, 613, 80001, 80002 |
 | Approval time | **Not stated** |
-| Arcatic today | Through **Postiz** (adapter, fixture-tested). Publish queue and a per-channel table of limits exist; non-JPEG images for Instagram are refused before queueing (no automatic conversion; visual posts now export JPEG). No direct Graph integration, no webhooks, no data-deletion callback |
-| Approach | Keep Postiz for publishing. Build: data-deletion callback endpoint; automatic JPEG conversion for images made elsewhere; comment webhooks → community inbox (direct, Postiz does not provide this); token-expiry alerts |
+| Arcatic today | Through **Postiz** (adapter, fixture-tested). Publish queue and a per-channel table of limits exist; non-JPEG images for Instagram are refused before queueing. Visual posts export JPEG, and an Instagram draft can make a JPEG copy of a still PNG or WebP in the browser (a new library file, so the reviewer approves what is sent). Nothing is converted at publish time. No direct Graph integration, no webhooks, no data-deletion callback |
+| Approach | Keep Postiz for publishing. Build: data-deletion callback endpoint; JPEG conversion at publish time for posts that don't come through the editor (needs an image library in the worker); comment webhooks → community inbox (direct, Postiz does not provide this); token-expiry alerts |
 
 ## 2. LinkedIn
 
