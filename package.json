@@ -23,7 +23,11 @@
     "staging:keys": "tsx scripts/staging/supabase-keys-check.ts",
     "staging:auth": "tsx scripts/staging/auth-config-check.ts",
     "staging:limits": "tsx scripts/staging/storage-limits.ts",
-    "staging:users": "tsx scripts/staging/create-users.ts"
+    "staging:users": "tsx scripts/staging/create-users.ts",
+    "demo:seed": "tsx --env-file=.env scripts/local/seed-demo.ts",
+    "demo:verify": "tsx --env-file=.env scripts/local/verify-demo.ts",
+    "demo:journey": "tsx --env-file=.env scripts/local/journey-check.ts",
+    "demo:community": "tsx --env-file=.env scripts/local/seed-community.ts"
   },
   "devDependencies": {
     "turbo": "^2.3.3",

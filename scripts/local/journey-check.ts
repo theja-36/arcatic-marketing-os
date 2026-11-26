@@ -1,0 +1,93 @@
+/**
+ * Connected-journey check against the REAL local stack (API + Postgres/RLS + Storage; no AI, no social network):
+ *   plan topic → hand-written draft (brand-checked) → human edit → validation → submit → role boundary → approve → export → AI refusal.
+ * Writes docs/evidence/local-journey/<run>.md. Creates one new topic + draft per run in the demo workspace.
+ *   pnpm demo:journey
+ */
+import { mkdirSync, writeFileSync } from "node:fs";
+const e = process.env; const SB = e.SUPABASE_URL!, ANON = e.SUPABASE_ANON_KEY!, API = "http://localhost:4000/v1", PW = e.DEMO_PASSWORD!;
+if (!/127\.0\.0\.1|localhost/.test(SB)) throw new Error("local only");
+const rows: Array<{ step: string; ok: boolean; detail: string }> = [];
+const check = (step: string, ok: boolean, detail = "") => { rows.push({ step, ok, detail }); console.log(`${ok ? "✓" : "✗"} ${step}${detail ? " — " + detail : ""}`); };
+async function login(email: string) { const s = await (await fetch(`${SB}/auth/v1/token?grant_type=password`, { method: "POST", headers: { apikey: ANON, "content-type": "application/json" }, body: JSON.stringify({ email, password: PW }) })).json(); return s.access_token as string; }
+const call = async (t: string, method: string, path: string, body?: unknown) => { const r = await fetch(`${API}${path}`, { method, headers: { authorization: `Bearer ${t}`, "content-type": "application/json", "idempotency-key": crypto.randomUUID() }, body: body === undefined ? undefined : JSON.stringify(body) }); const text = await r.text(); let j: any = text; try { j = JSON.parse(text); } catch { /* text */ } return { status: r.status, body: j, headers: r.headers }; };
+
+async function main() {
+  const owner = await login("demo-owner@arcatic.test"), editor = await login("demo-editor@arcatic.test"), reviewer = await login("demo-reviewer@arcatic.test");
+  const ws = (await call(owner, "GET", "/workspaces")).body.data.find((w: any) => w.slug === "demo-northwind").id;
+  const B = (await call(owner, "GET", `/workspaces/${ws}/brands`)).body.data[0].id; const bp = `/workspaces/${ws}/brands/${B}`;
+  const camp = (await call(owner, "GET", `${bp}/campaigns`)).body.data[0];
+  const day = new Date(Date.now() + 9 * 86_400_000).toISOString().slice(0, 10);
+
+  const topic = await call(owner, "POST", `${bp}/campaigns/${camp.id}/topics`, { title: "Journey check: why we roast on Tuesdays", angle: "Freshness story", channel: "instagram", contentType: "social_post", plannedFor: day, status: "approved" });
+  check("1 plan: topic created in a campaign", topic.status === 201, topic.body?.id);
+  const cur = (await call(owner, "GET", `${bp}/campaigns/${camp.id}`)).body;
+  const srcs = (await call(owner, "GET", `${bp}/sources`)).body.data as Array<{ id: string }>;
+  const cadence = await call(owner, "PATCH", `${bp}/campaigns/${camp.id}`, { revision: cur.revision, frequency: { ...cur.frequency, instagram: { perWeek: 3 } }, referenceSourceIds: srcs.slice(0, 2).map((x) => x.id), context: cur.context ?? "Journey check context" });
+  check("1b campaign cadence and knowledge references save and read back", cadence.status === 200 && (await call(owner, "GET", `${bp}/campaigns/${camp.id}`)).body.reference_source_ids?.length === Math.min(2, srcs.length), `refs ${srcs.slice(0, 2).length}`);
+  const draft = await call(editor, "POST", `${bp}/content/draft`, { type: "social_post", title: "Why we roast on Tuesdays", topicId: topic.body.id });
+  check("2 hand-written draft created from the topic (no AI, no credits)", draft.status === 201, draft.body?.id);
+  const item = (await call(editor, "GET", `${bp}/content/${draft.body.id}`)).body;
+  check("2b empty draft cannot be submitted (checklist blocks it)", (await call(editor, "POST", `${bp}/content/${draft.body.id}/submit`, {})).status === 422);
+  check("2c topic now points at the draft and is in production", (await call(owner, "GET", `${bp}/campaigns/${camp.id}`)).body.topics?.find((t: any) => t.id === topic.body.id)?.content_item_id === draft.body.id);
+  check("2d a second draft for the same topic is refused", (await call(editor, "POST", `${bp}/content/draft`, { type: "social_post", title: "dup", topicId: topic.body.id })).status === 409);
+
+  const blocks = item.version.body.doc.blocks as Array<{ id: string; kind: string; text: string; origin: string }>;
+  const fill = (kind: string, text: string) => blocks.map((b) => (b.kind === kind ? { ...b, text } : b));
+  const bad = { format: 1, blocks: blocks.map((b) => ({ ...b, text: b.kind === "hook" ? "Cheap coffee, guaranteed!" : b.kind === "body" ? "We roast every Tuesday." : b.kind === "cta" ? "Order now. Free shipping on US orders over $40." : b.text })) };
+  const s1 = await call(editor, "POST", `${bp}/content/${draft.body.id}/versions`, { baseVersion: 1, doc: bad });
+  check("3 Brand Kit rules fire on a human edit (banned words)", s1.status === 201 && s1.body.validation?.passed === false && JSON.stringify(s1.body.validation.issues).toLowerCase().includes("cheap"));
+  check("3b submitting with errors is refused", (await call(editor, "POST", `${bp}/content/${draft.body.id}/submit`, {})).status === 422);
+  const good = { format: 1, blocks: blocks.map((b) => ({ ...b, text: b.kind === "hook" ? "Tuesdays smell like caramel here." : b.kind === "body" ? "We roast once a week so every bag ships within days." : b.kind === "cta" ? "Subscribe for fresh monthly bags. Free shipping on US orders over $40." : "" })).filter((b) => b.text) };
+  const s2 = await call(editor, "POST", `${bp}/content/${draft.body.id}/versions`, { baseVersion: 2, doc: good });
+  check("4 clean human version passes the checklist", s2.status === 201 && s2.body.validation?.passed === true, JSON.stringify(s2.body.validation?.issues ?? []).slice(0, 160));
+  const sub = await call(editor, "POST", `${bp}/content/${draft.body.id}/submit`, {});
+  check("5 submitted for approval", sub.status === 201, sub.body?.status);
+  check("5b the reviewer sees it in the approval queue", ((await call(reviewer, "GET", `${bp}/approvals`)).body.data as any[]).some((a) => a.item.id === draft.body.id));
+  check("6 role boundary: reviewer cannot create drafts (403)", (await call(reviewer, "POST", `${bp}/content/draft`, { type: "social_post", title: "x" })).status === 403);
+  const dec = await call(reviewer, "POST", `${bp}/approvals/${sub.body.id}/decide`, { decision: "approved", comment: "Good — approved." });
+  check("7 reviewer approves", dec.status === 200, dec.body?.status);
+  check("7b content is now approved", (await call(owner, "GET", `${bp}/content/${draft.body.id}`)).body.status === "approved");
+  const exp = await call(owner, "GET", `${bp}/content/${draft.body.id}/export?format=md`);
+  check("8 export (markdown) contains the approved text and metadata", exp.status === 200 && String(exp.body).includes("Tuesdays smell like caramel") && String(exp.body).includes('"status": "approved"') === false && String(exp.body).includes("status: \"approved\""), String(exp.headers.get("content-disposition")));
+  check("8b export json", (await call(owner, "GET", `${bp}/content/${draft.body.id}/export?format=json`)).body.blocks?.length >= 2);
+  const sched = await call(owner, "GET", `${bp}/content/${draft.body.id}/publish-options`);
+  check("9 scheduling needs a connected channel: no usable account is offered (externally blocked)", sched.status === 200 && ((sched.body.targets ?? sched.body.accounts ?? sched.body.data ?? []) as any[]).filter((a) => !a.settings?.demo && a.enabled !== false).length === 0, JSON.stringify(sched.body).slice(0, 140));
+  const ai = await call(owner, "POST", `${bp}/strategies`, { weeks: 4, channels: ["instagram"] });
+  check("10 AI generation is refused honestly while no model is configured (503 not_configured)", ai.status === 503 && ai.body.error?.code === "not_configured");
+
+  // ---- Community (no provider reads comments; replies are drafts a person records as sent)
+  const manager = await login("demo-manager@arcatic.test");
+  const capsRes = await call(owner, "GET", `/workspaces/${ws}/community/capabilities`);
+  check("11 capability matrix: no channel claims comment reading; sync reported unavailable", capsRes.status === 200 && capsRes.body.channels.every((c: any) => c.commentsRead === "not_integrated") && capsRes.body.commentSync.available === false);
+  const ext = `journey-${Date.now()}`;
+  const imp = await call(editor, "POST", `${bp}/community/import`, { comments: [{ channel: "instagram", authorName: "Journey Person", body: "Do you have decaf?", externalId: ext }] });
+  check("12 editor imports a comment by hand", imp.status === 201 && imp.body.created === 1);
+  check("12b the same external id is skipped, not duplicated", (await call(editor, "POST", `${bp}/community/import`, { comments: [{ channel: "instagram", authorName: "Journey Person", body: "Do you have decaf?", externalId: ext }] })).body.skipped === 1);
+  const inbox = (await call(reviewer, "GET", `${bp}/community?q=decaf`)).body;
+  check("13 reviewer can read the inbox", inbox.data?.length >= 1);
+  const cm = inbox.data[0];
+  check("13b reviewer cannot import or reply (403)", (await call(reviewer, "POST", `${bp}/community/import`, { comments: [{ channel: "instagram", authorName: "x", body: "y" }] })).status === 403 && (await call(reviewer, "POST", `${bp}/community/${cm.id}/replies`, { body: "hi" })).status === 403);
+  check("13c a user who is not a member of the workspace gets nothing (403/404)", [403, 404].includes((await call(manager, "GET", `${bp}/community`)).status));
+  // database level: a signed-in user outside the workspace sees no rows even when asking PostgREST directly
+  const direct = async (t: string) => (await (await fetch(`${SB}/rest/v1/community_comments?select=id&limit=5`, { headers: { apikey: ANON, authorization: `Bearer ${t}` } })).json()) as unknown[];
+  check("13d RLS: PostgREST returns the comments to a member and nothing to a non-member", (await direct(reviewer)).length >= 1 && (await direct(manager)).length === 0);
+  const badReply = await call(editor, "POST", `${bp}/community/${cm.id}/replies`, { body: "Our cheap decaf is great." });
+  check("14 a reply with a blocked word is saved as a failing draft", badReply.status === 201 && badReply.body.validation_report.passed === false);
+  check("14b recording a failing reply as sent is refused (422)", (await call(editor, "POST", `${bp}/community/replies/${badReply.body.id}/mark-sent`, {})).status === 422);
+  check("14c over-length reply is flagged for the channel", (await call(editor, "POST", `${bp}/community/${cm.id}/replies`, { body: "a".repeat(2300) })).body.validation_report.issues.some((i: any) => i.code === "too_long"));
+  const goodReply = await call(editor, "POST", `${bp}/community/${cm.id}/replies`, { body: "Yes — our Huila decaf is back next Tuesday." });
+  const sent = await call(editor, "POST", `${bp}/community/replies/${goodReply.body.id}/mark-sent`, {});
+  check("15 a clean reply can be recorded as sent by a person", sent.status === 200 && (await call(owner, "GET", `${bp}/community?status=replied&q=decaf`)).body.data.length >= 1);
+  check("15b it can't be recorded twice (409)", (await call(editor, "POST", `${bp}/community/replies/${goodReply.body.id}/mark-sent`, {})).status === 409);
+  const saved = await call(editor, "POST", `/workspaces/${ws}/saved-replies`, { title: `Journey ${Date.now()}`, body: "Saved reply body." });
+  check("16 saved replies: create, list, delete", saved.status === 201 && (await call(editor, "DELETE", `/workspaces/${ws}/saved-replies/${saved.body.id}`)).status === 204);
+
+  const fails = rows.filter((r) => !r.ok).length;
+  const dir = "docs/evidence/local-journey"; mkdirSync(dir, { recursive: true });
+  const run = new Date().toISOString().replace(/[-:T.Z]/g, "").slice(0, 14);
+  writeFileSync(`${dir}/${run}.md`, `# Local connected-journey check ${run}\n\nReal local API + Postgres/RLS; no AI model, no social network. ${rows.length - fails}/${rows.length} checks passed.\n\n| # | Result | Step | Detail |\n|---|---|---|---|\n${rows.map((r, i) => `| ${i + 1} | ${r.ok ? "pass" : "**FAIL**"} | ${r.step} | ${r.detail.replace(/\|/g, "/")} |`).join("\n")}\n`);
+  console.log(`\n${fails ? fails + " FAILED" : "ALL PASSED"} → ${dir}/${run}.md`);
+  process.exit(fails ? 1 : 0);
+}
+main().catch((x) => { console.error(x); process.exit(2); });

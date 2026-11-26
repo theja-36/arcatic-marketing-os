@@ -1,0 +1,28 @@
+# Local demo walkthrough
+
+A clearly labelled sample workspace ("[DEMO] Northwind Coffee (sample data)") on this machine, for evaluating the product before any hosted staging.
+Nothing here uses a real customer, social account, ad platform, payment provider or inbox.
+
+## Run it
+Everything uses the existing local Supabase stack (`supabase start`, project `arcatic-os`).
+
+| Piece | How | URL |
+|---|---|---|
+| Temporal | `temporal-test-server-sdk-typescript-1.26.0 7233` (the binary the test-suite already cached; in memory, no Docker) | 127.0.0.1:7233 |
+| API | `cd apps/api && pnpm exec tsx --env-file=../../.env src/server.ts` | http://localhost:4000 |
+| Worker | `cd apps/worker && pnpm exec tsx --env-file=../../.env src/main.ts` | — |
+| Web | `cd apps/web && pnpm exec next dev -p 3000` (reads `apps/web/.env.local` → `../../.env`) | http://localhost:3000 |
+| Mail catcher | Supabase Mailpit, already running | http://127.0.0.1:54324 |
+
+`.env` (git-ignored, mode 600) holds local-only values. `pnpm demo:seed` creates the demo workspace (idempotent; `--reset-demo` removes only that organisation and recreates it); `pnpm demo:verify` checks every page and API read.
+
+## Sign in
+Open http://localhost:3000/sign-in. The **Local demo sign-in** card (only shown when `NEXT_PUBLIC_LOCAL_DEMO=1`) signs you in as: customer owner, editor, reviewer, service-desk manager or specialist. No email is needed.
+
+## What is real vs sample
+Real: sign-in, workspaces/roles/RLS, Brand Kit editing + approval, validators (banned words, claims, required disclaimer), knowledge text ingestion through Temporal + worker (keyword search), media upload to local Storage, campaigns/topics/planner, content versions, review/approvals, credit holds and the ledger, the whole service-desk flow (request → assign → work → QA → delivery → revisions), notifications records, mail to the local catcher.
+Sample (labelled): the strategy plan text and the draft copy (written by hand, not an AI), the four placeholder images, the eight "published" posts with their metrics and the disabled "[DEMO] Sample Instagram history" account behind them, one example insight.
+Not configured (the app says so; see Settings → Integrations): AI model, Firecrawl, embeddings, Docling, Whisper, ComfyUI, ffmpeg, Postiz (publishing), Matomo/ads, Lago (billing/payments), Web Push, Langfuse. Jobs that need a missing provider are refused up front with a 503 `not_configured` and no credits are held.
+Temporal here is the lightweight local server: it works for jobs and workflows but not for Temporal *schedules*, so the periodic analytics/billing jobs do not run.
+
+Community sample data: `pnpm demo:community` (idempotent; imports five clearly marked sample comments, three saved replies and aligns the Instagram sample metrics with what that adapter really provides). Migration 0021 (community tables) was applied to the local database only.
