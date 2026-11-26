@@ -265,7 +265,7 @@ export const workspaceRoutes = (deps: ApiDeps) => {
     const kind = input.mimeType.startsWith("image/") ? "image" : input.mimeType.startsWith("video/") ? "video" : input.mimeType.startsWith("audio/") ? "audio" : "document";
     check(
       await c.get("db").from("media_assets")
-        .insert({ id, workspace_id: ws, brand_id: input.brandId ?? null, collection_id: input.collectionId ?? null, kind, status: "pending", storage_path: path, mime_type: input.mimeType, bytes: input.bytes, title: input.filename, created_by: actorId(c) })
+        .insert({ id, workspace_id: ws, brand_id: input.brandId ?? null, collection_id: input.collectionId ?? null, kind, status: "pending", storage_path: path, mime_type: input.mimeType, bytes: input.bytes, title: input.filename, created_by: actorId(c), ...(input.purpose && { metadata: { purpose: input.purpose } }) })
         .select("id").single(),
     );
     const signed = check(await deps.serviceDb().storage.from("media").createSignedUploadUrl(path));

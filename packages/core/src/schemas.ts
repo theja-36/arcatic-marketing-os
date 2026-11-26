@@ -55,6 +55,8 @@ export const UploadUrlSchema = z.object({
   bytes: z.number().int().positive().max(500 * 1024 * 1024),
   brandId: z.uuid().optional(),
   collectionId: z.uuid().optional(),
+  /** a file the app made for itself, kept out of the media library */
+  purpose: z.enum(["video_text"]).optional(),
 });
 
 export const EstimateSchema = z.object({

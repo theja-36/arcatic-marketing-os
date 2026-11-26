@@ -157,6 +157,36 @@ export function updateOverlay(t: Timeline, id: string, patch: Partial<Overlay>):
 }
 export const removeOverlay = (t: Timeline, id: string): Timeline => ({ ...t, overlays: t.overlays.filter((o) => o.id !== id) });
 
+/** Overlays are drawn in list order, so a later one covers an earlier one. */
+export function moveOverlay(t: Timeline, id: string, toIndex: number): Timeline {
+  const o = t.overlays.find((x) => x.id === id);
+  if (!o) throw notFound("Overlay");
+  const overlays = t.overlays.filter((x) => x !== o);
+  overlays.splice(Math.max(0, Math.min(toIndex, overlays.length)), 0, o);
+  return { ...t, overlays };
+}
+
+// ---------------------------------------------------------------- format
+/**
+ * Change the export format. Positions and sizes are fractions of the frame, which would stretch a
+ * picture: image overlays instead keep their shape and their size against the frame's short side.
+ */
+export function setExportPreset(t: Timeline, preset: ExportPreset): Timeline {
+  const { width, height, fps } = EXPORT_PRESETS[preset];
+  const scale = Math.min(width, height) / Math.min(t.width, t.height);
+  const place = (centre: number, size: number) => Math.max(0, Math.min(1 - size, centre - size / 2));
+  const overlays = t.overlays.map((o) => {
+    if (o.kind !== "image" || !o.w || !o.h) return o;
+    const pw = o.w * t.width * scale;
+    const ph = o.h * t.height * scale;
+    const fit = Math.min(1, width / pw, height / ph);
+    const w = Math.min(1, (pw * fit) / width);
+    const h = Math.min(1, (ph * fit) / height);
+    return { ...o, w, h, x: place(o.x + o.w / 2, w), y: place(o.y + o.h / 2, h) };
+  });
+  return { ...t, preset, width, height, fps, overlays };
+}
+
 // ---------------------------------------------------------------- audio
 export function addAudio(t: Timeline, a: Omit<AudioTrack, "id" | "inMs" | "outMs"> & { id?: string; inMs?: number; outMs?: number }): Timeline {
   const track = AudioTrackSchema.parse({ inMs: 0, outMs: a.sourceDurationMs, ...a, id: a.id ?? nextId("a", t.audio.map((x) => x.id)) });

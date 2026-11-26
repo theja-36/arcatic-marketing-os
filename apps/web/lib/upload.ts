@@ -6,11 +6,11 @@ import { assertFileFits } from "./upload-limit";
 export type Asset = { id: string; kind: string; status: string; title: string | null; mime_type: string | null; bytes: number | null; width: number | null; height: number | null; tags: string[]; created_at: string; source: string };
 
 /** Signed upload straight to Storage, then server-side verification of the real file type. */
-export async function uploadFile(workspaceId: string, file: File, brandId?: string, collectionId?: string): Promise<Asset> {
+export async function uploadFile(workspaceId: string, file: File, brandId?: string, collectionId?: string, purpose?: "video_text"): Promise<Asset> {
   assertFileFits(file);
   const target = await api<{ assetId: string; path: string; token: string }>(`/workspaces/${workspaceId}/media/upload-url`, {
     method: "POST",
-    body: JSON.stringify({ filename: file.name, mimeType: file.type || "application/octet-stream", bytes: file.size, brandId, collectionId }),
+    body: JSON.stringify({ filename: file.name, mimeType: file.type || "application/octet-stream", bytes: file.size, brandId, collectionId, purpose }),
   });
   const up = await supabase().storage.from("media").uploadToSignedUrl(target.path, target.token, file, { contentType: file.type || undefined });
   if (up.error) throw new Error(`Upload failed: ${up.error.message}`);

@@ -58,7 +58,7 @@ export async function renderStaleText(workspaceId: string, brandId: string, t: T
     const key = overlayRenderKey(o, t);
     if (o.renderedAssetId && o.renderedKey === key) return o;
     const blob = await drawTextOverlay(o, t);
-    const asset = await uploadFile(workspaceId, new File([blob], `video-text-${o.id}.png`, { type: "image/png" }), brandId);
+    const asset = await uploadFile(workspaceId, new File([blob], `video-text-${o.id}.png`, { type: "image/png" }), brandId, undefined, "video_text");
     return { ...o, renderedAssetId: asset.id, renderedKey: key };
   }));
   return { ...t, overlays };

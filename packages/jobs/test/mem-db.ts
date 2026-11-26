@@ -9,6 +9,9 @@ export function memDb(seed: Record<string, Row[]> = {}, rpcs: Record<string, (ar
   const storage = new Map<string, Uint8Array>();
   const t = (name: string) => (tables[name] ??= []);
 
+  // "metadata->>purpose" reads a key of a JSON column, like PostgREST
+  const at = (r: Row, c: string) => { const [col, key] = c.split("->>"); return key ? (r[col!] as Row | undefined)?.[key] : r[c]; };
+
   function query(table: string) {
     const filters: Array<(r: Row) => boolean> = [];
     let op: "select" | "insert" | "update" | "upsert" | "delete" = "select";
@@ -21,7 +24,7 @@ export function memDb(seed: Record<string, Row[]> = {}, rpcs: Record<string, (ar
       eq: (c: string, v: unknown) => (filters.push((r) => r[c] === v), b),
       neq: (c: string, v: unknown) => (filters.push((r) => r[c] !== v), b),
       in: (c: string, v: unknown[]) => (filters.push((r) => v.includes(r[c])), b),
-      is: (c: string, v: unknown) => (filters.push((r) => (r[c] ?? null) === v), b),
+      is: (c: string, v: unknown) => (filters.push((r) => (at(r, c) ?? null) === v), b),
       gte: (c: string, v: string) => (filters.push((r) => String(r[c]) >= v), b),
       lte: (c: string, v: string) => (filters.push((r) => String(r[c]) <= v), b),
       like: (c: string, pat: string) => (filters.push((r) => new RegExp(`^${pat.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/%/g, ".*")}$`).test(String(r[c] ?? ""))), b),

@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import {
-  moveClip, removeAudio, removeClip, removeOverlay, setClipAudio, trimClip, updateAudio, updateOverlay,
+  moveClip, moveOverlay, removeAudio, removeClip, removeOverlay, setClipAudio, trimClip, updateAudio, updateOverlay,
   type Timeline,
 } from "@arcatic/core";
 import { Button, Input } from "@arcatic/ui";
@@ -70,7 +70,8 @@ export function Inspector({ t, selection, apply, onSelect, onPickImage }: { t: T
   }
 
   if (selection.type === "overlay") {
-    const o = t.overlays.find((x) => x.id === selection.id);
+    const i = t.overlays.findIndex((x) => x.id === selection.id);
+    const o = t.overlays[i];
     if (!o) return null;
     const set = (patch: Parameters<typeof updateOverlay>[2]) => apply((t) => updateOverlay(t, o.id, patch));
     const pct = (v: number) => Math.round(v * 1000) / 10;
@@ -114,7 +115,12 @@ export function Inspector({ t, selection, apply, onSelect, onPickImage }: { t: T
         </Row>
         <label className="flex flex-col gap-1 text-xs"><span className="text-[var(--text-muted)]">Opacity {Math.round(o.opacity * 100)}%</span>
           <input type="range" min={0.05} max={1} step={0.05} value={o.opacity} onChange={(e) => set({ opacity: Number(e.target.value) })} /></label>
-        <Button variant="ghost" className="h-8 text-xs" onClick={() => { apply((t) => removeOverlay(t, o.id)); onSelect(undefined); }}>Remove overlay</Button>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="secondary" className="h-8 px-2 text-xs" disabled={i === t.overlays.length - 1} onClick={() => apply((t) => moveOverlay(t, o.id, i + 1))}>Bring forward</Button>
+          <Button variant="secondary" className="h-8 px-2 text-xs" disabled={i === 0} onClick={() => apply((t) => moveOverlay(t, o.id, i - 1))}>Send back</Button>
+          <Button variant="ghost" className="h-8 px-2 text-xs" onClick={() => { apply((t) => removeOverlay(t, o.id)); onSelect(undefined); }}>Remove overlay</Button>
+        </div>
+        {t.overlays.length > 1 && <p className="text-xs text-[var(--text-muted)]">Overlays lower in the timeline cover the ones above.</p>}
       </div>
     );
   }

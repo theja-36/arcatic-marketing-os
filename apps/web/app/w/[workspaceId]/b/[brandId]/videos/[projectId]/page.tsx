@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import {
-  EXPORT_PRESETS, addAudio, addClip, addOverlay, replaceAudio, splitClip, staleTextOverlays, timelineDuration, updateOverlay, validateTimeline,
+  EXPORT_PRESETS, addAudio, addClip, addOverlay, replaceAudio, setExportPreset, splitClip, staleTextOverlays, timelineDuration, updateOverlay, validateTimeline,
   type ExportPreset, type Timeline,
 } from "@arcatic/core";
 import { Badge, Button, Card, Input, cn } from "@arcatic/ui";
@@ -54,7 +54,8 @@ export default function VideoEditor() {
   const [pick, setPick] = useState<PickFor>();
   const [job, setJob] = useState<{ id: string; label: string }>();
   const [busy, setBusy] = useState("");
-  const [msg, setMsg] = useState<{ err?: boolean; text: string }>();
+  // `at: "render"` shows the message beside the render buttons, which are far below the top of the page
+  const [msg, setMsg] = useState<{ err?: boolean; text: string; at?: "render" }>();
   const [send, setSend] = useState({ channel: "instagram" as (typeof CHANNELS)[number], caption: "", hashtags: "" });
 
   const p = proj.data;
@@ -74,7 +75,7 @@ export default function VideoEditor() {
     return () => window.removeEventListener("beforeunload", warn);
   }, [dirty]);
 
-  function apply(fn: (t: Timeline) => Timeline) {
+  function apply(fn: (t: Timeline) => Timeline): Timeline | undefined {
     if (!t) return;
     try {
       const next = fn(t);
@@ -83,9 +84,15 @@ export default function VideoEditor() {
       setT(next);
       setDirty(true);
       setMsg(undefined);
+      return next;
     } catch (e) {
       setMsg({ err: true, text: (e as Error).message });
     }
+  }
+  /** Add an overlay (it goes on top) and select it, ready to edit. */
+  function add(fn: (t: Timeline) => Timeline) {
+    const o = apply(fn)?.overlays.at(-1);
+    if (o) setSelection({ type: "overlay", id: o.id });
   }
   function undo() {
     const prev = past.current.pop();
@@ -112,22 +119,22 @@ export default function VideoEditor() {
   const finalCost = Math.max(1, Math.ceil(dur / 60_000)) * 0.5;
   const upToDate = !!p.output_asset_id && p.rendered_revision === revision && !dirty;
 
-  async function run<T>(label: string, fn: () => Promise<T>, ok?: string): Promise<T | undefined> {
+  async function run<T>(label: string, fn: () => Promise<T>, ok?: string, at?: "render"): Promise<T | undefined> {
     setBusy(label);
     setMsg(undefined);
     try {
       const r = await fn();
-      if (ok) setMsg({ text: ok });
+      if (ok) setMsg({ text: ok, at });
       return r;
     } catch (e) {
-      setMsg({ err: true, text: (e as Error).message });
+      setMsg({ err: true, text: (e as Error).message, at });
       return undefined;
     } finally {
       setBusy("");
     }
   }
 
-  async function save(): Promise<boolean> {
+  async function save(at?: "render"): Promise<boolean> {
     setBusy("Saving");
     setMsg(undefined);
     try {
@@ -136,10 +143,10 @@ export default function VideoEditor() {
       setT(withText);
       setRevision(res.revision);
       setDirty(false);
-      setMsg({ text: "Saved." });
+      setMsg({ text: "Saved.", at });
       return true;
     } catch (e) {
-      setMsg({ err: true, text: (e as Error).message });
+      setMsg({ err: true, text: (e as Error).message, at });
       if (e instanceof ApiError && e.status === 409 && /changed/.test(e.message) && confirm("This video was changed somewhere else. Load the latest version? Your unsaved edits here will be lost.")) void proj.reload();
       return false;
     } finally {
@@ -149,9 +156,9 @@ export default function VideoEditor() {
 
   async function render(mode: "preview" | "final") {
     // saving draws the text, so save first if any of it is still undrawn
-    if ((dirty || title !== p!.title || staleTextOverlays(t!).length) && !(await save())) return;
+    if ((dirty || title !== p!.title || staleTextOverlays(t!).length) && !(await save("render"))) return;
     if (mode === "final" && !confirm(`Render the final video? This uses up to ${finalCost} credit(s).`)) return;
-    const r = await run("Starting render", () => api<{ job: { id: string } }>(`${base}/video-projects/${projectId}/render`, { method: "POST", idempotencyKey: crypto.randomUUID(), body: JSON.stringify({ mode }) }));
+    const r = await run("Starting render", () => api<{ job: { id: string } }>(`${base}/video-projects/${projectId}/render`, { method: "POST", idempotencyKey: crypto.randomUUID(), body: JSON.stringify({ mode }) }), undefined, "render");
     if (r) { setJob({ id: r.job.id, label: mode === "final" ? "Rendering final video" : "Rendering preview" }); void proj.reload(); }
   }
 
@@ -171,7 +178,7 @@ export default function VideoEditor() {
     if (f.what === "image") {
       const w = 0.3;
       const h = Math.min(0.9, a.width && a.height ? w * (a.height / a.width) * (t!.width / t!.height) : w);
-      apply((t) => addOverlay(t, { kind: "image", assetId: a.id, startMs: Math.min(playhead, Math.max(0, dur - 1000)), endMs: Math.max(dur, 1000), x: 0.35, y: 0.35, w, h, opacity: 1 }));
+      add((t) => addOverlay(t, { kind: "image", assetId: a.id, startMs: Math.min(playhead, Math.max(0, dur - 1000)), endMs: Math.max(dur, 1000), x: 0.35, y: 0.35, w, h, opacity: 1 }));
     } else if (f.what === "overlay-image") {
       apply((t) => updateOverlay(t, f.overlayId, { assetId: a.id }));
     } else if (!a.duration_ms) {
@@ -184,18 +191,18 @@ export default function VideoEditor() {
   }
 
   const start = Math.min(Math.round(playhead), Math.max(0, dur - 500));
-  const addText = () => apply((t) => addOverlay(t, {
+  const addText = () => add((t) => addOverlay(t, {
     kind: "text", text: "Your message", startMs: start, endMs: start + 3000, x: 0.08, y: 0.72, w: 0.84, h: 0.12, opacity: 1,
     fontSize: Math.round(Math.min(t.width, t.height) * 0.06), fontWeight: "700", color: "#FFFFFF", align: "center",
   }));
   const addLogo = () => {
     if (!brand.data?.logo_asset_id) return setMsg({ err: true, text: "Add a logo to the Brand Kit first, or use “Image” to place any picture." });
     const w = 0.18;
-    apply((t) => addOverlay(t, { kind: "logo", assetId: brand.data!.logo_asset_id, startMs: 0, endMs: Math.max(dur, 1000), x: 0.78, y: 0.03, w, h: Math.min(0.3, w * (t.width / t.height)), opacity: 1 }));
+    add((t) => addOverlay(t, { kind: "logo", assetId: brand.data!.logo_asset_id, startMs: 0, endMs: Math.max(dur, 1000), x: 0.78, y: 0.03, w, h: Math.min(0.3, w * (t.width / t.height)), opacity: 1 }));
   };
-  const addShape = () => apply((t) => addOverlay(t, { kind: "rect", fill: "#000000", startMs: start, endMs: start + 3000, x: 0, y: 0.68, w: 1, h: 0.2, opacity: 0.5 }));
-  const setPreset = (preset: ExportPreset) => apply((t) => ({ ...t, preset, width: EXPORT_PRESETS[preset].width, height: EXPORT_PRESETS[preset].height, fps: EXPORT_PRESETS[preset].fps }));
+  const addShape = () => add((t) => addOverlay(t, { kind: "rect", fill: "#000000", startMs: start, endMs: start + 3000, x: 0, y: 0.68, w: 1, h: 0.2, opacity: 0.5 }));
   const tool = "h-8 px-3 text-xs";
+  const note = msg && <p className={cn("text-sm", msg.err ? "text-[var(--danger)]" : "text-[var(--success)]")} role="status">{msg.text}</p>;
 
   return (
     <div className="flex flex-col gap-4">
@@ -219,7 +226,7 @@ export default function VideoEditor() {
         <Button variant="secondary" className={tool} onClick={() => apply((t) => splitClip(t, playhead))} disabled={!t.clips.length}>Split at playhead</Button>
         <Button variant="ghost" className={tool} onClick={undo} disabled={!past.current.length}>Undo</Button>
         <span className="mx-1 h-6 w-px bg-[var(--border)]" />
-        <select className="h-8 rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] px-2 text-xs" value={t.preset} onChange={(e) => setPreset(e.target.value as ExportPreset)} aria-label="Export format">
+        <select className="h-8 rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] px-2 text-xs" value={t.preset} onChange={(e) => apply((t) => setExportPreset(t, e.target.value as ExportPreset))} aria-label="Export format">
           {Object.entries(EXPORT_PRESETS).map(([k, x]) => <option key={k} value={k}>{x.label} · {x.width}×{x.height}</option>)}
         </select>
         <label className="flex items-center gap-1 text-xs text-[var(--text-muted)]">Background<input type="color" value={t.background} onChange={(e) => apply((t) => ({ ...t, background: e.target.value.toUpperCase() }))} className="h-7 w-9 rounded border border-[var(--border)]" /></label>
@@ -227,7 +234,7 @@ export default function VideoEditor() {
           <Button variant="secondary" className={tool} disabled={!!busy || rendering || (!dirty && title === p.title)} onClick={() => void save()}>{busy === "Saving" ? "Saving…" : "Save"}</Button>
         </div>
       </Card>
-      {msg && <p className={cn("text-sm", msg.err ? "text-[var(--danger)]" : "text-[var(--success)]")} role="status">{msg.text}</p>}
+      {msg?.at !== "render" && note}
 
       <div className="grid gap-4 lg:grid-cols-[1fr_300px]">
         <div className="flex min-w-0 flex-col gap-4">
@@ -265,8 +272,9 @@ export default function VideoEditor() {
               <Button variant="secondary" className={tool} disabled={!!busy || rendering || !v.passed} onClick={() => void render("preview")}>Preview (free, low-res)</Button>
               <Button className={tool} disabled={!!busy || rendering || !v.passed} onClick={() => void render("final")}>Final · {finalCost} credit{finalCost === 1 ? "" : "s"}</Button>
             </div>
+            {msg?.at === "render" && note}
             <p className="text-xs text-[var(--text-muted)]">{EXPORT_PRESETS[t.preset].label}: {t.width}×{t.height}, {t.fps} fps, H.264 MP4.</p>
-            {job && <JobProgress workspaceId={workspaceId} jobId={job.id} label={job.label} onDone={(j) => { setJob(undefined); void proj.reload(); setMsg(j.status === "succeeded" ? { text: job.label === "Rendering preview" ? "Preview ready." : "Final video ready." } : { err: true, text: j.error?.message ?? "Render failed." }); }} />}
+            {job && <JobProgress workspaceId={workspaceId} jobId={job.id} label={job.label} onDone={(j) => { setJob(undefined); void proj.reload(); setMsg(j.status === "succeeded" ? { text: job.label === "Rendering preview" ? "Preview ready." : "Final video ready.", at: "render" } : { err: true, text: j.error?.message ?? "Render failed.", at: "render" }); }} />}
             {p.preview_asset_id && <Rendered key={p.preview_asset_id} workspaceId={workspaceId} assetId={p.preview_asset_id} label="Latest preview" />}
             {p.output_asset_id && <Rendered key={p.output_asset_id} workspaceId={workspaceId} assetId={p.output_asset_id} label={upToDate ? "Final video" : "Final video (from an earlier version)"} />}
           </Card>

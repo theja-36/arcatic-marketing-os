@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
-  addAudio, addClip, addOverlay, buildRenderPlan, clipStarts, emptyTimeline, moveClip, overlayRenderKey, parseProgress, previewSize,
-  removeClip, replaceAudio, splitClip, staleTextOverlays, timelineDuration, trimClip, updateAudio, updateOverlay, validateTimeline, type Timeline,
+  addAudio, addClip, addOverlay, buildRenderPlan, clipStarts, emptyTimeline, moveClip, moveOverlay, overlayRenderKey, parseProgress, previewSize,
+  removeClip, replaceAudio, setExportPreset, splitClip, staleTextOverlays, timelineDuration, trimClip, updateAudio, updateOverlay, validateTimeline, type Timeline,
 } from "../src/index.js";
 
 const video = (assetId: string, ms: number, hasAudio = true) => ({ assetId, kind: "video" as const, inMs: 0, outMs: ms, sourceDurationMs: ms, hasAudio, volume: 1, muted: false, fit: "cover" as const, fadeIn: false });
@@ -65,6 +65,42 @@ describe("timeline edits", () => {
     const long = addClip(emptyTimeline("x"), video("v", 200_000));
     expect(validateTimeline(long)).toMatchObject({ passed: true, issues: [expect.objectContaining({ severity: "warning" })] });
     expect(() => addOverlay(base(), { kind: "rect", startMs: 2, endMs: 1, x: 0, y: 0, w: 1, h: 1, opacity: 1 })).toThrow();
+  });
+});
+
+describe("overlay layers and export format", () => {
+  const layered = () => ["rect", "image", "text"].reduce((t, kind) => addOverlay(t, {
+    kind: kind as "rect", startMs: 0, endMs: 1000, x: 0.35, y: 0.35, w: 0.3, h: 0.2, opacity: 1, ...(kind === "image" && { assetId: "pic" }), ...(kind === "text" && { text: "Hi" }),
+  }), addClip(emptyTimeline("square"), still("img", 3000)));
+
+  it("moves an overlay up or down the stack; later ones draw on top", () => {
+    const t = layered();
+    expect(moveOverlay(t, "o3", 0).overlays.map((o) => o.id)).toEqual(["o3", "o1", "o2"]);
+    expect(moveOverlay(t, "o1", 99).overlays.map((o) => o.id)).toEqual(["o2", "o3", "o1"]);
+    expect(() => moveOverlay(t, "o9", 0)).toThrow(/not found/);
+  });
+
+  it("keeps a picture's shape when the format changes, and puts it back on the way back", () => {
+    const t = layered();
+    const wide = setExportPreset(t, "youtube");
+    expect(wide).toMatchObject({ preset: "youtube", width: 1920, height: 1080, fps: 30 });
+    const pic = wide.overlays[1]!;
+    expect([pic.w * 1920, pic.h * 1080].map(Math.round)).toEqual([324, 216]);
+    expect(pic.x + pic.w / 2).toBeCloseTo(0.5, 6);
+    expect(wide.overlays[0]).toEqual(t.overlays[0]);   // shapes and text stay where they were, as fractions
+    expect(wide.overlays[2]).toEqual(t.overlays[2]);
+    const back = setExportPreset(wide, "square").overlays[1]!;
+    for (const k of ["x", "y", "w", "h"] as const) expect(back[k]).toBeCloseTo(t.overlays[1]![k], 6);
+  });
+
+  it("shrinks a picture that would not fit the new frame, keeping it inside", () => {
+    let t = addClip(emptyTimeline("instagram-reel"), still("img", 3000));
+    t = addOverlay(t, { kind: "image", assetId: "pic", startMs: 0, endMs: 1000, x: 0.5, y: 0.1, w: 0.5, h: 0.9, opacity: 1 });
+    const pic = setExportPreset(t, "youtube").overlays[0]!;
+    expect(pic.h).toBe(1);
+    expect(pic.y).toBe(0);
+    expect((pic.w * 1920) / (pic.h * 1080)).toBeCloseTo(540 / 1728, 6);
+    expect(pic.x + pic.w).toBeLessThanOrEqual(1);
   });
 });
 

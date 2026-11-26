@@ -146,6 +146,7 @@ export const mediaRoutes = (deps: ApiDeps) => {
   r.get("/media", can("media.read"), async (c) => {
     const q = parse(ListSchema, c.req.query());
     let query = c.get("db").from("media_assets").select(COLUMNS).eq("workspace_id", c.get("workspaceId")).neq("status", "deleted").order("created_at", { ascending: false }).limit(q.limit + 1);
+    query = query.is("metadata->>purpose", null);   // files the app made for itself aren't the user's library
     if (q.brandId) query = query.eq("brand_id", q.brandId);
     if (q.kind) query = query.eq("kind", q.kind);
     if (q.tag) query = query.contains("tags", [q.tag]);
