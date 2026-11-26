@@ -47,5 +47,17 @@ begin
       or has_table_privilege('anon', c.oid, 'update') or has_table_privilege('anon', c.oid, 'delete'));
   if bad > 0 then raise exception 'anon has table privileges on: %', msg; end if;
 
+  -- 5. TRUNCATE ignores row-level security, so neither client role may hold it; visitors run no public function
+  select count(*), string_agg(c.relname, ',') into bad, msg
+  from pg_class c join pg_namespace n on n.oid = c.relnamespace
+  where n.nspname = 'public' and c.relkind = 'r'
+    and (has_table_privilege('anon', c.oid, 'truncate') or has_table_privilege('authenticated', c.oid, 'truncate'));
+  if bad > 0 then raise exception 'a client role can truncate: %', msg; end if;
+  select count(*), string_agg(p.proname, ',') into bad, msg from pg_proc p
+  where p.pronamespace = 'public'::regnamespace and p.prorettype <> 'trigger'::regtype
+    and p.proname in ('search_knowledge', 'search_knowledge_in', 'post_performance', 'content_affected_by_facts')
+    and has_function_privilege('anon', p.oid, 'execute');
+  if bad > 0 then raise exception 'anon can run: %', msg; end if;
+
   raise notice 'GRANTS CHECK OK';
 end $$;

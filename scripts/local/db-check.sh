@@ -55,6 +55,9 @@ build smoke
 echo "PASS all $(ls "$W"/migrations | wc -l | tr -d ' ') migrations apply to an empty database"
 step smoke "$W/tests/10_rls_smoke.sql"
 echo "PASS row-level security smoke test"
+step smoke "$W/tests/20_grants_check.sql"
+echo "PASS grants on a database with Supabase's older default privileges"
+case "$IMAGE" in *pgvector*) step smoke supabase/tests/real/30_vector_search.sql; echo "PASS vector search with real pgvector" ;; esac
 # optional: more SQL to run against the migrated database (e.g. query checks)
 if [ -n "${EXTRA_SQL:-}" ]; then step smoke "$EXTRA_SQL"; echo "PASS $(basename "$EXTRA_SQL")"; fi
 # roles are cluster-wide, so the hosted-style database is built second
