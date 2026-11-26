@@ -5,6 +5,7 @@ import { AdsSyncClient, LagoClient, embedderFromEnv, mailerFromEnv, pushFromEnv 
 import { JobStarter, connectTemporal, temporalConfigFromEnv } from "@arcatic/jobs";
 import { createJwtVerifier } from "./jwt.js";
 import { providerFlags } from "./providers.js";
+import { limitsFromEnv } from "./middleware/rate-limit.js";
 import type { ApiDeps } from "./types.js";
 
 export function realDeps(env: NodeJS.ProcessEnv = process.env): ApiDeps {
@@ -18,6 +19,8 @@ export function realDeps(env: NodeJS.ProcessEnv = process.env): ApiDeps {
 
   return {
     providers: providerFlags(env),
+    rateLimits: limitsFromEnv(env),
+    trustedProxyHops: Number(env.TRUST_PROXY_HOPS) > 0 ? Math.floor(Number(env.TRUST_PROXY_HOPS)) : 0,
     embedder: embedderFromEnv(env),
     encryptionKey: env.ENCRYPTION_KEY,
     postizUrl: env.POSTIZ_URL || undefined,

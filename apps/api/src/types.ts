@@ -1,3 +1,4 @@
+import type { RateLimiter, RateLimits } from "./middleware/rate-limit.js";
 import type { Permission, Role } from "@arcatic/core";
 import type { Db } from "@arcatic/database";
 import type { Embedder } from "@arcatic/integrations";
@@ -15,6 +16,10 @@ export interface Membership {
 
 /** Everything external the API touches, injectable for tests. */
 export interface ApiDeps {
+  /** Request limits; defaults apply when omitted. */
+  rateLimits?: RateLimits;
+  /** How many reverse proxies are in front (for the client address). 0 = ignore X-Forwarded-For. */
+  trustedProxyHops?: number;
   verifyJwt(token: string): Promise<{ sub: string } | null>;
   resolveApiKey(rawKey: string): Promise<Extract<Principal, { kind: "api_key" }> | null>;
   resolveMembership(workspaceId: string, userId: string): Promise<Membership | null>;
@@ -59,6 +64,7 @@ export interface ApiDeps {
 export type AppEnv = {
   Variables: {
     requestId: string;
+    limiter: RateLimiter;
     principal: Principal;
     workspaceId: string;
     role: Role;

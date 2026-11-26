@@ -1,9 +1,11 @@
 import { randomUUID } from "node:crypto";
 import { AppError, isAppError } from "@arcatic/core";
 import { Hono } from "hono";
+import { bodyLimit } from "hono/body-limit";
 import { cors } from "hono/cors";
 import { secureHeaders } from "hono/secure-headers";
 import { authenticate } from "./middleware/auth.js";
+import { DEFAULT_LIMITS, RateLimiter, addressLimit, clientAddress, principalLimit } from "./middleware/rate-limit.js";
 import { accountRoutes } from "./routes/account.js";
 import { workspaceRoutes } from "./routes/workspace.js";
 import { adminRoutes, webhookRoutes } from "./routes/billing.js";
@@ -14,14 +16,21 @@ import type { ApiDeps, AppEnv } from "./types.js";
 
 export function buildApp(deps: ApiDeps) {
   const app = new Hono<AppEnv>();
+  const limits = deps.rateLimits ?? DEFAULT_LIMITS;
+  const limiter = new RateLimiter();
+  const hops = deps.trustedProxyHops ?? 0;
 
   app.use(async (c, next) => {
-    const id = c.req.header("x-request-id") ?? randomUUID();
+    const given = c.req.header("x-request-id");
+    const id = given && /^[A-Za-z0-9._-]{1,100}$/.test(given) ? given : randomUUID();   // it ends up in logs
     c.set("requestId", id);
+    c.set("limiter", limiter);
     c.header("x-request-id", id);
     await next();
   });
   app.use(secureHeaders());
+  // JSON only: files go straight to Storage with signed URLs. The largest legitimate body (a pasted knowledge text) is well under this.
+  app.use(bodyLimit({ maxSize: 2 * 1024 * 1024, onError: (c) => c.json(new AppError("validation_failed", "Request body is too large.").toJSON(c.get("requestId") as string), 413) }));
   app.use("/v1/*", cors({ origin: deps.corsOrigins, allowHeaders: ["authorization", "content-type", "idempotency-key", "x-request-id"], credentials: false }));
 
   app.onError((err, c) => {
@@ -49,12 +58,25 @@ export function buildApp(deps: ApiDeps) {
   });
 
   // unauthenticated by user tokens: signed webhooks and staff tooling
+  for (const path of ["/webhooks/*", "/admin/*", "/push/*"]) app.use(path, addressLimit(limiter, limits, hops));
   app.route("/webhooks", webhookRoutes(deps));
   app.route("/admin", adminRoutes(deps));
   app.route("/push", pushRoutes(deps));
 
   const v1 = new Hono<AppEnv>();
+  // an address that keeps presenting bad credentials is refused before they are even checked
+  v1.use(async (c, next) => {
+    const key = `a:${clientAddress(c, hops)}`;
+    const wait = limiter.blocked(key, limits.authFailures);
+    if (wait) {
+      c.header("retry-after", String(wait));
+      throw new AppError("rate_limited", `Too many failed sign-ins. Try again in ${wait} seconds.`);
+    }
+    await next();
+    if (c.res.status === 401) limiter.take(key, limits.authFailures);
+  });
   v1.use(authenticate(deps));
+  v1.use(principalLimit(limiter, limits));
   v1.route("/", accountRoutes());
   v1.route("/me", meRoutes(deps));
   v1.route("/desk", deskRoutes(deps));

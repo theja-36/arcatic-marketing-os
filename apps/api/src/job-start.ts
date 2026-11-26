@@ -6,6 +6,7 @@ import type { Context } from "hono";
 import type { ApiDeps, AppEnv } from "./types.js";
 import { assertCanSpend } from "./routes/billing.js";
 import { providerRows, requiredProvider } from "./providers.js";
+import { DEFAULT_LIMITS, enforce } from "./middleware/rate-limit.js";
 
 type JobRow = { id: string; kind: string; status: string };
 
@@ -37,7 +38,8 @@ export async function startCostedJob(
   };
 
   const prior = await existing();
-  if (prior) return { job: prior, credits: null, replay: true };
+  if (prior) return { job: prior, credits: null, replay: true };   // replays are free: they start nothing
+  enforce(c, c.get("limiter"), `j:${ws}`, (deps.rateLimits ?? DEFAULT_LIMITS).jobStarts);
   // refuse up front (no credits held, no job row) when the provider this kind of work needs isn't configured
   const need = requiredProvider(opts.kind);
   if (need && deps.providers && !deps.providers[need]) {

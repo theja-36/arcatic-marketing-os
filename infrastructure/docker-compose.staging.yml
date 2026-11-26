@@ -45,6 +45,7 @@ services:
     <<: *common
     build: { context: .., dockerfile: infrastructure/api.Dockerfile }
     env_file: [../.env.staging]
+    environment: { TRUST_PROXY_HOPS: "1" }   # behind Caddy: rate limits use the real client address
     mem_limit: 768m
 
   # One worker serves every queue in staging. It also runs ffmpeg renders, hence the larger limit.

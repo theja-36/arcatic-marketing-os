@@ -56,6 +56,7 @@ services:
     image: arcatic-os-api:staging
     build: { context: .., dockerfile: infrastructure/api.Dockerfile }
     env_file: ["${ENV_FILE:-../.env.staging}"]
+    environment: { TRUST_PROXY_HOPS: "1" }   # behind Traefik: rate limits use the real client address
     networks: [coolify, internal]
     mem_limit: 512m
     memswap_limit: 512m             # never swap: the server is already swapping
