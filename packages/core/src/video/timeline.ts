@@ -192,7 +192,11 @@ export function overlayRenderKey(o: Overlay, t: Pick<Timeline, "width" | "height
   return [o.text, o.fontSize, o.fontFamily, o.fontWeight, o.color, o.fill, o.align, Math.round(o.w * t.width), Math.round(o.h * t.height)].join("|");
 }
 
-export function validateTimeline(t: Timeline): { passed: boolean; issues: TimelineIssue[]; durationMs: number } {
+/** Text overlays whose picture hasn't been drawn yet, or no longer matches. Saving in the editor draws them. */
+export const staleTextOverlays = (t: Timeline) => t.overlays.filter((o) => o.kind === "text" && o.text?.trim() && !(o.renderedAssetId && o.renderedKey === overlayRenderKey(o, t)));
+
+/** `textDrawnOnSave`: for the editor, which draws text when it saves. The server leaves it off. */
+export function validateTimeline(t: Timeline, opts: { textDrawnOnSave?: boolean } = {}): { passed: boolean; issues: TimelineIssue[]; durationMs: number } {
   const issues: TimelineIssue[] = [];
   const dur = timelineDuration(t);
   if (!t.clips.length) issues.push({ severity: "error", message: "Add at least one clip." });
@@ -200,13 +204,13 @@ export function validateTimeline(t: Timeline): { passed: boolean; issues: Timeli
     if (clipDuration(c) < MIN_CLIP_MS) issues.push({ severity: "error", message: "A clip is shorter than 0.2 seconds.", ref: c.id });
     if (c.kind === "video" && c.sourceDurationMs && c.outMs > c.sourceDurationMs + 1) issues.push({ severity: "error", message: "A clip is trimmed past the end of its video.", ref: c.id });
   }
+  const stale = new Set(opts.textDrawnOnSave ? [] : staleTextOverlays(t).map((o) => o.id));
   for (const o of t.overlays) {
     if (o.startMs >= dur && dur > 0) issues.push({ severity: "warning", message: `An overlay starts after the video ends; it won't show.`, ref: o.id });
     if (o.x + o.w > 1.0001 || o.y + o.h > 1.0001) issues.push({ severity: "error", message: "An overlay goes outside the frame.", ref: o.id });
     if (o.kind === "text") {
       if (!o.text?.trim()) issues.push({ severity: "error", message: "A text overlay is empty.", ref: o.id });
-      const rendered = o.renderedAssetId && o.renderedKey === overlayRenderKey(o, t);
-      if (!rendered && o.text && NON_LATIN.test(o.text)) issues.push({ severity: "error", message: `Text "${o.text.slice(0, 20)}" needs rendering in the editor (non-Latin scripts are drawn in the browser).`, ref: o.id });
+      if (stale.has(o.id) && o.text && NON_LATIN.test(o.text)) issues.push({ severity: "error", message: `Text "${o.text.slice(0, 20)}" needs rendering in the editor (non-Latin scripts are drawn in the browser).`, ref: o.id });
     }
     if ((o.kind === "image" || o.kind === "logo") && !o.assetId) issues.push({ severity: "error", message: "An image overlay has no image.", ref: o.id });
   }

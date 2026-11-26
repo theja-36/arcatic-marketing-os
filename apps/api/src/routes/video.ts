@@ -84,6 +84,8 @@ export const videoRoutes = (deps: ApiDeps) => {
     }
     const v = validateTimeline(t);
     const revision = check(await deps.serviceDb().rpc("save_video_timeline", { p_project: p.id, p_base_revision: i.revision, p_timeline: t, p_duration_ms: v.durationMs, p_title: i.title ?? null }));
+    // the videos list shows this column, not the timeline
+    ok(await deps.serviceDb().from("video_projects").update({ export_preset: t.preset }).eq("id", p.id));
     return c.json({ revision, validation: v });
   });
 

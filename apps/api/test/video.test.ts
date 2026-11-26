@@ -13,7 +13,7 @@ const A = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 
 function setup(role: Membership["role"], tables: Record<string, unknown[]>, updates: Record<string, unknown[]> = {}) {
   const user = fakeDb(tables, {}, updates);
-  const svc = fakeDb(tables, { reserve_credits: { id: "r1", amount: 0.75, status: "held" } }, updates);
+  const svc = fakeDb(tables, { reserve_credits: { id: "r1", amount: 0.75, status: "held" }, save_video_timeline: 2 }, updates);
   const renderVideo = vi.fn(async () => undefined);
   const deps: ApiDeps = {
     corsOrigins: [], verifyJwt: async () => ({ sub: "u1" }), resolveApiKey: async () => null, resolveMembership: async () => ({ role, brandRestricted: false }),
@@ -43,6 +43,12 @@ describe("video projects API", () => {
     const res = await call("PUT", `/video-projects/${P}/timeline`, { revision: 1, timeline: tl });
     expect(res.status).toBe(422);
     expect((await res.json()).error.message).toMatch(/aren't in this workspace/);
+  });
+  it("keeps the listed format in step with the saved timeline", async () => {
+    const { call, svc } = setup("editor", { video_projects: [{ id: P, status: "draft", revision: 1, timeline: tl, title: "x" }], media_assets: [{ id: A }] });
+    const res = await call("PUT", `/video-projects/${P}/timeline`, { revision: 1, timeline: { ...tl, preset: "youtube", width: 1920, height: 1080 } });
+    expect(res.status).toBe(200);
+    expect(svc.ops.find((o) => o.table === "video_projects" && o.op === "update")?.payload).toEqual({ export_preset: "youtube" });
   });
   it("refuses a second render while one runs, and sending a stale render", async () => {
     const { call } = setup("editor", { video_projects: [{ id: P, status: "rendering", revision: 2, timeline: tl, title: "x" }] });

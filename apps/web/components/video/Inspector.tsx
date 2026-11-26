@@ -1,4 +1,5 @@
 "use client";
+import { useState } from "react";
 import {
   moveClip, removeAudio, removeClip, removeOverlay, setClipAudio, trimClip, updateAudio, updateOverlay,
   type Timeline,
@@ -10,10 +11,13 @@ type Apply = (fn: (t: Timeline) => Timeline) => void;
 
 const sec = (ms: number) => Math.round(ms / 100) / 10;
 function Num({ label, value, onChange, min = 0, max, step = 0.1, suffix = "s" }: { label: string; value: number; onChange: (v: number) => void; min?: number; max?: number; step?: number; suffix?: string }) {
+  // The box keeps what is being typed until you leave it: rewriting it mid-number (an empty box, "3.") throws keys away.
+  const [typing, setTyping] = useState<string>();
   return (
     <label className="flex flex-col gap-1 text-xs">
       <span className="text-[var(--text-muted)]">{label}{suffix ? ` (${suffix})` : ""}</span>
-      <Input type="number" className="h-8" value={value} min={min} max={max} step={step} onChange={(e) => { const v = Number(e.target.value); if (Number.isFinite(v)) onChange(v); }} />
+      <Input type="number" className="h-8" value={typing ?? value} min={min} max={max} step={step} onBlur={() => setTyping(undefined)}
+        onChange={(e) => { const text = e.target.value; setTyping(text); if (text !== "" && Number.isFinite(Number(text))) onChange(Number(text)); }} />
     </label>
   );
 }

@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import {
-  EXPORT_PRESETS, addAudio, addClip, addOverlay, replaceAudio, splitClip, timelineDuration, updateOverlay, validateTimeline,
+  EXPORT_PRESETS, addAudio, addClip, addOverlay, replaceAudio, splitClip, staleTextOverlays, timelineDuration, updateOverlay, validateTimeline,
   type ExportPreset, type Timeline,
 } from "@arcatic/core";
 import { Badge, Button, Card, Input, cn } from "@arcatic/ui";
@@ -107,7 +107,7 @@ export default function VideoEditor() {
   if (!p || !t) return <p className="text-sm text-[var(--text-muted)]">Loading…</p>;
 
   const dur = timelineDuration(t);
-  const v = validateTimeline(t);
+  const v = validateTimeline(t, { textDrawnOnSave: true });
   const rendering = p.status === "rendering" || !!job;
   const finalCost = Math.max(1, Math.ceil(dur / 60_000)) * 0.5;
   const upToDate = !!p.output_asset_id && p.rendered_revision === revision && !dirty;
@@ -148,7 +148,8 @@ export default function VideoEditor() {
   }
 
   async function render(mode: "preview" | "final") {
-    if ((dirty || title !== p!.title) && !(await save())) return;
+    // saving draws the text, so save first if any of it is still undrawn
+    if ((dirty || title !== p!.title || staleTextOverlays(t!).length) && !(await save())) return;
     if (mode === "final" && !confirm(`Render the final video? This uses up to ${finalCost} credit(s).`)) return;
     const r = await run("Starting render", () => api<{ job: { id: string } }>(`${base}/video-projects/${projectId}/render`, { method: "POST", idempotencyKey: crypto.randomUUID(), body: JSON.stringify({ mode }) }));
     if (r) { setJob({ id: r.job.id, label: mode === "final" ? "Rendering final video" : "Rendering preview" }); void proj.reload(); }
@@ -239,7 +240,7 @@ export default function VideoEditor() {
         </div>
 
         <div className="flex flex-col gap-4">
-          <Card className="p-4"><Inspector t={t} selection={selection} apply={apply} onSelect={setSelection} onPickImage={(overlayId) => setPick({ what: "overlay-image", overlayId })} /></Card>
+          <Card className="p-4"><Inspector key={selection ? `${selection.type}:${selection.id}` : "none"} t={t} selection={selection} apply={apply} onSelect={setSelection} onPickImage={(overlayId) => setPick({ what: "overlay-image", overlayId })} /></Card>
 
           <Card className="flex flex-col gap-2 p-4">
             <h3 className="font-semibold">Checks</h3>
@@ -265,7 +266,7 @@ export default function VideoEditor() {
               <Button className={tool} disabled={!!busy || rendering || !v.passed} onClick={() => void render("final")}>Final · {finalCost} credit{finalCost === 1 ? "" : "s"}</Button>
             </div>
             <p className="text-xs text-[var(--text-muted)]">{EXPORT_PRESETS[t.preset].label}: {t.width}×{t.height}, {t.fps} fps, H.264 MP4.</p>
-            {job && <JobProgress workspaceId={workspaceId} jobId={job.id} label={job.label} onDone={(j) => { setJob(undefined); void proj.reload(); setMsg(j.status === "succeeded" ? { text: `${job.label.replace("Rendering", "").trim()} ready.` } : { err: true, text: j.error?.message ?? "Render failed." }); }} />}
+            {job && <JobProgress workspaceId={workspaceId} jobId={job.id} label={job.label} onDone={(j) => { setJob(undefined); void proj.reload(); setMsg(j.status === "succeeded" ? { text: job.label === "Rendering preview" ? "Preview ready." : "Final video ready." } : { err: true, text: j.error?.message ?? "Render failed." }); }} />}
             {p.preview_asset_id && <Rendered key={p.preview_asset_id} workspaceId={workspaceId} assetId={p.preview_asset_id} label="Latest preview" />}
             {p.output_asset_id && <Rendered key={p.output_asset_id} workspaceId={workspaceId} assetId={p.output_asset_id} label={upToDate ? "Final video" : "Final video (from an earlier version)"} />}
           </Card>

@@ -68,7 +68,9 @@ export function buildRenderPlan(t: Timeline, inputs: RenderInputs, outPath: stri
     const out = `o${j}`;
     const rendered = o.kind === "text" && o.renderedAssetId && o.renderedKey === overlayRenderKey(o, t);
     if (o.kind === "rect") {
-      f.push(`[${cur}]drawbox=x=${X}:y=${Y}:w=${w}:h=${h}:color=${col(o.fill ?? "#000000", o.opacity)}:t=fill:${between(o.startMs, end)}[${out}]`);
+      // not drawbox: on yuv420p it applies the opacity to the colour channels several times over
+      f.push(`color=c=${col(o.fill ?? "#000000")}:s=${w}x${h}:r=${t.fps}:d=${sec(durationMs)},format=rgba,colorchannelmixer=aa=${o.opacity.toFixed(2)}[ov${j}]`);
+      f.push(`[${cur}][ov${j}]overlay=x=${X}:y=${Y}:${between(o.startMs, end)}[${out}]`);
     } else if (o.kind === "image" || o.kind === "logo" || rendered) {
       const asset = rendered ? o.renderedAssetId! : o.assetId!;
       args.push("-loop", "1", "-t", sec(durationMs), "-i", inputs.path(asset));

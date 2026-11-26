@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   addAudio, addClip, addOverlay, buildRenderPlan, clipStarts, emptyTimeline, moveClip, overlayRenderKey, parseProgress, previewSize,
-  removeClip, replaceAudio, splitClip, timelineDuration, trimClip, updateAudio, updateOverlay, validateTimeline, type Timeline,
+  removeClip, replaceAudio, splitClip, staleTextOverlays, timelineDuration, trimClip, updateAudio, updateOverlay, validateTimeline, type Timeline,
 } from "../src/index.js";
 
 const video = (assetId: string, ms: number, hasAudio = true) => ({ assetId, kind: "video" as const, inMs: 0, outMs: ms, sourceDurationMs: ms, hasAudio, volume: 1, muted: false, fit: "cover" as const, fadeIn: false });
@@ -51,6 +51,15 @@ describe("timeline edits", () => {
     expect(t.overlays[0]!.renderedAssetId).toBeNull();
     expect(validateTimeline(t).issues[0]).toMatchObject({ severity: "error", ref: "o1" });
   });
+  it("lets the editor render text it will draw when it saves", () => {
+    const t = addOverlay(base(), { kind: "text", text: "తాజా ఇడ్లీ", startMs: 0, endMs: 3000, x: 0.1, y: 0.1, w: 0.8, h: 0.1, opacity: 1 });
+    expect(validateTimeline(t).passed).toBe(false);   // the server needs the picture of the text
+    expect(validateTimeline(t, { textDrawnOnSave: true })).toMatchObject({ passed: true, issues: [] });
+    expect(staleTextOverlays(t).map((o) => o.id)).toEqual(["o1"]);
+    const drawn = updateOverlay(t, "o1", { renderedAssetId: "png1", renderedKey: overlayRenderKey(t.overlays[0]!, t) });
+    expect(staleTextOverlays(drawn)).toEqual([]);
+    expect(staleTextOverlays({ ...drawn, width: 1920 }).map((o) => o.id)).toEqual(["o1"]);   // another format
+  });
   it("warns past the platform limit and errors on overflow and empty timelines", () => {
     expect(validateTimeline(emptyTimeline("x")).issues[0]!.message).toMatch(/Add at least one clip/);
     const long = addClip(emptyTimeline("x"), video("v", 200_000));
@@ -73,7 +82,10 @@ describe("render plan", () => {
     expect(fc).toContain("[v0][a0][v1][a1][v2][a2]concat=n=3:v=1:a=1[vc][ac]");
     expect(fc).toContain("aevalsrc=0:c=stereo:s=48000:d=3.000");          // still image → silence
     expect(fc).toContain("[1:v]scale=1080:1920:force_original_aspect_ratio=decrease,pad=1080:1920");
-    expect(fc).toContain("drawbox=x=0:y=1536:w=1080:h=384:color=0x000000@0.50:t=fill");
+    // a see-through shape is laid over the picture: drawbox gets opacity wrong on yuv420p
+    expect(fc).toContain("color=c=0x000000:s=1080x384:r=30:d=16.000,format=rgba,colorchannelmixer=aa=0.50[ov0]");
+    expect(fc).toContain("[vc][ov0]overlay=x=0:y=1536:");
+    expect(fc).not.toContain("drawbox");
     expect(fc).toContain("overlay=x=54:y=96:enable='between(t,0.000,16.000)'");   // clamped to duration
     expect(fc).toContain("textfile='/tmp/r/o3.txt'");
     expect(fc).toContain("afade=t=out:st=14.000:d=2.000");
