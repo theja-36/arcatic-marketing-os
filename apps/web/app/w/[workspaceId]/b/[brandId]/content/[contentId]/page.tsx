@@ -8,6 +8,7 @@ import { api, ApiError } from "@/lib/api";
 import { supabase } from "@/lib/supabase";
 import { useApi } from "@/lib/use-api";
 import { useSignedUrl } from "@/lib/media";
+import { downloadFromApi } from "@/lib/download";
 import { BrandTabs } from "@/components/BrandTabs";
 import { JobProgress } from "@/components/plan/JobProgress";
 import { BlockEditor } from "@/components/content/BlockEditor";
@@ -15,6 +16,7 @@ import { Checklist } from "@/components/content/Checklist";
 import { VisualEditor } from "@/components/content/VisualEditor";
 import { PublishPanel } from "@/components/publish/PublishPanel";
 import { Feedback } from "@/components/content/Feedback";
+import { PlatformPreview } from "@/components/content/PlatformPreview";
 import { IdeasPanel } from "@/components/content/IdeasPanel";
 import { SeoPanel } from "@/components/content/SeoPanel";
 import type { Item, Version } from "@/components/content/types";
@@ -60,6 +62,7 @@ export default function Editor() {
   const base = `/workspaces/${workspaceId}/brands/${brandId}`;
   const { data, reload, error } = useApi<Item>(`${base}/content/${contentId}`);
   const versions = useApi<{ data: Version[] }>(`${base}/content/${contentId}/versions`);
+  const kitInfo = useApi<{ brand: { name: string }; kit: { facts: Record<string, { value: unknown; status: string } | undefined> } }>(`${base}/kit`);
   const ws = useApi<{ role: string }>(`/workspaces/${workspaceId}`);
   const role = ws.data?.role ?? "";
   const canEdit = ["owner", "admin", "editor", "contributor"].includes(role);
@@ -119,7 +122,7 @@ export default function Editor() {
     <div className="flex flex-col gap-5">
       <div>
         <p className="text-sm text-[var(--text-muted)]"><Link className="hover:underline" href={`/w/${workspaceId}/b/${brandId}/content`}>Content</Link> /</p>
-        <h1 className="text-xl font-semibold">{data.title ?? "Untitled"}</h1>
+        <h1 className="font-display text-[28px] font-semibold">{data.title ?? "Untitled"}</h1>
         <div className="mt-1 flex flex-wrap gap-1">
           <Badge>{def?.label ?? data.type}</Badge>{data.channel && <Badge>{data.channel}</Badge>}<Badge>{LANGUAGES[data.language as keyof typeof LANGUAGES] ?? data.language}</Badge>
           <Badge tone={statusTone(data.status)}>{data.status.replace("_", " ")}</Badge>{v && <Badge>v{v.version}</Badge>}
@@ -129,7 +132,15 @@ export default function Editor() {
             : <Link href={`/w/${workspaceId}/b/${brandId}/knowledge?source=${data.source_ref.id}`}><Badge tone="accent">made from “{data.source_ref.title}”</Badge></Link>)}
           {data.translations.map((t) => <Link key={t.id} href={`/w/${workspaceId}/b/${brandId}/content/${t.id}`}><Badge tone="accent">{t.language} version</Badge></Link>)}
         </div>
-        <div className="mt-3"><BrandTabs workspaceId={workspaceId} brandId={brandId} /></div>
+        {!isImage && v && (
+          <div className="mt-3 flex flex-wrap items-center gap-2 text-sm">
+            <span className="text-[var(--text-muted)]">Export this draft:</span>
+            {(["md", "txt", "json"] as const).map((f) => (
+              <Button key={f} variant="secondary" className="h-8 px-3 text-xs" onClick={() => void downloadFromApi(`${base}/content/${contentId}/export?format=${f}`).catch((e: Error) => setMsg({ err: true, text: e.message }))}>.{f}</Button>
+            ))}
+            <span className="text-xs text-[var(--text-subtle)]">Saved version v{v.version}; unsaved edits are not included.</span>
+          </div>
+        )}
       </div>
 
       {job && <JobProgress workspaceId={workspaceId} jobId={job.id} label={job.label} onDone={(j) => {
@@ -168,6 +179,10 @@ export default function Editor() {
         </div>
 
         <div className="flex flex-col gap-4">
+          {doc && !isImage && (() => {
+            const cols = (kitInfo.data?.kit.facts["visual.colors"]?.value ?? []) as Array<{ hex: string; role: string }>;
+            return <PlatformPreview doc={doc} channel={data.channel} type={data.type} brandName={kitInfo.data?.brand.name ?? "Brand"} primary={cols.find((c) => c.role === "primary")?.hex} accent={cols.find((c) => c.role === "accent")?.hex} />;
+          })()}
           <Checklist report={v?.validation_report ?? null} dirty={dirty} />
           {data.type === "brainstorm" && doc && canEdit && <IdeasPanel workspaceId={workspaceId} brandId={brandId} contentId={contentId} doc={doc} />}
           {SEO_TYPES.has(data.type) && <SeoPanel base={base} contentId={contentId} doc={doc} editable={editable} dirty={dirty} onDocChange={setDoc} />}

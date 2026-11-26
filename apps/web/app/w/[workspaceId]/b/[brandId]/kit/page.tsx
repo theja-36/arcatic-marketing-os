@@ -10,6 +10,7 @@ import { useApi } from "@/lib/use-api";
 import { FactCard } from "@/components/kit/FactCard";
 import { ListSection } from "@/components/kit/ListSection";
 import { History } from "@/components/kit/History";
+import { IdentityPreview } from "@/components/kit/IdentityPreview";
 import { TABS } from "@/components/kit/fields";
 import { BrandTabs } from "@/components/BrandTabs";
 
@@ -102,8 +103,8 @@ export default function BrandKitPage() {
     <div className="flex flex-col gap-5">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <p className="text-sm text-[var(--text-muted)]"><Link href={`/w/${workspaceId}/brands`} className="hover:underline">Brands</Link> /</p>
-          <h1 className="text-xl font-semibold">{data.brand.name} · Brand Kit</h1>
+          <p className="eyebrow mb-1"><Link href={`/w/${workspaceId}/brands`} className="hover:underline">Brands</Link> · Brand Kit</p>
+          <h1 className="font-display text-[28px] font-semibold">{data.brand.name}</h1>
           <div className="mt-1 flex flex-wrap items-center gap-2 text-sm">
             {data.version === 0 ? <Badge>not started</Badge> : <Badge tone={isActive ? "success" : "warning"}>{isActive ? `v${data.version} active` : `v${data.version} draft`}</Badge>}
             {data.active && !isActive && <span className="text-[var(--text-muted)]">Generation uses v{data.active.version} until you approve this draft.</span>}
@@ -129,6 +130,8 @@ export default function BrandKitPage() {
           {data.completeness.missing.length > 0 && <p className="mt-2 text-xs text-[var(--text-muted)]">Still needed: {data.completeness.missing.slice(0, 6).map((m) => m.label).join(", ")}{data.completeness.missing.length > 6 ? "…" : ""}</p>}
         </div>
       </Card>
+
+      <IdentityPreview facts={facts} name={data.brand.name} />
 
       {msg && <p className={cn("text-sm", msg.tone === "err" ? "text-[var(--danger)]" : "text-[var(--success)]")} role="status">{msg.text}</p>}
 

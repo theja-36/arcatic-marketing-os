@@ -2,10 +2,9 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useState } from "react";
-import { Badge, Button, Card, EmptyState, cn } from "@arcatic/ui";
+import { Badge, Button, Card, EmptyState, PageHeader, cn } from "@arcatic/ui";
 import { api } from "@/lib/api";
 import { useApi } from "@/lib/use-api";
-import { BrandTabs } from "@/components/BrandTabs";
 import { pctFmt } from "@/components/analytics/Stat";
 
 type Insight = { id: string; kind: string; title: string; body: string; evidence: Record<string, unknown>; confidence: number | null; guidance: string | null; applies_to: { channel?: string }; status: string; updated_at: string };
@@ -44,10 +43,7 @@ export default function InsightsPage() {
 
   return (
     <div className="flex flex-col gap-5">
-      <div>
-        <h1 className="text-xl font-semibold">Insights &amp; learning</h1>
-        <div className="mt-3"><BrandTabs workspaceId={workspaceId} brandId={brandId} /></div>
-      </div>
+      <PageHeader eyebrow="Insights" title="Recommendations" description="Suggestions drawn from your results and from how your team edits and reviews drafts. Nothing is applied automatically." />
       <Card className="p-4 text-sm text-[var(--text-muted)]">
         Insights come from your published posts, website and ad figures, and from how your team edits and reviews drafts. Each one shows its evidence.
         Nothing changes how Arcatic writes until someone accepts it: accepted guidance is added to future prompts, and vocabulary changes go through a Brand Kit draft for approval.
@@ -70,6 +66,7 @@ export default function InsightsPage() {
               <Badge tone={i.kind === "underperformer" ? "warning" : i.kind === "voice_refinement" ? "accent" : "neutral"}>{KIND[i.kind] ?? i.kind}</Badge>
               {i.applies_to?.channel && <Badge>{i.applies_to.channel}</Badge>}
               {i.confidence != null && <span className="text-xs text-[var(--text-muted)]">confidence {Math.round(i.confidence * 100)}%</span>}
+              {(i.evidence as { demo?: boolean }).demo && <Badge tone="warning">sample, not from real data</Badge>}
               {i.status !== "new" && <Badge tone={i.status === "dismissed" ? "neutral" : "success"}>{i.status}</Badge>}
             </div>
             <h3 className="font-medium">{i.title}</h3>

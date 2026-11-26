@@ -1,38 +1,74 @@
-/* Arcatic design tokens. Brand-themable via --accent; dark mode via prefers-color-scheme or [data-theme]. */
+/*
+ * Arcatic design tokens — "studio-editorial".
+ * Light = warm paper + ink; dark = midnight. One action colour (aurora violet), one warm highlight (ember).
+ * Theme: follows the system, or force with <html data-theme="light|dark">.
+ * Every foreground/background pair below is used at >= 4.5:1 for body text (checked in docs/29-design-system.md).
+ */
 :root {
-  --bg: #f7f7f5;
-  --surface: #ffffff;
-  --surface-2: #f0efec;
-  --border: #e3e1dc;
-  --text: #1c1b19;
-  --text-muted: #6b6862;
-  --accent: #0f766e;
+  --bg: #f5f2ec;
+  --surface: #fffdf9;
+  --surface-2: #f0ebe2;
+  --surface-3: #e6dfd3;
+  --border: #e3dccf;
+  --border-strong: #cfc6b6;
+  --text: #1c1a17;
+  --text-muted: #5f584d;
+  --text-subtle: #7d7567;
+  --accent: #4c3fd1;
   --accent-fg: #ffffff;
+  --accent-soft: #ebe8fb;
+  --accent-2: #c2410c;          /* ember: highlights, "needs attention" that isn't an error */
   --danger: #b42318;
-  --warning: #b54708;
-  --success: #067647;
-  --radius: 10px;
-  --font-sans: "Inter", "Noto Sans Telugu", system-ui, sans-serif;
+  --warning: #a15c07;
+  --success: #0b7a52;
+  --info: #1d5fb8;
+  --ring: #4c3fd1;
+  --radius-sm: 8px;
+  --radius: 12px;
+  --radius-lg: 18px;
+  --shadow-1: 0 1px 0 rgb(28 26 23 / 4%), 0 1px 2px rgb(28 26 23 / 6%);
+  --shadow-2: 0 2px 6px rgb(28 26 23 / 7%), 0 8px 24px rgb(28 26 23 / 8%);
+  --shadow-3: 0 12px 40px rgb(28 26 23 / 16%);
+  --ease: cubic-bezier(.2, .7, .2, 1);
+  --dur: 160ms;
+  --font-sans: var(--font-geist), "Inter", "Noto Sans Telugu", system-ui, sans-serif;
+  --font-display: var(--font-fraunces), "Iowan Old Style", Georgia, "Noto Serif Telugu", serif;
+  color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #121211;
-    --surface: #1b1a19;
-    --surface-2: #242321;
-    --border: #2f2d2a;
-    --text: #f2f1ee;
-    --text-muted: #a3a09a;
-    --accent: #2dd4bf;
-    --accent-fg: #062b27;
+    --bg: #0b0e17; --surface: #121723; --surface-2: #1a2030; --surface-3: #232b3f;
+    --border: #252d42; --border-strong: #38425d;
+    --text: #eceef6; --text-muted: #a4abc2; --text-subtle: #7f879f;
+    --accent: #a094ff; --accent-fg: #0b0e17; --accent-soft: #232046; --accent-2: #fb923c;
+    --danger: #ff8a7a; --warning: #f5b455; --success: #4fd1a1; --info: #7cb2ff; --ring: #a094ff;
+    --shadow-1: 0 1px 0 rgb(0 0 0 / 30%); --shadow-2: 0 4px 16px rgb(0 0 0 / 35%); --shadow-3: 0 16px 48px rgb(0 0 0 / 55%);
+    color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
-  --bg: #121211;
-  --surface: #1b1a19;
-  --surface-2: #242321;
-  --border: #2f2d2a;
-  --text: #f2f1ee;
-  --text-muted: #a3a09a;
-  --accent: #2dd4bf;
-  --accent-fg: #062b27;
+  --bg: #0b0e17; --surface: #121723; --surface-2: #1a2030; --surface-3: #232b3f;
+  --border: #252d42; --border-strong: #38425d;
+  --text: #eceef6; --text-muted: #a4abc2; --text-subtle: #7f879f;
+  --accent: #a094ff; --accent-fg: #0b0e17; --accent-soft: #232046; --accent-2: #fb923c;
+  --danger: #ff8a7a; --warning: #f5b455; --success: #4fd1a1; --info: #7cb2ff; --ring: #a094ff;
+  --shadow-1: 0 1px 0 rgb(0 0 0 / 30%); --shadow-2: 0 4px 16px rgb(0 0 0 / 35%); --shadow-3: 0 16px 48px rgb(0 0 0 / 55%);
+  color-scheme: dark;
+}
+
+/* base */
+html { -webkit-text-size-adjust: 100%; }
+body { font-size: 15px; line-height: 1.55; font-feature-settings: "ss01", "cv11"; }
+h1, h2, h3 { font-family: var(--font-display); letter-spacing: -0.015em; line-height: 1.2; }
+:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; border-radius: 6px; }
+::selection { background: var(--accent-soft); color: var(--text); }
+.eyebrow { font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--text-subtle); }
+.font-display { font-family: var(--font-display); }
+.tabular { font-variant-numeric: tabular-nums; }
+.skeleton { background: linear-gradient(90deg, var(--surface-2) 25%, var(--surface-3) 37%, var(--surface-2) 63%); background-size: 400% 100%; animation: shimmer 1.4s var(--ease) infinite; border-radius: var(--radius-sm); }
+@keyframes shimmer { 0% { background-position: 100% 50%; } 100% { background-position: 0 50%; } }
+@keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.rise { animation: rise 260ms var(--ease) both; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; scroll-behavior: auto !important; }
 }

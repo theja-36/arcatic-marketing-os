@@ -24,6 +24,15 @@ export default function SignIn() {
     } else setState("sent");
   }
 
+  // Local evaluation only (NEXT_PUBLIC_LOCAL_DEMO=1): one-click sign-in as the seeded demo users. Never set this outside a local machine.
+  const demo = process.env.NEXT_PUBLIC_LOCAL_DEMO === "1" && !!process.env.NEXT_PUBLIC_DEMO_PASSWORD;
+  async function demoSignIn(email: string) {
+    setState("sending");
+    const { error } = await supabase().auth.signInWithPassword({ email, password: process.env.NEXT_PUBLIC_DEMO_PASSWORD! });
+    if (error) { setError(error.message); setState("error"); return; }
+    window.location.assign(new URLSearchParams(window.location.search).get("next") ?? "/");
+  }
+
   return (
     <main className="mx-auto flex min-h-dvh max-w-sm flex-col justify-center px-4">
       <h1 className="mb-1 text-2xl font-semibold">Arcatic</h1>
@@ -40,6 +49,17 @@ export default function SignIn() {
           </form>
         )}
       </Card>
+      {demo && (
+        <Card className="mt-4">
+          <p className="text-sm font-semibold">Local demo sign-in</p>
+          <p className="mb-3 mt-1 text-xs text-[var(--text-muted)]">Sample users on this machine only. No email is sent.</p>
+          <div className="flex flex-col gap-2">
+            {[["Customer owner", "demo-owner@arcatic.test"], ["Editor", "demo-editor@arcatic.test"], ["Reviewer / approver", "demo-reviewer@arcatic.test"], ["Service desk manager (staff)", "demo-manager@arcatic.test"], ["Service desk specialist (staff)", "demo-specialist@arcatic.test"]].map(([label, email]) => (
+              <Button key={email} type="button" variant="secondary" disabled={state === "sending"} onClick={() => demoSignIn(email!)}>Sign in as {label}</Button>
+            ))}
+          </div>
+        </Card>
+      )}
     </main>
   );
 }

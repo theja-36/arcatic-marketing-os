@@ -2,10 +2,11 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useState } from "react";
-import { Badge, Button, Card, EmptyState, cn } from "@arcatic/ui";
+import { Database, Info } from "lucide-react";
+import { Badge, Button, Card, EmptyState, PageHeader, cn } from "@arcatic/ui";
 import { api } from "@/lib/api";
 import { useApi } from "@/lib/use-api";
-import { BrandTabs } from "@/components/BrandTabs";
+import { Availability, colState, StateCell } from "@/components/analytics/Availability";
 import { LineChart } from "@/components/analytics/LineChart";
 import { Stat, money, pctFmt } from "@/components/analytics/Stat";
 
@@ -34,15 +35,26 @@ export default function AnalyticsPage() {
   const o = useApi<Overview>(`${base}/analytics/overview?period=${period}`);
   const b = useApi<{ data: Row[] }>(`${base}/analytics/breakdown?period=${period}&by=${by}`);
   const runs = useApi<{ data: Array<{ source: string; status: string; rows_written: number; error: string | null; started_at: string }> }>(`/workspaces/${workspaceId}/analytics/sync-runs`);
+  const ws = useApi<{ settings?: { demo?: boolean } | null }>(`/workspaces/${workspaceId}`);
+  const accts = useApi<{ data: Array<{ channel: string | null; status: string; enabled: boolean; last_synced_at: string | null; settings?: { demo?: boolean } | null }> }>(`/workspaces/${workspaceId}/connected-accounts`);
   const [msg, setMsg] = useState("");
   const d = o.data;
+  const demo = !!ws.data?.settings?.demo;
+  const accounts = accts.data?.data ?? [];
+  const realAccounts = accounts.filter((a) => !a.settings?.demo && a.enabled);
   const lastRun = runs.data?.data[0];
 
   return (
     <div className="flex flex-col gap-5">
-      <div>
-        <h1 className="text-xl font-semibold">Analytics</h1>
-        <div className="mt-3"><BrandTabs workspaceId={workspaceId} brandId={brandId} /></div>
+      <PageHeader eyebrow="Insights" title="Analytics" description="Results from your published posts, website, email and ads. Every figure says where it came from, and what's missing says why." />
+      <div role="status" className="flex items-start gap-3 rounded-[var(--radius)] border border-[var(--border-strong)] bg-[var(--surface)] p-3 text-sm">
+        {demo ? <Info size={18} aria-hidden className="mt-0.5 shrink-0 text-[var(--accent-2)]" /> : <Database size={18} aria-hidden className="mt-0.5 shrink-0 text-[var(--text-muted)]" />}
+        <p>
+          {demo ? <><strong>Sample data.</strong> These figures come from a demo fixture attached to a disabled sample account. They are not from a real channel and are not attributed to any real campaign.</>
+            : realAccounts.length ? <><strong>{realAccounts.length} connected channel{realAccounts.length > 1 ? "s" : ""}.</strong> Figures come from the last sync{lastRun ? ` (${new Date(lastRun.started_at).toLocaleString()})` : ", which hasn't run yet"}.</>
+            : <><strong>No channel is connected.</strong> There is nothing to measure yet, so empty figures below mean “not connected”, not zero.</>}{" "}
+          <Link className="font-medium text-[var(--accent)] hover:underline" href={`/w/${workspaceId}/b/${brandId}/community`}>What each channel can report</Link>
+        </p>
       </div>
       <div className="flex flex-wrap items-center gap-2">
         <div className="flex overflow-hidden rounded-[var(--radius)] border border-[var(--border)]" role="group" aria-label="Period">
@@ -73,6 +85,8 @@ export default function AnalyticsPage() {
             </>}
             {d.ads.map((a) => <Stat key={a.source} label={`${a.source === "google_ads" ? "Google Ads" : "Meta ads"} spend`} value={a.current.spendMinor} previous={a.previous.spendMinor} format={(n) => money(n, a.current.currency)} hint={`${a.current.conversions} conversions`} invert />)}
           </section>
+
+          <Availability rows={d.social.byChannel} accounts={accounts} sample={demo} />
 
           <div className="grid gap-4 lg:grid-cols-2">
             <Card className="flex flex-col gap-2 p-4"><h2 className="font-semibold">Seen per day <span className="text-xs font-normal text-[var(--text-muted)]">(by publish date)</span></h2><LineChart label="Seen" points={d.series.map((s) => ({ date: s.date, value: s.seen }))} /></Card>
@@ -125,7 +139,7 @@ export default function AnalyticsPage() {
                       <td className="max-w-64 truncate py-1.5">{by === "content" && r.key !== "none" ? <Link className="hover:underline" href={`/w/${workspaceId}/b/${brandId}/content/${r.key}`}>{r.label}</Link> : r.label}</td>
                       <td className="py-1.5 text-right tabular-nums">{r.posts}</td><td className="py-1.5 text-right tabular-nums">{r.seen.toLocaleString("en-IN")}</td>
                       <td className="py-1.5 text-right tabular-nums">{r.interactions.toLocaleString("en-IN")}</td><td className="py-1.5 text-right tabular-nums">{r.engagementRate == null ? "—" : pctFmt(r.engagementRate)}</td>
-                      <td className="py-1.5 text-right tabular-nums">{r.clicks.toLocaleString("en-IN")}</td>
+                      <td className="py-1.5 text-right">{by === "channel" ? <StateCell s={colState(r.key, { key: "clicks", label: "", metrics: ["clicks"] }, r.clicks, accounts.map((a) => ({ ...a, channel: a.channel })), demo)} /> : <span className="tabular-nums">{r.clicks.toLocaleString("en-IN")}</span>}</td>
                       {by === "campaign" && <td className="py-1.5 text-right tabular-nums">{r.website ? `${r.website.visits} / ${r.website.conversions}` : "—"}</td>}
                     </tr>
                   ))}</tbody>
