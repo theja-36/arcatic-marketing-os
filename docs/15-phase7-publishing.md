@@ -94,3 +94,14 @@ Postiz posts: poll GET /posts every 10–30 s for the first minute, then every m
 - **Media formats**: `.mov`/`.heic` must be converted first (render videos in the video editor). HTTP-only or private storage URLs won't work with Postiz (it fetches over public HTTPS).
 - **Mautic**: needs API + HTTP basic auth enabled. OAuth2 is not implemented. One Mautic instance per workspace (docs/00 decision (a)). Mailchimp is not built (not requested).
 - **Calendar performance** shows metrics only once Phase 8 ingests them.
+
+## Posting times and the queue (2026-11-26, migration `0030`)
+
+- Each connected account can have weekly posting times in its own time zone (Settings → Channels, owner or admin). Stored in `connected_accounts.posting_times`, so account syncs don't overwrite them.
+- **Add to queue** on a draft gives each picked account its next free posting time, up to 13 months ahead. A time is free when no scheduled or publishing post on that account holds that minute, whichever brand it belongs to and however it was set. A post that is turned off still holds its time.
+- `schedules.queued` marks these posts. A unique index stops two queued posts sharing a time on one account; the API picks again if someone else got there first. A time picked by hand is not restricted.
+- Rescheduling or retrying a post by hand ends its `queued` mark. Changing or clearing posting times does not move posts already queued. Cancelling a queued post frees its time for the next one added; later posts do not move up.
+- Clock changes: a time that happens twice uses the first; a time that is skipped moves later by the skipped amount.
+- Approval is unchanged: a queued post that is not approved at its time is marked missed.
+- Not built: reordering or shuffling the queue, recurring posts, suggested times.
+

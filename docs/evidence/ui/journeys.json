@@ -33,6 +33,11 @@
    "passed": true
   },
   {
+   "name": "Posting times: set them on an account, then add a draft to the queue",
+   "view": "mobile",
+   "passed": true
+  },
+  {
    "name": "Review a changed design: both versions, the changes in words, the files",
    "view": "mobile",
    "passed": true

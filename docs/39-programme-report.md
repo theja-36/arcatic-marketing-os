@@ -54,10 +54,10 @@ From 2026-11-18/19 and not repeated: install and offline in desktop Chrome, the 
 | Check on 2026-11-26 | Result |
 |---|---|
 | Typecheck | 9/9 packages |
-| Unit and API tests | 666 passed, 1 skipped (external services faked) |
-| 29 migrations, row-level security, grants, real pgvector | Pass on a real Supabase database |
-| Real-stack journeys | 45/45 and 46/46 (run before the JPEG button, which changes no API route) |
-| 14 clicked journeys on an in-memory fixture | 14/14 |
+| Unit and API tests | 686 passed, 1 skipped (external services faked) |
+| 29 migrations, row-level security, grants, real pgvector | Pass on a real Supabase database; migration `0030` applied there afterwards, and all 30 pass the throwaway-database check |
+| Real-stack journeys | 45/45 and 57/57 |
+| 15 clicked journeys on an in-memory fixture | 15/15 |
 | Secret scan, tree and history | 0 hits (849 files and history; own scanner) |
 | Dependency audit | **Pass**: 0 critical, 0 high, 1 moderate (was 3 critical, 7 high) |
 | 46 screens on the in-memory fixture, production web build | Pass |
@@ -81,7 +81,7 @@ From 2026-11-18/19 and not repeated: install and offline in desktop Chrome, the 
 | Matomo, Mautic, ad accounts | 8.3, 8.5, 8.6, 11.4 |
 | Payment provider | 10.4 |
 | Hosting, domain, email domain, Temporal (paused by you) | All hosted verification; Temporal schedules |
-| Your approval to apply `0022`–`0029` | Using your original demo data with the current code |
+| Your approval to apply `0022`–`0030` | Using your original demo data with the current code |
 
 ## 4. What you must apply for or configure
 
@@ -106,7 +106,7 @@ Judgement, not measurement. One engineer; platform review waiting time is not in
 Unblocked and not built:
 
 - Studio: rich text editing; upload from inside a draft and video playback in its preview; try the review inbox with a real rendered video
-- Publishing: posting-slot queue and other scheduling modes; channel groups and suggested times; Mailchimp; Instagram data-deletion callback and comment webhooks; TikTok's required posting screen; JPEG conversion at publish time (Instagram drafts have a button that makes a JPEG copy instead)
+- Publishing: queue reordering and shuffling, recurring posts and other scheduling modes; channel groups and suggested times; Mailchimp; Instagram data-deletion callback and comment webhooks; TikTok's required posting screen; JPEG conversion at publish time (Instagram drafts have a button that makes a JPEG copy instead)
 - Onboarding: guided confirm step; social-account reference sources; persona records
 - Mobile composing
 - Insights and billing: Google Analytics and Search Console adapter; ledger-against-invoice report; removing the Google Ads developer-token requirement
@@ -172,7 +172,7 @@ Wait for "Preview ready", open `http://127.0.0.1:4600/sign-in`. This is the real
 In order. Gates and pass marks: [38](38-launch-gates.md).
 
 1. Legal entity, domain, website, privacy policy, terms, DPA.
-2. Hosted staging from a commit, migrations `0021`–`0029` after an approved dry run.
+2. Hosted staging from a commit, migrations `0021`–`0030` after an approved dry run.
 3. Paid database with backups; stored files copied elsewhere; restore and rollback rehearsed.
 4. Monitoring that alerts a person; Temporal schedules proven on a real Temporal service.
 5. One AI provider live with spend limits; output quality evaluated; cost measured; prices revised.

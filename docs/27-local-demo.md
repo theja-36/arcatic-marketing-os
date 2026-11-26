@@ -18,7 +18,7 @@ Everything uses the existing local Supabase stack (`supabase start`, project `ar
 
 ## Separate test stack (2026-11-26)
 
-The original containers and images were gone, so a second project, `arcatic-verify`, was created **outside the repository** in `../.verify-stack`, with the CLI in `../.tools`. It uses the same ports and local keys, holds all 29 migrations and the demo data, and is not linked to any hosted project. The old `arcatic-os` volumes are untouched and still need `0022`–`0029` approved before use; copies are in `../backups/2026-11-26-local-supabase/`.
+The original containers and images were gone, so a second project, `arcatic-verify`, was created **outside the repository** in `../.verify-stack`, with the CLI in `../.tools`. It uses the same ports and local keys, holds all 30 migrations and the demo data, and is not linked to any hosted project. The old `arcatic-os` volumes are untouched and still need `0022`–`0030` approved before use; copies are in `../backups/2026-11-26-local-supabase/`.
 
 Start it from `../.verify-stack` (stop it the same way with `stop`; data is kept):
 
@@ -26,7 +26,7 @@ Start it from `../.verify-stack` (stop it the same way with `stop`; data is kept
 ../.tools/supabase-2.122.1/node_modules/.bin/supabase start -x edge-runtime,studio,postgres-meta,vector,logflare,imgproxy,supavisor
 ```
 
-New migrations must be copied into `../.verify-stack/supabase/migrations` before `supabase db reset` there.
+New migrations must be copied into `../.verify-stack/supabase/migrations`, then applied there with `supabase migration up --local` (keeps the data).
 
 `pnpm demo:journey` and `pnpm demo:programme` are the real-stack checks. The second needs the API and worker started with `POSTIZ_URL=http://127.0.0.1:4099` (a stand-in it runs itself). It adds sample drafts, a stand-in channel and audit entries to the demo workspace.
 

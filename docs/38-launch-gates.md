@@ -9,10 +9,10 @@ Labels: **local verified** → **hosted-staging verified** → **launch ready**.
 | # | Gate | Result |
 |---|---|---|
 | A1 | Typecheck, unit and API tests | **Pass** (1 render test skipped) |
-| A2 | Migrations apply to an empty database; row-level security and grants checks | **Pass** (29 migrations, smoke sections 1–29, on a real Supabase database) |
+| A2 | Migrations apply to an empty database; row-level security and grants checks | **Pass** (29 migrations, smoke sections 1–29, on a real Supabase database; all 30 on a throwaway Postgres) |
 | A3 | Production web build | **Pass** |
 | A4 | Screen and journey checks | **Pass** on a fixture backend |
-| A5 | Journeys against a real local database and worker with the current code | **Pass** (45/45 and 46/46; Temporal schedules not covered) |
+| A5 | Journeys against a real local database and worker with the current code | **Pass** (45/45 and 57/57; Temporal schedules not covered) |
 | A6 | Vector search checked with real pgvector | **Pass** (made-up vectors; no embedding model) |
 | A7 | Video render with FFmpeg | **Fail — not run** |
 | A8 | No critical or high dependency advisories | **Pass** (1 moderate remains, audit §5) |
@@ -25,7 +25,7 @@ Labels: **local verified** → **hosted-staging verified** → **launch ready**.
 | # | Gate | Result |
 |---|---|---|
 | B1 | Gate A | Fail |
-| B2 | Deployed from a commit; migrations `0021`–`0029` applied after an approved dry run | Not started |
+| B2 | Deployed from a commit; migrations `0021`–`0030` applied after an approved dry run | Not started |
 | B3 | `pnpm staging:preflight` all pass | Not started |
 | B4 | Hosted journeys: sign-up, brand, knowledge, draft, approval, export, invite email | Not started |
 | B5 | Tenant-isolation checks against the hosted project with two test workspaces | Not started |
