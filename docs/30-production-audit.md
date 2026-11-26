@@ -66,12 +66,14 @@ Evidence keys: **J** = `docs/evidence/local-journey/20261119141435.md` (33/33, 2
 
 ### 2.1 Fixes made after the audit (2026-11-26)
 
-"Tests" means unit/API tests with fakes. **None of these has been run against a real database or on hosting.**
+"Tests" means unit/API tests with fakes. **Nothing here has been run on hosting.**
+
+**Database re-check (later on 2026-11-26, `sh scripts/local/db-check.sh`).** All 25 migrations apply to an empty Postgres, the RLS smoke test passes (sections 1–26) and the hosted-style grants check passes. The image available has no pgvector, so the vector type was replaced by a placeholder in a scratch copy: **vector search and its index are not checked**. Section 25 of the smoke test, added earlier with migration 0022, had a SQL error that would have failed CI; fixed. Every query the data export makes runs against the migrated schema.
 
 | ID | State | What changed | Still open |
 |---|---|---|---|
 | D-01 | Fixed (tests) | IPv6 allow-list, trailing-dot names, extra reserved ranges | DNS rebinding between check and fetch |
-| D-02 | Fixed (tests); database half **not applied** | API checks target rank; migration `0022` adds the database guard (exercised in a throwaway Postgres with a stand-in schema) | Apply 0022 locally and run the RLS smoke; hosted apply needs approval |
+| D-02 | Fixed (tests + RLS smoke) | API checks target rank; migration `0022` adds the database guard | Applying 0022 to the demo or hosted database needs the stack and your approval |
 | D-03 | Fixed (tests) | Every brand route and `/generations` checks brand visibility and per-brand role | Re-check against real row-level security |
 | D-04 | Fixed (tests) | Per-principal, per-workspace and per-address limits; 2 MB body limit | Counters are per API process: needs a shared limiter before running several |
 | D-05 | **Partly** | Workspace and account export (API + Team page) | Account/workspace deletion and the brand purge job: not built |
@@ -79,11 +81,13 @@ Evidence keys: **J** = `docs/evidence/local-journey/20261119141435.md` (33/33, 2
 | D-07 | Fixed (production build checked) | CSP and security headers | CSP keeps `'unsafe-inline'` for scripts; signed-in pages not checked in a browser |
 | D-08 | Fixed (404 checked in browser) | Error, not-found and loading boundaries | Error boundary never triggered in a browser |
 | D-09 | Fixed for generation jobs (tests) | Maintenance run closes jobs whose workflow is gone and releases holds | Campaign topic / repurpose output rows are not updated by it; no retry button; relies on the Temporal schedule |
-| D-10 | Fixed (tests); `0023` **not applied** | Declared-type allow-list; delivered files checked by content; `service-files` size limit | No malware scanning |
+| D-10 | Fixed (tests; `0023` applies) | Declared-type allow-list; delivered files checked by content; `service-files` size limit | No malware scanning |
 | D-11 | Partly | Access log; worker health endpoint and Docker health check | Metrics, error tracking, alerting; image not rebuilt |
 | D-12 | Partly | CI adds web build, dependency audit (report only), Python tests | Secret scan, lint, grant checks; CI has not run (branch not pushed) |
 | D-13 | **Open** | | Adding a linter needs a package download |
 | D-14 | Fixed (tests) | Request ids restricted to safe characters, 100 max | |
+| PB-7.11 | Added (tests, RLS smoke) | Publishing and ad spend are dry runs unless `PUBLISH_MODE` / `ADS_MODE` say `live` (migration `0024`) | Not seen in a browser; never run with a real scheduler |
+| PB-X.3 (cost) | Added (tests) | Tokens and estimated provider cost recorded per call (`ai_usage`, `0025`), summary at `/admin/ai-usage` | No real model call yet; no spend ceiling |
 | D-15, D-16 | Open | | Invitation email needs a provider; D-16 is your decision before pushing |
 
 ## 3. Capability matrix (provisional IDs)

@@ -1088,8 +1088,8 @@ reset role; select set_config('request.jwt.claim.sub', '', false);
 -- 25. Nobody may change or remove a member ranked above themselves (0022)
 insert into auth.users (id, email) values ('25000000-0000-4000-8000-000000000001','owner2@example.test'), ('25000000-0000-4000-8000-000000000002','admin2@example.test');
 insert into public.workspace_members (workspace_id, user_id, role)
-  select v, '25000000-0000-4000-8000-000000000001', 'owner' from ctx where k='wsA'
-  union all select v, '25000000-0000-4000-8000-000000000002', 'admin' from ctx where k='wsA';
+  select v, '25000000-0000-4000-8000-000000000001'::uuid, 'owner' from ctx where k='wsA'
+  union all select v, '25000000-0000-4000-8000-000000000002'::uuid, 'admin' from ctx where k='wsA';
 set role authenticated;
 select set_config('request.jwt.claim.sub', '25000000-0000-4000-8000-000000000002', false);   -- the admin
 do $$
@@ -1102,5 +1102,21 @@ begin
 end $$;
 reset role; select set_config('request.jwt.claim.sub', '', false);
 delete from public.workspace_members where user_id = '25000000-0000-4000-8000-000000000001';
+
+
+-- 26. Provider cost record is invisible to every client role (0025); a dry run is a valid publish state (0024)
+set role authenticated;
+select set_config('request.jwt.claim.sub', '25000000-0000-4000-8000-000000000002', false);   -- a workspace admin
+do $$
+begin
+  begin perform 1 from public.ai_usage; raise exception 'a signed-in user read provider costs'; exception when insufficient_privilege then null; end;
+  begin insert into public.ai_usage (workspace_id, template, model) values ((select v from ctx where k='wsA'), 't', 'm'); raise exception 'a signed-in user wrote provider costs'; exception when insufficient_privilege then null; end;
+end $$;
+reset role; select set_config('request.jwt.claim.sub', '', false);
+do $$
+begin
+  assert pg_get_constraintdef((select oid from pg_constraint where conname = 'schedules_status_check')) like '%dry_run%', 'schedules accept dry_run';
+  assert pg_get_constraintdef((select oid from pg_constraint where conname = 'publishing_jobs_status_check')) like '%dry_run%', 'publishing_jobs accept dry_run';
+end $$;
 
 select 'RLS SMOKE: ALL PASSED' as result;
