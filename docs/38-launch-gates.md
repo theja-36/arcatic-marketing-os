@@ -9,14 +9,14 @@ Labels: **local verified** → **hosted-staging verified** → **launch ready**.
 | # | Gate | Result |
 |---|---|---|
 | A1 | Typecheck, unit and API tests | **Pass** (1 render test skipped) |
-| A2 | Migrations apply to an empty database; row-level security and grants checks | **Pass**, with pgvector replaced by a placeholder |
+| A2 | Migrations apply to an empty database; row-level security and grants checks | **Pass** (28 migrations, smoke sections 1–29), with pgvector replaced by a placeholder |
 | A3 | Production web build | **Pass** |
 | A4 | Screen and journey checks | **Pass** on a fixture backend |
 | A5 | Journeys against a real local database and worker with the current code | **Fail — not run** (local stack images missing) |
 | A6 | Vector search checked with real pgvector | **Fail — not run** |
 | A7 | Video render with FFmpeg | **Fail — not run** |
 | A8 | No critical or high dependency advisories | **Fail** (audit D-06) |
-| A9 | Secret scan of tree and history | **Pass** at audit time (own scanner) |
+| A9 | Secret scan of tree and history | **Pass**, rerun at the end of 2026-11-26 (own scanner) |
 
 **Gate A: not passed** for the current code.
 

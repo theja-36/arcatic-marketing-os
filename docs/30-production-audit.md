@@ -41,6 +41,18 @@ Evidence keys: **J** = `docs/evidence/local-journey/20261119141435.md` (33/33, 2
 | FFmpeg render | **Not run** | `ffmpeg` is not installed on this machine |
 | Load, penetration, accessibility, restore drills | **Never run** | |
 
+### 1.1 Latest results (end of 2026-11-26)
+
+| Check | Result |
+|---|---|
+| Typecheck | Pass, 9/9 |
+| Unit + API tests | Pass: core 236, api 194, jobs 94 (1 skipped), ai 41, integrations 37, web 22, database 10 |
+| Migrations, RLS smoke, grants (`scripts/local/db-check.sh`) | Pass: 28 migrations, sections 1–29; **pgvector replaced by a placeholder** |
+| Screen and journey checks | Pass on the fixture: 46 routes, 9 journeys (§2.2) |
+| Secret scan, tree and history | 0 hits (822 files) |
+| Dependency audit | **Fail**: 3 critical, 7 high, 28 moderate, 2 low. Production tree only: 6 high (`nodemailer`, `postcss`), 18 moderate, 1 low |
+| Real database through the running app, hosted anything, any provider | **Not run** |
+
 ## 2. Severity-ranked defects
 
 "Confirmed" = reproduced by running code. "Code review" = read in source, not yet reproduced.
@@ -63,12 +75,14 @@ Evidence keys: **J** = `docs/evidence/local-journey/20261119141435.md` (33/33, 2
 | D-14 | Low | `x-request-id` is echoed and logged without length or character limits | Code review |
 | D-15 | Low | Invitation links are returned to the inviter; no invitation email is sent | Code review |
 | D-16 | Info | The GitHub repository `theja-36/arcatic-os` is **public**. Pushed files reveal a shared Coolify/Traefik host (no hostname or IP). Four older local commits not yet pushed include the staging domain and a server IP (`docs/26`). Decide before pushing | `gh repo view`, grep |
+| D-17 | **High** | A campaign brief's audience, offer, key message and references were never passed to drafting. **Fixed** (tests) | Found while adding media references |
+| D-18 | Low | The shared card component overrode smaller padding that screens asked for. **Fixed** (screens rechecked) | Seen in screenshots |
 
 ### 2.1 Fixes made after the audit (2026-11-26)
 
 "Tests" means unit/API tests with fakes. **Nothing here has been run on hosting.**
 
-**Database re-check (later on 2026-11-26, `sh scripts/local/db-check.sh`).** All 27 migrations apply to an empty Postgres, the RLS smoke test passes (sections 1–28) and the hosted-style grants check passes. The image available has no pgvector, so the vector type was replaced by a placeholder in a scratch copy: **vector search and its index are not checked**. Section 25 of the smoke test, added earlier with migration 0022, had a SQL error that would have failed CI; fixed. Every query the data export makes runs against the migrated schema.
+**Database re-check (later on 2026-11-26, `sh scripts/local/db-check.sh`).** All 28 migrations apply to an empty Postgres, the RLS smoke test passes (sections 1–29) and the hosted-style grants check passes. The image available has no pgvector, so the vector type was replaced by a placeholder in a scratch copy: **vector search and its index are not checked**. Section 25 of the smoke test, added earlier with migration 0022, had a SQL error that would have failed CI; fixed. Every query the data export makes runs against the migrated schema.
 
 | ID | State | What changed | Still open |
 |---|---|---|---|
@@ -86,7 +100,9 @@ Evidence keys: **J** = `docs/evidence/local-journey/20261119141435.md` (33/33, 2
 | D-12 | Partly | CI adds web build, dependency audit (report only), Python tests | Secret scan, lint, grant checks; CI has not run (branch not pushed) |
 | D-13 | **Open** | | Adding a linter needs a package download |
 | D-14 | Fixed (tests) | Request ids restricted to safe characters, 100 max | |
-| PB-7.11 | Added (tests, RLS smoke) | Publishing and ad spend are dry runs unless `PUBLISH_MODE` / `ADS_MODE` say `live` (migration `0024`) | Not seen in a browser; never run with a real scheduler |
+| D-15 | Built (tests) | The invitation is emailed through the guarded mailer; the inviter still gets the link and is told whether an email went | No email has been delivered; needs a provider and domain |
+| D-16 | Open | | Your decision before pushing |
+| PB-7.11 | Added (tests, RLS smoke) | Publishing and ad spend are dry runs unless `PUBLISH_MODE` / `ADS_MODE` say `live` (migration `0024`) | Shown on Settings → Channels (fixture); never run with a real scheduler |
 | PB-X.3 (cost) | Added (tests) | Tokens and estimated provider cost recorded per call (`ai_usage`, `0025`), summary at `/admin/ai-usage` | No real model call yet. Monthly spending limits (`0027`, tests) apply once `AI_MONTHLY_SPEND_LIMIT_USD` is set; they are a backstop that concurrent calls can slightly overshoot |
 
 **What deletion does and does not do.**
@@ -98,8 +114,6 @@ Evidence keys: **J** = `docs/evidence/local-journey/20261119141435.md` (33/33, 2
 - The workspace stays fully usable during the grace period, and no email announces the schedule (email is off).
 - Account deletion leaves the person's email on any invitation row that was addressed to them.
 - A deleted brand cannot be restored from the product, even inside its 30 days.
-| D-15 | Built (tests) | The invitation is emailed through the guarded mailer; the inviter still gets the link and is told whether an email went | No email has been delivered; needs a provider and domain |
-| D-16 | Open | | Your decision before pushing |
 
 ### 2.2 Screen and journey checks (2026-11-26, later)
 
@@ -107,8 +121,8 @@ Both use an installed Chrome, headless, with the real web app and real API route
 
 | Check | Command | Result |
 |---|---|---|
-| Screens: 45 routes × desktop/mobile × light/dark, plus a failing and a slow server | `node scripts/ui/smoke.mjs` | 0 hard failures, no console errors. One flag: `/onboarding` shows no message when the server fails, which is expected (it loads nothing before you submit). Report and screenshots: `docs/evidence/ui/` |
-| Journeys: hand-written draft → save → reload → export; add brand; invite; API key create/revoke; schedule/cancel deletion; sole-owner refusal; mobile navigation | `node scripts/ui/journeys.mjs` | 7/7 pass (`docs/evidence/ui/journeys.json`) |
+| Screens: 46 routes × desktop/mobile × light/dark, plus a failing and a slow server | `node scripts/ui/smoke.mjs` | 0 hard failures, no console errors. One flag: `/onboarding` shows no message when the server fails, which is expected (it loads nothing before you submit). Report and screenshots: `docs/evidence/ui/` |
+| Journeys: hand-written draft → save → reload → export; copy a draft to another channel; add brand; invite; limit a teammate to a brand and read the audit log; API key create/revoke; schedule/cancel deletion; sole-owner refusal; mobile navigation | `node scripts/ui/journeys.mjs` | 9/9 pass (`docs/evidence/ui/journeys.json`) |
 
 These are own scripts, not Playwright (installing it needs a download). Neither runs in CI.
 
@@ -118,7 +132,7 @@ These are own scripts, not Playwright (installing it needs a download). Neither 
 
 ## 3. Capability matrix (provisional IDs)
 
-**Totals at audit time (117 provisional rows):** V 21 · U 31 · P 28 · S 0 · M 5 · B 32. These are counts of rows, not a percentage of completeness; rows differ greatly in size. Competitive gaps (13): V 0 · U 2 · P 6 · M 4 · B 1.
+**Totals now (117 provisional rows):** V 21 · U 41 · P 20 · S 0 · M 3 · B 32. At audit time: V 21 · U 31 · P 28 · S 0 · M 5 · B 32. Rows moved only to **U** or **P** since: nothing new has been verified end to end. These are counts of rows, not a percentage of completeness; rows differ greatly in size. Competitive gaps (13): V 0 · U 2 · P 7 · M 3 · B 1.
 
 ### Phase 0 — Audit and architecture
 | ID | Capability | St | Evidence / reason |
@@ -134,15 +148,15 @@ These are own scripts, not Playwright (installing it needs a download). Neither 
 |---|---|---|---|
 | PB-1.1 | Authentication (email link, session) | V | E2E, J sign real users in (password grant). Magic-link/reset on hosted: B |
 | PB-1.2 | Organisations, workspaces, brands | V | RLS-1…6, J (existing data); organisation creation UI not re-driven |
-| PB-1.3 | Users, invitations, member management | P | API + page + `accept_invite`; no invite email (D-15); owner protection defect D-02 |
-| PB-1.4 | Roles and permissions, brand members | P | RLS-1…6, J reviewer 403; API brand restriction defect D-03 |
-| PB-1.5 | Audit logs | P | Triggers on 10+ tables; RLS-24; no audit-log UI |
+| PB-1.3 | Users, invitations, member management | U | Invite (emailed when a provider exists), accept, roles, brand limits; D-02 fixed. No email ever delivered; screens driven on the fixture only |
+| PB-1.4 | Roles and permissions, brand members | U | RLS-1…6, 29; brand access screen added; D-03 fixed. Per-brand role override has no screen. Not re-driven through the API on a real database |
+| PB-1.5 | Audit logs | U | Triggers on 10+ tables; RLS-24; Settings → Audit log added (fixture only) |
 | PB-1.6 | Settings | U | Workspace settings pages |
-| PB-1.7 | API keys | U | UT; never used by an external client; no rate limit |
+| PB-1.7 | API keys | U | UT; request limits added (D-04); never used by an external client |
 | PB-1.8 | File storage (private, per-workspace) | V | E2E uploads deliverables to real local Storage; D-10 open |
-| PB-1.9 | Background-job infrastructure | P | Idempotent start, progress, cancel in code + UT; stuck-job handling missing (D-09) |
-| PB-1.10 | Error handling | P | API envelope good; web boundaries missing (D-08) |
-| PB-1.11 | Base design system | P | `docs/29`; not applied/reviewed on every page |
+| PB-1.9 | Background-job infrastructure | P | Idempotent start, progress, cancel; stuck generation jobs are now closed (D-09). Topic and repurpose rows are not repaired; no retry or dead-letter screen |
+| PB-1.10 | Error handling | U | API envelope; web error, not-found and loading boundaries and failed-load notices added. Error boundary never triggered in a browser |
+| PB-1.11 | Base design system | U | `docs/29`; 46 routes reviewed light/dark, desktop/mobile on the fixture. Not reviewed with real content on all screens |
 | PB-1.12 | Database schema + RLS + pgvector | V | 74 tables, RLS-1…24 (not re-run today) |
 
 ### Phase 2 — Onboarding and brand intelligence
@@ -167,7 +181,7 @@ These are own scripts, not Playwright (installing it needs a download). Neither 
 | PB-3.6 | Google Drive import | B | Code + UI; needs Google OAuth client and review |
 | PB-3.7 | Social-account reference sources | M | Not built |
 | PB-3.8 | Media library | P | Folders, upload, picker; tagging/search/replace not verified |
-| PB-3.9 | External image URL import with security checks | P | Built; D-01 |
+| PB-3.9 | External image URL import with security checks | U | Built; D-01 fixed (tests). DNS rebinding between check and fetch remains |
 | PB-3.10 | Embeddings and semantic retrieval | B | pgvector verified; no embedding model run; keyword search works (RLS-12) |
 | PB-3.11 | Source metadata, permissions, freshness, tags, summary | U | Columns and UI; summaries need AI |
 
@@ -178,8 +192,8 @@ These are own scripts, not Playwright (installing it needs a download). Neither 
 | PB-4.2 | Weekly plans, themes, pillars, topics, channel mix, metrics generation | B | Same |
 | PB-4.3 | Edit every generated field, revisions | U | RLS-13; editor not fully driven |
 | PB-4.4 | Campaign records (dates, goals, audience, channels, frequency, types, volume, review window) | V | J cadence/references round-trip |
-| PB-4.5 | Audience model (reusable personas) | P | Free-text audience and kit ICPs; no audience entity |
-| PB-4.6 | Campaign media references | P | Knowledge references only; no media references on campaigns |
+| PB-4.5 | Audience model (reusable personas) | P | Campaigns pick Brand Kit audiences or free text, and the text now reaches drafting (D-17). No separate persona records |
+| PB-4.6 | Campaign media references | U | Up to 4 reference images per campaign, passed to drafting (`0028`, tests). Never seen by a real model |
 | PB-4.7 | Topic planning and manual drafting | V | J |
 | PB-4.8 | Scheduled/automatic and immediate generation | B | Runner workflow + UT; needs AI and a real Temporal server |
 | PB-4.9 | Concurrent campaigns, pause/resume/cancel | U | RLS-14, in-process Temporal tests |
@@ -204,7 +218,7 @@ These are own scripts, not Playwright (installing it needs a download). Neither 
 | PB-5.15 | Credit cost preview, reservation, settlement | P | Ledger V at database level (RLS-7); never exercised by a real generation |
 | PB-5.16 | Full provenance (prompt, model, inputs, brand snapshot, sources, cost, feedback) | U | Stored by code; no real run |
 | PB-5.17 | Platform previews and export | V | J export; previews seen in browser 2026-11-19 |
-| PB-5.18 | Per-channel variants in one composer | M | No variant editor |
+| PB-5.18 | Per-channel variants in one composer | P | A linked copy per channel, checked and approved on its own (tests, fixture journey). No side-by-side composer |
 
 ### Phase 6 — Media and video
 | ID | Capability | St | Evidence / reason |
@@ -226,12 +240,12 @@ These are own scripts, not Playwright (installing it needs a download). Neither 
 | PB-7.3 | Channel selection, crossposting, target toggles | U | `PublishPanel`; blocked at delivery |
 | PB-7.4 | Scheduling and approval gate before publishing | V | RLS-18 (database); delivery not possible |
 | PB-7.5 | Retry and failure handling | U | In-process Temporal tests |
-| PB-7.6 | Platform-specific validation | U | `publishing/validate.ts` UT |
+| PB-7.6 | Platform-specific validation | U | `publishing/validate.ts` UT, incl. JPEG-only images for Instagram; channel table on Settings → Channels. No platform has accepted or refused anything |
 | PB-7.7 | Instagram, Facebook, LinkedIn, X, TikTok, YouTube delivery | B | Postiz instance, platform apps and reviews |
 | PB-7.8 | Google Business Profile adapter | B | Via Postiz only; no separate direct adapter |
 | PB-7.9 | WordPress adapter | B | Own adapter + UT; needs a test site |
 | PB-7.10 | Email (Mautic) and Mailchimp | P | Mautic client B; Mailchimp M |
-| PB-7.11 | Dry-run mode for publishing | M | No dry run |
+| PB-7.11 | Dry-run mode for publishing | U | `PUBLISH_MODE=dry_run` (`0024`, tests); the screen says so. Never run with a real scheduler |
 | PB-7.12 | Permission, rate-limit awareness, reversibility | P | Permissions yes; no per-platform rate limiter; no unpublish |
 
 ### Phase 8 — Analytics and learning
@@ -259,7 +273,7 @@ These are own scripts, not Playwright (installing it needs a download). Neither 
 ### Phase 10 — Commercial
 | ID | Capability | St | Evidence / reason |
 |---|---|---|---|
-| PB-10.1 | Multi-brand workspaces, invites, roles | P | See PB-1.3/1.4 |
+| PB-10.1 | Multi-brand workspaces, invites, roles | U | See PB-1.3/1.4 |
 | PB-10.2 | Plan limits and entitlements | U | UT, RLS-21 |
 | PB-10.3 | Credit wallet, ledger, reserve/refund | V | RLS-7, E2E billing loop (database level) |
 | PB-10.4 | Top-ups, invoices, upgrade/downgrade/cancel/reactivate | B | Lago + Stripe test mode; code + UT |
@@ -288,9 +302,9 @@ These are own scripts, not Playwright (installing it needs a download). Neither 
 ### Cross-cutting engineering principles
 | ID | Capability | St | Evidence / reason |
 |---|---|---|---|
-| PB-X.1 | Tenant isolation | P | Composite foreign keys and RLS strong; D-02, D-03 |
-| PB-X.2 | Idempotent, retryable, observable, cancellable jobs with history | P | D-09, D-11 |
-| PB-X.3 | Swappable providers behind adapters | P | Clients exist per service; no shared adapter contract, config validation or per-provider cost record |
+| PB-X.1 | Tenant isolation | U | Composite foreign keys and RLS; D-02 and D-03 fixed (tests, RLS smoke 1–29). No two-tenant test through the running API |
+| PB-X.2 | Idempotent, retryable, observable, cancellable jobs with history | P | D-09 and D-11 partly fixed: stuck-job closing, queue health, worker health. No metrics, alerting or retry action |
+| PB-X.3 | Swappable providers behind adapters | P | Adapters per service, provider setup states, AI cost record and spend limits. No single shared adapter contract; costs of other providers not recorded |
 | PB-X.4 | Connected-account secret encryption | U | Encrypted secrets, service-only (RLS-18); key rotation not designed |
 
 ### Deliverables requested in the brief
@@ -303,7 +317,7 @@ Documents 01–09 exist (PRD, IA, schema, API, AI workflows, integration matrix,
 | G1 | Website → brand onboarding with confirm step and voice chips | P | Identity preview added; guided confirm flow missing; extraction B |
 | G2 | Content plan with scheduled generation | P | Campaign workspace V for manual path; generation B |
 | G3 | Community inbox | P | Inbox, saved replies, manual import V (J); provider comment sync M/B |
-| G4 | Per-channel customisation in composer | M | = PB-5.18 |
+| G4 | Per-channel customisation in composer | P | = PB-5.18 |
 | G5 | Queue and scheduling modes, list view | M | |
 | G6 | Drag to reschedule | U | Built; real-pointer drag not verified |
 | G7 | Approvals inbox presentation | P | Workflow V; no diff/checklist inbox |

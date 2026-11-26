@@ -48,7 +48,7 @@ export const listen = (fn) => (handler = fn ?? (() => {}));
 export let send;
 
 /** Build (unless told not to), start the fixture backend, the web app and the browser. */
-export async function boot({ build = true } = {}) {
+export async function boot({ build = true, browser = true, env = {} } = {}) {
   for (const url of [`${API}/__problems`, WEB]) {
     const busy = await fetch(url).then(() => true, () => false);
     if (busy) { console.error(`${url} is already in use; stop whatever is on it first.`); process.exit(2); }
@@ -56,14 +56,16 @@ export async function boot({ build = true } = {}) {
 
   if (build) {
     const keep = ["tsconfig.json", "next-env.d.ts"].map((f) => [join(WEB_DIR, f), readFileSync(join(WEB_DIR, f))]);
-    try { execFileSync("npx", ["--no-install", "next", "build"], { cwd: WEB_DIR, env: webEnv, stdio: ["ignore", "ignore", "inherit"] }); }
+    try { execFileSync("npx", ["--no-install", "next", "build"], { cwd: WEB_DIR, env: { ...webEnv, ...env }, stdio: ["ignore", "ignore", "inherit"] }); }
     finally { for (const [path, content] of keep) writeFileSync(path, content); }   // Next rewrites these for a custom folder
   }
   // a bare environment: no provider key or "live" switch from the shell can reach the fixture backend
   const fixture = start("npx", ["--no-install", "tsx", "scripts/ui/fixture-stack.ts"], { cwd: ROOT, env: { PATH: process.env.PATH, HOME: process.env.HOME } });
-  const web = start("npx", ["--no-install", "next", "start", "-p", "4600", "-H", "127.0.0.1"], { cwd: WEB_DIR, env: webEnv });
+  const web = start("npx", ["--no-install", "next", "start", "-p", "4600", "-H", "127.0.0.1"], { cwd: WEB_DIR, env: { ...webEnv, ...env } });
   await reachable(`${API}/__problems`, fixture, "fixture backend");
   await reachable(`${WEB}/offline`, web, "web app");
+
+  if (!browser) return () => {};
 
   // ---- browser ---------------------------------------------------------------
   const chrome = start(CHROME, ["--headless=new", "--remote-debugging-port=0", `--user-data-dir=${profile}`, "--no-first-run", "--no-default-browser-check", "--disable-extensions", "--disable-background-networking", "--disable-sync", "--hide-scrollbars", "about:blank"], {});
