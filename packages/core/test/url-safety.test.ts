@@ -28,3 +28,23 @@ describe("isPrivateAddress", () => {
     expect(isPrivateAddress(a)).toBe(true));
   it.each(["8.8.8.8", "1.1.1.1", "2606:4700::1111"])("%s is public", (a) => expect(isPrivateAddress(a)).toBe(false));
 });
+
+// Regression: each of these reached loopback or cloud metadata before 2026-11-26 (audit D-01).
+describe("assertSafeUrl: IPv6 and trailing-dot bypasses", () => {
+  const publicDns = async () => ["93.184.216.34"];
+  it.each([
+    "http://[::ffff:127.0.0.1]/", "http://[::ffff:169.254.169.254]/latest/meta-data", "http://[::ffff:7f00:1]/",
+    "http://[::127.0.0.1]/", "http://[2002:7f00:1::]/", "http://[64:ff9b::7f00:1]/", "http://[fec0::1]/", "http://[2001:0:4136:e378::1]/",
+    "http://metadata.google.internal./", "http://localhost./", "http://printer.local./",
+  ])("rejects %s", async (url) => {
+    await expect(assertSafeUrl(url, { resolve: publicDns })).rejects.toMatchObject({ code: "validation_failed" });
+  });
+  it("rejects a hostname that resolves to a mapped or tunnelled address", async () => {
+    for (const ip of ["::ffff:a9fe:a9fe", "2002:0a00:0001::", "0:0:0:0:0:ffff:10.0.0.1", "fe80::1%en0", "not-an-address:zz"]) {
+      await expect(assertSafeUrl("https://x.example/", { resolve: async () => [ip] })).rejects.toThrow();
+    }
+  });
+  it("still accepts public IPv6", async () => {
+    await expect(assertSafeUrl("https://[2606:4700::1111]/", { resolve: publicDns })).resolves.toBeInstanceOf(URL);
+  });
+});
