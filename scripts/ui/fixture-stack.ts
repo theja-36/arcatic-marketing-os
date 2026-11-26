@@ -1,0 +1,85 @@
+/**
+ * UI test backend. Runs the REAL API routes over an in-memory database, with a stand-in sign-in, so
+ * screens can be checked without Supabase, Temporal or any provider. Nothing here is real data and
+ * it is no evidence that a feature works against a database; it checks what screens do.
+ *
+ *   npx tsx scripts/ui/fixture-stack.ts            listens on 127.0.0.1:4599
+ *   POST /__mode?m=ok|error|slow                   how /v1 answers (for error and loading states)
+ *   POST /__kit                                    give the brand an approved Brand Kit (journeys that write drafts need one)
+ */
+import { createServer } from "node:http";
+import { buildApp } from "../../apps/api/src/app.js";
+import { compileBrandContext, emptyKit } from "../../packages/core/src/index.js";
+import { DEFAULT_LIMITS } from "../../apps/api/src/middleware/rate-limit.js";
+import type { ApiDeps } from "../../apps/api/src/types.js";
+import { memDb } from "../../packages/jobs/test/mem-db.js";
+import { IDS, seed } from "./fixtures.js";
+
+const PORT = Number(process.env.FIXTURE_PORT ?? 4599);
+const WEB = process.env.FIXTURE_WEB_ORIGIN ?? "http://127.0.0.1:4600";
+
+const store = memDb(seed(), { post_performance: () => [], entitlement_usage: () => ({}) });
+/** The in-memory builder lacks a few filters the routes use; they are accepted and ignored. */
+const lenient = (builder: any): any => new Proxy(builder, {
+  get(target, prop) {
+    if (prop === "then") return target.then.bind(target);
+    const own = target[prop];
+    if (typeof own === "function") return (...a: unknown[]) => { const out = own(...a); return out === target ? lenient(target) : out; };
+    return () => lenient(target);
+  },
+});
+const db: any = { ...store.db, from: (t: string) => lenient(store.db.from(t)), auth: { admin: { deleteUser: async () => ({ error: null }) } } };
+
+const deps: ApiDeps = {
+  corsOrigins: [WEB],
+  verifyJwt: async () => ({ sub: IDS.user }),
+  resolveApiKey: async () => null,
+  resolveMembership: async (ws) => (ws === IDS.workspace ? { role: "owner", brandRestricted: false } : null),
+  userDb: () => db, serviceDb: () => db,
+  jobs: (async () => ({})) as never,
+  appUrl: WEB,
+  rateLimits: Object.fromEntries(Object.keys(DEFAULT_LIMITS).map((k) => [k, 1_000_000])) as never,
+} as ApiDeps;
+const app = buildApp(deps);
+
+const b64 = (o: unknown) => Buffer.from(JSON.stringify(o)).toString("base64url");
+const user = { id: IDS.user, aud: "authenticated", role: "authenticated", email: "fixture@example.test", app_metadata: {}, user_metadata: {}, created_at: "2026-11-01T00:00:00Z" };
+function session() {
+  const exp = Math.floor(Date.now() / 1000) + 3600;
+  return { access_token: `${b64({ alg: "HS256", typ: "JWT" })}.${b64({ sub: IDS.user, exp, role: "authenticated" })}.fixture`, token_type: "bearer", expires_in: 3600, expires_at: exp, refresh_token: "fixture-refresh", user };
+}
+
+let mode: "ok" | "error" | "slow" = "ok";
+const problems: Array<{ method: string; path: string; status: number }> = [];
+
+createServer(async (req, res) => {
+  const url = new URL(req.url ?? "/", `http://127.0.0.1:${PORT}`);
+  const cors = { "access-control-allow-origin": req.headers.origin ?? WEB, "access-control-allow-credentials": "true", "access-control-allow-headers": String(req.headers["access-control-request-headers"] ?? "*"), "access-control-allow-methods": "GET,POST,PUT,PATCH,DELETE,OPTIONS" };
+  const json = (status: number, body: unknown) => { res.writeHead(status, { ...cors, "content-type": "application/json" }); res.end(JSON.stringify(body)); };
+  if (req.method === "OPTIONS") { res.writeHead(204, cors); return void res.end(); }
+
+  if (url.pathname === "/__mode") { mode = (url.searchParams.get("m") as typeof mode) ?? "ok"; return json(200, { mode }); }
+  if (url.pathname === "/__kit") {
+    const context = await compileBrandContext(emptyKit(IDS.brand, "Fixture Bakery", ["en"]));
+    await store.db.from("brand_contexts").insert({ kit_version_id: "fixture-kit", workspace_id: IDS.workspace, context });
+    await store.db.from("brands").update({ active_kit_version_id: "fixture-kit" }).eq("id", IDS.brand);
+    return json(200, { ok: true });
+  }
+  if (url.pathname === "/__problems") return json(200, problems.splice(0));
+  if (url.pathname === "/auth/v1/token") return json(200, session());
+  if (url.pathname === "/auth/v1/user") return req.headers.authorization?.endsWith(".fixture") ? json(200, user) : json(401, { message: "no session" });
+  if (url.pathname === "/auth/v1/otp") return json(200, {});
+  if (url.pathname === "/auth/v1/logout") { res.writeHead(204, cors); return void res.end(); }
+  if (!url.pathname.startsWith("/v1/")) return json(404, { error: "not part of the fixture" });
+
+  if (mode === "error") return json(500, { error: { code: "internal", message: "Fixture: the server is failing on purpose." } });
+  if (mode === "slow") return void setTimeout(() => json(200, { data: [] }), 60_000).unref();
+
+  const chunks: Buffer[] = [];
+  for await (const c of req) chunks.push(c as Buffer);
+  const out = await app.request(url.pathname + url.search, { method: req.method, headers: req.headers as Record<string, string>, body: chunks.length ? Buffer.concat(chunks) : undefined });
+  if (out.status >= 400) problems.push({ method: req.method ?? "GET", path: url.pathname, status: out.status });
+  const headers = { ...Object.fromEntries(out.headers), ...cors };
+  res.writeHead(out.status, headers);
+  res.end(Buffer.from(await out.arrayBuffer()));
+}).listen(PORT, "127.0.0.1", () => console.log(`fixture stack on http://127.0.0.1:${PORT} for ${WEB}`));

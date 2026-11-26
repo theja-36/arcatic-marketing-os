@@ -1,0 +1,1915 @@
+[
+ {
+  "name": "sign-in",
+  "path": "/sign-in",
+  "views": {
+   "desktop-light": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/sign-in",
+    "stillLoading": false
+   },
+   "desktop-dark": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/sign-in",
+    "stillLoading": false
+   },
+   "mobile-light": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/sign-in",
+    "stillLoading": false
+   },
+   "mobile-dark": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/sign-in",
+    "stillLoading": false
+   }
+  },
+  "apiProblems": []
+ },
+ {
+  "name": "offline",
+  "path": "/offline",
+  "views": {
+   "desktop-light": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/offline",
+    "stillLoading": false
+   },
+   "desktop-dark": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/offline",
+    "stillLoading": false
+   },
+   "mobile-light": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/offline",
+    "stillLoading": false
+   },
+   "mobile-dark": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/offline",
+    "stillLoading": false
+   }
+  },
+  "apiProblems": []
+ },
+ {
+  "name": "onboarding",
+  "path": "/onboarding",
+  "views": {
+   "desktop-light": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/onboarding",
+    "stillLoading": false
+   },
+   "desktop-dark": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/onboarding",
+    "stillLoading": false
+   },
+   "mobile-light": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/onboarding",
+    "stillLoading": false
+   },
+   "mobile-dark": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/onboarding",
+    "stillLoading": false
+   }
+  },
+  "apiProblems": [],
+  "serverError": {
+   "saysSomething": false,
+   "stillLoading": false,
+   "errors": [],
+   "excerpt": "Skip to content Set up your workspace A workspace holds your brands, team, connected channels and credits. Agencies can add more later. Business or agency name Workspace name (optional) Workspace addr"
+  },
+  "slow": {
+   "showsProgress": false,
+   "excerpt": "Skip to content Set up your workspace A workspace holds your brands, team, connected channels and credits. Agencies can add more later. Business or agency name Workspace name (optional) Workspace addr"
+  }
+ },
+ {
+  "name": "invite",
+  "path": "/invite/not-a-real-token",
+  "views": {
+   "desktop-light": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/invite/not-a-real-token",
+    "stillLoading": false
+   },
+   "desktop-dark": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/invite/not-a-real-token",
+    "stillLoading": false
+   },
+   "mobile-light": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/invite/not-a-real-token",
+    "stillLoading": false
+   },
+   "mobile-dark": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/invite/not-a-real-token",
+    "stillLoading": false
+   }
+  },
+  "apiProblems": [
+   "404 POST /v1/invites/accept"
+  ],
+  "serverError": {
+   "saysSomething": true,
+   "stillLoading": false,
+   "errors": [],
+   "excerpt": "Skip to content Join a workspace This invite can't be used: Fixture: the server is failing on purpose."
+  },
+  "slow": {
+   "showsProgress": true,
+   "excerpt": "Skip to content Join a workspace Joining workspace…"
+  }
+ },
+ {
+  "name": "home",
+  "path": "/w/00000000-0000-4000-8000-0000000000b1",
+  "views": {
+   "desktop-light": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/w/00000000-0000-4000-8000-0000000000b1",
+    "stillLoading": false
+   },
+   "desktop-dark": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/w/00000000-0000-4000-8000-0000000000b1",
+    "stillLoading": false
+   },
+   "mobile-light": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/w/00000000-0000-4000-8000-0000000000b1",
+    "stillLoading": false
+   },
+   "mobile-dark": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/w/00000000-0000-4000-8000-0000000000b1",
+    "stillLoading": false
+   }
+  },
+  "apiProblems": [
+   "404 GET /v1/desk/me"
+  ],
+  "serverError": {
+   "saysSomething": true,
+   "stillLoading": false,
+   "errors": [],
+   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / THURSDAY 26 NOVEMBER Good afternoon Add a brand to get started. Some of this page coul"
+  },
+  "slow": {
+   "showsProgress": true,
+   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / THURSDAY 26 NOVEMBER Good afternoon Add a brand to get started."
+  }
+ },
+ {
+  "name": "brands",
+  "path": "/w/00000000-0000-4000-8000-0000000000b1/brands",
+  "views": {
+   "desktop-light": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/w/00000000-0000-4000-8000-0000000000b1/brands",
+    "stillLoading": false
+   },
+   "desktop-dark": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/w/00000000-0000-4000-8000-0000000000b1/brands",
+    "stillLoading": false
+   },
+   "mobile-light": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/w/00000000-0000-4000-8000-0000000000b1/brands",
+    "stillLoading": false
+   },
+   "mobile-dark": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/w/00000000-0000-4000-8000-0000000000b1/brands",
+    "stillLoading": false
+   }
+  },
+  "apiProblems": [
+   "404 GET /v1/desk/me"
+  ],
+  "serverError": {
+   "saysSomething": true,
+   "stillLoading": false,
+   "errors": [],
+   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / Channels Integrations Ad accounts Team API keys Billing Brands Activity Brands Add bra"
+  },
+  "slow": {
+   "showsProgress": true,
+   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / Channels Integrations Ad accounts Team API keys Billing Brands Activity Brands Add bra"
+  }
+ },
+ {
+  "name": "jobs",
+  "path": "/w/00000000-0000-4000-8000-0000000000b1/jobs",
+  "views": {
+   "desktop-light": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/w/00000000-0000-4000-8000-0000000000b1/jobs",
+    "stillLoading": false
+   },
+   "desktop-dark": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/w/00000000-0000-4000-8000-0000000000b1/jobs",
+    "stillLoading": false
+   },
+   "mobile-light": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/w/00000000-0000-4000-8000-0000000000b1/jobs",
+    "stillLoading": false
+   },
+   "mobile-dark": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/w/00000000-0000-4000-8000-0000000000b1/jobs",
+    "stillLoading": false
+   }
+  },
+  "apiProblems": [
+   "404 GET /v1/desk/me"
+  ],
+  "serverError": {
+   "saysSomething": true,
+   "stillLoading": false,
+   "errors": [],
+   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / Channels Integrations Ad accounts Team API keys Billing Brands Activity Activity Some "
+  },
+  "slow": {
+   "showsProgress": true,
+   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / Channels Integrations Ad accounts Team API keys Billing Brands Activity Activity"
+  }
+ },
+ {
+  "name": "media",
+  "path": "/w/00000000-0000-4000-8000-0000000000b1/media",
+  "views": {
+   "desktop-light": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/w/00000000-0000-4000-8000-0000000000b1/media",
+    "stillLoading": false
+   },
+   "desktop-dark": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/w/00000000-0000-4000-8000-0000000000b1/media",
+    "stillLoading": false
+   },
+   "mobile-light": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/w/00000000-0000-4000-8000-0000000000b1/media",
+    "stillLoading": false
+   },
+   "mobile-dark": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/w/00000000-0000-4000-8000-0000000000b1/media",
+    "stillLoading": false
+   }
+  },
+  "apiProblems": [
+   "404 GET /v1/desk/me"
+  ],
+  "serverError": {
+   "saysSomething": true,
+   "stillLoading": false,
+   "errors": [],
+   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / Content Create Review Repurpose Videos Projects Media library Media library Upload ima"
+  },
+  "slow": {
+   "showsProgress": true,
+   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / Content Create Review Repurpose Videos Projects Media library Media library Upload ima"
+  }
+ },
+ {
+  "name": "settings-ads",
+  "path": "/w/00000000-0000-4000-8000-0000000000b1/settings/ads",
+  "views": {
+   "desktop-light": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/w/00000000-0000-4000-8000-0000000000b1/settings/ads",
+    "stillLoading": false
+   },
+   "desktop-dark": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/w/00000000-0000-4000-8000-0000000000b1/settings/ads",
+    "stillLoading": false
+   },
+   "mobile-light": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/w/00000000-0000-4000-8000-0000000000b1/settings/ads",
+    "stillLoading": false
+   },
+   "mobile-dark": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/w/00000000-0000-4000-8000-0000000000b1/settings/ads",
+    "stillLoading": false
+   }
+  },
+  "apiProblems": [
+   "404 GET /v1/desk/me"
+  ],
+  "serverError": {
+   "saysSomething": true,
+   "stillLoading": false,
+   "errors": [],
+   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / Channels Integrations Ad accounts Team API keys Billing Brands Activity Ad accounts Co"
+  },
+  "slow": {
+   "showsProgress": true,
+   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / Channels Integrations Ad accounts Team API keys Billing Brands Activity Ad accounts Co"
+  }
+ },
+ {
+  "name": "settings-api-keys",
+  "path": "/w/00000000-0000-4000-8000-0000000000b1/settings/api-keys",
+  "views": {
+   "desktop-light": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/w/00000000-0000-4000-8000-0000000000b1/settings/api-keys",
+    "stillLoading": false
+   },
+   "desktop-dark": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/w/00000000-0000-4000-8000-0000000000b1/settings/api-keys",
+    "stillLoading": false
+   },
+   "mobile-light": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/w/00000000-0000-4000-8000-0000000000b1/settings/api-keys",
+    "stillLoading": false
+   },
+   "mobile-dark": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/w/00000000-0000-4000-8000-0000000000b1/settings/api-keys",
+    "stillLoading": false
+   }
+  },
+  "apiProblems": [
+   "404 GET /v1/desk/me"
+  ],
+  "serverError": {
+   "saysSomething": true,
+   "stillLoading": false,
+   "errors": [],
+   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / Channels Integrations Ad accounts Team API keys Billing Brands Activity API keys Fixtu"
+  },
+  "slow": {
+   "showsProgress": true,
+   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / Channels Integrations Ad accounts Team API keys Billing Brands Activity API keys Creat"
+  }
+ },
+ {
+  "name": "settings-billing",
+  "path": "/w/00000000-0000-4000-8000-0000000000b1/settings/billing",
+  "views": {
+   "desktop-light": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/w/00000000-0000-4000-8000-0000000000b1/settings/billing",
+    "stillLoading": false
+   },
+   "desktop-dark": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/w/00000000-0000-4000-8000-0000000000b1/settings/billing",
+    "stillLoading": false
+   },
+   "mobile-light": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/w/00000000-0000-4000-8000-0000000000b1/settings/billing",
+    "stillLoading": false
+   },
+   "mobile-dark": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/w/00000000-0000-4000-8000-0000000000b1/settings/billing",
+    "stillLoading": false
+   }
+  },
+  "apiProblems": [
+   "404 GET /v1/desk/me"
+  ],
+  "serverError": {
+   "saysSomething": true,
+   "stillLoading": false,
+   "errors": [],
+   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / Channels Integrations Ad accounts Team API keys Billing Brands Activity Billing & cred"
+  },
+  "slow": {
+   "showsProgress": true,
+   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / Channels Integrations Ad accounts Team API keys Billing Brands Activity Billing & cred"
+  }
+ },
+ {
+  "name": "settings-channels",
+  "path": "/w/00000000-0000-4000-8000-0000000000b1/settings/channels",
+  "views": {
+   "desktop-light": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/w/00000000-0000-4000-8000-0000000000b1/settings/channels",
+    "stillLoading": false
+   },
+   "desktop-dark": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/w/00000000-0000-4000-8000-0000000000b1/settings/channels",
+    "stillLoading": false
+   },
+   "mobile-light": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/w/00000000-0000-4000-8000-0000000000b1/settings/channels",
+    "stillLoading": false
+   },
+   "mobile-dark": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/w/00000000-0000-4000-8000-0000000000b1/settings/channels",
+    "stillLoading": false
+   }
+  },
+  "apiProblems": [
+   "404 GET /v1/desk/me"
+  ],
+  "serverError": {
+   "saysSomething": true,
+   "stillLoading": false,
+   "errors": [],
+   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / Channels Integrations Ad accounts Team API keys Billing Brands Activity Channels Conne"
+  },
+  "slow": {
+   "showsProgress": true,
+   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / Channels Integrations Ad accounts Team API keys Billing Brands Activity Channels Conne"
+  }
+ },
+ {
+  "name": "settings-integrations",
+  "path": "/w/00000000-0000-4000-8000-0000000000b1/settings/integrations",
+  "views": {
+   "desktop-light": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/w/00000000-0000-4000-8000-0000000000b1/settings/integrations",
+    "stillLoading": false
+   },
+   "desktop-dark": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/w/00000000-0000-4000-8000-0000000000b1/settings/integrations",
+    "stillLoading": false
+   },
+   "mobile-light": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/w/00000000-0000-4000-8000-0000000000b1/settings/integrations",
+    "stillLoading": false
+   },
+   "mobile-dark": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/w/00000000-0000-4000-8000-0000000000b1/settings/integrations",
+    "stillLoading": false
+   }
+  },
+  "apiProblems": [
+   "404 GET /v1/desk/me"
+  ],
+  "serverError": {
+   "saysSomething": true,
+   "stillLoading": false,
+   "errors": [],
+   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / Channels Integrations Ad accounts Team API keys Billing Brands Activity Integrations W"
+  },
+  "slow": {
+   "showsProgress": true,
+   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / Channels Integrations Ad accounts Team API keys Billing Brands Activity Integrations W"
+  }
+ },
+ {
+  "name": "settings-members",
+  "path": "/w/00000000-0000-4000-8000-0000000000b1/settings/members",
+  "views": {
+   "desktop-light": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/w/00000000-0000-4000-8000-0000000000b1/settings/members",
+    "stillLoading": false
+   },
+   "desktop-dark": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/w/00000000-0000-4000-8000-0000000000b1/settings/members",
+    "stillLoading": false
+   },
+   "mobile-light": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/w/00000000-0000-4000-8000-0000000000b1/settings/members",
+    "stillLoading": false
+   },
+   "mobile-dark": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/w/00000000-0000-4000-8000-0000000000b1/settings/members",
+    "stillLoading": false
+   }
+  },
+  "apiProblems": [
+   "404 GET /v1/desk/me"
+  ],
+  "serverError": {
+   "saysSomething": true,
+   "stillLoading": false,
+   "errors": [],
+   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / Channels Integrations Ad accounts Team API keys Billing Brands Activity Team admin edi"
+  },
+  "slow": {
+   "showsProgress": true,
+   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / Channels Integrations Ad accounts Team API keys Billing Brands Activity Team admin edi"
+  }
+ },
+ {
+  "name": "brand-ads",
+  "path": "/w/00000000-0000-4000-8000-0000000000b1/b/00000000-0000-4000-8000-0000000000c1/ads",
+  "views": {
+   "desktop-light": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/w/00000000-0000-4000-8000-0000000000b1/b/00000000-0000-4000-8000-0000000000c1/ads",
+    "stillLoading": false
+   },
+   "desktop-dark": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/w/00000000-0000-4000-8000-0000000000b1/b/00000000-0000-4000-8000-0000000000c1/ads",
+    "stillLoading": false
+   },
+   "mobile-light": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/w/00000000-0000-4000-8000-0000000000b1/b/00000000-0000-4000-8000-0000000000c1/ads",
+    "stillLoading": false
+   },
+   "mobile-dark": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/w/00000000-0000-4000-8000-0000000000b1/b/00000000-0000-4000-8000-0000000000c1/ads",
+    "stillLoading": false
+   }
+  },
+  "apiProblems": [
+   "404 GET /v1/desk/me"
+  ],
+  "serverError": {
+   "saysSomething": true,
+   "stillLoading": false,
+   "errors": [],
+   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / Analytics Insights SEO Ads Ads Paid campaigns spend real money. Arcatic creates campai"
+  },
+  "slow": {
+   "showsProgress": true,
+   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / Analytics Insights SEO Ads Ads Paid campaigns spend real money. Arcatic creates campai"
+  }
+ },
+ {
+  "name": "brand-analytics",
+  "path": "/w/00000000-0000-4000-8000-0000000000b1/b/00000000-0000-4000-8000-0000000000c1/analytics",
+  "views": {
+   "desktop-light": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/w/00000000-0000-4000-8000-0000000000b1/b/00000000-0000-4000-8000-0000000000c1/analytics",
+    "stillLoading": false
+   },
+   "desktop-dark": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/w/00000000-0000-4000-8000-0000000000b1/b/00000000-0000-4000-8000-0000000000c1/analytics",
+    "stillLoading": false
+   },
+   "mobile-light": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/w/00000000-0000-4000-8000-0000000000b1/b/00000000-0000-4000-8000-0000000000c1/analytics",
+    "stillLoading": false
+   },
+   "mobile-dark": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/w/00000000-0000-4000-8000-0000000000b1/b/00000000-0000-4000-8000-0000000000c1/analytics",
+    "stillLoading": false
+   }
+  },
+  "apiProblems": [
+   "404 GET /v1/desk/me"
+  ],
+  "serverError": {
+   "saysSomething": true,
+   "stillLoading": false,
+   "errors": [],
+   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / Analytics Insights SEO Ads INSIGHTS Analytics Results from your published posts, websi"
+  },
+  "slow": {
+   "showsProgress": true,
+   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / Analytics Insights SEO Ads INSIGHTS Analytics Results from your published posts, websi"
+  }
+ },
+ {
+  "name": "brand-calendar",
+  "path": "/w/00000000-0000-4000-8000-0000000000b1/b/00000000-0000-4000-8000-0000000000c1/calendar",
+  "views": {
+   "desktop-light": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/w/00000000-0000-4000-8000-0000000000b1/b/00000000-0000-4000-8000-0000000000c1/calendar",
+    "stillLoading": false
+   },
+   "desktop-dark": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/w/00000000-0000-4000-8000-0000000000b1/b/00000000-0000-4000-8000-0000000000c1/calendar",
+    "stillLoading": false
+   },
+   "mobile-light": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/w/00000000-0000-4000-8000-0000000000b1/b/00000000-0000-4000-8000-0000000000c1/calendar",
+    "stillLoading": false
+   },
+   "mobile-dark": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/w/00000000-0000-4000-8000-0000000000b1/b/00000000-0000-4000-8000-0000000000c1/calendar",
+    "stillLoading": false
+   }
+  },
+  "apiProblems": [
+   "404 GET /v1/desk/me"
+  ],
+  "serverError": {
+   "saysSomething": true,
+   "stillLoading": false,
+   "errors": [],
+   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / PUBLISHING Calendar Plans, drafts and scheduled posts in one place. Times are shown in"
+  },
+  "slow": {
+   "showsProgress": true,
+   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / PUBLISHING Calendar Plans, drafts and scheduled posts in one place. Times are shown in"
+  }
+ },
+ {
+  "name": "brand-campaigns",
+  "path": "/w/00000000-0000-4000-8000-0000000000b1/b/00000000-0000-4000-8000-0000000000c1/campaigns",
+  "views": {
+   "desktop-light": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/w/00000000-0000-4000-8000-0000000000b1/b/00000000-0000-4000-8000-0000000000c1/campaigns",
+    "stillLoading": false
+   },
+   "desktop-dark": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/w/00000000-0000-4000-8000-0000000000b1/b/00000000-0000-4000-8000-0000000000c1/campaigns",
+    "stillLoading": false
+   },
+   "mobile-light": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/w/00000000-0000-4000-8000-0000000000b1/b/00000000-0000-4000-8000-0000000000c1/campaigns",
+    "stillLoading": false
+   },
+   "mobile-dark": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/w/00000000-0000-4000-8000-0000000000b1/b/00000000-0000-4000-8000-0000000000c1/campaigns",
+    "stillLoading": false
+   }
+  },
+  "apiProblems": [
+   "404 GET /v1/desk/me"
+  ],
+  "serverError": {
+   "saysSomething": true,
+   "stillLoading": false,
+   "errors": [],
+   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / Campaigns Strategy Planner PLAN Campaigns Each campaign connects a brief, a weekly cad"
+  },
+  "slow": {
+   "showsProgress": true,
+   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / Campaigns Strategy Planner PLAN Campaigns Each campaign connects a brief, a weekly cad"
+  }
+ },
+ {
+  "name": "brand-community",
+  "path": "/w/00000000-0000-4000-8000-0000000000b1/b/00000000-0000-4000-8000-0000000000c1/community",
+  "views": {
+   "desktop-light": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/w/00000000-0000-4000-8000-0000000000b1/b/00000000-0000-4000-8000-0000000000c1/community",
+    "stillLoading": false
+   },
+   "desktop-dark": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/w/00000000-0000-4000-8000-0000000000b1/b/00000000-0000-4000-8000-0000000000c1/community",
+    "stillLoading": false
+   },
+   "mobile-light": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/w/00000000-0000-4000-8000-0000000000b1/b/00000000-0000-4000-8000-0000000000c1/community",
+    "stillLoading": false
+   },
+   "mobile-dark": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/w/00000000-0000-4000-8000-0000000000b1/b/00000000-0000-4000-8000-0000000000c1/community",
+    "stillLoading": false
+   }
+  },
+  "apiProblems": [
+   "404 GET /v1/desk/me"
+  ],
+  "serverError": {
+   "saysSomething": true,
+   "stillLoading": false,
+   "errors": [],
+   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / ENGAGE Community Comments on your posts and the replies you draft. Replies are checked"
+  },
+  "slow": {
+   "showsProgress": true,
+   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / ENGAGE Community Comments on your posts and the replies you draft. Replies are checked"
+  }
+ },
+ {
+  "name": "brand-content",
+  "path": "/w/00000000-0000-4000-8000-0000000000b1/b/00000000-0000-4000-8000-0000000000c1/content",
+  "views": {
+   "desktop-light": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/w/00000000-0000-4000-8000-0000000000b1/b/00000000-0000-4000-8000-0000000000c1/content",
+    "stillLoading": false
+   },
+   "desktop-dark": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/w/00000000-0000-4000-8000-0000000000b1/b/00000000-0000-4000-8000-0000000000c1/content",
+    "stillLoading": false
+   },
+   "mobile-light": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/w/00000000-0000-4000-8000-0000000000b1/b/00000000-0000-4000-8000-0000000000c1/content",
+    "stillLoading": false
+   },
+   "mobile-dark": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/w/00000000-0000-4000-8000-0000000000b1/b/00000000-0000-4000-8000-0000000000c1/content",
+    "stillLoading": false
+   }
+  },
+  "apiProblems": [
+   "404 GET /v1/desk/me"
+  ],
+  "serverError": {
+   "saysSomething": true,
+   "stillLoading": false,
+   "errors": [],
+   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / Content Create Review Repurpose Videos Projects Media library Content All types Social"
+  },
+  "slow": {
+   "showsProgress": true,
+   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / Content Create Review Repurpose Videos Projects Media library Content All types Social"
+  }
+ },
+ {
+  "name": "brand-create",
+  "path": "/w/00000000-0000-4000-8000-0000000000b1/b/00000000-0000-4000-8000-0000000000c1/create",
+  "views": {
+   "desktop-light": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/w/00000000-0000-4000-8000-0000000000b1/b/00000000-0000-4000-8000-0000000000c1/create",
+    "stillLoading": false
+   },
+   "desktop-dark": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/w/00000000-0000-4000-8000-0000000000b1/b/00000000-0000-4000-8000-0000000000c1/create",
+    "stillLoading": false
+   },
+   "mobile-light": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/w/00000000-0000-4000-8000-0000000000b1/b/00000000-0000-4000-8000-0000000000c1/create",
+    "stillLoading": false
+   },
+   "mobile-dark": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/w/00000000-0000-4000-8000-0000000000b1/b/00000000-0000-4000-8000-0000000000c1/create",
+    "stillLoading": false
+   }
+  },
+  "apiProblems": [
+   "404 GET /v1/desk/me"
+  ],
+  "serverError": {
+   "saysSomething": true,
+   "stillLoading": false,
+   "errors": [],
+   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / Content Create Review Repurpose Videos Projects Media library STUDIO Create Write a dr"
+  },
+  "slow": {
+   "showsProgress": true,
+   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / Content Create Review Repurpose Videos Projects Media library STUDIO Create Write a dr"
+  }
+ },
+ {
+  "name": "brand-create-classic",
+  "path": "/w/00000000-0000-4000-8000-0000000000b1/b/00000000-0000-4000-8000-0000000000c1/create/classic",
+  "views": {
+   "desktop-light": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/w/00000000-0000-4000-8000-0000000000b1/b/00000000-0000-4000-8000-0000000000c1/create/classic",
+    "stillLoading": false
+   },
+   "desktop-dark": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/w/00000000-0000-4000-8000-0000000000b1/b/00000000-0000-4000-8000-0000000000c1/create/classic",
+    "stillLoading": false
+   },
+   "mobile-light": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/w/00000000-0000-4000-8000-0000000000b1/b/00000000-0000-4000-8000-0000000000c1/create/classic",
+    "stillLoading": false
+   },
+   "mobile-dark": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/w/00000000-0000-4000-8000-0000000000b1/b/00000000-0000-4000-8000-0000000000c1/create/classic",
+    "stillLoading": false
+   }
+  },
+  "apiProblems": [
+   "404 GET /v1/desk/me"
+  ],
+  "serverError": {
+   "saysSomething": true,
+   "stillLoading": false,
+   "errors": [],
+   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / Content Create Review Repurpose Videos Projects Media library Create ← guided wizards "
+  },
+  "slow": {
+   "showsProgress": true,
+   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / Content Create Review Repurpose Videos Projects Media library Create ← guided wizards "
+  }
+ },
+ {
+  "name": "brand-insights",
+  "path": "/w/00000000-0000-4000-8000-0000000000b1/b/00000000-0000-4000-8000-0000000000c1/insights",
+  "views": {
+   "desktop-light": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/w/00000000-0000-4000-8000-0000000000b1/b/00000000-0000-4000-8000-0000000000c1/insights",
+    "stillLoading": false
+   },
+   "desktop-dark": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/w/00000000-0000-4000-8000-0000000000b1/b/00000000-0000-4000-8000-0000000000c1/insights",
+    "stillLoading": false
+   },
+   "mobile-light": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/w/00000000-0000-4000-8000-0000000000b1/b/00000000-0000-4000-8000-0000000000c1/insights",
+    "stillLoading": false
+   },
+   "mobile-dark": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/w/00000000-0000-4000-8000-0000000000b1/b/00000000-0000-4000-8000-0000000000c1/insights",
+    "stillLoading": false
+   }
+  },
+  "apiProblems": [
+   "404 GET /v1/desk/me"
+  ],
+  "serverError": {
+   "saysSomething": true,
+   "stillLoading": false,
+   "errors": [],
+   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / Analytics Insights SEO Ads INSIGHTS Recommendations Suggestions drawn from your result"
+  },
+  "slow": {
+   "showsProgress": true,
+   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / Analytics Insights SEO Ads INSIGHTS Recommendations Suggestions drawn from your result"
+  }
+ },
+ {
+  "name": "brand-kit",
+  "path": "/w/00000000-0000-4000-8000-0000000000b1/b/00000000-0000-4000-8000-0000000000c1/kit",
+  "views": {
+   "desktop-light": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/w/00000000-0000-4000-8000-0000000000b1/b/00000000-0000-4000-8000-0000000000c1/kit",
+    "stillLoading": false
+   },
+   "desktop-dark": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/w/00000000-0000-4000-8000-0000000000b1/b/00000000-0000-4000-8000-0000000000c1/kit",
+    "stillLoading": false
+   },
+   "mobile-light": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/w/00000000-0000-4000-8000-0000000000b1/b/00000000-0000-4000-8000-0000000000c1/kit",
+    "stillLoading": false
+   },
+   "mobile-dark": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/w/00000000-0000-4000-8000-0000000000b1/b/00000000-0000-4000-8000-0000000000c1/kit",
+    "stillLoading": false
+   }
+  },
+  "apiProblems": [
+   "404 GET /v1/desk/me"
+  ],
+  "serverError": {
+   "saysSomething": true,
+   "stillLoading": false,
+   "errors": [],
+   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / Brand Kit Set-up wizard Fixture: the server is failing on purpose. Some of this page c"
+  },
+  "slow": {
+   "showsProgress": true,
+   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / Brand Kit Set-up wizard Loading…"
+  }
+ },
+ {
+  "name": "brand-knowledge",
+  "path": "/w/00000000-0000-4000-8000-0000000000b1/b/00000000-0000-4000-8000-0000000000c1/knowledge",
+  "views": {
+   "desktop-light": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/w/00000000-0000-4000-8000-0000000000b1/b/00000000-0000-4000-8000-0000000000c1/knowledge",
+    "stillLoading": false
+   },
+   "desktop-dark": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/w/00000000-0000-4000-8000-0000000000b1/b/00000000-0000-4000-8000-0000000000c1/knowledge",
+    "stillLoading": false
+   },
+   "mobile-light": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/w/00000000-0000-4000-8000-0000000000b1/b/00000000-0000-4000-8000-0000000000c1/knowledge",
+    "stillLoading": false
+   },
+   "mobile-dark": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/w/00000000-0000-4000-8000-0000000000b1/b/00000000-0000-4000-8000-0000000000c1/knowledge",
+    "stillLoading": false
+   }
+  },
+  "apiProblems": [
+   "404 GET /v1/desk/me"
+  ],
+  "serverError": {
+   "saysSomething": true,
+   "stillLoading": false,
+   "errors": [],
+   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / Brand Library Search All types Web page Website Document Google Drive Video/audio Note"
+  },
+  "slow": {
+   "showsProgress": true,
+   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / Brand Library Search All types Web page Website Document Google Drive Video/audio Note"
+  }
+ },
+ {
+  "name": "brand-onboarding",
+  "path": "/w/00000000-0000-4000-8000-0000000000b1/b/00000000-0000-4000-8000-0000000000c1/onboarding",
+  "views": {
+   "desktop-light": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/w/00000000-0000-4000-8000-0000000000b1/b/00000000-0000-4000-8000-0000000000c1/onboarding",
+    "stillLoading": false
+   },
+   "desktop-dark": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/w/00000000-0000-4000-8000-0000000000b1/b/00000000-0000-4000-8000-0000000000c1/onboarding",
+    "stillLoading": false
+   },
+   "mobile-light": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/w/00000000-0000-4000-8000-0000000000b1/b/00000000-0000-4000-8000-0000000000c1/onboarding",
+    "stillLoading": false
+   },
+   "mobile-dark": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/w/00000000-0000-4000-8000-0000000000b1/b/00000000-0000-4000-8000-0000000000c1/onboarding",
+    "stillLoading": false
+   }
+  },
+  "apiProblems": [
+   "404 GET /v1/desk/me"
+  ],
+  "serverError": {
+   "saysSomething": true,
+   "stillLoading": false,
+   "errors": [],
+   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / Brand Kit Set-up wizard Step 1 of 5 Your business Business name What kind of business "
+  },
+  "slow": {
+   "showsProgress": true,
+   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / Brand Kit Set-up wizard Step 1 of 5 Your business Business name What kind of business "
+  }
+ },
+ {
+  "name": "brand-planner",
+  "path": "/w/00000000-0000-4000-8000-0000000000b1/b/00000000-0000-4000-8000-0000000000c1/planner",
+  "views": {
+   "desktop-light": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/w/00000000-0000-4000-8000-0000000000b1/b/00000000-0000-4000-8000-0000000000c1/planner",
+    "stillLoading": false
+   },
+   "desktop-dark": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/w/00000000-0000-4000-8000-0000000000b1/b/00000000-0000-4000-8000-0000000000c1/planner",
+    "stillLoading": false
+   },
+   "mobile-light": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/w/00000000-0000-4000-8000-0000000000b1/b/00000000-0000-4000-8000-0000000000c1/planner",
+    "stillLoading": false
+   },
+   "mobile-dark": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/w/00000000-0000-4000-8000-0000000000b1/b/00000000-0000-4000-8000-0000000000c1/planner",
+    "stillLoading": false
+   }
+  },
+  "apiProblems": [
+   "404 GET /v1/desk/me"
+  ],
+  "serverError": {
+   "saysSomething": true,
+   "stillLoading": false,
+   "errors": [],
+   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / Campaigns Strategy Planner Planner ← 2026-11-23 – 2026-12-20 → Today Week of 2026-11-2"
+  },
+  "slow": {
+   "showsProgress": true,
+   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / Campaigns Strategy Planner Planner ← 2026-11-23 – 2026-12-20 → Today Week of 2026-11-2"
+  }
+ },
+ {
+  "name": "brand-projects",
+  "path": "/w/00000000-0000-4000-8000-0000000000b1/b/00000000-0000-4000-8000-0000000000c1/projects",
+  "views": {
+   "desktop-light": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/w/00000000-0000-4000-8000-0000000000b1/b/00000000-0000-4000-8000-0000000000c1/projects",
+    "stillLoading": false
+   },
+   "desktop-dark": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/w/00000000-0000-4000-8000-0000000000b1/b/00000000-0000-4000-8000-0000000000c1/projects",
+    "stillLoading": false
+   },
+   "mobile-light": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/w/00000000-0000-4000-8000-0000000000b1/b/00000000-0000-4000-8000-0000000000c1/projects",
+    "stillLoading": false
+   },
+   "mobile-dark": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/w/00000000-0000-4000-8000-0000000000b1/b/00000000-0000-4000-8000-0000000000c1/projects",
+    "stillLoading": false
+   }
+  },
+  "apiProblems": [
+   "404 GET /v1/desk/me"
+  ],
+  "serverError": {
+   "saysSomething": true,
+   "stillLoading": false,
+   "errors": [],
+   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / Content Create Review Repurpose Videos Projects Media library Projects Create Active A"
+  },
+  "slow": {
+   "showsProgress": true,
+   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / Content Create Review Repurpose Videos Projects Media library Projects Create Active A"
+  }
+ },
+ {
+  "name": "brand-repurpose",
+  "path": "/w/00000000-0000-4000-8000-0000000000b1/b/00000000-0000-4000-8000-0000000000c1/repurpose",
+  "views": {
+   "desktop-light": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/w/00000000-0000-4000-8000-0000000000b1/b/00000000-0000-4000-8000-0000000000c1/repurpose",
+    "stillLoading": false
+   },
+   "desktop-dark": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/w/00000000-0000-4000-8000-0000000000b1/b/00000000-0000-4000-8000-0000000000c1/repurpose",
+    "stillLoading": false
+   },
+   "mobile-light": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/w/00000000-0000-4000-8000-0000000000b1/b/00000000-0000-4000-8000-0000000000c1/repurpose",
+    "stillLoading": false
+   },
+   "mobile-dark": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/w/00000000-0000-4000-8000-0000000000b1/b/00000000-0000-4000-8000-0000000000c1/repurpose",
+    "stillLoading": false
+   }
+  },
+  "apiProblems": [
+   "404 GET /v1/desk/me"
+  ],
+  "serverError": {
+   "saysSomething": true,
+   "stillLoading": false,
+   "errors": [],
+   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / Content Create Review Repurpose Videos Projects Media library Repurpose One video, doc"
+  },
+  "slow": {
+   "showsProgress": true,
+   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / Content Create Review Repurpose Videos Projects Media library Repurpose One video, doc"
+  }
+ },
+ {
+  "name": "brand-review",
+  "path": "/w/00000000-0000-4000-8000-0000000000b1/b/00000000-0000-4000-8000-0000000000c1/review",
+  "views": {
+   "desktop-light": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/w/00000000-0000-4000-8000-0000000000b1/b/00000000-0000-4000-8000-0000000000c1/review",
+    "stillLoading": false
+   },
+   "desktop-dark": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/w/00000000-0000-4000-8000-0000000000b1/b/00000000-0000-4000-8000-0000000000c1/review",
+    "stillLoading": false
+   },
+   "mobile-light": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/w/00000000-0000-4000-8000-0000000000b1/b/00000000-0000-4000-8000-0000000000c1/review",
+    "stillLoading": false
+   },
+   "mobile-dark": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/w/00000000-0000-4000-8000-0000000000b1/b/00000000-0000-4000-8000-0000000000c1/review",
+    "stillLoading": false
+   }
+  },
+  "apiProblems": [
+   "404 GET /v1/desk/me"
+  ],
+  "serverError": {
+   "saysSomething": true,
+   "stillLoading": false,
+   "errors": [],
+   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / Content Create Review Repurpose Videos Projects Media library Review Some of this page"
+  },
+  "slow": {
+   "showsProgress": true,
+   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / Content Create Review Repurpose Videos Projects Media library Review"
+  }
+ },
+ {
+  "name": "brand-seo",
+  "path": "/w/00000000-0000-4000-8000-0000000000b1/b/00000000-0000-4000-8000-0000000000c1/seo",
+  "views": {
+   "desktop-light": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/w/00000000-0000-4000-8000-0000000000b1/b/00000000-0000-4000-8000-0000000000c1/seo",
+    "stillLoading": false
+   },
+   "desktop-dark": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/w/00000000-0000-4000-8000-0000000000b1/b/00000000-0000-4000-8000-0000000000c1/seo",
+    "stillLoading": false
+   },
+   "mobile-light": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/w/00000000-0000-4000-8000-0000000000b1/b/00000000-0000-4000-8000-0000000000c1/seo",
+    "stillLoading": false
+   },
+   "mobile-dark": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/w/00000000-0000-4000-8000-0000000000b1/b/00000000-0000-4000-8000-0000000000c1/seo",
+    "stillLoading": false
+   }
+  },
+  "apiProblems": [
+   "404 GET /v1/desk/me"
+  ],
+  "serverError": {
+   "saysSomething": true,
+   "stillLoading": false,
+   "errors": [],
+   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / Analytics Insights SEO Ads SEO & answer engines Find what people search for, see what "
+  },
+  "slow": {
+   "showsProgress": true,
+   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / Analytics Insights SEO Ads SEO & answer engines Find what people search for, see what "
+  }
+ },
+ {
+  "name": "brand-services",
+  "path": "/w/00000000-0000-4000-8000-0000000000b1/b/00000000-0000-4000-8000-0000000000c1/services",
+  "views": {
+   "desktop-light": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/w/00000000-0000-4000-8000-0000000000b1/b/00000000-0000-4000-8000-0000000000c1/services",
+    "stillLoading": false
+   },
+   "desktop-dark": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/w/00000000-0000-4000-8000-0000000000b1/b/00000000-0000-4000-8000-0000000000c1/services",
+    "stillLoading": false
+   },
+   "mobile-light": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/w/00000000-0000-4000-8000-0000000000b1/b/00000000-0000-4000-8000-0000000000c1/services",
+    "stillLoading": false
+   },
+   "mobile-dark": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/w/00000000-0000-4000-8000-0000000000b1/b/00000000-0000-4000-8000-0000000000c1/services",
+    "stillLoading": false
+   }
+  },
+  "apiProblems": [
+   "404 GET /v1/desk/me"
+  ],
+  "serverError": {
+   "saysSomething": true,
+   "stillLoading": false,
+   "errors": [],
+   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / Services Hand work to Arcatic's service team when it needs a human touch. You see the "
+  },
+  "slow": {
+   "showsProgress": true,
+   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / Services Hand work to Arcatic's service team when it needs a human touch. You see the "
+  }
+ },
+ {
+  "name": "brand-strategy",
+  "path": "/w/00000000-0000-4000-8000-0000000000b1/b/00000000-0000-4000-8000-0000000000c1/strategy",
+  "views": {
+   "desktop-light": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/w/00000000-0000-4000-8000-0000000000b1/b/00000000-0000-4000-8000-0000000000c1/strategy",
+    "stillLoading": false
+   },
+   "desktop-dark": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/w/00000000-0000-4000-8000-0000000000b1/b/00000000-0000-4000-8000-0000000000c1/strategy",
+    "stillLoading": false
+   },
+   "mobile-light": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/w/00000000-0000-4000-8000-0000000000b1/b/00000000-0000-4000-8000-0000000000c1/strategy",
+    "stillLoading": false
+   },
+   "mobile-dark": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/w/00000000-0000-4000-8000-0000000000b1/b/00000000-0000-4000-8000-0000000000c1/strategy",
+    "stillLoading": false
+   }
+  },
+  "apiProblems": [
+   "404 GET /v1/desk/me"
+  ],
+  "serverError": {
+   "saysSomething": true,
+   "stillLoading": false,
+   "errors": [],
+   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / Campaigns Strategy Planner Strategy Some of this page couldn’t be loaded, so it may lo"
+  },
+  "slow": {
+   "showsProgress": true,
+   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / Campaigns Strategy Planner Strategy"
+  }
+ },
+ {
+  "name": "brand-videos",
+  "path": "/w/00000000-0000-4000-8000-0000000000b1/b/00000000-0000-4000-8000-0000000000c1/videos",
+  "views": {
+   "desktop-light": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/w/00000000-0000-4000-8000-0000000000b1/b/00000000-0000-4000-8000-0000000000c1/videos",
+    "stillLoading": false
+   },
+   "desktop-dark": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/w/00000000-0000-4000-8000-0000000000b1/b/00000000-0000-4000-8000-0000000000c1/videos",
+    "stillLoading": false
+   },
+   "mobile-light": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/w/00000000-0000-4000-8000-0000000000b1/b/00000000-0000-4000-8000-0000000000c1/videos",
+    "stillLoading": false
+   },
+   "mobile-dark": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/w/00000000-0000-4000-8000-0000000000b1/b/00000000-0000-4000-8000-0000000000c1/videos",
+    "stillLoading": false
+   }
+  },
+  "apiProblems": [
+   "404 GET /v1/desk/me"
+  ],
+  "serverError": {
+   "saysSomething": true,
+   "stillLoading": false,
+   "errors": [],
+   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / Content Create Review Repurpose Videos Projects Media library Videos New video Title F"
+  },
+  "slow": {
+   "showsProgress": true,
+   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / Content Create Review Repurpose Videos Projects Media library Videos New video Title F"
+  }
+ },
+ {
+  "name": "missing-ads",
+  "path": "/w/00000000-0000-4000-8000-0000000000b1/b/00000000-0000-4000-8000-0000000000c1/ads/00000000-0000-4000-8000-0000000000ff",
+  "views": {
+   "desktop-light": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/w/00000000-0000-4000-8000-0000000000b1/b/00000000-0000-4000-8000-0000000000c1/ads/00000000-0000-4000-8000-0000000000ff",
+    "stillLoading": false
+   },
+   "desktop-dark": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/w/00000000-0000-4000-8000-0000000000b1/b/00000000-0000-4000-8000-0000000000c1/ads/00000000-0000-4000-8000-0000000000ff",
+    "stillLoading": false
+   },
+   "mobile-light": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/w/00000000-0000-4000-8000-0000000000b1/b/00000000-0000-4000-8000-0000000000c1/ads/00000000-0000-4000-8000-0000000000ff",
+    "stillLoading": false
+   },
+   "mobile-dark": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/w/00000000-0000-4000-8000-0000000000b1/b/00000000-0000-4000-8000-0000000000c1/ads/00000000-0000-4000-8000-0000000000ff",
+    "stillLoading": false
+   }
+  },
+  "apiProblems": [
+   "404 GET /v1/desk/me",
+   "404 GET /v1/workspaces/00000000-0000-4000-8000-0000000000b1/brands/00000000-0000-4000-8000-0000000000c1/ads/campaigns/00000000-0000-4000-8000-0000000000ff",
+   "404 GET /v1/workspaces/00000000-0000-4000-8000-0000000000b1/brands/00000000-0000-4000-8000-0000000000c1/ads/campaigns/00000000-0000-4000-8000-0000000000ff/report"
+  ],
+  "serverError": {
+   "saysSomething": true,
+   "stillLoading": false,
+   "errors": [],
+   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / Analytics Insights SEO Ads This ad campaign couldn’t be opened Fixture: the server is "
+  },
+  "slow": {
+   "showsProgress": true,
+   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / Analytics Insights SEO Ads Loading…"
+  }
+ },
+ {
+  "name": "missing-campaigns",
+  "path": "/w/00000000-0000-4000-8000-0000000000b1/b/00000000-0000-4000-8000-0000000000c1/campaigns/00000000-0000-4000-8000-0000000000ff",
+  "views": {
+   "desktop-light": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/w/00000000-0000-4000-8000-0000000000b1/b/00000000-0000-4000-8000-0000000000c1/campaigns/00000000-0000-4000-8000-0000000000ff",
+    "stillLoading": false
+   },
+   "desktop-dark": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/w/00000000-0000-4000-8000-0000000000b1/b/00000000-0000-4000-8000-0000000000c1/campaigns/00000000-0000-4000-8000-0000000000ff",
+    "stillLoading": false
+   },
+   "mobile-light": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/w/00000000-0000-4000-8000-0000000000b1/b/00000000-0000-4000-8000-0000000000c1/campaigns/00000000-0000-4000-8000-0000000000ff",
+    "stillLoading": false
+   },
+   "mobile-dark": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/w/00000000-0000-4000-8000-0000000000b1/b/00000000-0000-4000-8000-0000000000c1/campaigns/00000000-0000-4000-8000-0000000000ff",
+    "stillLoading": false
+   }
+  },
+  "apiProblems": [
+   "404 GET /v1/desk/me",
+   "404 GET /v1/workspaces/00000000-0000-4000-8000-0000000000b1/brands/00000000-0000-4000-8000-0000000000c1/campaigns/00000000-0000-4000-8000-0000000000ff"
+  ],
+  "serverError": {
+   "saysSomething": true,
+   "stillLoading": false,
+   "errors": [],
+   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / Campaigns Strategy Planner This campaign couldn’t be opened Fixture: the server is fai"
+  },
+  "slow": {
+   "showsProgress": true,
+   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / Campaigns Strategy Planner"
+  }
+ },
+ {
+  "name": "missing-content",
+  "path": "/w/00000000-0000-4000-8000-0000000000b1/b/00000000-0000-4000-8000-0000000000c1/content/00000000-0000-4000-8000-0000000000ff",
+  "views": {
+   "desktop-light": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/w/00000000-0000-4000-8000-0000000000b1/b/00000000-0000-4000-8000-0000000000c1/content/00000000-0000-4000-8000-0000000000ff",
+    "stillLoading": false
+   },
+   "desktop-dark": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/w/00000000-0000-4000-8000-0000000000b1/b/00000000-0000-4000-8000-0000000000c1/content/00000000-0000-4000-8000-0000000000ff",
+    "stillLoading": false
+   },
+   "mobile-light": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/w/00000000-0000-4000-8000-0000000000b1/b/00000000-0000-4000-8000-0000000000c1/content/00000000-0000-4000-8000-0000000000ff",
+    "stillLoading": false
+   },
+   "mobile-dark": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/w/00000000-0000-4000-8000-0000000000b1/b/00000000-0000-4000-8000-0000000000c1/content/00000000-0000-4000-8000-0000000000ff",
+    "stillLoading": false
+   }
+  },
+  "apiProblems": [
+   "404 GET /v1/desk/me",
+   "404 GET /v1/workspaces/00000000-0000-4000-8000-0000000000b1/brands/00000000-0000-4000-8000-0000000000c1/content/00000000-0000-4000-8000-0000000000ff",
+   "404 GET /v1/workspaces/00000000-0000-4000-8000-0000000000b1/brands/00000000-0000-4000-8000-0000000000c1/content/00000000-0000-4000-8000-0000000000ff/versions"
+  ],
+  "serverError": {
+   "saysSomething": true,
+   "stillLoading": false,
+   "errors": [],
+   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / Content Create Review Repurpose Videos Projects Media library This piece of content co"
+  },
+  "slow": {
+   "showsProgress": true,
+   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / Content Create Review Repurpose Videos Projects Media library Loading…"
+  }
+ },
+ {
+  "name": "missing-create",
+  "path": "/w/00000000-0000-4000-8000-0000000000b1/b/00000000-0000-4000-8000-0000000000c1/create/00000000-0000-4000-8000-0000000000ff",
+  "views": {
+   "desktop-light": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/w/00000000-0000-4000-8000-0000000000b1/b/00000000-0000-4000-8000-0000000000c1/create/00000000-0000-4000-8000-0000000000ff",
+    "stillLoading": false
+   },
+   "desktop-dark": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/w/00000000-0000-4000-8000-0000000000b1/b/00000000-0000-4000-8000-0000000000c1/create/00000000-0000-4000-8000-0000000000ff",
+    "stillLoading": false
+   },
+   "mobile-light": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/w/00000000-0000-4000-8000-0000000000b1/b/00000000-0000-4000-8000-0000000000c1/create/00000000-0000-4000-8000-0000000000ff",
+    "stillLoading": false
+   },
+   "mobile-dark": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/w/00000000-0000-4000-8000-0000000000b1/b/00000000-0000-4000-8000-0000000000c1/create/00000000-0000-4000-8000-0000000000ff",
+    "stillLoading": false
+   }
+  },
+  "apiProblems": [
+   "404 GET /v1/desk/me"
+  ],
+  "serverError": {
+   "saysSomething": true,
+   "stillLoading": false,
+   "errors": [],
+   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / Content Create Review Repurpose Videos Projects Media library Unknown guide Back to Cr"
+  },
+  "slow": {
+   "showsProgress": true,
+   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / Content Create Review Repurpose Videos Projects Media library Unknown guide Back to Cr"
+  }
+ },
+ {
+  "name": "missing-projects",
+  "path": "/w/00000000-0000-4000-8000-0000000000b1/b/00000000-0000-4000-8000-0000000000c1/projects/00000000-0000-4000-8000-0000000000ff",
+  "views": {
+   "desktop-light": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/w/00000000-0000-4000-8000-0000000000b1/b/00000000-0000-4000-8000-0000000000c1/projects/00000000-0000-4000-8000-0000000000ff",
+    "stillLoading": false
+   },
+   "desktop-dark": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/w/00000000-0000-4000-8000-0000000000b1/b/00000000-0000-4000-8000-0000000000c1/projects/00000000-0000-4000-8000-0000000000ff",
+    "stillLoading": false
+   },
+   "mobile-light": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/w/00000000-0000-4000-8000-0000000000b1/b/00000000-0000-4000-8000-0000000000c1/projects/00000000-0000-4000-8000-0000000000ff",
+    "stillLoading": false
+   },
+   "mobile-dark": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/w/00000000-0000-4000-8000-0000000000b1/b/00000000-0000-4000-8000-0000000000c1/projects/00000000-0000-4000-8000-0000000000ff",
+    "stillLoading": false
+   }
+  },
+  "apiProblems": [
+   "404 GET /v1/desk/me",
+   "404 GET /v1/workspaces/00000000-0000-4000-8000-0000000000b1/brands/00000000-0000-4000-8000-0000000000c1/projects/00000000-0000-4000-8000-0000000000ff"
+  ],
+  "serverError": {
+   "saysSomething": true,
+   "stillLoading": false,
+   "errors": [],
+   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / Content Create Review Repurpose Videos Projects Media library This project couldn’t be"
+  },
+  "slow": {
+   "showsProgress": true,
+   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / Content Create Review Repurpose Videos Projects Media library Loading…"
+  }
+ },
+ {
+  "name": "missing-services",
+  "path": "/w/00000000-0000-4000-8000-0000000000b1/b/00000000-0000-4000-8000-0000000000c1/services/00000000-0000-4000-8000-0000000000ff",
+  "views": {
+   "desktop-light": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/w/00000000-0000-4000-8000-0000000000b1/b/00000000-0000-4000-8000-0000000000c1/services/00000000-0000-4000-8000-0000000000ff",
+    "stillLoading": false
+   },
+   "desktop-dark": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/w/00000000-0000-4000-8000-0000000000b1/b/00000000-0000-4000-8000-0000000000c1/services/00000000-0000-4000-8000-0000000000ff",
+    "stillLoading": false
+   },
+   "mobile-light": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/w/00000000-0000-4000-8000-0000000000b1/b/00000000-0000-4000-8000-0000000000c1/services/00000000-0000-4000-8000-0000000000ff",
+    "stillLoading": false
+   },
+   "mobile-dark": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/w/00000000-0000-4000-8000-0000000000b1/b/00000000-0000-4000-8000-0000000000c1/services/00000000-0000-4000-8000-0000000000ff",
+    "stillLoading": false
+   }
+  },
+  "apiProblems": [
+   "404 GET /v1/desk/me",
+   "404 GET /v1/workspaces/00000000-0000-4000-8000-0000000000b1/brands/00000000-0000-4000-8000-0000000000c1/services/00000000-0000-4000-8000-0000000000ff"
+  ],
+  "serverError": {
+   "saysSomething": true,
+   "stillLoading": false,
+   "errors": [],
+   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / This request couldn’t be opened Fixture: the server is failing on purpose. Some of thi"
+  },
+  "slow": {
+   "showsProgress": true,
+   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / Loading…"
+  }
+ },
+ {
+  "name": "missing-videos",
+  "path": "/w/00000000-0000-4000-8000-0000000000b1/b/00000000-0000-4000-8000-0000000000c1/videos/00000000-0000-4000-8000-0000000000ff",
+  "views": {
+   "desktop-light": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/w/00000000-0000-4000-8000-0000000000b1/b/00000000-0000-4000-8000-0000000000c1/videos/00000000-0000-4000-8000-0000000000ff",
+    "stillLoading": false
+   },
+   "desktop-dark": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/w/00000000-0000-4000-8000-0000000000b1/b/00000000-0000-4000-8000-0000000000c1/videos/00000000-0000-4000-8000-0000000000ff",
+    "stillLoading": false
+   },
+   "mobile-light": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/w/00000000-0000-4000-8000-0000000000b1/b/00000000-0000-4000-8000-0000000000c1/videos/00000000-0000-4000-8000-0000000000ff",
+    "stillLoading": false
+   },
+   "mobile-dark": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/w/00000000-0000-4000-8000-0000000000b1/b/00000000-0000-4000-8000-0000000000c1/videos/00000000-0000-4000-8000-0000000000ff",
+    "stillLoading": false
+   }
+  },
+  "apiProblems": [
+   "404 GET /v1/desk/me",
+   "404 GET /v1/workspaces/00000000-0000-4000-8000-0000000000b1/brands/00000000-0000-4000-8000-0000000000c1/video-projects/00000000-0000-4000-8000-0000000000ff"
+  ],
+  "serverError": {
+   "saysSomething": true,
+   "stillLoading": false,
+   "errors": [],
+   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / Content Create Review Repurpose Videos Projects Media library This video couldn’t be o"
+  },
+  "slow": {
+   "showsProgress": true,
+   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / Content Create Review Repurpose Videos Projects Media library Loading…"
+  }
+ },
+ {
+  "name": "desk",
+  "path": "/desk",
+  "views": {
+   "desktop-light": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/desk",
+    "stillLoading": false
+   },
+   "desktop-dark": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/desk",
+    "stillLoading": false
+   },
+   "mobile-light": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/desk",
+    "stillLoading": false
+   },
+   "mobile-dark": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/desk",
+    "stillLoading": false
+   }
+  },
+  "apiProblems": [
+   "404 GET /v1/desk/me"
+  ],
+  "serverError": {
+   "saysSomething": true,
+   "stillLoading": false,
+   "errors": [],
+   "excerpt": "Skip to content Service desk The service desk couldn’t be loaded. Reload to try again. Some of this page couldn’t be loaded, so it may look empty. Nothing was lost. Reload"
+  },
+  "slow": {
+   "showsProgress": true,
+   "excerpt": "Skip to content Service desk Loading…"
+  }
+ },
+ {
+  "name": "desk-missing",
+  "path": "/desk/00000000-0000-4000-8000-0000000000ff",
+  "views": {
+   "desktop-light": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/desk/00000000-0000-4000-8000-0000000000ff",
+    "stillLoading": false
+   },
+   "desktop-dark": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/desk/00000000-0000-4000-8000-0000000000ff",
+    "stillLoading": false
+   },
+   "mobile-light": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/desk/00000000-0000-4000-8000-0000000000ff",
+    "stillLoading": false
+   },
+   "mobile-dark": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/desk/00000000-0000-4000-8000-0000000000ff",
+    "stillLoading": false
+   }
+  },
+  "apiProblems": [
+   "404 GET /v1/desk/requests/00000000-0000-4000-8000-0000000000ff"
+  ],
+  "serverError": {
+   "saysSomething": true,
+   "stillLoading": false,
+   "errors": [],
+   "excerpt": "Skip to content This request couldn’t be opened Fixture: the server is failing on purpose. Some of this page couldn’t be loaded, so it may look empty. Nothing was lost. Reload"
+  },
+  "slow": {
+   "showsProgress": true,
+   "excerpt": "Skip to content Loading…"
+  }
+ },
+ {
+  "name": "mobile",
+  "path": "/m",
+  "views": {
+   "desktop-light": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/m/00000000-0000-4000-8000-0000000000b1",
+    "stillLoading": false
+   },
+   "desktop-dark": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/m/00000000-0000-4000-8000-0000000000b1",
+    "stillLoading": false
+   },
+   "mobile-light": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/m/00000000-0000-4000-8000-0000000000b1",
+    "stillLoading": false
+   },
+   "mobile-dark": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/m/00000000-0000-4000-8000-0000000000b1",
+    "stillLoading": false
+   }
+  },
+  "apiProblems": [],
+  "serverError": {
+   "saysSomething": true,
+   "stillLoading": false,
+   "errors": [],
+   "excerpt": "Skip to content Choose a workspace Some of this page couldn’t be loaded, so it may look empty. Nothing was lost. Reload"
+  },
+  "slow": {
+   "showsProgress": true,
+   "excerpt": "Skip to content Choose a workspace Loading…"
+  }
+ },
+ {
+  "name": "mobile-workspace",
+  "path": "/m/00000000-0000-4000-8000-0000000000b1",
+  "views": {
+   "desktop-light": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/m/00000000-0000-4000-8000-0000000000b1",
+    "stillLoading": false
+   },
+   "desktop-dark": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/m/00000000-0000-4000-8000-0000000000b1",
+    "stillLoading": false
+   },
+   "mobile-light": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/m/00000000-0000-4000-8000-0000000000b1",
+    "stillLoading": false
+   },
+   "mobile-dark": {
+    "issues": {},
+    "errors": [],
+    "landedOn": "/m/00000000-0000-4000-8000-0000000000b1",
+    "stillLoading": false
+   }
+  },
+  "apiProblems": [],
+  "serverError": {
+   "saysSomething": true,
+   "stillLoading": true,
+   "errors": [],
+   "excerpt": "Skip to content … Inbox Full app Inbox Loading… Inbox Create Calendar Media Status Some of this page couldn’t be loaded, so it may look empty. Nothing was lost. Reload"
+  },
+  "slow": {
+   "showsProgress": true,
+   "excerpt": "Skip to content … Inbox Full app Inbox Loading… Inbox Create Calendar Media Status"
+  }
+ }
+]

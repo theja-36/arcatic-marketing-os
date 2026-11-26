@@ -1,0 +1,169 @@
+// Core journeys clicked through in a real browser (installed Chrome, headless; no downloads).
+//
+//   node scripts/ui/journeys.mjs              build, then run every journey
+//   node scripts/ui/journeys.mjs --no-build   reuse the last fixture build
+//
+// Real web app and real API routes over an in-memory store: this proves the screens and routes work
+// together. It does NOT exercise Postgres, row-level security, Temporal or any provider, so only
+// journeys that need none of those are here. Exits 1 if any step fails.
+import { writeFileSync, mkdirSync } from "node:fs";
+import { join } from "node:path";
+import { API, OUT, WEB, ids, sleep, boot, listen, openPage, sessionCookie } from "./harness.mjs";
+
+const W = `/w/${ids.w}`, B = `${W}/b/${ids.b}`;
+const EMAIL = "fixture@example.test", WORKSPACE = "UI fixture workspace";
+
+const close = await boot({ build: !process.argv.includes("--no-build") });
+
+async function browser(view) {
+  const page = await openPage(view, "light");
+  const exceptions = [];
+  listen((e) => { if (e.sessionId === page.sessionId && e.method === "Runtime.exceptionThrown") exceptions.push(e.params.exceptionDetails.exception?.description?.split("\n")[0] ?? e.params.exceptionDetails.text); });
+  await page.s("Network.setCookie", await sessionCookie());
+  const run = async (expression) => {
+    const { result, exceptionDetails } = await page.s("Runtime.evaluate", { expression, returnByValue: true });
+    if (exceptionDetails) throw new Error(exceptionDetails.exception?.description ?? exceptionDetails.text);
+    return result.value;
+  };
+  /** Wait until the expression is truthy. */
+  const until = async (expression, what, ms = 10_000) => {
+    for (const end = Date.now() + ms; Date.now() < end; await sleep(100)) {
+      try { const v = await run(expression); if (v) return v; } catch { /* page is navigating */ }
+    }
+    throw new Error(`Timed out waiting for ${what}. Screen says: ${(await run("document.querySelector('main')?.innerText ?? document.body.innerText")).replace(/\s+/g, " ").slice(0, 300)}`);
+  };
+  const shows = (text) => until(`document.body.innerText.includes(${JSON.stringify(text)})`, `“${text}”`);
+  /** A control found by its accessible label or placeholder; React hydrates before we touch it. */
+  const field = (label) => `[...document.querySelectorAll("input, textarea, select")].find((e) => e.getAttribute("aria-label") === ${JSON.stringify(label)} || e.placeholder === ${JSON.stringify(label)})`;
+  // the screen's own controls win over same-named ones in the header
+  const button = (text) => `[...document.querySelectorAll("main button, main a[href]"), ...document.querySelectorAll("button, a[href]")].find((e) => e.textContent.trim() === ${JSON.stringify(text)} && !e.disabled)`;
+  return {
+    exceptions, run, until, shows, field,
+    async go(path) {
+      await page.s("Page.navigate", { url: WEB + path });
+      await until(`location.pathname === ${JSON.stringify(path)} && document.readyState === "complete" && !!document.querySelector("h1")`, path);
+      await sleep(500);   // let the first requests settle
+    },
+    async type(label, value) {
+      await until(`!!(${field(label)})`, `the “${label}” field`);
+      await run(`(() => { const e = ${field(label)}; e.focus(); e.select?.(); })()`);
+      await page.s("Input.insertText", { text: value });
+    },
+    async click(text) {
+      await until(`!!(${button(text)})`, `the “${text}” button`);
+      await run(`(${button(text)}).click()`);
+    },
+    close: page.close,
+  };
+}
+
+const apiFetch = async (path) => {
+  const token = (await (await fetch(`${API}/auth/v1/token`, { method: "POST" })).json()).access_token;
+  return fetch(`${API}/v1${path}`, { headers: { authorization: `Bearer ${token}` } });
+};
+
+const JOURNEYS = [
+  ["Write a draft by hand, save a version, reload, export", "desktop", async (p) => {
+    // without an approved Brand Kit the screen says so and does not offer the button
+    await p.go(`${B}/create`);
+    await p.shows("Approve a Brand Kit version before writing");
+    await fetch(`${API}/__kit`, { method: "POST" });
+    await p.go(`${B}/create`);
+    await p.type("Title", "Journey draft");
+    await p.click("Start writing");
+    await p.until(`/\\/content\\/[0-9a-f-]{36}$/.test(location.pathname) && document.querySelector("h1")?.textContent === "Journey draft"`, "the editor");
+    const id = (await p.run("location.pathname")).split("/").pop();
+    await p.until(`!!document.querySelector("main textarea")`, "an editable block");
+    await p.run(`document.querySelector("main textarea").focus()`);
+    await p.type(await p.run(`document.querySelector("main textarea").getAttribute("aria-label")`), "Fresh bread every morning.");
+    await p.click("Save version");
+    await p.shows("Saved as a new version.");
+    await p.go(`${B}/content/${id}`);
+    await p.until(`[...document.querySelectorAll("main textarea")].some((e) => e.value === "Fresh bread every morning.")`, "the saved text after a reload");
+    await p.shows("v2");
+    const out = await apiFetch(`/workspaces/${ids.w}/brands/${ids.b}/content/${id}/export?format=txt`);
+    const text = await out.text();
+    if (out.status !== 200 || !text.includes("Fresh bread every morning.")) throw new Error(`export: ${out.status} ${text.slice(0, 120)}`);
+    await p.go(`${B}/content`);
+    await p.shows("Journey draft");
+  }],
+  ["Add a brand", "desktop", async (p) => {
+    await p.go(`${W}/brands`);
+    await p.click("Add brand");
+    await p.type("Brand name", "Journey Cafe");
+    await p.click("Create");
+    await p.until(`/\\/b\\/[0-9a-f-]{36}\\/onboarding$/.test(location.pathname)`, "brand set-up");
+    await p.go(`${W}/brands`);
+    await p.shows("Journey Cafe");
+  }],
+  ["Invite a teammate: the link is shown and no email is claimed", "desktop", async (p) => {
+    await p.go(`${W}/settings/members`);
+    await p.type("Email", "teammate@example.test");
+    await p.click("Invite");
+    await p.shows("No email was sent. Share this invite link yourself");
+    await p.shows("/invite/");
+  }],
+  ["Create an API key, see it once, revoke it", "desktop", async (p) => {
+    await p.go(`${W}/settings/api-keys`);
+    await p.type("Key name", "Journey key");
+    await p.click("Create key");
+    await p.shows("Copy this key now");
+    await p.click("Revoke");
+    await p.shows("revoked");
+    await p.go(`${W}/settings/api-keys`);
+    await p.shows("Journey key");
+    if (await p.run(`document.body.innerText.includes("Copy this key now")`)) throw new Error("the secret was shown a second time");
+  }],
+  ["Schedule and cancel workspace deletion; a wrong name is refused", "desktop", async (p) => {
+    await p.go(`${W}/settings/members`);
+    await p.shows("Removal is switched off on this installation");
+    await p.type("Workspace name", "not the name");
+    await p.click("Schedule deletion");
+    await p.until(`!!document.querySelector("[role=alert]")?.textContent`, "a refusal");
+    await p.type("Workspace name", WORKSPACE);
+    await p.click("Schedule deletion");
+    await p.shows("Scheduled: brands, content, files and members will be removed");
+    await p.click("Cancel deletion");
+    await p.until(`!!(${p.field("Workspace name")})`, "the form to return");
+  }],
+  ["The only owner cannot delete their account", "desktop", async (p) => {
+    await p.go(`${W}/settings/members`);
+    await p.type("Your email address", EMAIL);
+    await p.click("Delete account");
+    await p.until(`/owner/i.test(document.querySelector("[role=alert]")?.textContent ?? "")`, "the sole-owner refusal");
+    if (!(await p.run(`location.pathname`)).endsWith("/members")) throw new Error("signed out despite the refusal");
+  }],
+  ["Small screens: the current section is visible in the bottom bar", "mobile", async (p) => {
+    for (const [path, label] of [[`${W}/settings/members`, "Settings"], [`${B}/community`, "Community"], [`${B}/analytics`, "Insights"]]) {
+      await p.go(path);
+      await p.until(`(() => { const a = [...document.querySelectorAll('nav[aria-label=Primary] [aria-current=page]')].find((e) => e.offsetParent !== null); if (!a || a.textContent.trim() !== ${JSON.stringify(label)}) return false; const r = a.getBoundingClientRect(); return r.left >= -1 && r.right <= innerWidth + 1; })()`, `${label} to be on screen`);
+    }
+  }],
+];
+
+const results = [];
+for (const [name, view, steps] of JOURNEYS) {
+  await fetch(`${API}/__mode?m=ok`, { method: "POST" });
+  await fetch(`${API}/__problems`);   // clear
+  const p = await browser(view);
+  let error;
+  try {
+    await steps(p);
+    if (p.exceptions.length) error = `page threw: ${p.exceptions[0]}`;
+  } catch (e) {
+    const refused = await (await fetch(`${API}/__problems`)).json();
+    error = e.message + (refused.length ? ` | API refused: ${refused.map((r) => `${r.status} ${r.method} ${r.path}`).join(", ")}` : "");
+  } finally {
+    listen();
+    await p.close();
+  }
+  results.push({ name, view, passed: !error, ...(error && { error }) });
+  console.log(`${error ? "FAIL" : "pass"}  ${name}${error ? `\n      ${error}` : ""}`);
+}
+
+mkdirSync(OUT, { recursive: true });
+writeFileSync(join(OUT, "journeys.json"), JSON.stringify({ date: new Date().toISOString().slice(0, 10), backend: "fixture (in-memory; not a database or provider)", results }, null, 1) + "\n");
+const failed = results.filter((r) => !r.passed).length;
+console.log(`\n${results.length - failed}/${results.length} journeys passed (fixture backend).`);
+close();
+process.exit(failed ? 1 : 0);

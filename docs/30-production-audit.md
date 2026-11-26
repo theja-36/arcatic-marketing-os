@@ -76,9 +76,9 @@ Evidence keys: **J** = `docs/evidence/local-journey/20261119141435.md` (33/33, 2
 | D-02 | Fixed (tests + RLS smoke) | API checks target rank; migration `0022` adds the database guard | Applying 0022 to the demo or hosted database needs the stack and your approval |
 | D-03 | Fixed (tests) | Every brand route and `/generations` checks brand visibility and per-brand role | Re-check against real row-level security |
 | D-04 | Fixed (tests) | Per-principal, per-workspace and per-address limits; 2 MB body limit | Counters are per API process: needs a shared limiter before running several |
-| D-05 | **Built, switched off by default** | Export (API + Team page). Owner schedules workspace deletion (7-day grace, cancellable); account deletion (refused for a sole owner); worker job removes files then rows for due workspaces and brands deleted 30+ days ago (`0026`, `purge.ts`; tests; RLS smoke §27 finds no rows left) | Does nothing until `DATA_PURGE_MODE=live`. Never run against real storage; Team page controls not seen in a browser. Gaps below |
+| D-05 | **Built, switched off by default** | Export (API + Team page). Owner schedules workspace deletion (7-day grace, cancellable); account deletion (refused for a sole owner); worker job removes files then rows for due workspaces and brands deleted 30+ days ago (`0026`, `purge.ts`; tests; RLS smoke §27 finds no rows left) | Does nothing until `DATA_PURGE_MODE=live`. Never run against real storage; Team page controls clicked in a browser against the fixture only (§2.2). Gaps below |
 | D-06 | **Open** | Nothing: upgrading needs approval to download packages | All of it |
-| D-07 | Fixed (production build checked) | CSP and security headers | CSP keeps `'unsafe-inline'` for scripts; signed-in pages not checked in a browser |
+| D-07 | Fixed (production build checked) | CSP and security headers | CSP keeps `'unsafe-inline'` for scripts; signed-in pages checked only in the fixture build (§2.2, no console errors) |
 | D-08 | Fixed (404 checked in browser) | Error, not-found and loading boundaries | Error boundary never triggered in a browser |
 | D-09 | Fixed for generation jobs (tests) | Maintenance run closes jobs whose workflow is gone and releases holds | Campaign topic / repurpose output rows are not updated by it; no retry button; relies on the Temporal schedule |
 | D-10 | Fixed (tests; `0023` applies) | Declared-type allow-list; delivered files checked by content; `service-files` size limit | No malware scanning |
@@ -100,6 +100,21 @@ Evidence keys: **J** = `docs/evidence/local-journey/20261119141435.md` (33/33, 2
 - A deleted brand cannot be restored from the product, even inside its 30 days.
 | D-15 | Built (tests) | The invitation is emailed through the guarded mailer; the inviter still gets the link and is told whether an email went | No email has been delivered; needs a provider and domain |
 | D-16 | Open | | Your decision before pushing |
+
+### 2.2 Screen and journey checks (2026-11-26, later)
+
+Both use an installed Chrome, headless, with the real web app and real API routes over an **in-memory fixture** (one owner, one workspace, one brand). **They are not evidence that a feature works with a database, a worker or a provider**, so no status in §3 or §4 was raised on their strength.
+
+| Check | Command | Result |
+|---|---|---|
+| Screens: 45 routes × desktop/mobile × light/dark, plus a failing and a slow server | `node scripts/ui/smoke.mjs` | 0 hard failures, no console errors. One flag: `/onboarding` shows no message when the server fails, which is expected (it loads nothing before you submit). Report and screenshots: `docs/evidence/ui/` |
+| Journeys: hand-written draft → save → reload → export; add brand; invite; API key create/revoke; schedule/cancel deletion; sole-owner refusal; mobile navigation | `node scripts/ui/journeys.mjs` | 7/7 pass (`docs/evidence/ui/journeys.json`) |
+
+These are own scripts, not Playwright (installing it needs a download). Neither runs in CI.
+
+**Found by these checks and fixed:** screens showed an empty state or nothing when the server failed; some light-theme text was below 4.5:1 contrast; unlabelled fields, missing headings/landmarks and touch targets under 24px; the mobile bottom bar left the current section off screen; Create said hand-writing was "always available" although it needs an approved Brand Kit; API-key errors were not shown; a blank Temporal address read as "Connected to".
+
+**Still not checked:** screen readers, Safari/Firefox, real devices, drag and drop, the visual and video editors with real content, populated analytics/calendar/community screens beyond the earlier demo review.
 
 ## 3. Capability matrix (provisional IDs)
 
@@ -173,7 +188,7 @@ Evidence keys: **J** = `docs/evidence/local-journey/20261119141435.md` (33/33, 2
 | ID | Capability | St | Evidence / reason |
 |---|---|---|---|
 | PB-5.1 | Social posts, captions, carousels, stories, threads, scripts, ads, email, blog generation | B | 24 content types defined; UT with fake model |
-| PB-5.2 | Hand-written drafting for text types | V | J |
+| PB-5.2 | Hand-written drafting for text types | V | J. Needs an approved Brand Kit version (the Create screen says so) |
 | PB-5.3 | Static visual posts (Fabric.js canvas, templates, export) | U | `VisualEditor`; not driven |
 | PB-5.4 | AI images, product photos, profile/banner/thumbnail assets | B | ComfyUI client + UT; needs GPU and licensed model |
 | PB-5.5 | AI video | M | Only timeline editing of uploaded media; no generative video |
@@ -315,7 +330,7 @@ Documents 01–09 exist (PRD, IA, schema, API, AI workflows, integration matrix,
 | Privacy | D-05. Customer content will be sent to AI, crawling and publishing providers: needs a DPA list, retention terms and a privacy notice. Langfuse traces include prompts and outputs |
 | Reliability | D-09, D-11. Single worker process. No backups or restore drill. Supabase Free pauses and caps uploads at 50 MB. Local Temporal is in-memory |
 | Performance | No load test. No pagination on some lists (limits of 5,000–20,000 rows read into memory in places). No caching or CDN plan |
-| Accessibility | Never audited (no contrast, keyboard or screen-reader pass) |
+| Accessibility | Own contrast, label, focus and touch-target checks pass on all routes (§2.2). No screen-reader pass, no standard tool run, no real devices |
 | Operational | No monitoring, alerting, on-call, runbooks or incident process. Migrations are forward-only. Disk on this Mac is low (15 GB free) |
 
 ## 7. Remaining manual-only verification

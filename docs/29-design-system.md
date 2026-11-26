@@ -14,4 +14,6 @@ Source of truth: `packages/ui/src/tokens.css` (tokens) and `packages/ui/src/inde
 
 Primitives: `Button` (primary/secondary/ghost/danger), `Card`, `Input`, `Badge` (dot + text), `EmptyState`, `ProgressBar`, `Skeleton`, `PageHeader`, `Metric` (with `sample` marker).
 Patterns: section tabs live in the shell (`lib/nav.ts`), not in pages; demo/sample data is always labelled ("sample" marker, demo strip); "not configured" and "no data" are different states from zero.
-Accessibility already in place: skip link, `:focus-visible` ring on all controls, `aria-current` on navigation, `role="status"` for feedback, drag has a non-drag alternative. **Not yet audited:** automated contrast/axe run, screen-reader pass, mobile layouts of every page.
+Accessibility already in place: skip link, `:focus-visible` ring on all controls, `aria-current` on navigation, `role="status"` for feedback, drag has a non-drag alternative. Light theme values changed on 2026-11-26 to reach 4.5:1 on the surfaces they sit on: `--text-subtle` `#6d6558`, `--success` `#096a47`, `--warning` `#874e05`.
+
+**Checked (2026-11-26)** by `node scripts/ui/smoke.mjs`: contrast of visible text, labels, headings, landmarks, small-screen touch targets, horizontal overflow, keyboard focus visibility and reduced motion, every route, light and dark, desktop and mobile (own checks against a fixture backend; results in `docs/evidence/ui/`). **Not audited:** axe or another standard tool, screen readers, text over gradients, content below the first screenful in screenshots, populated screens, Safari and Firefox.

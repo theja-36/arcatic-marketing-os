@@ -1,0 +1,41 @@
+{
+ "date": "2026-11-26",
+ "backend": "fixture (in-memory; not a database or provider)",
+ "results": [
+  {
+   "name": "Write a draft by hand, save a version, reload, export",
+   "view": "desktop",
+   "passed": true
+  },
+  {
+   "name": "Add a brand",
+   "view": "desktop",
+   "passed": true
+  },
+  {
+   "name": "Invite a teammate: the link is shown and no email is claimed",
+   "view": "desktop",
+   "passed": true
+  },
+  {
+   "name": "Create an API key, see it once, revoke it",
+   "view": "desktop",
+   "passed": true
+  },
+  {
+   "name": "Schedule and cancel workspace deletion; a wrong name is refused",
+   "view": "desktop",
+   "passed": true
+  },
+  {
+   "name": "The only owner cannot delete their account",
+   "view": "desktop",
+   "passed": true
+  },
+  {
+   "name": "Small screens: the current section is visible in the bottom bar",
+   "view": "mobile",
+   "passed": true
+  }
+ ]
+}
