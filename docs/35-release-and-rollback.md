@@ -32,7 +32,7 @@ pnpm audit --prod
 
 ## 2. Migrations
 
-**Pending for hosted staging:** it was last at `0020`. Files `0021`–`0028` are not applied to the hosted, local demo or any other real database.
+**Pending for hosted staging:** it was last at `0020`. Files `0021`–`0029` are not applied to the hosted, local demo or any other real database.
 
 | # | Adds | Changes existing behaviour | Reversal if needed |
 |---|---|---|---|
@@ -44,6 +44,7 @@ pnpm audit --prod
 | 0026 | `deletion_requests` | No | Drop the table (forgets scheduled deletions) |
 | 0027 | `ai_spend_micros` function | No | Drop the function |
 | 0028 | `campaigns.reference_media_ids` | No (new column with a default) | Drop the column |
+| 0029 | Removes visitor table privileges and `TRUNCATE` from client roles (D-19) | Only where the older default privileges exist | Grant them again (not advised) |
 
 **Procedure**
 
@@ -55,7 +56,7 @@ pnpm audit --prod
 
 **Rules.** Apply migrations **before** deploying the code that needs them. Migrations are forward-only; to undo, write a new migration. Make changes in two releases when old and new code must both work: add first, remove later. The reversal column above is a design note: **no down script has been written or tested.**
 
-**Order for this release:** `0021`–`0028`, then code. The new code needs `0025` and `0027` for any AI call once a spend limit is set, and `0028` for campaign screens and campaign drafting; it fails without them.
+**Order for this release:** `0021`–`0029`, then code. The new code needs `0025` and `0027` for any AI call once a spend limit is set, and `0028` for campaign screens and campaign drafting; it fails without them.
 
 ## 3. Deploy
 

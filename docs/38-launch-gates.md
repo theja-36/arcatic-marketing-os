@@ -2,18 +2,18 @@
 
 Labels: **local verified** → **hosted-staging verified** → **launch ready**. A label applies only to what its evidence covers.
 
-**Current label (2026-11-26): not launch ready, not hosted-staging verified.** "Local verified" applies only to the capabilities marked **V** in [30 §3](30-production-audit.md), on runs of 2026-11-18/19 against a local database that **could not be re-run** today. Everything built since has unit, API or fixture-browser tests only.
+**Current label (2026-11-26): not launch ready, not hosted-staging verified.** "Local verified" applies only to the capabilities marked **V** in [30 §3](30-production-audit.md). The current code was run against a real local database and worker on 2026-11-26 ([30 §2.3](30-production-audit.md)); that run did not cover every capability.
 
 ## Gate A — Local verified (current release)
 
 | # | Gate | Result |
 |---|---|---|
 | A1 | Typecheck, unit and API tests | **Pass** (1 render test skipped) |
-| A2 | Migrations apply to an empty database; row-level security and grants checks | **Pass** (28 migrations, smoke sections 1–29), with pgvector replaced by a placeholder |
+| A2 | Migrations apply to an empty database; row-level security and grants checks | **Pass** (29 migrations, smoke sections 1–29, on a real Supabase database) |
 | A3 | Production web build | **Pass** |
 | A4 | Screen and journey checks | **Pass** on a fixture backend |
-| A5 | Journeys against a real local database and worker with the current code | **Fail — not run** (local stack images missing) |
-| A6 | Vector search checked with real pgvector | **Fail — not run** |
+| A5 | Journeys against a real local database and worker with the current code | **Pass** (31/31 and 40/40; Temporal schedules not covered) |
+| A6 | Vector search checked with real pgvector | **Pass** (made-up vectors; no embedding model) |
 | A7 | Video render with FFmpeg | **Fail — not run** |
 | A8 | No critical or high dependency advisories | **Fail** (audit D-06) |
 | A9 | Secret scan of tree and history | **Pass**, rerun at the end of 2026-11-26 (own scanner) |
@@ -25,7 +25,7 @@ Labels: **local verified** → **hosted-staging verified** → **launch ready**.
 | # | Gate | Result |
 |---|---|---|
 | B1 | Gate A | Fail |
-| B2 | Deployed from a commit; migrations `0021`–`0028` applied after an approved dry run | Not started |
+| B2 | Deployed from a commit; migrations `0021`–`0029` applied after an approved dry run | Not started |
 | B3 | `pnpm staging:preflight` all pass | Not started |
 | B4 | Hosted journeys: sign-up, brand, knowledge, draft, approval, export, invite email | Not started |
 | B5 | Tenant-isolation checks against the hosted project with two test workspaces | Not started |

@@ -8,6 +8,8 @@ Audit date: 2026-11-26. Branch: `production-completion` (local, not pushed). Bas
 2. **A page, route, table or passing unit test is not counted as a verified feature.**
 3. **The local database stack could not be started during Phase 1.** The Supabase containers and images are no longer present in Docker (the data volumes `supabase_db_arcatic-os` and `supabase_storage_arcatic-os` still exist). Re-downloading them needs approval. So no database, RLS, journey, API-with-database or browser check was re-run on this date. Statuses marked **V** rely on recorded runs from 2026-11-18/19 and say so.
 
+   **Update, later the same day:** the download was approved and the current code was run against a real database, API and worker. Results are in §1.1 and §2.3; §1 above them describes the state at audit time.
+
 ### Status codes
 
 | Code | Meaning |
@@ -19,7 +21,7 @@ Audit date: 2026-11-26. Branch: `production-completion` (local, not pushed). Bas
 | **M** | Missing |
 | **B** | Externally blocked: cannot be verified or finished without credentials, hosting, a device or an approval (the note says how much code exists) |
 
-Evidence keys: **J** = `docs/evidence/local-journey/20261119141435.md` (33/33, 2026-11-19) · **E2E** = `docs/evidence/phase12/local-staging-20261118105925/` (98 checks, 2026-11-18) · **RLS-n** = section n of `supabase/tests/smoke/10_rls_smoke.sql` (database only; last full pass 2026-11-18/19, **not re-run today**) · **UT** = unit/API tests run today with fakes.
+Evidence keys: **J** = `docs/evidence/local-journey/20261119141435.md` (33/33, 2026-11-19) · **E2E** = `docs/evidence/phase12/local-staging-20261118105925/` (98 checks, 2026-11-18) · **RLS-n** = section n of `supabase/tests/smoke/10_rls_smoke.sql` (database only; all sections passed on a real Supabase database on 2026-11-26) · **UT** = unit/API tests run today with fakes · **J2** = `docs/evidence/local-journey/20261126175333.md` (31/31, 2026-11-26) · **PR** = `docs/evidence/local-programme/20261126175448.md` (40/40, 2026-11-26).
 
 ## 1. Checks run today
 
@@ -47,11 +49,17 @@ Evidence keys: **J** = `docs/evidence/local-journey/20261119141435.md` (33/33, 2
 |---|---|
 | Typecheck | Pass, 9/9 |
 | Unit + API tests | Pass: core 236, api 194, jobs 94 (1 skipped), ai 41, integrations 37, web 22, database 10 |
-| Migrations, RLS smoke, grants (`scripts/local/db-check.sh`) | Pass: 28 migrations, sections 1–29; **pgvector replaced by a placeholder** |
-| Screen and journey checks | Pass on the fixture: 46 routes, 9 journeys (§2.2) |
-| Secret scan, tree and history | 0 hits (822 files) |
+| Migrations on a real Supabase database (PostgreSQL 17, pgvector 0.8.2) | Pass: 29 migrations |
+| Row-level security smoke (sections 1–29) and grants, on that database | Pass, after D-19 was fixed (grants failed before) |
+| Vector and hybrid knowledge search with real pgvector | Pass (`supabase/tests/real/30_vector_search.sql`) |
+| `scripts/local/db-check.sh` (throwaway Postgres) | Pass: now also checks a database with Supabase's older default privileges |
+| Demo seed and `demo:verify` through the real API, worker and web app | Pass: every listed page and API read |
+| Real journeys | `demo:journey` 31/31, `demo:programme` 40/40 |
+| Built-in browser on the real stack | Sign-in, Team, Audit log, Channels, content editor, one channel copy by click |
+| Screen checks on the fixture | 46 routes (before today's two small screen fixes); 9/9 journeys re-run after them |
+| Secret scan, tree and history | 0 hits (829 files and history; own scanner) |
 | Dependency audit | **Fail**: 3 critical, 7 high, 28 moderate, 2 low. Production tree only: 6 high (`nodemailer`, `postcss`), 18 moderate, 1 low |
-| Real database through the running app, hosted anything, any provider | **Not run** |
+| Hosted anything, any AI, social, payment or email provider | **Not run** |
 
 ## 2. Severity-ranked defects
 
@@ -77,6 +85,10 @@ Evidence keys: **J** = `docs/evidence/local-journey/20261119141435.md` (33/33, 2
 | D-16 | Info | The GitHub repository `theja-36/arcatic-os` is **public**. Pushed files reveal a shared Coolify/Traefik host (no hostname or IP). Four older local commits not yet pushed include the staging domain and a server IP (`docs/26`). Decide before pushing | `gh repo view`, grep |
 | D-17 | **High** | A campaign brief's audience, offer, key message and references were never passed to drafting. **Fixed** (tests) | Found while adding media references |
 | D-18 | Low | The shared card component overrode smaller padding that screens asked for. **Fixed** (screens rechecked) | Seen in screenshots |
+| D-19 | Medium | On a Supabase database with its older default privileges (every local stack), anonymous visitors held table privileges on 70+ tables, and visitors and signed-in users held `TRUNCATE`, which row-level security does not cover. No policy let a visitor read rows and the REST API offers no truncate, so no way to exploit it was found. **Fixed** by migration `0029`; applied only to the test database | Grants check on a real database |
+| D-20 | Low | Settings → Channels said publishing was "not set up" and "No accounts yet" while its data was still loading or had failed. **Fixed** (typecheck; fixture journeys) | Seen in the browser |
+| D-21 | Low | The editor showed internal channel keys ("Gbp", "Tiktok", "linkedin version"). **Fixed** (seen in the browser) | Seen in the browser |
+| D-22 | Low | The development console reports a missing list `key` in the workspace layout. **Open**; cause not found | Browser console |
 
 ### 2.1 Fixes made after the audit (2026-11-26)
 
@@ -87,8 +99,8 @@ Evidence keys: **J** = `docs/evidence/local-journey/20261119141435.md` (33/33, 2
 | ID | State | What changed | Still open |
 |---|---|---|---|
 | D-01 | Fixed (tests) | IPv6 allow-list, trailing-dot names, extra reserved ranges | DNS rebinding between check and fetch |
-| D-02 | Fixed (tests + RLS smoke) | API checks target rank; migration `0022` adds the database guard | Applying 0022 to the demo or hosted database needs the stack and your approval |
-| D-03 | Fixed (tests) | Every brand route and `/generations` checks brand visibility and per-brand role | Re-check against real row-level security |
+| D-02 | Fixed (tests + RLS smoke) | API checks target rank; migration `0022` adds the database guard | Applying 0022 to the demo or hosted database needs your approval |
+| D-03 | Fixed (tests) | Every brand route and `/generations` checks brand visibility and per-brand role | Re-checked on a real database for brand lists and content (PR 2a–2i); not every route |
 | D-04 | Fixed (tests) | Per-principal, per-workspace and per-address limits; 2 MB body limit | Counters are per API process: needs a shared limiter before running several |
 | D-05 | **Built, switched off by default** | Export (API + Team page). Owner schedules workspace deletion (7-day grace, cancellable); account deletion (refused for a sole owner); worker job removes files then rows for due workspaces and brands deleted 30+ days ago (`0026`, `purge.ts`; tests; RLS smoke §27 finds no rows left) | Does nothing until `DATA_PURGE_MODE=live`. Never run against real storage; Team page controls clicked in a browser against the fixture only (§2.2). Gaps below |
 | D-06 | **Open** | Nothing: upgrading needs approval to download packages | All of it |
@@ -130,9 +142,17 @@ These are own scripts, not Playwright (installing it needs a download). Neither 
 
 **Still not checked:** screen readers, Safari/Firefox, real devices, drag and drop, the visual and video editors with real content, populated analytics/calendar/community screens beyond the earlier demo review.
 
+### 2.3 Real-stack run (2026-11-26, after approval to download)
+
+A **new, separate** Supabase project (`arcatic-verify`, outside the repository) held a fresh database with all 29 migrations. The existing demo volumes were backed up and never mounted. Temporal was the local test server; email, AI and social providers were not configured. Publishing used a **stand-in for Postiz on this machine**, in dry run: it received two read requests and no post or upload.
+
+Not covered: Temporal schedules (the test server refused both, so billing, analytics and maintenance runs did not execute), real file deletion, invitations by email, API keys from an external client, video rendering, any provider.
+
+Observed once and not explained: on first visits to the development web server some screens waited about 20 seconds before requesting data; repeat visits took about 2 seconds. A production build against this stack was not measured.
+
 ## 3. Capability matrix (provisional IDs)
 
-**Totals now (117 provisional rows):** V 21 · U 41 · P 20 · S 0 · M 3 · B 32. At audit time: V 21 · U 31 · P 28 · S 0 · M 5 · B 32. Rows moved only to **U** or **P** since: nothing new has been verified end to end. These are counts of rows, not a percentage of completeness; rows differ greatly in size. Competitive gaps (13): V 0 · U 2 · P 7 · M 3 · B 1.
+**Totals now (117 provisional rows):** V 24 · U 38 · P 20 · S 0 · M 3 · B 32. At audit time: V 21 · U 31 · P 28 · S 0 · M 5 · B 32. Three rows moved to **V** on the real-stack run of §2.3: PB-1.4, 1.5 and 7.11. These are counts of rows, not a percentage of completeness; rows differ greatly in size. Competitive gaps (13): V 0 · U 2 · P 7 · M 3 · B 1.
 
 ### Phase 0 — Audit and architecture
 | ID | Capability | St | Evidence / reason |
@@ -149,15 +169,15 @@ These are own scripts, not Playwright (installing it needs a download). Neither 
 | PB-1.1 | Authentication (email link, session) | V | E2E, J sign real users in (password grant). Magic-link/reset on hosted: B |
 | PB-1.2 | Organisations, workspaces, brands | V | RLS-1…6, J (existing data); organisation creation UI not re-driven |
 | PB-1.3 | Users, invitations, member management | U | Invite (emailed when a provider exists), accept, roles, brand limits; D-02 fixed. No email ever delivered; screens driven on the fixture only |
-| PB-1.4 | Roles and permissions, brand members | U | RLS-1…6, 29; brand access screen added; D-03 fixed. Per-brand role override has no screen. Not re-driven through the API on a real database |
-| PB-1.5 | Audit logs | U | Triggers on 10+ tables; RLS-24; Settings → Audit log added (fixture only) |
+| PB-1.4 | Roles and permissions, brand members | V | RLS-1…6, 29 and PR 2a–2i on a real database: owner limits a member to a brand, API and database both refuse the other brand. Per-brand role override has no screen |
+| PB-1.5 | Audit logs | V | PR 5, 5b, 6b: entries listed and paged through the API, refused to an editor; screen seen in the browser |
 | PB-1.6 | Settings | U | Workspace settings pages |
 | PB-1.7 | API keys | U | UT; request limits added (D-04); never used by an external client |
 | PB-1.8 | File storage (private, per-workspace) | V | E2E uploads deliverables to real local Storage; D-10 open |
 | PB-1.9 | Background-job infrastructure | P | Idempotent start, progress, cancel; stuck generation jobs are now closed (D-09). Topic and repurpose rows are not repaired; no retry or dead-letter screen |
 | PB-1.10 | Error handling | U | API envelope; web error, not-found and loading boundaries and failed-load notices added. Error boundary never triggered in a browser |
 | PB-1.11 | Base design system | U | `docs/29`; 46 routes reviewed light/dark, desktop/mobile on the fixture. Not reviewed with real content on all screens |
-| PB-1.12 | Database schema + RLS + pgvector | V | 74 tables, RLS-1…24 (not re-run today) |
+| PB-1.12 | Database schema + RLS + pgvector | V | 29 migrations and RLS 1–29 on a real Supabase database, 2026-11-26 |
 
 ### Phase 2 — Onboarding and brand intelligence
 | ID | Capability | St | Evidence / reason |
@@ -182,7 +202,7 @@ These are own scripts, not Playwright (installing it needs a download). Neither 
 | PB-3.7 | Social-account reference sources | M | Not built |
 | PB-3.8 | Media library | P | Folders, upload, picker; tagging/search/replace not verified |
 | PB-3.9 | External image URL import with security checks | U | Built; D-01 fixed (tests). DNS rebinding between check and fetch remains |
-| PB-3.10 | Embeddings and semantic retrieval | B | pgvector verified; no embedding model run; keyword search works (RLS-12) |
+| PB-3.10 | Embeddings and semantic retrieval | B | Vector and hybrid search checked with real pgvector and made-up vectors; no embedding model run; keyword search works |
 | PB-3.11 | Source metadata, permissions, freshness, tags, summary | U | Columns and UI; summaries need AI |
 
 ### Phase 4 — Strategy and campaigns
@@ -193,7 +213,7 @@ These are own scripts, not Playwright (installing it needs a download). Neither 
 | PB-4.3 | Edit every generated field, revisions | U | RLS-13; editor not fully driven |
 | PB-4.4 | Campaign records (dates, goals, audience, channels, frequency, types, volume, review window) | V | J cadence/references round-trip |
 | PB-4.5 | Audience model (reusable personas) | P | Campaigns pick Brand Kit audiences or free text, and the text now reaches drafting (D-17). No separate persona records |
-| PB-4.6 | Campaign media references | U | Up to 4 reference images per campaign, passed to drafting (`0028`, tests). Never seen by a real model |
+| PB-4.6 | Campaign media references | U | Up to 4 reference images per campaign: saving and refusal of foreign images driven (PR 3, 3b). Passing them to drafting is tested with fakes only; no real model |
 | PB-4.7 | Topic planning and manual drafting | V | J |
 | PB-4.8 | Scheduled/automatic and immediate generation | B | Runner workflow + UT; needs AI and a real Temporal server |
 | PB-4.9 | Concurrent campaigns, pause/resume/cancel | U | RLS-14, in-process Temporal tests |
@@ -218,7 +238,7 @@ These are own scripts, not Playwright (installing it needs a download). Neither 
 | PB-5.15 | Credit cost preview, reservation, settlement | P | Ledger V at database level (RLS-7); never exercised by a real generation |
 | PB-5.16 | Full provenance (prompt, model, inputs, brand snapshot, sources, cost, feedback) | U | Stored by code; no real run |
 | PB-5.17 | Platform previews and export | V | J export; previews seen in browser 2026-11-19 |
-| PB-5.18 | Per-channel variants in one composer | P | A linked copy per channel, checked and approved on its own (tests, fixture journey). No side-by-side composer |
+| PB-5.18 | Per-channel variants in one composer | P | A linked copy per channel, checked and approved on its own (J-level: PR 1–1d, one click in the browser). No side-by-side composer |
 
 ### Phase 6 — Media and video
 | ID | Capability | St | Evidence / reason |
@@ -237,15 +257,15 @@ These are own scripts, not Playwright (installing it needs a download). Neither 
 |---|---|---|---|
 | PB-7.1 | Unified calendar (campaigns, drafts, approvals, scheduled, published, failed) | P | Month/agenda, move by drag or date field; real-pointer drag unverified; no queue/list view |
 | PB-7.2 | Connected accounts, OAuth flows, account permissions | B | Via Postiz; code + UT |
-| PB-7.3 | Channel selection, crossposting, target toggles | U | `PublishPanel`; blocked at delivery |
-| PB-7.4 | Scheduling and approval gate before publishing | V | RLS-18 (database); delivery not possible |
+| PB-7.3 | Channel selection, crossposting, target toggles | U | `PublishPanel`; one target scheduled through the real API (PR 4e). Crossposting to several accounts not driven; delivery blocked |
+| PB-7.4 | Scheduling and approval gate before publishing | V | RLS-18; PR 4e–4i through the real API and worker; delivery not possible |
 | PB-7.5 | Retry and failure handling | U | In-process Temporal tests |
 | PB-7.6 | Platform-specific validation | U | `publishing/validate.ts` UT, incl. JPEG-only images for Instagram; channel table on Settings → Channels. No platform has accepted or refused anything |
 | PB-7.7 | Instagram, Facebook, LinkedIn, X, TikTok, YouTube delivery | B | Postiz instance, platform apps and reviews |
 | PB-7.8 | Google Business Profile adapter | B | Via Postiz only; no separate direct adapter |
 | PB-7.9 | WordPress adapter | B | Own adapter + UT; needs a test site |
 | PB-7.10 | Email (Mautic) and Mailchimp | P | Mautic client B; Mailchimp M |
-| PB-7.11 | Dry-run mode for publishing | U | `PUBLISH_MODE=dry_run` (`0024`, tests); the screen says so. Never run with a real scheduler |
+| PB-7.11 | Dry-run mode for publishing | V | PR 4a–4j: real scheduler and worker end the job as a dry run, nothing sent to the stand-in service, content not marked published |
 | PB-7.12 | Permission, rate-limit awareness, reversibility | P | Permissions yes; no per-platform rate limiter; no unpublish |
 
 ### Phase 8 — Analytics and learning
@@ -293,7 +313,7 @@ These are own scripts, not Playwright (installing it needs a download). Neither 
 | ID | Capability | St | Evidence / reason |
 |---|---|---|---|
 | PB-12.1 | Service request → delivery → approval → billing | V | E2E 98/98; RLS-23,24 |
-| PB-12.2 | Scheduled service maintenance | U | Activity tests; schedules not run |
+| PB-12.2 | Scheduled service maintenance | U | Activity tests. The local test server cannot create Temporal schedules, so none has run |
 | PB-12.3 | PWA: install, offline | V | Desktop Chrome, local; Android B |
 | PB-12.4 | Mobile approvals, quick create, calendar, assets, status | P | `/m` hub; day-to-day use never walked through |
 | PB-12.5 | Push notifications | P | Desktop display observed once; closed-app and Android UNVERIFIED |
@@ -302,10 +322,10 @@ These are own scripts, not Playwright (installing it needs a download). Neither 
 ### Cross-cutting engineering principles
 | ID | Capability | St | Evidence / reason |
 |---|---|---|---|
-| PB-X.1 | Tenant isolation | U | Composite foreign keys and RLS; D-02 and D-03 fixed (tests, RLS smoke 1–29). No two-tenant test through the running API |
+| PB-X.1 | Tenant isolation | U | Composite foreign keys and RLS 1–29 on a real database; non-member and limited-member refusals through the API (J2, PR 2). No route-by-route test with a second tenant |
 | PB-X.2 | Idempotent, retryable, observable, cancellable jobs with history | P | D-09 and D-11 partly fixed: stuck-job closing, queue health, worker health. No metrics, alerting or retry action |
 | PB-X.3 | Swappable providers behind adapters | P | Adapters per service, provider setup states, AI cost record and spend limits. No single shared adapter contract; costs of other providers not recorded |
-| PB-X.4 | Connected-account secret encryption | U | Encrypted secrets, service-only (RLS-18); key rotation not designed |
+| PB-X.4 | Connected-account secret encryption | U | Encrypted secrets, unreadable to a signed-in owner, loaded by the real worker (PR 4d, 4f). Stored value not inspected; key rotation not designed |
 
 ### Deliverables requested in the brief
 Documents 01–09 exist (PRD, IA, schema, API, AI workflows, integration matrix, jobs, credits, security, testing, deployment, build plan). They are design documents, not capabilities, and are not counted above.
@@ -345,7 +365,7 @@ Documents 01–09 exist (PRD, IA, schema, API, AI workflows, integration matrix,
 | Reliability | D-09, D-11. Single worker process. No backups or restore drill. Supabase Free pauses and caps uploads at 50 MB. Local Temporal is in-memory |
 | Performance | No load test. No pagination on some lists (limits of 5,000–20,000 rows read into memory in places). No caching or CDN plan |
 | Accessibility | Own contrast, label, focus and touch-target checks pass on all routes (§2.2). No screen-reader pass, no standard tool run, no real devices |
-| Operational | No monitoring, alerting, on-call, runbooks or incident process. Migrations are forward-only. Disk on this Mac is low (15 GB free) |
+| Operational | No monitoring, alerting, on-call, runbooks or incident process. Migrations are forward-only. Disk on this Mac is critically low (about 2 GB free after the test stack was stopped; it fell to 0.6 GB while the web app was compiling) |
 
 ## 7. Remaining manual-only verification
 

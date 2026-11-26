@@ -27,6 +27,7 @@
     "demo:seed": "tsx --env-file=.env scripts/local/seed-demo.ts",
     "demo:verify": "tsx --env-file=.env scripts/local/verify-demo.ts",
     "demo:journey": "tsx --env-file=.env scripts/local/journey-check.ts",
+    "demo:programme": "tsx --env-file=.env scripts/local/programme-check.ts",
     "demo:community": "tsx --env-file=.env scripts/local/seed-community.ts"
   },
   "devDependencies": {

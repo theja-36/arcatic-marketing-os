@@ -16,6 +16,20 @@ Everything uses the existing local Supabase stack (`supabase start`, project `ar
 
 `.env` (git-ignored, mode 600) holds local-only values. `pnpm demo:seed` creates the demo workspace (idempotent; `--reset-demo` removes only that organisation and recreates it); `pnpm demo:verify` checks every page and API read.
 
+## Separate test stack (2026-11-26)
+
+The original containers and images were gone, so a second project, `arcatic-verify`, was created **outside the repository** in `../.verify-stack`, with the CLI in `../.tools`. It uses the same ports and local keys, holds all 29 migrations and the demo data, and is not linked to any hosted project. The old `arcatic-os` volumes are untouched and still need `0022`–`0029` approved before use; copies are in `../backups/2026-11-26-local-supabase/`.
+
+Start it from `../.verify-stack` (stop it the same way with `stop`; data is kept):
+
+```bash
+../.tools/supabase-2.122.1/node_modules/.bin/supabase start -x edge-runtime,studio,postgres-meta,vector,logflare,imgproxy,supavisor
+```
+
+New migrations must be copied into `../.verify-stack/supabase/migrations` before `supabase db reset` there.
+
+`pnpm demo:journey` and `pnpm demo:programme` are the real-stack checks. The second needs the API and worker started with `POSTIZ_URL=http://127.0.0.1:4099` (a stand-in it runs itself). It adds sample drafts, a stand-in channel and audit entries to the demo workspace.
+
 ## Sign in
 Open http://localhost:3000/sign-in. The **Local demo sign-in** card (only shown when `NEXT_PUBLIC_LOCAL_DEMO=1`) signs you in as: customer owner, editor, reviewer, service-desk manager or specialist. No email is needed.
 
