@@ -132,12 +132,19 @@ createServer(async (req, res) => {
   if (url.pathname === "/__posts") {
     const mine = { workspace_id: IDS.workspace, brand_id: IDS.brand };
     await store.db.from("content_items").insert({ id: "queued-item", ...mine, title: "Queued post", status: "approved" });
-    await store.db.from("connected_accounts").insert({ id: "queued-account", ...mine, display_name: "Fixture Page", channel: "facebook" });
+    await store.db.from("connected_accounts").insert({ id: "queued-account", ...mine, display_name: "Fixture Page", channel: "facebook", status: "active", enabled: true, min_role: "editor", settings: {} });
     const post = { ...mine, content_item_id: "queued-item", connected_account_id: "queued-account", enabled: true, revision: 0, attempts: 0, external_url: null };
     await store.db.from("schedules").insert([
       { ...post, id: "queued-next", status: "scheduled", publish_at: new Date(Date.now() + 2 * 86_400_000).toISOString(), last_error: null },
       { ...post, id: "queued-failed", status: "failed", publish_at: new Date(Date.now() - 86_400_000).toISOString(), last_error: { message: "The page refused the post." } },
     ]);
+    return json(200, { ok: true });
+  }
+  if (url.pathname === "/__slots") {
+    const mine = { workspace_id: IDS.workspace, brand_id: IDS.brand };
+    await store.db.from("connected_accounts").insert({ id: "bbbbbbbb-bbbb-4bbb-8bbb-000000000001", ...mine, display_name: "Fixture Slots", channel: "facebook", transport: "postiz", provider: "postiz:facebook", external_id: "slots", status: "active", enabled: true, min_role: "editor", settings: {}, posting_times: null });
+    await store.db.from("content_versions").insert({ id: "cccccccc-cccc-4ccc-8ccc-000000000002", ...mine, content_item_id: "cccccccc-cccc-4ccc-8ccc-000000000001", version: 1, origin: "human", body: { format: 1, doc: { format: 1, blocks: [{ id: "b1", kind: "body", text: "Fresh bread from eight.", origin: "human" }] } }, media_asset_ids: [] });
+    await store.db.from("content_items").insert({ id: "cccccccc-cccc-4ccc-8ccc-000000000001", ...mine, type: "social_post", channel: "facebook", language: "en", title: "Slot post", status: "draft", current_version_id: "cccccccc-cccc-4ccc-8ccc-000000000002" });
     return json(200, { ok: true });
   }
   if (url.pathname.startsWith("/__blob/") && req.method === "GET") {

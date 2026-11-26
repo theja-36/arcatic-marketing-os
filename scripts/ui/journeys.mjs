@@ -245,6 +245,47 @@ const JOURNEYS = [
     await p.shows("Cancelled");
     if (await p.run("document.documentElement.scrollWidth > innerWidth + 1")) throw new Error("the page scrolls sideways");
   }],
+  ["Posting times: set them on an account, then add a draft to the queue", "mobile", async (p) => {
+    await fetch(`${API}/__slots`, { method: "POST" });
+    const draft = "cccccccc-cccc-4ccc-8ccc-000000000001";
+    const sideways = async () => { if (await p.run("document.documentElement.scrollWidth > innerWidth + 1")) throw new Error("the page scrolls sideways"); };
+    const edit = `document.querySelector('button[aria-label="Edit posting times for Fixture Slots"]')`;
+    const publishTick = `[...document.querySelectorAll("main label")].find((l) => l.textContent.includes("Fixture Slots"))?.querySelector("input")`;
+    await p.go(`${B}/content/${draft}`);
+    await p.until(`!!(${publishTick})`, "the account in the publish panel");
+    await p.run(`(${publishTick}).click()`);
+    await p.until(`!![...document.querySelectorAll("main label")].find((l) => l.textContent.trim() === "Add to queue")`, "the queue choice");
+    await p.run(`[...document.querySelectorAll("main label")].find((l) => l.textContent.trim() === "Add to queue").querySelector("input").click()`);
+    await p.shows("no free posting time.");
+    await p.until(`[...document.querySelectorAll("main button")].find((b) => b.textContent.trim() === "Queue to 1")?.disabled === true`, "queueing held back");
+
+    await p.go(`${W}/settings/channels`);
+    await p.until(`!!${edit}`, "the posting times button");
+    await p.run(`${edit}.click()`);
+    const form = `document.querySelector('form[aria-label="Posting times for Fixture Slots"]')`;
+    await p.until(`!!${form}`, "the posting times form");
+    await p.run(`[...${form}.querySelectorAll("button[aria-pressed]")].find((b) => b.textContent === "Sat").click()`);
+    await p.until(`[...${form}.querySelectorAll('button[aria-pressed="true"]')].length === 6`, "six days picked");
+    await sideways();
+    await p.run(`[...${form}.querySelectorAll("button")].find((b) => b.textContent === "Save").click()`);
+    await p.shows("Posting times saved.");
+    await p.shows("Posting times: Mon, Tue, Wed, Thu, Fri, Sat 09:00");
+
+    await p.go(`${B}/content/${draft}`);
+    await p.until(`!!(${publishTick})`, "the account in the publish panel");
+    await p.run(`(${publishTick}).click()`);
+    await p.run(`[...document.querySelectorAll("main label")].find((l) => l.textContent.trim() === "Add to queue").querySelector("input").click()`);
+    await p.shows("next free");
+    await sideways();
+    await p.click("Queue to 1");
+    await p.shows("Added to the queue:");
+    await p.shows("Dry run: nothing will be sent.");
+    await p.shows("scheduled");
+    const rows = (await (await apiFetch(`/workspaces/${ids.w}/brands/${ids.b}/schedules?contentItemId=${draft}`)).json()).data;
+    // the browser and the server share this machine's clock and zone
+    const at = new Date(rows[0]?.publish_at);
+    if (rows.length !== 1 || at.getHours() !== 9 || at.getMinutes() !== 0 || at.getDay() === 0 || at <= new Date()) throw new Error(`queued at ${rows.map((r) => r.publish_at)}`);
+  }],
   ["Review a changed design: both versions, the changes in words, the files", "mobile", async (p) => {
     await fetch(`${API}/__visuals`, { method: "POST" });
     await p.go(`${B}/review`);

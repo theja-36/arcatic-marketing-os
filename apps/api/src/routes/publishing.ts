@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import {
   AppError, CHANNEL_RULES, PUBLISH_CHANNELS, ROLE_RANK, assertSafeUrl, assertWithinLimit, buildCalendar, channelForIdentifier, channelsForContentType,
-  fromDbError, isRole, type PlanLimits,
+  PostingTimesSchema, fromDbError, isRole, nextFreeSlots, readPostingTimes, type PlanLimits,
 } from "@arcatic/core";
 import { MauticClient, PostizClient, WordpressClient } from "@arcatic/integrations";
 import {
@@ -14,8 +14,8 @@ import { body, check, ok, parse } from "../http.js";
 import { requirePermission as can } from "../middleware/workspace.js";
 import type { ApiDeps, AppEnv } from "../types.js";
 
-const ACCOUNT_COLS = "id, brand_id, provider, external_id, display_name, avatar_url, status, channel, transport, enabled, min_role, settings, last_synced_at, last_error, created_at";
-const SCHEDULE_COLS = "id, group_id, content_item_id, connected_account_id, publish_at, timezone, status, enabled, text_override, media_asset_ids, channel_settings, validation_report, last_error, external_post_id, external_url, published_at, revision, attempts, created_at";
+const ACCOUNT_COLS = "id, brand_id, provider, external_id, display_name, avatar_url, status, channel, transport, enabled, min_role, settings, posting_times, last_synced_at, last_error, created_at";
+const SCHEDULE_COLS = "id, group_id, content_item_id, connected_account_id, publish_at, timezone, status, enabled, text_override, media_asset_ids, channel_settings, validation_report, last_error, external_post_id, external_url, published_at, revision, attempts, queued, created_at";
 
 /** The queue's three lists. What is coming reads forwards; what needs help or is over reads newest first. */
 const BUCKETS = {
@@ -33,7 +33,8 @@ const TargetSchema = z.object({
 });
 const PreviewSchema = z.object({ targets: z.array(TargetSchema).min(1).max(20) });
 const ScheduleSchema = z.object({
-  publishAt: z.union([z.literal("now"), z.iso.datetime({ offset: true })]),
+  /** "queue" = each account's next free posting time. */
+  publishAt: z.union([z.literal("now"), z.literal("queue"), z.iso.datetime({ offset: true })]),
   timezone: z.string().min(1).max(64).default("Asia/Kolkata"),
   targets: z.array(TargetSchema).min(1).max(20),
 });
@@ -100,6 +101,34 @@ export const publishingRoutes = (deps: ApiDeps) => {
     }
     return segs.length;
   }
+
+  // ---------------------------------------------------------------- posting times and the queue
+  /** Times already spoken for on each account, whichever brand the post belongs to. Only the times are read. */
+  async function takenTimes(workspaceId: string, accountIds: string[]) {
+    const since = new Date().toISOString();
+    return new Map(await Promise.all(accountIds.map(async (id) => {
+      const rows = check(await svc().from("schedules").select("publish_at").eq("workspace_id", workspaceId).eq("connected_account_id", id)
+        .in("status", [...BUCKETS.upcoming.statuses]).gte("publish_at", since).order("publish_at").limit(1000)) as Array<{ publish_at: string }>;
+      return [id, rows.map((r) => r.publish_at)] as const;
+    })));
+  }
+  /** For each account that has posting times: its zone and next free time (null if none within 13 months). */
+  async function nextTimes(workspaceId: string, accounts: Array<{ id: string; posting_times?: unknown }>) {
+    const withTimes = accounts.flatMap((a) => {
+      const posting = readPostingTimes(a.posting_times);
+      return posting ? [{ id: a.id, posting }] : [];
+    });
+    const taken = await takenTimes(workspaceId, withTimes.map((a) => a.id));
+    const after = new Date(Date.now() + 60_000);
+    return new Map(withTimes.map((a) => [a.id, { at: nextFreeSlots(a.posting, { after, taken: taken.get(a.id) })[0] ?? null, timezone: a.posting.timezone }]));
+  }
+
+  /** The weekly times "Add to queue" fills. An empty list clears them; posts already queued keep their time. */
+  r.put("/connected-accounts/:accountId/posting-times", can("channel.manage"), async (c) => {
+    const i = await body(c, PostingTimesSchema);
+    const a = check(await svc().from("connected_accounts").select("id").eq("workspace_id", ws(c)).eq("id", c.req.param("accountId")).single()) as { id: string };
+    return c.json(check(await svc().from("connected_accounts").update({ posting_times: i.times.length ? i : null }).eq("id", a.id).select(ACCOUNT_COLS).single()));
+  });
 
   // ---------------------------------------------------------------- workspace: back-ends
   r.get("/publishing/connections", can("channel.read"), async (c) => {
@@ -276,7 +305,11 @@ export const publishingRoutes = (deps: ApiDeps) => {
     const { item } = await loadItem(c);
     const channels = channelsForContentType(item.type);
     const accounts = check(await c.get("db").from("connected_accounts").select(ACCOUNT_COLS).eq("workspace_id", ws(c)).or(`brand_id.is.null,brand_id.eq.${c.req.param("brandId")}`).in("channel", channels.length ? channels : ["-"]));
-    return c.json({ channels, accounts, approval: approvalNote(item), status: item.status, mode: deps.publishMode ?? "dry_run" });
+    const next = await nextTimes(ws(c), accounts as Array<{ id: string; posting_times?: unknown }>);
+    return c.json({
+      channels, accounts: (accounts as Array<{ id: string }>).map((a) => ({ ...a, next_slot: next.get(a.id)?.at?.toISOString() ?? null })),
+      approval: approvalNote(item), status: item.status, mode: deps.publishMode ?? "dry_run",
+    });
   });
 
   r.post("/brands/:brandId/content/:contentId/publish/preview", can("publish.read"), async (c) => {
@@ -291,8 +324,8 @@ export const publishingRoutes = (deps: ApiDeps) => {
     const { item, version } = await loadItem(c);
     if (["archived", "generating", "failed"].includes(item.status)) throw new AppError("conflict", `Content is ${item.status}.`);
     if (new Set(i.targets.map((t) => t.accountId)).size !== i.targets.length) throw new AppError("validation_failed", "Each account can be picked once.");
-    const at = when(i.publishAt);
-    checkTime(at);
+    const at = i.publishAt === "queue" ? null : when(i.publishAt);
+    if (at) checkTime(at);
     const targets = await preview(c, item, version, i.targets);
     const failing = targets.filter((t) => !t.report.passed);
     if (failing.length) {
@@ -300,12 +333,35 @@ export const publishingRoutes = (deps: ApiDeps) => {
         details: failing.flatMap((t) => t.report.issues.filter((x) => x.severity === "error").map((x) => ({ path: `${t.accountId}${x.field ? `.${x.field}` : ""}`, message: `${t.account ?? CHANNEL_RULES[t.channel].label}: ${x.message}` }))),
       });
     }
+    const ids = i.targets.map((t) => t.accountId);
+    /** One time for everything, or from the queue: each account's own next free one. */
+    const timesForTargets = async () => {
+      if (at) return ids.map(() => ({ at, timezone: i.timezone }));
+      const accounts = check(await svc().from("connected_accounts").select("id, posting_times").eq("workspace_id", ws(c)).in("id", ids)) as Array<{ id: string; posting_times: unknown }>;
+      const next = await nextTimes(ws(c), accounts);
+      const missing = targets.filter((t) => !next.get(t.accountId)?.at);
+      if (missing.length) {
+        throw new AppError("validation_failed", "Every picked account needs a free posting time. Or pick a time instead.", {
+          details: missing.map((t) => ({ path: t.accountId, message: `${t.account ?? CHANNEL_RULES[t.channel].label}: ${next.has(t.accountId) ? "no free posting time in the next 13 months." : "no posting times yet. Add them in Settings → Channels."}` })),
+        });
+      }
+      return ids.map((id) => ({ at: next.get(id)!.at!, timezone: next.get(id)!.timezone }));
+    };
     const group = randomUUID();
-    const ins = await svc().from("schedules").insert(i.targets.map((t, k) => ({
-      workspace_id: ws(c), brand_id: item.brand_id, content_item_id: item.id, connected_account_id: t.accountId, publish_at: at.toISOString(), timezone: i.timezone,
-      group_id: group, content_version_id: version.id, text_override: t.text ?? null, media_asset_ids: t.mediaAssetIds ?? null, channel_settings: targets[k]!.settings,
+    const insert = (slots: Array<{ at: Date; timezone: string }>) => svc().from("schedules").insert(i.targets.map((t, k) => ({
+      workspace_id: ws(c), brand_id: item.brand_id, content_item_id: item.id, connected_account_id: t.accountId, publish_at: slots[k]!.at.toISOString(), timezone: slots[k]!.timezone,
+      queued: !at, group_id: group, content_version_id: version.id, text_override: t.text ?? null, media_asset_ids: t.mediaAssetIds ?? null, channel_settings: targets[k]!.settings,
       validation_report: { passed: true, issues: targets[k]!.report.issues }, created_by: actor(c),
     }))).select("id, revision");
+    const slotTaken = (e: { message: string } | null) => !!e?.message.includes("schedules_one_queued_per_slot");
+    let slots = await timesForTargets();
+    let ins = await insert(slots);
+    // another queued post took one of these times between reading and writing: pick again
+    for (let attempt = 1; attempt < 3 && slotTaken(ins.error); attempt++) {
+      slots = await timesForTargets();
+      ins = await insert(slots);
+    }
+    if (slotTaken(ins.error)) throw new AppError("conflict", "The queue changed while this was being added. Try again.");
     if (ins.error?.code === "23505") throw new AppError("conflict", "This content is already scheduled to one of those accounts.");
     if (ins.error) throw fromDbError(ins.error);
     const rows = ins.data as Array<{ id: string; revision: number }>;
@@ -316,7 +372,8 @@ export const publishingRoutes = (deps: ApiDeps) => {
       ok(await svc().from("schedules").delete().in("id", rows.map((s) => s.id)));
       throw new AppError("upstream_error", "The scheduler is unavailable; nothing was scheduled.", { cause: e });
     }
-    return c.json({ groupId: group, scheduleIds: rows.map((s) => s.id), approval: approvalNote(item), targets }, 201);
+    const times = ids.map((accountId, k) => ({ accountId, publishAt: slots[k]!.at.toISOString() }));
+    return c.json({ groupId: group, scheduleIds: rows.map((s) => s.id), times, approval: approvalNote(item), targets }, 201);
   });
 
   r.get("/brands/:brandId/schedules", can("publish.read"), async (c) => {
@@ -385,6 +442,7 @@ export const publishingRoutes = (deps: ApiDeps) => {
     if (!p!.report.passed) throw new AppError("validation_failed", "Fix the target before saving.", { details: p!.report.issues.filter((x) => x.severity === "error").map((x) => ({ path: x.field ?? "target", message: x.message })) });
     if (at.getTime() < Date.now() - 60_000) throw new AppError("validation_failed", "Pick a new time; this one has passed.");
     return c.json(await restart(c, s, {
+      ...(i.publishAt || s.status !== "scheduled" ? { queued: false } : {}),
       publish_at: at.toISOString(), text_override: target.text ?? null, media_asset_ids: target.mediaAssetIds ?? null, channel_settings: p!.settings,
       enabled: i.enabled ?? s.enabled, status: "scheduled", last_error: null, validation_report: { passed: true, issues: p!.report.issues },
     }));
@@ -405,7 +463,7 @@ export const publishingRoutes = (deps: ApiDeps) => {
     const s = await loadSchedule(c);
     if (!["failed", "missed", "dry_run"].includes(s.status)) throw new AppError("conflict", `This post is ${s.status}.`);
     const at = Math.max(Date.now(), Date.parse(s.publish_at));
-    return c.json(await restart(c, s, { status: "scheduled", publish_at: new Date(at).toISOString(), last_error: null, enabled: true }));
+    return c.json(await restart(c, s, { status: "scheduled", publish_at: new Date(at).toISOString(), queued: false, last_error: null, enabled: true }));
   });
 
   // ---------------------------------------------------------------- calendar

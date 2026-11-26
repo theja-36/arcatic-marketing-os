@@ -131,6 +131,44 @@ async function main() {
   check("4o and turns it off", off.status === 200 && (await waiting())?.enabled === false);
   const dropped = await call(editor, "POST", `${bp}/schedules/${nextId}/cancel`);
   check("4p cancelling moves it from upcoming to done", dropped.status === 200 && !(await waiting()) && (await queue("history")).some((p) => p.id === nextId && p.status === "cancelled"));
+  // ---- posting times and "Add to queue"
+  const times = { timezone: "Asia/Kolkata", times: [{ time: "09:00", days: [0, 1, 2, 3, 4, 5, 6] }] };
+  const setTimes = (as: string, body: unknown) => call(as, "PUT", `${w}/connected-accounts/${account.id}/posting-times`, body);
+  check("4q an editor cannot set posting times (403) and a made-up time zone is refused (422)", (await setTimes(editor, times)).status === 403 && (await setTimes(owner, { ...times, timezone: "Mars/Olympus" })).status === 422);
+  const saved = await setTimes(owner, times);
+  check("4r the owner saves them", saved.status === 200 && saved.body.posting_times?.times[0].time === "09:00", JSON.stringify(saved.body).slice(0, 160));
+  /** A fresh LinkedIn draft; scheduling does not need approval first. */
+  const draft = async () => {
+    const d = (await call(editor, "POST", `${bp}/content/draft`, { type: "social_post", title: `[CHECK] Queue ${crypto.randomUUID().slice(0, 8)}`, channel: "linkedin" })).body;
+    const blocks = ((await call(editor, "GET", `${bp}/content/${d.id}`)).body.version.body.doc.blocks as Array<{ kind: string }>).filter((b) => b.kind === "body").map((b) => ({ ...b, text: "We roast once a week." }));
+    await call(editor, "POST", `${bp}/content/${d.id}/versions`, { baseVersion: 1, doc: { format: 1, blocks } });
+    return d.id as string;
+  };
+  const enqueue = (id: string, as = editor) => call(as, "POST", `${bp}/content/${id}/publish`, { publishAt: "queue", targets: [{ accountId: account.id }] });
+  const [one, two, three, four] = [await draft(), await draft(), await draft(), await draft()];
+  const offered = (await call(editor, "GET", `${bp}/content/${one}/publish-options`)).body.accounts.find((a: { id: string }) => a.id === account.id)?.next_slot as string;
+  check("4s the next free time is shown, at 09:00 in the account's zone", !!offered && offered.endsWith("T03:30:00.000Z") && Date.parse(offered) > Date.now(), offered);
+  check("4t a reviewer cannot add to the queue (403)", (await enqueue(one, reviewer)).status === 403);
+  const first = await enqueue(one);
+  check("4u the first post takes that time", first.status === 201 && first.body.times[0].publishAt === offered, JSON.stringify(first.body).slice(0, 160));
+  const following = await enqueue(two);
+  check("4v the next post takes the day after", following.status === 201 && Date.parse(following.body.times[0].publishAt) === Date.parse(offered) + 86_400_000, JSON.stringify(following.body.times));
+  const clash = await rest(`schedules?id=eq.${following.body.scheduleIds?.[0]}`, SERVICE, { method: "PATCH", body: JSON.stringify({ publish_at: offered }) });
+  check("4w the database itself refuses two queued posts at one time", clash.status === 409 && String(clash.body?.message).includes("schedules_one_queued_per_slot"), `HTTP ${clash.status}`);
+  const together = await Promise.all([enqueue(three), enqueue(four)]);
+  const got = together.map((r) => r.body.times?.[0]?.publishAt as string);
+  check("4x two posts added at the same moment get different times", together.every((r) => r.status === 201) && new Set([...got, offered, following.body.times[0].publishAt]).size === 4, `${together.map((r) => r.status)} ${got}`);
+  const row = async () => (await rest(`schedules?select=queued,status,timezone,publish_at&id=eq.${first.body.scheduleIds?.[0]}`)).body[0];
+  const asQueued = await row();
+  await call(editor, "PATCH", `${bp}/schedules/${first.body.scheduleIds?.[0]}`, { publishAt: inDays(40) });
+  const asMoved = await row();
+  check("4y a queued post moved by hand stops counting as queued", asQueued.queued === true && asQueued.status === "scheduled" && asQueued.timezone === "Asia/Kolkata" && asMoved.queued === false, JSON.stringify([asQueued, asMoved]).slice(0, 160));
+  await call(owner, "POST", `${w}/connected-accounts/sync`);
+  check("4z syncing accounts keeps the posting times", ((await call(owner, "GET", `${w}/connected-accounts`)).body.data as Array<{ id: string; posting_times: unknown }>).find((a) => a.id === account.id)?.posting_times != null);
+  for (const r of [first, following, ...together]) await call(editor, "POST", `${bp}/schedules/${r.body.scheduleIds?.[0]}/cancel`);
+  await setTimes(owner, { ...times, times: [] });
+  check("4z2 clearing the times turns the queue off", (await enqueue(one)).status === 422);
+
   check("4j disconnecting works", (await call(owner, "DELETE", `${w}/publishing/connections/postiz`)).status < 300);
 
   // ---- audit log and export

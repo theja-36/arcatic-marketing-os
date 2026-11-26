@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { CHANNEL_RULES, type PublishChannel } from "@arcatic/core";
 import { Badge, Button, Card, Input, cn } from "@arcatic/ui";
@@ -7,7 +8,7 @@ import { supabase } from "@/lib/supabase";
 import { useApi } from "@/lib/use-api";
 import { ChannelSettings } from "./ChannelSettings";
 
-type Account = { id: string; display_name: string | null; avatar_url: string | null; channel: PublishChannel; status: string; enabled: boolean; min_role: string };
+type Account = { id: string; display_name: string | null; avatar_url: string | null; channel: PublishChannel; status: string; enabled: boolean; min_role: string; next_slot: string | null };
 type Issue = { severity: "error" | "warning"; message: string; field?: string };
 type Preview = { accountId: string; channel: PublishChannel; text: string; thread?: string[]; title: string | null; media: Array<{ kind: string; ext: string }>; settings: Record<string, unknown>; report: { passed: boolean; issues: Issue[]; length: number; limit: number | null } };
 type Schedule = {
@@ -20,6 +21,7 @@ const SHORT_VIDEO: PublishChannel[] = ["instagram", "tiktok", "youtube", "facebo
 const tone = (s: string) => (s === "published" ? "success" : s === "failed" || s === "missed" ? "danger" : s === "publishing" ? "warning" : s === "scheduled" ? "accent" : "neutral");
 const statusLabel = (s: string) => (s === "dry_run" ? "dry run · not sent" : s);
 const localInput = (d: Date) => new Date(d.getTime() - d.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
+const slotText = (iso: string) => new Date(iso).toLocaleString(undefined, { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 
 export function PublishPanel({ workspaceId, brandId, contentId, contentType, title, canPublish }: { workspaceId: string; brandId: string; contentId: string; contentType: string; title: string | null; canPublish: boolean }) {
   const base = `/workspaces/${workspaceId}/brands/${brandId}`;
@@ -27,7 +29,7 @@ export function PublishPanel({ workspaceId, brandId, contentId, contentType, tit
   const schedules = useApi<{ data: Schedule[] }>(`${base}/schedules?contentItemId=${contentId}`);
   const [targets, setTargets] = useState<Record<string, Target>>({});
   const [previews, setPreviews] = useState<Record<string, Preview>>({});
-  const [when, setWhen] = useState<"now" | "later">("later");
+  const [when, setWhen] = useState<"now" | "later" | "queue">("later");
   const [at, setAt] = useState(localInput(new Date(Date.now() + 86_400_000)));
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ err?: boolean; text: string }>();
@@ -78,14 +80,15 @@ export function PublishPanel({ workspaceId, brandId, contentId, contentType, tit
   }
   const schedule = () => run(async () => {
     setErrors({});
-    const publishAt = when === "now" ? "now" : new Date(at).toISOString();
-    const r = await api<{ approval: string | null; scheduleIds: string[] }>(`${base}/content/${contentId}/publish`, {
+    const publishAt = when === "later" ? new Date(at).toISOString() : when;
+    const r = await api<{ approval: string | null; scheduleIds: string[]; times: Array<{ publishAt: string }> }>(`${base}/content/${contentId}/publish`, {
       method: "POST", body: JSON.stringify({ publishAt, timezone: Intl.DateTimeFormat().resolvedOptions().timeZone, targets: body(chosen) }),
     });
     setTargets({});
     setPreviews({});
+    await options.reload();
     return r;
-  }, (r) => `Scheduled to ${r.scheduleIds.length} account(s).${options.data?.mode !== "live" ? " Dry run: nothing will be sent." : ""}${r.approval ? ` ${r.approval}` : ""}`);
+  }, (r) => `${when === "queue" ? `Added to the queue: ${r.times.map((t) => slotText(t.publishAt)).join(", ")}.` : `Scheduled to ${r.scheduleIds.length} account(s).`}${options.data?.mode !== "live" ? " Dry run: nothing will be sent." : ""}${r.approval ? ` ${r.approval}` : ""}`);
 
   const shortVideoSet = () => {
     const next: Record<string, Target> = { ...targets };
@@ -93,6 +96,8 @@ export function PublishPanel({ workspaceId, brandId, contentId, contentType, tit
     setTargets(next);
   };
 
+  const queueAccounts = usable.filter((a) => chosen.includes(a.id));
+  const queueBlocked = when === "queue" && queueAccounts.some((a) => !a.next_slot);
   if (options.error) return null;
   const dryRun = !!options.data && options.data.mode !== "live";
   const live = (schedules.data?.data ?? []).filter((s) => s.status !== "cancelled");
@@ -175,14 +180,26 @@ export function PublishPanel({ workspaceId, brandId, contentId, contentType, tit
             })}
           </ul>
           <div className="flex flex-col gap-2 text-sm">
-            <div className="flex gap-3">
-              <label className="flex items-center gap-1"><input type="radio" checked={when === "later"} onChange={() => setWhen("later")} /> Schedule</label>
-              <label className="flex items-center gap-1"><input type="radio" checked={when === "now"} onChange={() => setWhen("now")} disabled={options.data.status !== "approved" && options.data.status !== "published"} /> Now</label>
+            <div className="flex flex-wrap gap-x-3 gap-y-1" role="radiogroup" aria-label="When to publish">
+              <label className="flex items-center gap-1"><input type="radio" name="when" checked={when === "later"} onChange={() => setWhen("later")} /> Pick a time</label>
+              <label className="flex items-center gap-1"><input type="radio" name="when" checked={when === "queue"} onChange={() => setWhen("queue")} /> Add to queue</label>
+              <label className="flex items-center gap-1"><input type="radio" name="when" checked={when === "now"} onChange={() => setWhen("now")} disabled={options.data.status !== "approved" && options.data.status !== "published"} /> Now</label>
             </div>
+            {when === "queue" && (
+              <ul className="flex flex-col gap-1 text-xs text-[var(--text-muted)]">
+                {!queueAccounts.length && <li>Pick accounts to see their next free posting time.</li>}
+                {queueAccounts.map((a) => (
+                  <li key={a.id}>
+                    <span className="text-[var(--text)]">{a.display_name}</span>:{" "}
+                    {a.next_slot ? `next free ${slotText(a.next_slot)}` : <>no free posting time. <Link className="text-[var(--accent)] underline" href={`/w/${workspaceId}/settings/channels`}>Set posting times</Link></>}
+                  </li>
+                ))}
+              </ul>
+            )}
             {when === "later" && <Input type="datetime-local" value={at} onChange={(e) => setAt(e.target.value)} aria-label="Publish at" />}
             <div className="flex gap-2">
               <Button variant="secondary" disabled={busy || !chosen.length} onClick={() => void run(() => check(), "Checked.")}>Check</Button>
-              <Button disabled={busy || !chosen.length} onClick={() => void schedule()}>{when === "now" ? "Publish" : "Schedule"} to {chosen.length || "…"}</Button>
+              <Button disabled={busy || !chosen.length || queueBlocked} onClick={() => void schedule()}>{when === "now" ? "Publish" : when === "queue" ? "Queue" : "Schedule"} to {chosen.length || "…"}</Button>
             </div>
             <p className="text-xs text-[var(--text-muted)]">Posts go out only if this content is approved and unchanged at that time; otherwise they&apos;re marked missed.</p>
           </div>

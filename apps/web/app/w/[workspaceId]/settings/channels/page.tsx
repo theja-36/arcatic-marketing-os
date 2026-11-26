@@ -1,16 +1,18 @@
 "use client";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef, useState } from "react";
+import type { PostingTimes } from "@arcatic/core";
 import { Badge, Button, Card, EmptyState, Input, cn } from "@arcatic/ui";
 import { api } from "@/lib/api";
 import { useApi } from "@/lib/use-api";
 import { AnalyticsSources } from "@/components/analytics/AnalyticsSources";
+import { PostingTimesEditor } from "@/components/publish/PostingTimes";
 
 type AccountType = { identifier: string; label: string; note?: string };
 type Conn = { provider: string; base_url: string; username: string | null; status: string; last_checked_at: string | null; last_error: string | null };
 type Account = {
   id: string; brand_id: string | null; provider: string; display_name: string | null; avatar_url: string | null; status: string; channel: string; transport: string;
-  enabled: boolean; min_role: string; settings: { identifier?: string; siteUrl?: string }; last_synced_at: string | null; last_error: string | null;
+  enabled: boolean; min_role: string; settings: { identifier?: string; siteUrl?: string }; last_synced_at: string | null; last_error: string | null; posting_times: PostingTimes | null;
 };
 type Overview = { data: Conn[]; postizConfigured: boolean; mode: "dry_run" | "live"; channels: Array<{ key: string; label: string; transport: string; accountTypes: AccountType[]; maxChars: number | null; media: string }> };
 const ROUTE: Record<string, string> = { postiz: "Publishing service (Postiz)", wordpress: "Your WordPress site", mautic: "Your Mautic instance" };
@@ -43,8 +45,10 @@ function Channels() {
       const r = await fn();
       setMsg({ text: typeof ok === "string" ? ok : ok(r) });
       await Promise.all([overview.reload(), accounts.reload()]);
+      return true;
     } catch (e) {
       setMsg({ err: true, text: (e as Error).message });
+      return false;
     } finally {
       setBusy(false);
     }
@@ -115,32 +119,38 @@ function Channels() {
         {accounts.data && list.length === 0 && <div className="px-5 pb-5"><EmptyState title="No accounts yet" body="Connect social accounts, a WordPress site or a Mautic instance above." /></div>}
         <div className="divide-y divide-[var(--border)]">
           {list.map((a) => (
-            <div key={a.id} className="flex flex-col gap-2 px-5 py-3 lg:flex-row lg:items-center">
-              <div className="flex min-w-0 flex-1 items-center gap-3">
-                {a.avatar_url ? <img src={a.avatar_url} alt="" className="h-8 w-8 rounded-full" /> : <div className="flex h-8 w-8 items-center justify-center rounded-full bg-[var(--surface-2)] text-xs uppercase">{a.channel.slice(0, 2)}</div>}
-                <div className="min-w-0">
-                  <p className="truncate text-sm font-medium">{a.display_name ?? a.provider}</p>
-                  <p className="text-xs text-[var(--text-muted)]">{overview.data?.channels.find((c) => c.key === a.channel)?.label ?? a.channel}{a.last_error ? ` · ${a.last_error}` : ""}</p>
+            <div key={a.id} className="flex flex-col gap-2 px-5 py-3">
+              <div className="flex flex-col gap-2 lg:flex-row lg:items-center">
+                <div className="flex min-w-0 flex-1 items-center gap-3">
+                  {a.avatar_url ? <img src={a.avatar_url} alt="" className="h-8 w-8 rounded-full" /> : <div className="flex h-8 w-8 items-center justify-center rounded-full bg-[var(--surface-2)] text-xs uppercase">{a.channel.slice(0, 2)}</div>}
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-medium">{a.display_name ?? a.provider}</p>
+                    <p className="text-xs text-[var(--text-muted)]">{overview.data?.channels.find((c) => c.key === a.channel)?.label ?? a.channel}{a.last_error ? ` · ${a.last_error}` : ""}</p>
+                  </div>
+                  <Badge tone={statusTone(a.status)}>{a.status.replace("_", " ")}</Badge>
                 </div>
-                <Badge tone={statusTone(a.status)}>{a.status.replace("_", " ")}</Badge>
+                <div className="flex flex-wrap items-center gap-2 text-xs">
+                  <label className="flex items-center gap-1"><input type="checkbox" checked={a.enabled} disabled={!manage || busy} onChange={(e) => void patch(a.id, { enabled: e.target.checked })} /> On</label>
+                  <select className="h-8 rounded border border-[var(--border)] bg-[var(--surface)] px-1" value={a.brand_id ?? ""} disabled={!manage || busy} aria-label="Brand" onChange={(e) => void patch(a.id, { brandId: e.target.value || null })}>
+                    <option value="">All brands</option>{brands.data?.data.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
+                  </select>
+                  <select className="h-8 rounded border border-[var(--border)] bg-[var(--surface)] px-1" value={a.min_role} disabled={!manage || busy} aria-label="Who can publish" onChange={(e) => void patch(a.id, { minRole: e.target.value })}>
+                    <option value="editor">Editors+ can publish</option><option value="admin">Admins+ can publish</option><option value="owner">Owners only</option>
+                  </select>
+                  {manage && a.transport === "postiz" && a.settings.identifier && a.status !== "active" && <Button variant="secondary" className="h-8 px-2 text-xs" onClick={() => void connect(a.settings.identifier!)}>Reconnect</Button>}
+                  {manage && a.status !== "disconnected" && (
+                    <Button variant="ghost" className="h-8 px-2 text-xs" disabled={busy} onClick={() => {
+                      if (!confirm(`Disconnect ${a.display_name}? Posts scheduled to it are cancelled.`)) return;
+                      const also = a.transport === "postiz" && confirm("Also remove it from the publishing service?");
+                      void run(() => api(`${base}/connected-accounts/${a.id}${also ? "?removeFromPostiz=1" : ""}`, { method: "DELETE" }), "Disconnected.");
+                    }}>Disconnect</Button>
+                  )}
+                </div>
               </div>
-              <div className="flex flex-wrap items-center gap-2 text-xs">
-                <label className="flex items-center gap-1"><input type="checkbox" checked={a.enabled} disabled={!manage || busy} onChange={(e) => void patch(a.id, { enabled: e.target.checked })} /> On</label>
-                <select className="h-8 rounded border border-[var(--border)] bg-[var(--surface)] px-1" value={a.brand_id ?? ""} disabled={!manage || busy} aria-label="Brand" onChange={(e) => void patch(a.id, { brandId: e.target.value || null })}>
-                  <option value="">All brands</option>{brands.data?.data.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
-                </select>
-                <select className="h-8 rounded border border-[var(--border)] bg-[var(--surface)] px-1" value={a.min_role} disabled={!manage || busy} aria-label="Who can publish" onChange={(e) => void patch(a.id, { minRole: e.target.value })}>
-                  <option value="editor">Editors+ can publish</option><option value="admin">Admins+ can publish</option><option value="owner">Owners only</option>
-                </select>
-                {manage && a.transport === "postiz" && a.settings.identifier && a.status !== "active" && <Button variant="secondary" className="h-8 px-2 text-xs" onClick={() => void connect(a.settings.identifier!)}>Reconnect</Button>}
-                {manage && a.status !== "disconnected" && (
-                  <Button variant="ghost" className="h-8 px-2 text-xs" disabled={busy} onClick={() => {
-                    if (!confirm(`Disconnect ${a.display_name}? Posts scheduled to it are cancelled.`)) return;
-                    const also = a.transport === "postiz" && confirm("Also remove it from the publishing service?");
-                    void run(() => api(`${base}/connected-accounts/${a.id}${also ? "?removeFromPostiz=1" : ""}`, { method: "DELETE" }), "Disconnected.");
-                  }}>Disconnect</Button>
-                )}
-              </div>
+              {a.status !== "disconnected" && (
+                <PostingTimesEditor account={a.display_name ?? a.provider} value={a.posting_times} canEdit={manage} busy={busy}
+                  onSave={(next) => run(() => api(`${base}/connected-accounts/${a.id}/posting-times`, { method: "PUT", body: JSON.stringify(next) }), "Posting times saved.")} />
+              )}
             </div>
           ))}
         </div>
