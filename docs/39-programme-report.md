@@ -20,7 +20,7 @@
 | Externally blocked (B) | 32 | 32 |
 | **Total** | 117 | 117 |
 
-Competitive gaps G1–G13: V 0 · U 2 · P 7 · M 3 · B 1.
+Competitive gaps G1–G13: V 1 · U 2 · P 6 · M 3 · B 1.
 
 New in V: 1.4 (roles and brand access), 1.5 (audit log), 7.11 (publishing dry run). Counts are rows of very different size, not a percentage done.
 
@@ -39,6 +39,7 @@ Driven through the real app against a real local database. **Re-run on 2026-11-2
 - Sign-in, organisations, workspaces, brands, roles, per-brand access, tenant isolation at database level
 - Brand Kit (seeded and approved), pasted-text knowledge, campaigns, topics, hand-written drafts
 - Banned-word and platform-limit checks, versions, approval, previews, export, a linked copy per channel
+- A review inbox: what was submitted, what changed since the last decision, its checklist, and the decision
 - Scheduling with the approval gate, and a **publishing dry run through the real worker** (against a stand-in for Postiz; nothing sent)
 - Community: manual import, reply drafts, saved replies
 - Audit log, workspace and personal export, deletion scheduling and cancelling, account deletion
@@ -52,10 +53,10 @@ From 2026-11-18/19 and not repeated: install and offline in desktop Chrome, the 
 | Check on 2026-11-26 | Result |
 |---|---|
 | Typecheck | 9/9 packages |
-| Unit and API tests | 634 passed, 1 skipped (external services faked) |
+| Unit and API tests | 645 passed, 1 skipped (external services faked) |
 | 29 migrations, row-level security, grants, real pgvector | Pass on a real Supabase database |
-| Real-stack journeys | 31/31 and 40/40 |
-| 9 clicked journeys on an in-memory fixture | 9/9 |
+| Real-stack journeys | 38/38 and 40/40 (the second not re-run since the review inbox) |
+| 10 clicked journeys on an in-memory fixture | 10/10 |
 | Secret scan, tree and history | 0 hits (829 files and history; own scanner) |
 | Dependency audit | **Pass**: 0 critical, 0 high, 1 moderate (was 3 critical, 7 high) |
 | 46 screens on the in-memory fixture, production web build | Pass |
@@ -103,7 +104,7 @@ Judgement, not measurement. One engineer; platform review waiting time is not in
 
 Unblocked and not built:
 
-- Studio: rich text editing; media panel; approvals inbox with differences and checklist
+- Studio: rich text editing; media panel; in the review inbox, show design, media and video changes rather than only naming them
 - Publishing: queue and list view; channel groups and suggested times; Mailchimp; Instagram data-deletion callback and comment webhooks; TikTok's required posting screen; automatic JPEG conversion
 - Onboarding: guided confirm step; social-account reference sources; persona records
 - Mobile composing
@@ -149,7 +150,7 @@ Then open `http://localhost:3000/sign-in`:
 
 1. **Sign in as Customer owner.** The strip at the top says it is sample data.
 2. **Studio → Content**: open a draft, edit, **Save version**; under **Other channels**, make a copy.
-3. **Sign in as Editor**, submit for approval; **as Reviewer**, approve in **Studio → Review**.
+3. **Sign in as Editor**, submit for approval; **as Reviewer**, open **Studio → Review**, send it back with a comment; change it as Editor and resubmit; as Reviewer see what changed and approve.
 4. **Settings → Team**: limit the editor to a brand. **Settings → Audit log**: see who did it.
 5. **Settings → Channels**: what each channel accepts. Publishing is not configured here.
 6. **Community**, **Insights** (sample figures), **Services**.

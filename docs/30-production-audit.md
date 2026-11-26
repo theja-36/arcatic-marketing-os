@@ -48,15 +48,15 @@ Evidence keys: **J** = `docs/evidence/local-journey/20261119141435.md` (33/33, 2
 | Check | Result |
 |---|---|
 | Typecheck | Pass, 9/9 |
-| Unit + API tests | Pass: core 236, api 194, jobs 94 (1 skipped), ai 41, integrations 37, web 22, database 10 |
+| Unit + API tests | Pass: core 242, api 199, jobs 94 (1 skipped), ai 41, integrations 37, web 22, database 10 |
 | Migrations on a real Supabase database (PostgreSQL 17, pgvector 0.8.2) | Pass: 29 migrations |
 | Row-level security smoke (sections 1–29) and grants, on that database | Pass, after D-19 was fixed (grants failed before) |
 | Vector and hybrid knowledge search with real pgvector | Pass (`supabase/tests/real/30_vector_search.sql`) |
 | `scripts/local/db-check.sh` (throwaway Postgres) | Pass: now also checks a database with Supabase's older default privileges |
 | Demo seed and `demo:verify` through the real API, worker and web app | Pass: every listed page and API read |
-| Real journeys | `demo:journey` 31/31, `demo:programme` 40/40; both re-run after the dependency upgrade (one journey check also counted a disconnected account as usable; the check was corrected) |
-| Built-in browser on the real stack | Sign-in, Team, Audit log, Channels, content editor, one channel copy by click |
-| Screen checks on the fixture | 46 routes and 9/9 journeys, after the dependency upgrade (includes a production web build) |
+| Real journeys | `demo:journey` 38/38 (with the review inbox), `demo:programme` 40/40 (not re-run since the inbox) |
+| Built-in browser on the real stack | Sign-in, Team, Audit log, Channels, content editor, one channel copy by click; review inbox (comparison, checklist, one approval by click) |
+| Screen checks on the fixture | 46 routes and 10/10 journeys, after the review inbox (includes a production web build) |
 | Secret scan, tree and history | 0 hits (829 files and history; own scanner) |
 | Dependency audit | **Pass at high level**: 0 critical, 0 high, 1 moderate (§5). Before the upgrade: 3 critical, 7 high, 28 moderate, 2 low |
 | Email library after the upgrade | One message caught by the local mail catcher through the app's mailer; a recipient off the allow-list was refused. No external email |
@@ -135,7 +135,7 @@ Both use an installed Chrome, headless, with the real web app and real API route
 | Check | Command | Result |
 |---|---|---|
 | Screens: 46 routes × desktop/mobile × light/dark, plus a failing and a slow server | `node scripts/ui/smoke.mjs` | 0 hard failures, no console errors. One flag: `/onboarding` shows no message when the server fails, which is expected (it loads nothing before you submit). Report and screenshots: `docs/evidence/ui/` |
-| Journeys: hand-written draft → save → reload → export; copy a draft to another channel; add brand; invite; limit a teammate to a brand and read the audit log; API key create/revoke; schedule/cancel deletion; sole-owner refusal; mobile navigation | `node scripts/ui/journeys.mjs` | 9/9 pass (`docs/evidence/ui/journeys.json`) |
+| Journeys: hand-written draft → save → reload → export; copy a draft to another channel; send back and resubmit in the review inbox; add brand; invite; limit a teammate to a brand and read the audit log; API key create/revoke; schedule/cancel deletion; sole-owner refusal; mobile navigation | `node scripts/ui/journeys.mjs` | 10/10 pass (`docs/evidence/ui/journeys.json`) |
 
 These are own scripts, not Playwright (installing it needs a download). Neither runs in CI.
 
@@ -235,7 +235,7 @@ Observed once and not explained: on first visits to the development web server s
 | PB-5.11 | Banned-word and platform-limit enforcement (deterministic) | V | J |
 | PB-5.12 | Regeneration with focus, bulk regeneration | B | Code + UT |
 | PB-5.13 | Version history | V | RLS-8,11; J |
-| PB-5.14 | Approval workflow | V | J submit/approve, role 403; RLS |
+| PB-5.14 | Approval workflow | V | J submit, send back, resubmit, compare, approve, role 403; RLS; review inbox seen in the browser |
 | PB-5.15 | Credit cost preview, reservation, settlement | P | Ledger V at database level (RLS-7); never exercised by a real generation |
 | PB-5.16 | Full provenance (prompt, model, inputs, brand snapshot, sources, cost, feedback) | U | Stored by code; no real run |
 | PB-5.17 | Platform previews and export | V | J export; previews seen in browser 2026-11-19 |
@@ -341,7 +341,7 @@ Documents 01–09 exist (PRD, IA, schema, API, AI workflows, integration matrix,
 | G4 | Per-channel customisation in composer | P | = PB-5.18 |
 | G5 | Queue and scheduling modes, list view | M | |
 | G6 | Drag to reschedule | U | Built; real-pointer drag not verified |
-| G7 | Approvals inbox presentation | P | Workflow V; no diff/checklist inbox |
+| G7 | Approvals inbox presentation | V | Review inbox: list, differences since the last decision, preview, checklist, decide. `docs/evidence/local-journey/20261126183634.md` (38/38); one approval clicked on the real stack. Design, media and video changes are named but not shown |
 | G8 | Brand assets in editor and previews | P | Preview uses some kit values; no media panel in studio |
 | G9 | Home with performance and generated content | U | Command centre built; sample data only |
 | G10 | Analytics learning loop | P | Human-approved insights only |

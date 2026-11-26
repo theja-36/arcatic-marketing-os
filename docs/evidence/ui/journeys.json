@@ -13,6 +13,11 @@
    "passed": true
   },
   {
+   "name": "Send a draft back, resubmit it: the review inbox shows what changed",
+   "view": "desktop",
+   "passed": true
+  },
+  {
    "name": "Add a brand",
    "view": "desktop",
    "passed": true
