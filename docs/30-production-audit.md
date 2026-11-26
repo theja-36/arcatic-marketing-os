@@ -1,0 +1,290 @@
+# 30 — Production audit
+
+Audit date: 2026-11-26. Branch: `production-completion` (local, not pushed). Baseline commit: `00f13e1`.
+
+## 0. Read this first
+
+1. **The original feature table has not been received.** `docs/00-original-feature-list.md` does not exist and the programme message did not contain the table. Nothing has been invented. §3 uses **provisional IDs `PB-<phase>.<n>`** taken line by line from the original project brief (the first message of 2026-11-17). These are *not* your feature numbers. When the table is pasted into `docs/00-original-feature-list.md`, each of your numbers will be mapped to these rows and any item with no row will be added.
+2. **A page, route, table or passing unit test is not counted as a verified feature.**
+3. **The local database stack could not be started during Phase 1.** The Supabase containers and images are no longer present in Docker (the data volumes `supabase_db_arcatic-os` and `supabase_storage_arcatic-os` still exist). Re-downloading them needs approval. So no database, RLS, journey, API-with-database or browser check was re-run on this date. Statuses marked **V** rely on recorded runs from 2026-11-18/19 and say so.
+
+### Status codes
+
+| Code | Meaning |
+|---|---|
+| **V** | Verified end to end: driven through the real API/UI against a real database, with recorded evidence |
+| **U** | Implemented, unverified: code looks complete enough to use, never driven end to end |
+| **P** | Partial: a meaningful part of the capability is not built |
+| **S** | Scaffold, mock or sample only |
+| **M** | Missing |
+| **B** | Externally blocked: cannot be verified or finished without credentials, hosting, a device or an approval (the note says how much code exists) |
+
+Evidence keys: **J** = `docs/evidence/local-journey/20261119141435.md` (33/33, 2026-11-19) · **E2E** = `docs/evidence/phase12/local-staging-20261118105925/` (98 checks, 2026-11-18) · **RLS-n** = section n of `supabase/tests/smoke/10_rls_smoke.sql` (database only; last full pass 2026-11-18/19, **not re-run today**) · **UT** = unit/API tests run today with fakes.
+
+## 1. Checks run today
+
+| Check | Result | Detail |
+|---|---|---|
+| Typecheck (`pnpm typecheck`) | **Pass** | 9/9 packages. `scripts/` is not covered by any tsconfig |
+| Lint (`pnpm lint`) | **Not configured** | No package defines a `lint` script; the command succeeds having run nothing |
+| Unit + API tests (`pnpm test`) | **Pass, 1 skipped** | core 217, api 148, jobs (pass, 1 Docker/FFmpeg test skipped), ai 38, integrations 37, web 18, database 10. External services are faked |
+| Production web build | **Pass** | Next warns it inferred the workspace root (another lockfile above the repo) |
+| Python ads sidecar | **Partly run** | `test_normalize` 3/3, `test_build` 7/7 pass. `test_sdk` 2 errors: `google-ads` / `facebook-business` not installed locally (environment, not run) |
+| Shell script syntax | Pass | `bash -n scripts/staging/*.sh` |
+| Compose files | Pass with dummy values | `docker compose config` |
+| Secret scan (tree + full git history) | **Pass** | Own scanner (token shapes + literal local secret values, never printed). gitleaks/trufflehog are not installed. Two earlier hits were false positives (an inline comment; a Docker-internal example URL) |
+| Dependency audit (`pnpm audit`) | **Fail** | 3 critical, 7 high, 28 moderate, 2 low (§5) |
+| Migration consistency | Static only | 21 files, ordered, no duplicate numbers; row-level security is enabled on all tables (loop in 0006 plus explicit statements later). **Not applied to a fresh database today.** Hosted staging is at 20; 0021 is local only |
+| Database / RLS smoke | **Not run** | See §0.3 |
+| Journey / demo verify / browser review | **Not run** | See §0.3 |
+| Docker image builds | **Not run** | Base images would need downloading |
+| FFmpeg render | **Not run** | `ffmpeg` is not installed on this machine |
+| Load, penetration, accessibility, restore drills | **Never run** | |
+
+## 2. Severity-ranked defects
+
+"Confirmed" = reproduced by running code. "Code review" = read in source, not yet reproduced.
+
+| ID | Sev | Defect | How established |
+|---|---|---|---|
+| D-01 | **Critical** | SSRF guard bypass. `assertSafeUrl` allows IPv4-mapped (`::ffff:127.0.0.1`, `::ffff:169.254.169.254`), IPv4-compatible (`::127.0.0.1`), 6to4 (`2002:7f00:1::`), site-local (`fec0::/10`) literals and trailing-dot internal names (`metadata.google.internal.`). Reaches image import, crawl seeds, SEO fetches, brand analysis, and user-supplied Postiz/Mautic/Matomo/WordPress URLs | Confirmed offline |
+| D-02 | **High** | An admin (user or admin-role API key) can demote, suspend or remove an **owner** while another owner exists. The database trigger checks only the *new* role and only on role changes; the API checks only the new role | Code review |
+| D-03 | **High** | Brand restriction is not enforced by the API. `workspaceContext` discards `brandRestricted` and per-brand roles; routes that write with the service role (e.g. community import, replies, projects) authorise on the workspace role only, so a restricted member can write into a brand they cannot see | Code review |
+| D-04 | **High** | No rate limiting or abuse controls anywhere in the API (auth, API keys, uploads, job starts, webhooks, public push receipt) and no request-body size limit | Code review |
+| D-05 | **High** | No privacy data export or account/workspace deletion. Brand delete is soft and a code comment promises a purge job that does not exist | Code review |
+| D-06 | **High** | Vulnerable dependencies, including runtime `nodemailer` (several high) | `pnpm audit` |
+| D-07 | Medium | Web app sends no Content-Security-Policy, frame, referrer or HSTS headers | Code review |
+| D-08 | Medium | No web error, not-found or loading boundaries (`error.tsx` etc.): a render error shows the framework default | Code review |
+| D-09 | Medium | No recovery for stuck jobs: a job whose workflow never runs or dies outside its handler stays `queued`/`running`; no dead-letter view or retry action. Stale credit holds are expired only by a Temporal schedule, which the local server cannot run | Code review |
+| D-10 | Medium | Uploads accept any MIME type and are not content-checked; the `service-files` bucket has no size limit | Code review |
+| D-11 | Medium | Worker has no health check; API has no access log, metrics or error tracking; logs are bare `console` JSON | Code review |
+| D-12 | Medium | CI runs typecheck, tests and one SQL smoke file only: no build, audit, secret scan, lint or grant checks; triggers on `main` and PRs only | Code review |
+| D-13 | Low | No linter or formatter configured | Check run |
+| D-14 | Low | `x-request-id` is echoed and logged without length or character limits | Code review |
+| D-15 | Low | Invitation links are returned to the inviter; no invitation email is sent | Code review |
+| D-16 | Info | The GitHub repository `theja-36/arcatic-os` is **public**. Pushed files reveal a shared Coolify/Traefik host (no hostname or IP). Four older local commits not yet pushed include the staging domain and a server IP (`docs/26`). Decide before pushing | `gh repo view`, grep |
+
+## 3. Capability matrix (provisional IDs)
+
+**Totals at audit time (117 provisional rows):** V 21 · U 31 · P 28 · S 0 · M 5 · B 32. These are counts of rows, not a percentage of completeness; rows differ greatly in size. Competitive gaps (13): V 0 · U 2 · P 6 · M 4 · B 1.
+
+### Phase 0 — Audit and architecture
+| ID | Capability | St | Evidence / reason |
+|---|---|---|---|
+| PB-0.1 | Repository inventory and per-repo record | U | `docs/00-repo-audit.md` (document, from 2026-11-17) |
+| PB-0.2 | Architecture diagram and job/queue design | U | `docs/01-architecture.md` |
+| PB-0.3 | Monorepo structure | V | Builds and typechecks today |
+| PB-0.4 | Env vars, local Compose, staging/production strategy | P | `.env*.example`, compose files, `docs/08`, `25`; production strategy not exercised |
+| PB-0.5 | Risk register | U | `docs/06` |
+
+### Phase 1 — Platform foundation
+| ID | Capability | St | Evidence / reason |
+|---|---|---|---|
+| PB-1.1 | Authentication (email link, session) | V | E2E, J sign real users in (password grant). Magic-link/reset on hosted: B |
+| PB-1.2 | Organisations, workspaces, brands | V | RLS-1…6, J (existing data); organisation creation UI not re-driven |
+| PB-1.3 | Users, invitations, member management | P | API + page + `accept_invite`; no invite email (D-15); owner protection defect D-02 |
+| PB-1.4 | Roles and permissions, brand members | P | RLS-1…6, J reviewer 403; API brand restriction defect D-03 |
+| PB-1.5 | Audit logs | P | Triggers on 10+ tables; RLS-24; no audit-log UI |
+| PB-1.6 | Settings | U | Workspace settings pages |
+| PB-1.7 | API keys | U | UT; never used by an external client; no rate limit |
+| PB-1.8 | File storage (private, per-workspace) | V | E2E uploads deliverables to real local Storage; D-10 open |
+| PB-1.9 | Background-job infrastructure | P | Idempotent start, progress, cancel in code + UT; stuck-job handling missing (D-09) |
+| PB-1.10 | Error handling | P | API envelope good; web boundaries missing (D-08) |
+| PB-1.11 | Base design system | P | `docs/29`; not applied/reviewed on every page |
+| PB-1.12 | Database schema + RLS + pgvector | V | 74 tables, RLS-1…24 (not re-run today) |
+
+### Phase 2 — Onboarding and brand intelligence
+| ID | Capability | St | Evidence / reason |
+|---|---|---|---|
+| PB-2.1 | Onboarding questionnaire | U | Wizard page + API; not driven end to end |
+| PB-2.2 | Website analysis (home/about/pricing/…) | B | Code + UT; needs AI model and Firecrawl |
+| PB-2.3 | Brand Kit model (profile, ICP, offers, voice, visual, channel rules, languages) | V | RLS-10, seeded kit rendered; UT |
+| PB-2.4 | Manual editing, versions, approval | V | RLS-10; approval atomicity |
+| PB-2.5 | AI suggestions, confidence, source citations | B | Data model + UI fields; needs AI to produce them |
+| PB-2.6 | Versioned Brand Context in every generation | U | Compiler + UT; no real model call ever made |
+| PB-2.7 | Selective regeneration after brand change, preserving human edits | U | Lookup by fact dependency (RLS-15); never run with real generation |
+
+### Phase 3 — Knowledge
+| ID | Capability | St | Evidence / reason |
+|---|---|---|---|
+| PB-3.1 | Pasted text / notes | V | Demo seed ingests text through the worker; RLS-12 |
+| PB-3.2 | URL and full-site crawl | B | Code + UT; Firecrawl |
+| PB-3.3 | PDF/DOCX/HTML upload and parsing | B | Code + UT; Docling service not run (could run locally) |
+| PB-3.4 | TXT/CSV ingestion | U | Native parsing code; not driven |
+| PB-3.5 | Audio/video transcription | B | Code + UT; Whisper and FFmpeg absent |
+| PB-3.6 | Google Drive import | B | Code + UI; needs Google OAuth client and review |
+| PB-3.7 | Social-account reference sources | M | Not built |
+| PB-3.8 | Media library | P | Folders, upload, picker; tagging/search/replace not verified |
+| PB-3.9 | External image URL import with security checks | P | Built; D-01 |
+| PB-3.10 | Embeddings and semantic retrieval | B | pgvector verified; no embedding model run; keyword search works (RLS-12) |
+| PB-3.11 | Source metadata, permissions, freshness, tags, summary | U | Columns and UI; summaries need AI |
+
+### Phase 4 — Strategy and campaigns
+| ID | Capability | St | Evidence / reason |
+|---|---|---|---|
+| PB-4.1 | 90-day strategy generation | B | Code + UT with fake model |
+| PB-4.2 | Weekly plans, themes, pillars, topics, channel mix, metrics generation | B | Same |
+| PB-4.3 | Edit every generated field, revisions | U | RLS-13; editor not fully driven |
+| PB-4.4 | Campaign records (dates, goals, audience, channels, frequency, types, volume, review window) | V | J cadence/references round-trip |
+| PB-4.5 | Audience model (reusable personas) | P | Free-text audience and kit ICPs; no audience entity |
+| PB-4.6 | Campaign media references | P | Knowledge references only; no media references on campaigns |
+| PB-4.7 | Topic planning and manual drafting | V | J |
+| PB-4.8 | Scheduled/automatic and immediate generation | B | Runner workflow + UT; needs AI and a real Temporal server |
+| PB-4.9 | Concurrent campaigns, pause/resume/cancel | U | RLS-14, in-process Temporal tests |
+
+### Phase 5 — Content engine
+| ID | Capability | St | Evidence / reason |
+|---|---|---|---|
+| PB-5.1 | Social posts, captions, carousels, stories, threads, scripts, ads, email, blog generation | B | 24 content types defined; UT with fake model |
+| PB-5.2 | Hand-written drafting for text types | V | J |
+| PB-5.3 | Static visual posts (Fabric.js canvas, templates, export) | U | `VisualEditor`; not driven |
+| PB-5.4 | AI images, product photos, profile/banner/thumbnail assets | B | ComfyUI client + UT; needs GPU and licensed model |
+| PB-5.5 | AI video | M | Only timeline editing of uploaded media; no generative video |
+| PB-5.6 | Multilingual (incl. Telugu) generation and translation | B | 8 languages configured; never run against a model |
+| PB-5.7 | Brand context + knowledge retrieval injection | B | Code + UT |
+| PB-5.8 | Model selection, prompt templates, structured output | U | Tiers/templates + UT; no real call |
+| PB-5.9 | Human editing | P | Block editor; no rich text (bold, links, lists, images) |
+| PB-5.10 | AI improve / tone / simplify / rewrite / expand | B | 7 transforms in code |
+| PB-5.11 | Banned-word and platform-limit enforcement (deterministic) | V | J |
+| PB-5.12 | Regeneration with focus, bulk regeneration | B | Code + UT |
+| PB-5.13 | Version history | V | RLS-8,11; J |
+| PB-5.14 | Approval workflow | V | J submit/approve, role 403; RLS |
+| PB-5.15 | Credit cost preview, reservation, settlement | P | Ledger V at database level (RLS-7); never exercised by a real generation |
+| PB-5.16 | Full provenance (prompt, model, inputs, brand snapshot, sources, cost, feedback) | U | Stored by code; no real run |
+| PB-5.17 | Platform previews and export | V | J export; previews seen in browser 2026-11-19 |
+| PB-5.18 | Per-channel variants in one composer | M | No variant editor |
+
+### Phase 6 — Media and video
+| ID | Capability | St | Evidence / reason |
+|---|---|---|---|
+| PB-6.1 | Upload, collections, tags, search, preview, replace, reuse | P | Upload/collections/picker; replace and reuse not verified |
+| PB-6.2 | Drive and URL import | P | URL import built (D-01); Drive B |
+| PB-6.3 | Save generated assets to library | B | Needs generation |
+| PB-6.4 | Timeline: trim, split, reorder | U | Editor + `video/timeline.ts` UT; not driven |
+| PB-6.5 | Text/image/logo overlays | U | Same |
+| PB-6.6 | Audio add/replace/trim/align | U | Same |
+| PB-6.7 | Preview and FFmpeg render | B | Filter graph UT; FFmpeg not installed, Docker test skipped |
+| PB-6.8 | Platform export presets; send to scheduling | U | Presets in code |
+
+### Phase 7 — Publishing and calendar
+| ID | Capability | St | Evidence / reason |
+|---|---|---|---|
+| PB-7.1 | Unified calendar (campaigns, drafts, approvals, scheduled, published, failed) | P | Month/agenda, move by drag or date field; real-pointer drag unverified; no queue/list view |
+| PB-7.2 | Connected accounts, OAuth flows, account permissions | B | Via Postiz; code + UT |
+| PB-7.3 | Channel selection, crossposting, target toggles | U | `PublishPanel`; blocked at delivery |
+| PB-7.4 | Scheduling and approval gate before publishing | V | RLS-18 (database); delivery not possible |
+| PB-7.5 | Retry and failure handling | U | In-process Temporal tests |
+| PB-7.6 | Platform-specific validation | U | `publishing/validate.ts` UT |
+| PB-7.7 | Instagram, Facebook, LinkedIn, X, TikTok, YouTube delivery | B | Postiz instance, platform apps and reviews |
+| PB-7.8 | Google Business Profile adapter | B | Via Postiz only; no separate direct adapter |
+| PB-7.9 | WordPress adapter | B | Own adapter + UT; needs a test site |
+| PB-7.10 | Email (Mautic) and Mailchimp | P | Mautic client B; Mailchimp M |
+| PB-7.11 | Dry-run mode for publishing | M | No dry run |
+| PB-7.12 | Permission, rate-limit awareness, reversibility | P | Permissions yes; no per-platform rate limiter; no unpublish |
+
+### Phase 8 — Analytics and learning
+| ID | Capability | St | Evidence / reason |
+|---|---|---|---|
+| PB-8.1 | Normalised warehouse and dashboard | V | RLS-19; rendered with labelled sample data |
+| PB-8.2 | Social metrics sync | B | Via Postiz; never run |
+| PB-8.3 | Matomo web analytics | B | Client + UT |
+| PB-8.4 | Google Analytics / Search Console | M | No code |
+| PB-8.5 | Email metrics | B | Mautic |
+| PB-8.6 | Google Ads / Meta metrics | B | Sidecar; SDK tests offline only |
+| PB-8.7 | Drill-down and 7/30/365-day filters | U | Page + UT |
+| PB-8.8 | Trends, top/bottom content, recommendations | U | UT; only sample data |
+| PB-8.9 | Engagement/edit/voice learning | P | Signals and approval-gated proposals; no evidence of improvement |
+| PB-8.10 | Langfuse tracing and evaluations | P | Tracer client; no eval suite |
+| PB-8.11 | Availability states (zero vs missing vs unsupported) | V | UT + browser 2026-11-19 |
+
+### Phase 9 — Growth suite
+| ID | Capability | St | Evidence / reason |
+|---|---|---|---|
+| PB-9.1 | Wizards (brainstorm, social, visual, newsletter, press, case study, brief, landing, sales sheet, product copy/photo, ads, YouTube, X, profile) | B | 18 wizards defined; produce output only with AI |
+| PB-9.2 | Repurposing video/document/blog/URL → many assets with attribution | B | Workflow + UT |
+| PB-9.3 | AI document editing and projects | P | Projects V (RLS-20); AI editing B |
+
+### Phase 10 — Commercial
+| ID | Capability | St | Evidence / reason |
+|---|---|---|---|
+| PB-10.1 | Multi-brand workspaces, invites, roles | P | See PB-1.3/1.4 |
+| PB-10.2 | Plan limits and entitlements | U | UT, RLS-21 |
+| PB-10.3 | Credit wallet, ledger, reserve/refund | V | RLS-7, E2E billing loop (database level) |
+| PB-10.4 | Top-ups, invoices, upgrade/downgrade/cancel/reactivate | B | Lago + Stripe test mode; code + UT |
+| PB-10.5 | Usage metering and cost estimation | U | UT |
+| PB-10.6 | Reconciliation | P | Top-up reconcile + stale-hold expiry; no ledger-vs-invoice report |
+
+### Phase 11 — SEO and ads
+| ID | Capability | St | Evidence / reason |
+|---|---|---|---|
+| PB-11.1 | SEO/AEO content, scoring, internal links, claims | B | Deterministic scoring UT; drafting needs AI |
+| PB-11.2 | Competitor and keyword research | B | Needs AI + crawler |
+| PB-11.3 | Ads brief, audiences, creative, compliance, approval, budgets | U | RLS-22, UT; approval/budget guards at database level |
+| PB-11.4 | Ad campaign creation and reporting | B | Developer token, app review, sandbox |
+| PB-11.5 | Organic-to-paid reuse | U | `ads/promote.ts` UT |
+
+### Phase 12 — Services and mobile
+| ID | Capability | St | Evidence / reason |
+|---|---|---|---|
+| PB-12.1 | Service request → delivery → approval → billing | V | E2E 98/98; RLS-23,24 |
+| PB-12.2 | Scheduled service maintenance | U | Activity tests; schedules not run |
+| PB-12.3 | PWA: install, offline | V | Desktop Chrome, local; Android B |
+| PB-12.4 | Mobile approvals, quick create, calendar, assets, status | P | `/m` hub; day-to-day use never walked through |
+| PB-12.5 | Push notifications | P | Desktop display observed once; closed-app and Android UNVERIFIED |
+| PB-12.6 | Mobile-ready API | U | Same REST API |
+
+### Cross-cutting engineering principles
+| ID | Capability | St | Evidence / reason |
+|---|---|---|---|
+| PB-X.1 | Tenant isolation | P | Composite foreign keys and RLS strong; D-02, D-03 |
+| PB-X.2 | Idempotent, retryable, observable, cancellable jobs with history | P | D-09, D-11 |
+| PB-X.3 | Swappable providers behind adapters | P | Clients exist per service; no shared adapter contract, config validation or per-provider cost record |
+| PB-X.4 | Connected-account secret encryption | U | Encrypted secrets, service-only (RLS-18); key rotation not designed |
+
+### Deliverables requested in the brief
+Documents 01–09 exist (PRD, IA, schema, API, AI workflows, integration matrix, jobs, credits, security, testing, deployment, build plan). They are design documents, not capabilities, and are not counted above.
+
+## 4. Competitive gaps (G1+, kept separate; definitions in `docs/28` §3)
+
+| ID | Gap | St | Reason |
+|---|---|---|---|
+| G1 | Website → brand onboarding with confirm step and voice chips | P | Identity preview added; guided confirm flow missing; extraction B |
+| G2 | Content plan with scheduled generation | P | Campaign workspace V for manual path; generation B |
+| G3 | Community inbox | P | Inbox, saved replies, manual import V (J); provider comment sync M/B |
+| G4 | Per-channel customisation in composer | M | = PB-5.18 |
+| G5 | Queue and scheduling modes, list view | M | |
+| G6 | Drag to reschedule | U | Built; real-pointer drag not verified |
+| G7 | Approvals inbox presentation | P | Workflow V; no diff/checklist inbox |
+| G8 | Brand assets in editor and previews | P | Preview uses some kit values; no media panel in studio |
+| G9 | Home with performance and generated content | U | Command centre built; sample data only |
+| G10 | Analytics learning loop | P | Human-approved insights only |
+| G11 | Paid ads management | B | |
+| G12 | Mobile composing | M | |
+| G13 | Channel groups, suggested times | M | |
+
+## 5. Dependency and licence risks
+
+**Vulnerabilities (2026-11-26).** Runtime: `nodemailer` (<10.1.4: SMTP injection, TLS validation, address-parsing DoS), `@hono/node-server` (static path decoding; static serving is not used). Build/dev: `postcss` (via Next/Tailwind), `vitest`, `vite`, `tinypool`, `@vitest/mocker`, `esbuild`.
+
+**npm licences (production tree).** Mostly MIT/Apache/BSD/ISC. To review: `web-push` and `lightningcss` (MPL-2.0, file-level copyleft), `sharp-libvips` (LGPL-3.0, dynamically linked), `unionfs` (licence not declared; transitive).
+
+**Separate services.** Postiz, Firecrawl, Lago (AGPL-3.0); ComfyUI, Matomo, Mautic (GPL-3.0). Running them unmodified over the network avoids linking, but **any modification of an AGPL service must be published to its users**, and legal review is required before selling the product. FFmpeg builds with x264 are GPL. Image/video **model weights carry their own licences** (e.g. some are non-commercial). Remotion needs a company licence (not used). Details and re-check in `docs/31`.
+
+## 6. Risks
+
+| Area | Risk |
+|---|---|
+| Security | D-01…D-04, D-07, D-10. DNS rebinding remains possible between the URL check and the fetch (needs egress filtering). API keys outlive their creator's membership. JWTs stay valid until expiry after sign-out |
+| Privacy | D-05. Customer content will be sent to AI, crawling and publishing providers: needs a DPA list, retention terms and a privacy notice. Langfuse traces include prompts and outputs |
+| Reliability | D-09, D-11. Single worker process. No backups or restore drill. Supabase Free pauses and caps uploads at 50 MB. Local Temporal is in-memory |
+| Performance | No load test. No pagination on some lists (limits of 5,000–20,000 rows read into memory in places). No caching or CDN plan |
+| Accessibility | Never audited (no contrast, keyboard or screen-reader pass) |
+| Operational | No monitoring, alerting, on-call, runbooks or incident process. Migrations are forward-only. Disk on this Mac is low (15 GB free) |
+
+## 7. Remaining manual-only verification
+
+* Closed-app desktop push and Android install/push (BLOCKED/UNVERIFIED; no further manual push tests are being requested).
+* Real-pointer drag-and-drop on the calendar and video timeline.
+* Screen-reader pass; real-device mobile pass.
+* Every third-party OAuth consent screen and platform review submission.
+* A real payment in test mode through the billing portal.
