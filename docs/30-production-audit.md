@@ -48,7 +48,7 @@ Evidence keys: **J** = `docs/evidence/local-journey/20261119141435.md` (33/33, 2
 | Check | Result |
 |---|---|
 | Typecheck | Pass, 9/9 |
-| Unit + API tests | Pass: core 255, api 228, jobs 94 (1 skipped), ai 41, integrations 37, web 28, database 10 |
+| Unit + API tests | Pass: core 256, api 229, jobs 94 (1 skipped), ai 41, integrations 37, web 28, database 10 |
 | Migrations on a real Supabase database (PostgreSQL 17, pgvector 0.8.2) | Pass: 29 migrations, then `0030` (posting times) applied on top |
 | Row-level security smoke (sections 1–29) and grants, on that database | Pass, after D-19 was fixed (grants failed before); run before `0030` |
 | Vector and hybrid knowledge search with real pgvector | Pass (`supabase/tests/real/30_vector_search.sql`) |
@@ -57,6 +57,7 @@ Evidence keys: **J** = `docs/evidence/local-journey/20261119141435.md` (33/33, 2
 | Real journeys | `demo:journey` 45/45 (`docs/evidence/local-journey/20261126210814.md`), `demo:programme` 57/57 including posting times and the queue (`docs/evidence/local-programme/20261126210822.md`) |
 | Built-in browser on the real stack | Sign-in, Team, Audit log, Channels, content editor, one channel copy by click; review inbox (comparison, checklist, one approval by click; a design before and after, and the files, viewed); publishing queue (reschedule, turn off, cancel by click); a draft with two attached library images (thumbnails, preview and the format warning viewed; adding files by click only on the fixture); two PNGs turned into JPEG copies from real storage and saved (the saved files read back as JPEG); an image uploaded and attached from inside a draft; a video upload through real storage ending in the “FFmpeg isn't available” notice; that test clip, then marked ready by hand in the local database, played in the draft |
 | Video and audio with FFmpeg 9.1 on the real stack | Uploads processed and played, a damaged file refused, a preview and a final render, then sent to a draft, reviewed and approved. Found D-26 to D-28 (`docs/evidence/local-ffmpeg/20261126.md`). The worker image's own FFmpeg was not run |
+| Video editor controls and renders | Trim, split, reorder, overlays including Telugu, audio and format change checked by pixels and tones, every export size by its dimensions; one video scheduled in dry run. Found D-29 to D-32 (`docs/evidence/local-ffmpeg/20261126-editor.md`) |
 | Screen checks on the fixture | 46 routes and 16/16 journeys, with draft attachments, uploads and video playback, JPEG copies and posting times (includes a production web build). The posting-times editor and “Add to queue” have been seen only here, not on the real stack |
 | Secret scan, tree and history | 0 hits (849 files and history; own scanner) |
 | Dependency audit | **Pass at high level**: 0 critical, 0 high, 1 moderate (§5). Before the upgrade: 3 critical, 7 high, 28 moderate, 2 low |
@@ -97,6 +98,10 @@ Evidence keys: **J** = `docs/evidence/local-journey/20261119141435.md` (33/33, 2
 | D-26 | Medium | A video sent to content without a caption had no text box, so the draft could never be completed. **Fixed**: Caption and Hashtags boxes are always made, and a stuck draft offers “Add caption” | Seen in the browser; API test |
 | D-27 | Medium | A saved draft with every box blank and no attached file or design passed the checklist, so it could be submitted empty. **Fixed** | API test (found while fixing D-26) |
 | D-28 | High | Sending a rendered video to content ignored the Brand Kit's banned words and required disclaimers, and approval relies on that check. **Fixed** | Code review during the real run; API test; disclaimer seen in the browser |
+| D-29 | High | A see-through shape rendered almost solid and drained the colour behind it, unlike the editor preview. **Fixed** | Seen in a render; pixel check in `scripts/verify-render.ts` |
+| D-30 | Medium | Non-Latin text, or a format change, left Preview and Final disabled until the user pressed Save, with nothing saying so. **Fixed** | Seen in the browser; core test |
+| D-31 | Medium | The video editor's number fields could not be cleared and retyped; typed digits were lost. **Fixed** | Seen in the browser, before and after |
+| D-32 | Low | The videos list kept showing the format a project was created with. **Fixed** (projects saved before the fix correct themselves on their next save) | Database check; API test |
 
 ### 2.1 Fixes made after the audit (2026-11-26)
 
@@ -160,7 +165,7 @@ Observed once and not explained: on first visits to the development web server s
 
 ## 3. Capability matrix (provisional IDs)
 
-**Totals now (117 provisional rows):** V 25 · U 35 · P 23 · S 0 · M 3 · B 31. At audit time: V 21 · U 31 · P 28 · S 0 · M 5 · B 32. Three rows moved to **V** on the real-stack run of §2.3: PB-1.4, 1.5 and 7.11; the FFmpeg run added PB-6.7 to **V** and moved 6.5, 6.6 and 6.8 from U to P. These are counts of rows, not a percentage of completeness; rows differ greatly in size. Competitive gaps (13): V 1 · U 2 · P 7 · M 2 · B 1.
+**Totals now (117 provisional rows):** V 29 · U 34 · P 20 · S 0 · M 3 · B 31. At audit time: V 21 · U 31 · P 28 · S 0 · M 5 · B 32. Three rows moved to **V** on the real-stack run of §2.3: PB-1.4, 1.5 and 7.11; the FFmpeg runs added PB-6.4 to 6.8 to **V**. These are counts of rows, not a percentage of completeness; rows differ greatly in size. Competitive gaps (13): V 1 · U 2 · P 7 · M 2 · B 1.
 
 ### Phase 0 — Audit and architecture
 | ID | Capability | St | Evidence / reason |
@@ -254,11 +259,11 @@ Observed once and not explained: on first visits to the development web server s
 | PB-6.1 | Upload, collections, tags, search, preview, replace, reuse | P | Upload/collections/picker; replace and reuse not verified |
 | PB-6.2 | Drive and URL import | P | URL import built (D-01); Drive B |
 | PB-6.3 | Save generated assets to library | B | Needs generation |
-| PB-6.4 | Timeline: trim, split, reorder | U | Editor + `video/timeline.ts` UT; not driven |
-| PB-6.5 | Text/image/logo overlays | P | One text overlay rendered on the real stack; image and logo overlays not tried |
-| PB-6.6 | Audio add/replace/trim/align | P | Adding a track rendered on the real stack; replace, trim and align not tried |
+| PB-6.4 | Timeline: trim, split, reorder | V | Driven in the editor and checked in the rendered file (`docs/evidence/local-ffmpeg/20261126-editor.md`) |
+| PB-6.5 | Text/image/logo overlays | V | Text (including Telugu), image, logo and shape rendered from the editor and checked. Overlays cannot be reordered |
+| PB-6.6 | Audio add/replace/trim/align | V | Add, trim, place and replace driven in the editor; volume and fades by the render check |
 | PB-6.7 | Preview and FFmpeg render | V | Preview and final square render on the real local stack (`docs/evidence/local-ffmpeg/20261126.md`); render test passes with the installed FFmpeg. Worker image and hosting not run |
-| PB-6.8 | Platform export presets; send to scheduling | P | Square preset rendered, sent to content, reviewed and approved; other presets and scheduling the video not tried |
+| PB-6.8 | Platform export presets; send to scheduling | V | All nine sizes rendered by the render check; two from the editor. A video was reviewed and scheduled in dry run only |
 
 ### Phase 7 — Publishing and calendar
 | ID | Capability | St | Evidence / reason |
