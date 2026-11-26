@@ -21,7 +21,8 @@
     "./seo-report": "./src/seo-report.ts",
     "./ads-activities": "./src/ads-activities.ts",
     "./service-activities": "./src/service-activities.ts",
-    "./notifier": "./src/notifier.ts"
+    "./notifier": "./src/notifier.ts",
+    "./ai-usage": "./src/ai-usage.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",

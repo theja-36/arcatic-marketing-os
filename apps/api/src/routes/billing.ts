@@ -3,6 +3,7 @@ import {
   AppError, billingState, changeKind, downgradeBlockers, fromDbError,
   type PlanRow, type SubscriptionRow,
 } from "@arcatic/core";
+import type { Db } from "@arcatic/database";
 import { verifyLagoHmac } from "@arcatic/integrations";
 import { processLagoWebhook } from "@arcatic/jobs/billing";
 import { Hono, type Context } from "hono";
@@ -216,6 +217,31 @@ export const webhookRoutes = (deps: ApiDeps) => {
 };
 
 /** Staff tooling (ADMIN_API_TOKEN): refunds and adjustments land in the same ledger, with a reason. */
+type UsageRow = { workspace_id: string; model: string; cost_usd_micros: number | null };
+
+export async function summariseAiUsage(db: Db, since: string, maxRows = 50_000) {
+  const rows: UsageRow[] = [];
+  let truncated = false;
+  for (let from = 0; ; from += 1000) {
+    const page = check(await db.from("ai_usage").select("workspace_id, model, cost_usd_micros").gte("created_at", since).order("id").range(from, from + 999)) as UsageRow[];
+    rows.push(...page);
+    if (page.length < 1000) break;
+    if (rows.length >= maxRows) { truncated = true; break; }
+  }
+  const group = (key: (r: UsageRow) => string) => {
+    const by = new Map<string, { key: string; calls: number; costUsd: number; unpriced: number }>();
+    for (const r of rows) {
+      const k = key(r);
+      const g = by.get(k) ?? { key: k, calls: 0, costUsd: 0, unpriced: 0 };
+      g.calls++;
+      if (r.cost_usd_micros == null) g.unpriced++; else g.costUsd += Number(r.cost_usd_micros) / 1e6;
+      by.set(k, g);
+    }
+    return [...by.values()].map((g) => ({ ...g, costUsd: Math.round(g.costUsd * 1e4) / 1e4 })).sort((a, b) => b.costUsd - a.costUsd);
+  };
+  return { since, calls: rows.length, truncated, byModel: group((r) => r.model), byWorkspace: group((r) => r.workspace_id).slice(0, 100) };
+}
+
 export const adminRoutes = (deps: ApiDeps) => {
   const r = new Hono<AppEnv>();
   r.use(async (c, next) => {
@@ -234,6 +260,11 @@ export const adminRoutes = (deps: ApiDeps) => {
     const i = await body(c, z.object({ amount: z.number().positive().max(1_000_000), reference: z.string().trim().min(3).max(120), reason: z.string().trim().min(3).max(500) }));
     const t = check(await deps.serviceDb().rpc("grant_credits", { p_workspace: c.req.param("workspaceId"), p_amount: i.amount, p_kind: "adjustment", p_reference: `admin:${i.reference}`, p_actor: null }));
     return c.json({ ...t as object, reason: i.reason }, 201);
+  });
+  /** What AI calls have cost, by model and by workspace (estimated from list prices). */
+  r.get("/ai-usage", async (c) => {
+    const days = z.coerce.number().int().min(1).max(366).default(30).parse(c.req.query("days"));
+    return c.json(await summariseAiUsage(deps.serviceDb(), new Date(Date.now() - days * 86_400_000).toISOString()));
   });
   /** Service operations snapshot (same as the desk's Operations view). */
   r.get("/service-ops", async (c) => c.json(await serviceOps(deps.serviceDb())));

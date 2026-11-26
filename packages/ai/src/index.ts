@@ -9,3 +9,4 @@ export * from "./rewrite.js";
 export * from "./images.js";
 export * from "./repurpose.js";
 export * from "./research.js";
+export * from "./pricing.js";

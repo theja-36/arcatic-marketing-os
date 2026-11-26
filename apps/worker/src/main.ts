@@ -4,6 +4,7 @@ import { AnthropicProvider } from "@arcatic/ai";
 import { TASK_QUEUES, sendModeFromEnv } from "@arcatic/core";
 import { dbConfigFromEnv, getServiceClient } from "@arcatic/database";
 import { createActivities } from "@arcatic/jobs/activities";
+import { combineTracers, usageTracer } from "@arcatic/jobs/ai-usage";
 import { createBrandActivities } from "@arcatic/jobs/brand-activities";
 import { createKnowledgeActivities } from "@arcatic/jobs/knowledge-activities";
 import { createStrategyActivities } from "@arcatic/jobs/strategy-activities";
@@ -32,7 +33,7 @@ async function main() {
   const db = getServiceClient(dbConfigFromEnv());
   const langfuse = langfuseFromEnv();
   if (!langfuse) console.warn(JSON.stringify({ level: "warn", msg: "Langfuse not configured; AI runs are not traced" }));
-  const llm = new AnthropicProvider(langfuse ? { tracer: new LangfuseTracer(langfuse) } : {});   // credentials resolved from ANTHROPIC_API_KEY / ant profile
+  const llm = new AnthropicProvider({ tracer: combineTracers(usageTracer(db), langfuse ? new LangfuseTracer(langfuse) : null) });   // credentials resolved from ANTHROPIC_API_KEY / ant profile
   const ads = process.env.ADS_SYNC_URL && process.env.ADS_SYNC_SECRET ? new AdsSyncClient({ baseUrl: process.env.ADS_SYNC_URL, secret: process.env.ADS_SYNC_SECRET }) : null;
   const firecrawl = new FirecrawlClient({
     baseUrl: process.env.FIRECRAWL_URL ?? "http://localhost:3002",

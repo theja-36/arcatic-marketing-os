@@ -77,6 +77,9 @@ describe("role escalation", () => {
     expect((await setup("owner", t).req("GET", "/admin/service-ops", undefined, "Bearer t")).status).toBe(404);
     expect((await setup("owner", t).req("PUT", "/admin/service-staff", { email: "x@example.test", role: "manager", displayName: "x" }, "Bearer t")).status).toBe(404);
     expect((await setup("owner", t).req("GET", "/admin/service-ops", undefined, `Bearer ${ADMIN}`)).status).toBe(200);
+    // provider cost is operator-only
+    expect((await setup("owner", t).req("GET", "/admin/ai-usage", undefined, "Bearer t")).status).toBe(404);
+    expect((await setup("owner", t).req("GET", "/admin/ai-usage?days=7", undefined, `Bearer ${ADMIN}`)).status).toBe(200);
   });
 });
 
