@@ -14,6 +14,21 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm typecheck
       - run: pnpm test
+      - run: pnpm --filter @arcatic/web build
+        env: { NEXT_PUBLIC_SUPABASE_URL: "http://127.0.0.1:54321", NEXT_PUBLIC_SUPABASE_ANON_KEY: "ci-placeholder", NEXT_PUBLIC_API_URL: "http://localhost:4000" }
+      # reports only until the vulnerable dependencies in docs/30 (D-06) are upgraded; then make it blocking
+      - run: pnpm audit --audit-level=high
+        continue-on-error: true
+
+  python:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -r services/ads-sync/requirements.txt
+      - run: python -m unittest discover -s . -p "test_*.py"
+        working-directory: services/ads-sync
 
   database:
     runs-on: ubuntu-latest

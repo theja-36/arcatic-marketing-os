@@ -10,4 +10,7 @@ WORKDIR /app
 COPY . .
 RUN pnpm install --frozen-lockfile --filter @arcatic/worker...
 USER node
+# 200 only while the worker is polling Temporal
+ENV WORKER_HEALTH_PORT=8081
+HEALTHCHECK --interval=30s --timeout=5s --start-period=60s CMD node -e "fetch('http://127.0.0.1:8081/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"
 CMD ["pnpm", "--filter", "@arcatic/worker", "start"]

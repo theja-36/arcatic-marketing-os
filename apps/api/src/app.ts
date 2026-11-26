@@ -26,7 +26,10 @@ export function buildApp(deps: ApiDeps) {
     c.set("requestId", id);
     c.set("limiter", limiter);
     c.header("x-request-id", id);
+    const started = Date.now();
     await next();
+    // the matched pattern, never the raw path or query string: those can carry ids and tokens
+    if (deps.accessLog && !c.req.path.startsWith("/health")) deps.accessLog({ requestId: id, method: c.req.method, route: c.res.status === 404 ? "(unmatched)" : c.req.routePath, status: c.res.status, ms: Date.now() - started });
   });
   app.use(secureHeaders());
   // JSON only: files go straight to Storage with signed URLs. The largest legitimate body (a pasted knowledge text) is well under this.

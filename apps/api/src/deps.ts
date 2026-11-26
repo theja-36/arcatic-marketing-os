@@ -19,6 +19,7 @@ export function realDeps(env: NodeJS.ProcessEnv = process.env): ApiDeps {
 
   return {
     providers: providerFlags(env),
+    accessLog: (line) => console.log(JSON.stringify({ level: line.status >= 500 ? "error" : "info", msg: "request", ...line })),
     rateLimits: limitsFromEnv(env),
     trustedProxyHops: Number(env.TRUST_PROXY_HOPS) > 0 ? Math.floor(Number(env.TRUST_PROXY_HOPS)) : 0,
     embedder: embedderFromEnv(env),

@@ -1,4 +1,5 @@
 import { createRequire } from "node:module";
+import { startHealthServer } from "./health.js";
 import { AnthropicProvider } from "@arcatic/ai";
 import { TASK_QUEUES } from "@arcatic/core";
 import { dbConfigFromEnv, getServiceClient } from "@arcatic/database";
@@ -83,7 +84,9 @@ async function main() {
   process.once("SIGINT", shutdown);
   process.once("SIGTERM", shutdown);
   console.log(JSON.stringify({ level: "info", msg: "arcatic worker started", taskQueue: worker.options.taskQueue }));
+  const health = process.env.WORKER_HEALTH_PORT ? startHealthServer(Number(process.env.WORKER_HEALTH_PORT), () => worker.getState()) : null;
   await worker.run();
+  health?.close();
 }
 
 main().catch((err) => {

@@ -16,6 +16,8 @@ export interface Membership {
 
 /** Everything external the API touches, injectable for tests. */
 export interface ApiDeps {
+  /** One structured line per request (method, route pattern, status, duration). */
+  accessLog?: (line: { requestId: string; method: string; route: string; status: number; ms: number }) => void;
   /** Request limits; defaults apply when omitted. */
   rateLimits?: RateLimits;
   /** How many reverse proxies are in front (for the client address). 0 = ignore X-Forwarded-For. */
