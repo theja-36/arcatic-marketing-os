@@ -148,6 +148,27 @@ const JOURNEYS = [
     await p.click("Decided");
     await p.until(`document.querySelector("main article")?.innerText.includes("Approved by Fixture Owner")`, "the decision on record");
   }],
+  ["Publishing queue: retry a failed post, cancel a scheduled one", "mobile", async (p) => {
+    await fetch(`${API}/__posts`, { method: "POST" });
+    await p.go(`${B}/calendar`);
+    await p.click("Queue");
+    await p.shows("Dry run is on.");
+    await p.shows("Queued post");
+    await p.shows("Fixture Page");
+    await p.run("window.confirm = () => true");
+    await p.click("Needs attention");
+    await p.shows("The page refused the post.");
+    await p.click("Retry");
+    await p.shows("Trying “Queued post” again.");
+    await p.shows("Nothing needs attention");
+    await p.click("Upcoming");
+    await p.until(`[...document.querySelectorAll("main li")].filter((li) => li.innerText.includes("Queued post")).length === 2`, "both posts waiting");
+    await p.click("Cancel post");
+    await p.shows("Cancelled “Queued post”.");
+    await p.click("Done");
+    await p.shows("Cancelled");
+    if (await p.run("document.documentElement.scrollWidth > innerWidth + 1")) throw new Error("the page scrolls sideways");
+  }],
   ["Add a brand", "desktop", async (p) => {
     await p.go(`${W}/brands`);
     await p.click("Add brand");

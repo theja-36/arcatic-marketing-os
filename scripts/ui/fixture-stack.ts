@@ -6,6 +6,7 @@
  *   npx tsx scripts/ui/fixture-stack.ts            listens on 127.0.0.1:4599
  *   POST /__mode?m=ok|error|slow                   how /v1 answers (for error and loading states)
  *   POST /__kit                                    give the brand an approved Brand Kit (journeys that write drafts need one)
+ *   POST /__posts                                  give the brand one scheduled and one failed post (the queue journey)
  */
 import { createServer } from "node:http";
 import { buildApp } from "../../apps/api/src/app.js";
@@ -52,7 +53,7 @@ const deps: ApiDeps = {
   resolveApiKey: async () => null,
   resolveMembership: async (ws) => (ws === IDS.workspace ? { role: "owner", brandRestricted: false } : null),
   userDb: () => db, serviceDb: () => db,
-  jobs: (async () => ({})) as never,
+  jobs: (async () => ({ publishSchedule: async () => {} })) as never,
   appUrl: WEB,
   rateLimits: Object.fromEntries(Object.keys(DEFAULT_LIMITS).map((k) => [k, 1_000_000])) as never,
 } as ApiDeps;
@@ -79,6 +80,17 @@ createServer(async (req, res) => {
     const context = await compileBrandContext(emptyKit(IDS.brand, "Fixture Bakery", ["en"]));
     await store.db.from("brand_contexts").insert({ kit_version_id: "fixture-kit", workspace_id: IDS.workspace, context });
     await store.db.from("brands").update({ active_kit_version_id: "fixture-kit" }).eq("id", IDS.brand);
+    return json(200, { ok: true });
+  }
+  if (url.pathname === "/__posts") {
+    const mine = { workspace_id: IDS.workspace, brand_id: IDS.brand };
+    await store.db.from("content_items").insert({ id: "queued-item", ...mine, title: "Queued post", status: "approved" });
+    await store.db.from("connected_accounts").insert({ id: "queued-account", ...mine, display_name: "Fixture Page", channel: "facebook" });
+    const post = { ...mine, content_item_id: "queued-item", connected_account_id: "queued-account", enabled: true, revision: 0, attempts: 0, external_url: null };
+    await store.db.from("schedules").insert([
+      { ...post, id: "queued-next", status: "scheduled", publish_at: new Date(Date.now() + 2 * 86_400_000).toISOString(), last_error: null },
+      { ...post, id: "queued-failed", status: "failed", publish_at: new Date(Date.now() - 86_400_000).toISOString(), last_error: { message: "The page refused the post." } },
+    ]);
     return json(200, { ok: true });
   }
   if (url.pathname === "/__problems") return json(200, problems.splice(0));

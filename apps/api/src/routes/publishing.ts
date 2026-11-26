@@ -17,6 +17,14 @@ import type { ApiDeps, AppEnv } from "../types.js";
 const ACCOUNT_COLS = "id, brand_id, provider, external_id, display_name, avatar_url, status, channel, transport, enabled, min_role, settings, last_synced_at, last_error, created_at";
 const SCHEDULE_COLS = "id, group_id, content_item_id, connected_account_id, publish_at, timezone, status, enabled, text_override, media_asset_ids, channel_settings, validation_report, last_error, external_post_id, external_url, published_at, revision, attempts, created_at";
 
+/** The queue's three lists. What is coming reads forwards; what needs help or is over reads newest first. */
+const BUCKETS = {
+  upcoming: { statuses: ["scheduled", "publishing"], ascending: true },
+  attention: { statuses: ["failed", "missed"], ascending: false },
+  history: { statuses: ["published", "dry_run", "cancelled"], ascending: false },
+} as const;
+const QUEUE_LIMIT = 100;
+
 const TargetSchema = z.object({
   accountId: z.uuid(),
   text: z.string().max(100_000).nullable().optional(),
@@ -319,6 +327,32 @@ export const publishingRoutes = (deps: ApiDeps) => {
     if (q.to) query = query.lt("publish_at", q.to);
     if (q.status) query = query.eq("status", q.status);
     return c.json({ data: check(await query) });
+  });
+
+  /** One list of the publishing queue, with each post's title. */
+  r.get("/brands/:brandId/queue", can("publish.read"), async (c) => {
+    const { list } = parse(z.object({ list: z.enum(["upcoming", "attention", "history"]).default("upcoming") }), c.req.query());
+    const bucket = BUCKETS[list];
+    const rows = check(await c.get("db").from("schedules").select("id, content_item_id, connected_account_id, publish_at, status, enabled, last_error, external_url, attempts")
+      .eq("workspace_id", ws(c)).eq("brand_id", c.req.param("brandId")!).in("status", [...bucket.statuses]).order("publish_at", { ascending: bucket.ascending }).limit(QUEUE_LIMIT)) as Array<{ content_item_id: string; connected_account_id: string }>;
+    let items: Array<{ id: string; title: string | null }> = [];
+    let accounts: Array<{ id: string; display_name: string | null; channel: string | null }> = [];
+    if (rows.length) {
+      const [i, a] = await Promise.all([
+        c.get("db").from("content_items").select("id, title").in("id", [...new Set(rows.map((r) => r.content_item_id))]),
+        c.get("db").from("connected_accounts").select("id, display_name, channel").in("id", [...new Set(rows.map((r) => r.connected_account_id))]),
+      ]);
+      items = check(i) as typeof items;
+      accounts = check(a) as typeof accounts;
+    }
+    return c.json({
+      data: rows.map((r) => {
+        const account = accounts.find((a) => a.id === r.connected_account_id);
+        return { ...r, title: items.find((i) => i.id === r.content_item_id)?.title ?? null, account: account?.display_name ?? null, channel: account?.channel ?? null };
+      }),
+      more: rows.length === QUEUE_LIMIT,
+      mode: deps.publishMode ?? "dry_run",
+    });
   });
 
   r.get("/brands/:brandId/schedules/:scheduleId/attempts", can("publish.read"), async (c) => {

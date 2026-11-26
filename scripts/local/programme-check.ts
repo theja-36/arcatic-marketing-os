@@ -112,6 +112,25 @@ async function main() {
   check("4g the attempt is recorded with no outside post id", attempts.length === 1 && attempts[0]!.status === "dry_run" && !attempts[0]!.external_post_id, JSON.stringify(attempts).slice(0, 160));
   check("4h the stand-in received no post and no upload", seen.every((s) => s.startsWith("GET ")), [...new Set(seen)].join(", "));
   check("4i content is not marked published", (await call(owner, "GET", `${bp}/content/${approved}`)).body.status === "approved");
+  // ---- the publishing queue, read and acted on through row-level security
+  const queue = async (list: string, as = editor) => (await call(as, "GET", `${bp}/queue?list=${list}`)).body.data as Array<{ id: string; title: string | null; account: string | null; channel: string | null; status: string; enabled: boolean; publish_at: string }>;
+  const done = (await queue("history")).find((p) => p.id === sched.body.scheduleIds?.[0]);
+  check("4k the queue lists the dry run as done, with its title and account", done?.status === "dry_run" && !!done.title && done.account === "[STUB] LinkedIn page" && done.channel === "linkedin", JSON.stringify(done).slice(0, 160));
+  const seenByReviewer = (await queue("history", reviewer)).find((p) => p.id === sched.body.scheduleIds?.[0]);
+  check("4k2 a reviewer sees the post but not the channel account (their role cannot read channels)", !!seenByReviewer?.title && seenByReviewer.account === null && seenByReviewer.channel === null);
+  const inDays = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString();
+  const later = await call(owner, "POST", `${bp}/content/${approved}/publish`, { publishAt: inDays(3), targets: [{ accountId: account.id }] });
+  const nextId = later.body.scheduleIds?.[0] as string;
+  const waiting = async () => (await queue("upcoming")).find((p) => p.id === nextId);
+  check("4l a future post is listed as upcoming", later.status === 201 && (await waiting())?.status === "scheduled", JSON.stringify(later.body).slice(0, 160));
+  check("4m a reviewer cannot change a scheduled post (403)", (await call(reviewer, "PATCH", `${bp}/schedules/${nextId}`, { enabled: false })).status === 403 && (await call(reviewer, "POST", `${bp}/schedules/${nextId}/cancel`)).status === 403);
+  const newTime = inDays(5);
+  const moved = await call(editor, "PATCH", `${bp}/schedules/${nextId}`, { publishAt: newTime });
+  check("4n an editor reschedules it", moved.status === 200 && Date.parse((await waiting())?.publish_at ?? "") === Date.parse(newTime), JSON.stringify(moved.body).slice(0, 160));
+  const off = await call(editor, "PATCH", `${bp}/schedules/${nextId}`, { enabled: false });
+  check("4o and turns it off", off.status === 200 && (await waiting())?.enabled === false);
+  const dropped = await call(editor, "POST", `${bp}/schedules/${nextId}/cancel`);
+  check("4p cancelling moves it from upcoming to done", dropped.status === 200 && !(await waiting()) && (await queue("history")).some((p) => p.id === nextId && p.status === "cancelled"));
   check("4j disconnecting works", (await call(owner, "DELETE", `${w}/publishing/connections/postiz`)).status < 300);
 
   // ---- audit log and export

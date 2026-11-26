@@ -2,11 +2,12 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useMemo, useState } from "react";
-import { CalendarDays, ChevronLeft, ChevronRight, GripVertical, List } from "lucide-react";
+import { CalendarDays, ChevronLeft, ChevronRight, GripVertical, List, Send } from "lucide-react";
 import type { CalendarEntry } from "@arcatic/core";
 import { Badge, Button, Card, EmptyState, PageHeader, Skeleton, cn } from "@arcatic/ui";
 import { api } from "@/lib/api";
 import { useApi } from "@/lib/use-api";
+import { Queue } from "@/components/publish/Queue";
 
 type Tone = "neutral" | "accent" | "success" | "warning" | "danger";
 const STATE: Record<string, { label: string; tone: Tone; bar: string }> = {
@@ -35,7 +36,7 @@ export default function CalendarPage() {
   const { workspaceId, brandId } = useParams<{ workspaceId: string; brandId: string }>();
   const B = `/workspaces/${workspaceId}/brands/${brandId}`;
   const [month, setMonth] = useState(() => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), 1); });
-  const [view, setView] = useState<"month" | "agenda">("month");
+  const [view, setView] = useState<"month" | "agenda" | "queue">("month");
   const [channel, setChannel] = useState("");
   const [show, setShow] = useState({ plans: true, content: true, posts: true });
   const [moved, setMoved] = useState<Record<string, string>>({});   // optimistic: entry key → new yyyy-mm-dd
@@ -103,14 +104,15 @@ export default function CalendarPage() {
 
   return (
     <div>
-      <PageHeader eyebrow="Publishing" title="Calendar" description={<>Plans, drafts and scheduled posts in one place. Times are shown in <strong>{TZ}</strong>. Drag an item to move it, or use the date field in Agenda view.</>}
+      <PageHeader eyebrow="Publishing" title="Calendar" description={view === "queue" ? <>Every post in time order. Times are shown in <strong>{TZ}</strong>.</> : <>Plans, drafts and scheduled posts in one place. Times are shown in <strong>{TZ}</strong>. Drag an item to move it, or use the date field in Agenda view.</>}
         actions={
           <div className="inline-flex rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--surface)] p-0.5" role="group" aria-label="View">
-            {([["month", "Month", CalendarDays], ["agenda", "Agenda", List]] as const).map(([k, label, Icon]) => (
+            {([["month", "Month", CalendarDays], ["agenda", "Agenda", List], ["queue", "Queue", Send]] as const).map(([k, label, Icon]) => (
               <button key={k} type="button" aria-pressed={view === k} onClick={() => setView(k)} className={cn("inline-flex h-8 items-center gap-1.5 rounded-[6px] px-3 text-sm", view === k ? "bg-[var(--accent-soft)] font-semibold text-[var(--accent)]" : "text-[var(--text-muted)] hover:text-[var(--text)]")}><Icon size={15} aria-hidden />{label}</button>
             ))}
           </div>} />
 
+      {view === "queue" ? <Queue workspaceId={workspaceId} brandId={brandId} /> : <>
       <div className="mb-3 flex flex-wrap items-center gap-2">
         <Button variant="secondary" className="h-9 w-9 px-0!" onClick={() => setMonth(new Date(month.getFullYear(), month.getMonth() - 1, 1))} aria-label="Previous month"><ChevronLeft size={16} /></Button>
         <h2 className="font-display min-w-40 text-center text-lg font-semibold">{month.toLocaleString(undefined, { month: "long", year: "numeric" })}</h2>
@@ -183,6 +185,7 @@ export default function CalendarPage() {
           <p className="text-xs text-[var(--text-subtle)]">Delivery to a social network needs a connected channel (Settings → Channels). Until then plans and drafts are organised here, and publishing stays off.</p>
         </Card>
       </div>
+      </>}
     </div>
   );
 }

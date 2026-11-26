@@ -18,6 +18,11 @@
    "passed": true
   },
   {
+   "name": "Publishing queue: retry a failed post, cancel a scheduled one",
+   "view": "mobile",
+   "passed": true
+  },
+  {
    "name": "Add a brand",
    "view": "desktop",
    "passed": true
