@@ -3,6 +3,7 @@ import { useParams } from "next/navigation";
 import { useState } from "react";
 import { Badge, Button, Card, Input } from "@arcatic/ui";
 import { api } from "@/lib/api";
+import { downloadFromApi } from "@/lib/download";
 import { useApi } from "@/lib/use-api";
 
 type Member = { user_id: string; role: string; status: string; user: { email: string; full_name: string | null } };
@@ -15,6 +16,20 @@ export default function Members() {
   const [role, setRole] = useState("editor");
   const [link, setLink] = useState("");
   const [msg, setMsg] = useState("");
+  const [exporting, setExporting] = useState("");
+  const [exportMsg, setExportMsg] = useState("");
+
+  async function exportData(path: string) {
+    setExporting(path); setExportMsg("");
+    try {
+      await downloadFromApi(path);
+      setExportMsg("Download started.");
+    } catch (err) {
+      setExportMsg((err as Error).message);
+    } finally {
+      setExporting("");
+    }
+  }
 
   async function invite(e: React.FormEvent) {
     e.preventDefault();
@@ -68,6 +83,15 @@ export default function Members() {
             </div>
           </div>
         ))}
+      </Card>
+      <Card className="flex flex-col gap-2">
+        <h2 className="text-sm font-semibold">Export data</h2>
+        <p className="text-sm text-[var(--text-muted)]">Download records as a JSON file. Uploaded files stay in the media library; passwords and keys are never included. The workspace export is for owners and admins.</p>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="secondary" disabled={!!exporting} onClick={() => exportData(`/workspaces/${workspaceId}/export`)}>{exporting.startsWith("/workspaces") ? "Preparing…" : "Export workspace"}</Button>
+          <Button variant="secondary" disabled={!!exporting} onClick={() => exportData("/me/export")}>{exporting === "/me/export" ? "Preparing…" : "Export my data"}</Button>
+        </div>
+        {exportMsg && <p role="status" className="text-sm">{exportMsg}</p>}
       </Card>
     </div>
   );

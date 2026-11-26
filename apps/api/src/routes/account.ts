@@ -3,6 +3,8 @@ import { Hono } from "hono";
 import { createMiddleware } from "hono/factory";
 import { body, check } from "../http.js";
 import type { AppEnv } from "../types.js";
+import { exportAccount } from "../privacy.js";
+import { enforce } from "../middleware/rate-limit.js";
 
 const userOnly = createMiddleware<AppEnv>(async (c, next) => {
   if (c.get("principal").kind !== "user") throw new AppError("forbidden", "This endpoint requires a user session.");
@@ -23,6 +25,16 @@ export const accountRoutes = () => {
       await db.from("workspace_members").select("role, brand_restricted, workspace:workspaces(id, name, slug, organization_id)").eq("user_id", userId),
     );
     return c.json({ user, memberships });
+  });
+
+  r.get("/me/export", userOnly, async (c) => {
+    const p = c.get("principal");
+    const userId = p.kind === "user" ? p.userId : "";
+    enforce(c, c.get("limiter"), `x:${userId}`, 2);
+    const data = await exportAccount(c.get("db"), userId);
+    c.header("content-disposition", `attachment; filename="arcatic-account-${data.exportedAt.slice(0, 10)}.json"`);
+    c.header("cache-control", "no-store");
+    return c.json(data);
   });
 
   r.post("/organizations", userOnly, async (c) => {

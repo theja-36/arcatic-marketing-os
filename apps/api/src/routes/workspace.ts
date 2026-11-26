@@ -27,6 +27,8 @@ import { adsRoutes } from "./ads.js";
 import { serviceRoutes } from "./services.js";
 import { mobileRoutes } from "./mobile.js";
 import { billingRoutes } from "./billing.js";
+import { exportWorkspace } from "../privacy.js";
+import { enforce } from "../middleware/rate-limit.js";
 
 const sha256 = (s: string) => createHash("sha256").update(s).digest("hex");
 
@@ -237,6 +239,20 @@ export const workspaceRoutes = (deps: ApiDeps) => {
 
   r.post("/:workspaceId/credits/estimate", can("content.create"), async (c) => {
     return c.json(estimateCredits(await body(c, EstimateSchema)));
+  });
+
+  // ---- data export ---------------------------------------------------------
+  // owners and admins only, signed in themselves (never an API key)
+  r.get("/:workspaceId/export", can("workspace.update"), async (c) => {
+    const p = c.get("principal");
+    if (p.kind !== "user") throw new AppError("forbidden", "Exports need a user session.");
+    const ws = c.get("workspaceId");
+    enforce(c, c.get("limiter"), `x:${ws}`, 2);
+    const data = await exportWorkspace(c.get("db"), ws);
+    ok(await deps.serviceDb().from("audit_logs").insert({ workspace_id: ws, actor_id: p.userId, actor_type: "user", action: "export", entity_type: "workspace", entity_id: ws, request_id: c.get("requestId") }));
+    c.header("content-disposition", `attachment; filename="arcatic-workspace-${ws.slice(0, 8)}-${data.exportedAt.slice(0, 10)}.json"`);
+    c.header("cache-control", "no-store");
+    return c.json(data);
   });
 
   // ---- audit --------------------------------------------------------------

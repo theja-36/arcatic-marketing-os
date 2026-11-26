@@ -31,7 +31,7 @@ export function buildApp(deps: ApiDeps) {
   app.use(secureHeaders());
   // JSON only: files go straight to Storage with signed URLs. The largest legitimate body (a pasted knowledge text) is well under this.
   app.use(bodyLimit({ maxSize: 2 * 1024 * 1024, onError: (c) => c.json(new AppError("validation_failed", "Request body is too large.").toJSON(c.get("requestId") as string), 413) }));
-  app.use("/v1/*", cors({ origin: deps.corsOrigins, allowHeaders: ["authorization", "content-type", "idempotency-key", "x-request-id"], credentials: false }));
+  app.use("/v1/*", cors({ origin: deps.corsOrigins, allowHeaders: ["authorization", "content-type", "idempotency-key", "x-request-id"], exposeHeaders: ["content-disposition", "retry-after", "x-request-id"], credentials: false }));
 
   app.onError((err, c) => {
     const requestId = c.get("requestId");
