@@ -166,7 +166,28 @@ export function moveOverlay(t: Timeline, id: string, toIndex: number): Timeline 
   return { ...t, overlays };
 }
 
-// ---------------------------------------------------------------- format
+// ---------------------------------------------------------------- pictures and format
+type Box = Pick<Overlay, "x" | "y" | "w" | "h">;
+/** Where a side of this size starts so that it keeps its centre and stays in the frame. */
+const place = (centre: number, size: number) => Math.max(0, Math.min(1 - size, centre - size / 2));
+
+/** The box for a picture of this size: the given box's width and centre, narrowed if it would be taller than `maxH`. */
+export function pictureBox(t: Pick<Timeline, "width" | "height">, box: Box, pic: { width?: number | null; height?: number | null }, maxH = 1): Box {
+  const { x, y, w, h } = box;
+  if (!pic.width || !pic.height) return { x, y, w, h };
+  const tall = w * (pic.height / pic.width) * (t.width / t.height);
+  const fit = Math.min(1, maxH / tall);
+  const next = { w: w * fit, h: Math.min(maxH, tall * fit) };
+  return { ...next, x: place(x + w / 2, next.w), y: place(y + h / 2, next.h) };
+}
+
+/** Swap an overlay's file. A picture is drawn to fill its box, so the box takes the new shape; a logo is drawn whole inside it. */
+export function setOverlayImage(t: Timeline, id: string, pic: { id: string; width?: number | null; height?: number | null }): Timeline {
+  const o = t.overlays.find((x) => x.id === id);
+  if (!o) throw notFound("Overlay");
+  return updateOverlay(t, id, { assetId: pic.id, ...(o.kind === "image" && pictureBox(t, o, pic)) });
+}
+
 /**
  * Change the export format. Positions and sizes are fractions of the frame, which would stretch a
  * picture: image overlays instead keep their shape and their size against the frame's short side.
@@ -174,7 +195,6 @@ export function moveOverlay(t: Timeline, id: string, toIndex: number): Timeline 
 export function setExportPreset(t: Timeline, preset: ExportPreset): Timeline {
   const { width, height, fps } = EXPORT_PRESETS[preset];
   const scale = Math.min(width, height) / Math.min(t.width, t.height);
-  const place = (centre: number, size: number) => Math.max(0, Math.min(1 - size, centre - size / 2));
   const overlays = t.overlays.map((o) => {
     if (o.kind !== "image" || !o.w || !o.h) return o;
     const pw = o.w * t.width * scale;

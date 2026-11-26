@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
-  addAudio, addClip, addOverlay, buildRenderPlan, clipStarts, emptyTimeline, moveClip, moveOverlay, overlayRenderKey, parseProgress, previewSize,
-  removeClip, replaceAudio, setExportPreset, splitClip, staleTextOverlays, timelineDuration, trimClip, updateAudio, updateOverlay, validateTimeline, type Timeline,
+  addAudio, addClip, addOverlay, buildRenderPlan, clipStarts, emptyTimeline, moveClip, moveOverlay, overlayRenderKey, pictureBox, parseProgress, previewSize,
+  removeClip, replaceAudio, setExportPreset, setOverlayImage, splitClip, staleTextOverlays, timelineDuration, trimClip, updateAudio, updateOverlay, validateTimeline, type Timeline,
 } from "../src/index.js";
 
 const video = (assetId: string, ms: number, hasAudio = true) => ({ assetId, kind: "video" as const, inMs: 0, outMs: ms, sourceDurationMs: ms, hasAudio, volume: 1, muted: false, fit: "cover" as const, fadeIn: false });
@@ -101,6 +101,40 @@ describe("overlay layers and export format", () => {
     expect(pic.y).toBe(0);
     expect((pic.w * 1920) / (pic.h * 1080)).toBeCloseTo(540 / 1728, 6);
     expect(pic.x + pic.w).toBeLessThanOrEqual(1);
+  });
+});
+
+describe("fitting a picture to its box", () => {
+  const frame = { width: 1920, height: 1080 };
+  const px = (b: { w: number; h: number }) => [Math.round(b.w * 1920), Math.round(b.h * 1080)];
+  const box = { x: 0.35, y: 0.35, w: 0.3, h: 0.3 };
+
+  it("keeps the width and centre and takes the picture's shape", () => {
+    const b = pictureBox(frame, box, { width: 400, height: 300 });
+    expect(px(b)).toEqual([576, 432]);
+    expect([b.x + b.w / 2, b.y + b.h / 2]).toEqual([expect.closeTo(0.5, 6), expect.closeTo(0.5, 6)]);
+  });
+
+  it("narrows a tall picture so it stays inside the frame without stretching", () => {
+    const b = pictureBox(frame, box, { width: 1000, height: 2000 }, 0.9);
+    expect(b.h).toBeCloseTo(0.9, 6);
+    expect((b.w * 1920) / (b.h * 1080)).toBeCloseTo(0.5, 6);
+    expect(b.y).toBeGreaterThanOrEqual(0);
+    expect(b.y + b.h).toBeLessThanOrEqual(1);
+  });
+
+  it("leaves the box alone when the picture's size isn't known", () => {
+    expect(pictureBox(frame, box, { width: null, height: null })).toEqual(box);
+  });
+
+  it("changing an image reshapes its box; a logo keeps its box, which never stretches it", () => {
+    let t = addClip(emptyTimeline("youtube"), still("img", 3000));
+    for (const kind of ["image", "logo"] as const) t = addOverlay(t, { kind, assetId: "old", startMs: 0, endMs: 1000, ...box, opacity: 0.5 });
+    const next = setOverlayImage(setOverlayImage(t, "o1", { id: "new", width: 640, height: 640 }), "o2", { id: "mark", width: 640, height: 640 });
+    expect(next.overlays[0]).toMatchObject({ assetId: "new", opacity: 0.5 });
+    expect(px(next.overlays[0]!)).toEqual([576, 576]);
+    expect(next.overlays[1]).toEqual({ ...t.overlays[1], assetId: "mark" });
+    expect(() => setOverlayImage(t, "o9", { id: "new" })).toThrow(/not found/);
   });
 });
 

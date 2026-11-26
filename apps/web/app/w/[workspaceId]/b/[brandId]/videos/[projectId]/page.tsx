@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import {
-  EXPORT_PRESETS, addAudio, addClip, addOverlay, replaceAudio, setExportPreset, splitClip, staleTextOverlays, timelineDuration, updateOverlay, validateTimeline,
+  EXPORT_PRESETS, addAudio, addClip, addOverlay, pictureBox, replaceAudio, setExportPreset, setOverlayImage, splitClip, staleTextOverlays, timelineDuration, updateOverlay, validateTimeline,
   type ExportPreset, type Timeline,
 } from "@arcatic/core";
 import { Badge, Button, Card, Input, cn } from "@arcatic/ui";
@@ -176,11 +176,9 @@ export default function VideoEditor() {
     }
     const a = assets[0]!;
     if (f.what === "image") {
-      const w = 0.3;
-      const h = Math.min(0.9, a.width && a.height ? w * (a.height / a.width) * (t!.width / t!.height) : w);
-      add((t) => addOverlay(t, { kind: "image", assetId: a.id, startMs: Math.min(playhead, Math.max(0, dur - 1000)), endMs: Math.max(dur, 1000), x: 0.35, y: 0.35, w, h, opacity: 1 }));
+      add((t) => addOverlay(t, { kind: "image", assetId: a.id, startMs: Math.min(playhead, Math.max(0, dur - 1000)), endMs: Math.max(dur, 1000), ...pictureBox(t, { x: 0.35, y: 0.35, w: 0.3, h: 0.3 }, a, 0.9), opacity: 1 }));
     } else if (f.what === "overlay-image") {
-      apply((t) => updateOverlay(t, f.overlayId, { assetId: a.id }));
+      apply((t) => setOverlayImage(t, f.overlayId, a));
     } else if (!a.duration_ms) {
       setMsg({ err: true, text: "That audio file is still processing." });
     } else if (f.what === "audio") {
