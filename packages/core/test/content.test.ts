@@ -83,6 +83,23 @@ describe("topics → generation", () => {
   });
 });
 
+describe("campaign brief reaches drafting", () => {
+  it("carries the audience, key message, offer and references", () => {
+    const out = topicGenerationInput({ title: "Launch", channel: "instagram", content_type: "social_post", notes: "Keep it short" },
+      { brief: { audience: "Office workers", keyMessage: "Lunch by noon", offer: "First box free" }, reference_source_ids: ["s1"], reference_media_ids: ["m1"] }, "en");
+    expect(out).toMatchObject({ input: { audience: "Office workers" }, referenceSourceIds: ["s1"], referenceMediaIds: ["m1"] });
+    expect((out as unknown as { input: { focus: string } }).input.focus).toBe("Keep it short\nCampaign key message: Lunch by noon\nOffer: First box free");
+  });
+  it("stays within the template limits and adds nothing for an empty brief", () => {
+    const long = topicGenerationInput({ title: "x", channel: "instagram", content_type: "social_post" }, { brief: { audience: "a".repeat(900), keyMessage: "k".repeat(2000) } }, "en") as unknown as { input: { audience: string; focus: string } };
+    expect([long.input.audience.length, long.input.focus.length]).toEqual([300, 1000]);
+    const bare = topicGenerationInput({ title: "x", channel: "instagram", content_type: "social_post" }, { brief: { audience: "", offer: "" }, reference_source_ids: [] }, "en") as unknown as { input: Record<string, unknown> };
+    expect(bare).not.toHaveProperty("referenceSourceIds");
+    expect(bare.input).not.toHaveProperty("audience");
+    expect(bare.input).not.toHaveProperty("focus");
+  });
+});
+
 describe("visual scenes", () => {
   const brand = { colors: [{ hex: "#e85d04", role: "primary" }, { hex: "#2a9d8f", role: "secondary" }], fonts: [{ family: "Poppins", role: "heading" }], logoUrl: "https://x.in/logo.png" };
   it("contrast maths matches WCAG reference values", () => {

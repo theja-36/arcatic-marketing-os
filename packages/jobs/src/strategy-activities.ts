@@ -211,10 +211,11 @@ export function createStrategyActivities({ db, llm, embedder, now = () => new Da
           if (j.data && !["failed", "cancelled"].includes(j.data.status as string)) return { jobId: j.data.id as string, input: (j.data.input as { __runner: GenerateContentInput }).__runner };
         }
         if (topic.status !== "approved" && topic.status !== "in_production") return null;
-        const camp = await db.from("campaigns").select("goal, brief").eq("id", input.campaignId).single();
+        const camp = await db.from("campaigns").select("goal, brief, reference_source_ids, reference_media_ids").eq("id", input.campaignId).single();
+        if (camp.error) throw fromDbError(camp.error);
         const brand = await db.from("brands").select("languages").eq("id", input.brandId).single();
         const lang = ((brand.data?.languages as string[]) ?? ["en"])[0] ?? "en";
-        const gen = topicGenerationInput(topic as never, (camp.data ?? {}) as never, lang);
+        const gen = topicGenerationInput(topic as never, camp.data as never, lang);
         if ("unsupported" in gen) {
           await db.from("campaign_topics").update({ status: "blocked", status_note: gen.unsupported }).eq("id", topicId);
           return null;
@@ -235,6 +236,7 @@ export function createStrategyActivities({ db, llm, embedder, now = () => new Da
         }
         const runnerInput: GenerateContentInput = {
           jobId, workspaceId: input.workspaceId, brandId: input.brandId, templateKey: gen.templateKey, input: gen.input,
+          referenceSourceIds: gen.referenceSourceIds, referenceMediaIds: gen.referenceMediaIds,
           reservationId: reservation.id, chargeCredits: cost.estimate, topicId, campaignId: input.campaignId,
         };
         const job = await db.from("generation_jobs").insert({

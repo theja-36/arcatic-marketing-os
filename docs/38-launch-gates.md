@@ -25,7 +25,7 @@ Labels: **local verified** → **hosted-staging verified** → **launch ready**.
 | # | Gate | Result |
 |---|---|---|
 | B1 | Gate A | Fail |
-| B2 | Deployed from a commit; migrations `0021`–`0027` applied after an approved dry run | Not started |
+| B2 | Deployed from a commit; migrations `0021`–`0028` applied after an approved dry run | Not started |
 | B3 | `pnpm staging:preflight` all pass | Not started |
 | B4 | Hosted journeys: sign-up, brand, knowledge, draft, approval, export, invite email | Not started |
 | B5 | Tenant-isolation checks against the hosted project with two test workspaces | Not started |

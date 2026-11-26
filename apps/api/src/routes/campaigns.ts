@@ -9,7 +9,7 @@ import { startCostedJob } from "../job-start.js";
 import { requirePermission as can } from "../middleware/workspace.js";
 import type { ApiDeps, AppEnv } from "../types.js";
 
-const CAMPAIGN_COLUMNS = "id, brand_id, strategy_id, plan_key, name, goal, status, starts_on, ends_on, channels, content_types, frequency, volume_target, review_window_hours, generation_schedule, brief, pillar, context, reference_source_ids, revision, next_generation_at, paused_at, cancelled_at, last_runner_event, created_at, updated_at";
+const CAMPAIGN_COLUMNS = "id, brand_id, strategy_id, plan_key, name, goal, status, starts_on, ends_on, channels, content_types, frequency, volume_target, review_window_hours, generation_schedule, brief, pillar, context, reference_source_ids, reference_media_ids, revision, next_generation_at, paused_at, cancelled_at, last_runner_event, created_at, updated_at";
 const TOPIC_COLUMNS = "id, campaign_id, strategy_id, title, angle, pillar, channel, content_type, planned_for, cta, notes, status, status_note, origin, slot_key, content_item_id, generation_job_id, generation_count, position, created_at, updated_at";
 const RangeSchema = z.object({ from: z.iso.date(), to: z.iso.date() }).refine((r) => r.to >= r.from, "to must be after from");
 const BulkSchema = z.object({ ids: z.array(z.uuid()).min(1).max(200), action: z.enum(["approve", "drop", "reset"]) });
@@ -47,6 +47,14 @@ export const campaignRoutes = (deps: ApiDeps) => {
     }
   };
 
+  /** Reference images must be ready images of this workspace (shared or this brand), small enough for the model (5 MB). */
+  async function checkMedia(c: Context<AppEnv>, ids: string[] | undefined) {
+    if (!ids?.length) return;
+    const rows = check(await c.get("db").from("media_assets").select("id, brand_id, kind, status, bytes").eq("workspace_id", c.get("workspaceId")).in("id", ids)) as Array<{ id: string; brand_id: string | null; kind: string; status: string; bytes: number | null }>;
+    const usable = new Set(rows.filter((a) => a.kind === "image" && a.status === "ready" && (a.bytes ?? 0) <= 5 * 1024 * 1024 && (!a.brand_id || a.brand_id === brandId(c))).map((a) => a.id));
+    if (ids.some((id) => !usable.has(id))) throw new AppError("validation_failed", "Reference images must be ready images from this brand's library, under 5 MB.", { details: [{ path: "referenceMediaIds", message: "not available" }] });
+  }
+
   // ---- campaigns ----------------------------------------------------------
   r.get("/brands/:brandId/campaigns", can("campaign.read"), async (c) => {
     const status = c.req.query("status");
@@ -65,11 +73,12 @@ export const campaignRoutes = (deps: ApiDeps) => {
 
   r.post("/brands/:brandId/campaigns", can("campaign.create"), async (c) => {
     const input = await body(c, CreateCampaignSchema);
+    await checkMedia(c, input.referenceMediaIds);
     const row = check(await c.get("db").from("campaigns").insert({
       workspace_id: c.get("workspaceId"), brand_id: brandId(c), name: input.name, goal: input.goal ?? null, starts_on: input.startsOn ?? null, ends_on: input.endsOn ?? null,
       channels: input.channels, content_types: input.contentTypes, frequency: input.frequency, volume_target: input.volumeTarget ?? null,
       review_window_hours: input.reviewWindowHours, generation_schedule: input.generationSchedule, brief: input.brief, pillar: input.pillar ?? null,
-      context: input.context ?? null, reference_source_ids: input.referenceSourceIds, status: "draft", created_by: actor(c),
+      context: input.context ?? null, reference_source_ids: input.referenceSourceIds, reference_media_ids: input.referenceMediaIds, status: "draft", created_by: actor(c),
     }).select(CAMPAIGN_COLUMNS).single());
     return c.json(row, 201);
   });
@@ -89,11 +98,12 @@ export const campaignRoutes = (deps: ApiDeps) => {
   r.patch("/brands/:brandId/campaigns/:campaignId", can("campaign.update"), async (c) => {
     const input = await body(c, UpdateCampaignSchema);
     const cmp = await campaign(c);
+    await checkMedia(c, input.referenceMediaIds);
     if (cmp.status === "completed" || cmp.status === "cancelled") throw new AppError("conflict", `Campaign is ${cmp.status}.`);
     const res = await c.get("db").from("campaigns").update({
       name: input.name, goal: input.goal, starts_on: input.startsOn, ends_on: input.endsOn, channels: input.channels, content_types: input.contentTypes,
       frequency: input.frequency, volume_target: input.volumeTarget, review_window_hours: input.reviewWindowHours, generation_schedule: input.generationSchedule,
-      brief: input.brief, pillar: input.pillar, context: input.context, reference_source_ids: input.referenceSourceIds, revision: input.revision + 1,
+      brief: input.brief, pillar: input.pillar, context: input.context, reference_source_ids: input.referenceSourceIds, reference_media_ids: input.referenceMediaIds, revision: input.revision + 1,
     }).eq("id", cmp.id).eq("revision", input.revision).select(CAMPAIGN_COLUMNS);
     if (res.error) throw fromDbError(res.error);
     if (!res.data?.length) throw new AppError("conflict", "Someone else changed this campaign. Reload and try again.", { details: { revision: cmp.revision } });
@@ -178,7 +188,7 @@ export const campaignRoutes = (deps: ApiDeps) => {
     const t = await topic(c);
     if (t.status === "in_production") throw new AppError("conflict", "Already generating.");
     if (t.status === "dropped") throw new AppError("conflict", "This topic was dropped.");
-    const cmp = check(await c.get("db").from("campaigns").select("id, goal, brief, status").eq("id", t.campaign_id).single());
+    const cmp = check(await c.get("db").from("campaigns").select("id, goal, brief, status, reference_source_ids, reference_media_ids").eq("id", t.campaign_id).single());
     if (cmp.status === "cancelled") throw new AppError("conflict", "The campaign was cancelled.");
     const b = check(await c.get("db").from("brands").select("languages").eq("id", brandId(c)).single());
     const gen = topicGenerationInput(t as never, cmp as never, ((b.languages as string[]) ?? ["en"])[0] ?? "en");
@@ -189,7 +199,7 @@ export const campaignRoutes = (deps: ApiDeps) => {
       input: { ...gen.input, topicId: t.id, campaignId: t.campaign_id }, extra: { content_item_id: t.content_item_id },
       start: async (st, a) => {
         await deps.serviceDb().from("campaign_topics").update({ status: "in_production", generation_job_id: a.jobId, generation_count: t.generation_count + 1, status_note: null }).eq("id", t.id);
-        return st.generateContent({ ...a, workspaceId: ws, brandId: brandId(c), templateKey: gen.templateKey, input: gen.input, topicId: t.id, campaignId: t.campaign_id, contentItemId: t.content_item_id ?? undefined, requestedBy: actor(c) ?? undefined });
+        return st.generateContent({ ...a, workspaceId: ws, brandId: brandId(c), templateKey: gen.templateKey, input: gen.input, referenceSourceIds: gen.referenceSourceIds, referenceMediaIds: gen.referenceMediaIds, topicId: t.id, campaignId: t.campaign_id, contentItemId: t.content_item_id ?? undefined, requestedBy: actor(c) ?? undefined });
       },
     }).catch(async (e) => {
       await deps.serviceDb().from("campaign_topics").update({ status: t.status }).eq("id", t.id).eq("status", "in_production");

@@ -56,6 +56,30 @@ describe("strategies", () => {
   });
 });
 
+describe("campaign reference images", () => {
+  const IMG = "88888888-8888-4888-8888-888888888888";
+  const image = { id: IMG, workspace_id: WS, brand_id: BRAND, kind: "image", status: "ready", bytes: 1000 };
+
+  it.each([
+    ["another brand's image", { ...image, brand_id: "99999999-9999-4999-8999-999999999999" }],
+    ["a video", { ...image, kind: "video" }],
+    ["an unfinished upload", { ...image, status: "pending" }],
+    ["an image over 5 MB", { ...image, bytes: 6 * 1024 * 1024 }],
+  ])("refuses %s", async (_what, row) => {
+    const { call, user } = setup("editor", { media_assets: [row] });
+    const res = await call("POST", "/campaigns", { name: "Spring", referenceMediaIds: [IMG] });
+    expect(res.status).toBe(422);
+    expect(user.ops.some((o) => o.op === "insert")).toBe(false);
+  });
+
+  it("refuses an id the workspace doesn't have, and stores a usable one", async () => {
+    expect((await setup("editor", { media_assets: [] }).call("POST", "/campaigns", { name: "Spring", referenceMediaIds: [IMG] })).status).toBe(422);
+    const ok = setup("editor", { media_assets: [image], campaigns: [campaign("draft")] });
+    expect((await ok.call("POST", "/campaigns", { name: "Spring", referenceMediaIds: [IMG] })).status).toBe(201);
+    expect(JSON.stringify(ok.user.ops.find((o) => o.op === "insert"))).toContain(IMG);
+  });
+});
+
 describe("campaign lifecycle", () => {
   it("pauses an active campaign and signals its runner immediately", async () => {
     const signalRunner = vi.fn(async () => true);

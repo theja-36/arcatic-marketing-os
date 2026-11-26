@@ -49,6 +49,7 @@ export const CreateCampaignSchema = z.object({
   pillar: z.string().max(300).optional(),
   context: z.string().max(4000).optional(),
   referenceSourceIds: z.array(z.uuid()).max(20).default([]),
+  referenceMediaIds: z.array(z.uuid()).max(4).default([]),
 }).refine((c) => !c.startsOn || !c.endsOn || c.endsOn >= c.startsOn, { message: "End date must be after the start date", path: ["endsOn"] });
 
 export const UpdateCampaignSchema = z.object({
@@ -67,6 +68,7 @@ export const UpdateCampaignSchema = z.object({
   pillar: z.string().max(300).nullable().optional(),
   context: z.string().max(4000).nullable().optional(),
   referenceSourceIds: z.array(z.uuid()).max(20).optional(),
+  referenceMediaIds: z.array(z.uuid()).max(4).optional(),
 });
 
 export const TOPIC_STATUSES = ["idea", "approved", "in_production", "done", "failed", "blocked", "dropped"] as const;
@@ -113,9 +115,9 @@ export const SeasonalEventSchema = z.object({
 /** Topic → generation request, or the reason Arcatic can't generate it yet. */
 export function topicGenerationInput(
   topic: { title: string; angle?: string | null; channel: string | null; content_type: string; cta?: string | null; notes?: string | null },
-  campaign: { goal?: string | null; brief?: { cta?: string } | null },
+  campaign: { goal?: string | null; brief?: { cta?: string; audience?: string; offer?: string; keyMessage?: string } | null; reference_source_ids?: string[] | null; reference_media_ids?: string[] | null },
   language: string,
-): { templateKey: string; contentType: string; input: Record<string, unknown> } | { unsupported: string } {
+): { templateKey: string; contentType: string; input: Record<string, unknown>; referenceSourceIds?: string[]; referenceMediaIds?: string[] } | { unsupported: string } {
   const def = (CONTENT_TYPE_DEFS as Record<string, ContentTypeDef>)[topic.content_type];
   const templateKey = templateForContentType(topic.content_type);
   if (!def || !templateKey) return { unsupported: `Generating ${topic.content_type.replace("_", " ")} content isn't available yet; write it by hand or change the format.` };
@@ -123,6 +125,9 @@ export function topicGenerationInput(
   if (def.channels && (!topic.channel || !def.channels.includes(topic.channel))) {
     return { unsupported: `${def.label} can't be generated for ${topic.channel ?? "an unknown channel"}; use ${def.channels.join(", ")}.` };
   }
+  const brief = campaign.brief ?? {};
+  // the template inputs have fixed lengths: audience 300, focus 1000
+  const focus = [topic.notes, brief.keyMessage && `Campaign key message: ${brief.keyMessage}`, brief.offer && `Offer: ${brief.offer}`].filter(Boolean).join("\n").slice(0, 1000);
   return {
     templateKey,
     contentType: topic.content_type,
@@ -131,8 +136,11 @@ export function topicGenerationInput(
       topic: topic.angle ? `${topic.title}. ${topic.angle}` : topic.title,
       ...(campaign.goal && { goal: campaign.goal }),
       ...((topic.cta || campaign.brief?.cta) && { cta: topic.cta || campaign.brief?.cta }),
-      ...(topic.notes && { focus: topic.notes }),
+      ...(brief.audience && { audience: brief.audience.slice(0, 300) }),
+      ...(focus && { focus }),
       language,
     },
+    ...(campaign.reference_source_ids?.length && { referenceSourceIds: campaign.reference_source_ids }),
+    ...(campaign.reference_media_ids?.length && { referenceMediaIds: campaign.reference_media_ids }),
   };
 }
