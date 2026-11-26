@@ -54,11 +54,11 @@ From 2026-11-18/19 and not repeated: install and offline in desktop Chrome, the 
 | Check on 2026-11-26 | Result |
 |---|---|
 | Typecheck | 9/9 packages |
-| Unit and API tests | 651 passed, 1 skipped (external services faked) |
+| Unit and API tests | 664 passed, 1 skipped (external services faked) |
 | 29 migrations, row-level security, grants, real pgvector | Pass on a real Supabase database |
-| Real-stack journeys | 41/41 and 46/46 (the second run before the design review was added) |
-| 12 clicked journeys on an in-memory fixture | 12/12 |
-| Secret scan, tree and history | 0 hits (829 files and history; own scanner) |
+| Real-stack journeys | 45/45 and 46/46 |
+| 13 clicked journeys on an in-memory fixture | 13/13 |
+| Secret scan, tree and history | 0 hits (847 files and history; own scanner) |
 | Dependency audit | **Pass**: 0 critical, 0 high, 1 moderate (was 3 critical, 7 high) |
 | 46 screens on the in-memory fixture, production web build | Pass |
 | Temporal schedules, Docker images, FFmpeg render, Playwright, lint, load and security testing | Not run |
@@ -105,7 +105,7 @@ Judgement, not measurement. One engineer; platform review waiting time is not in
 
 Unblocked and not built:
 
-- Studio: rich text editing; media panel; try the review inbox with a real rendered video
+- Studio: rich text editing; upload from inside a draft and video playback in its preview; try the review inbox with a real rendered video
 - Publishing: posting-slot queue and other scheduling modes; channel groups and suggested times; Mailchimp; Instagram data-deletion callback and comment webhooks; TikTok's required posting screen; automatic JPEG conversion
 - Onboarding: guided confirm step; social-account reference sources; persona records
 - Mobile composing
@@ -188,7 +188,7 @@ Still unverified from before, with no further manual tests requested: push click
 ## Things you should know
 
 - **The design editor was placing layers wrongly** (audit D-23, now fixed): text, shapes and pictures sat up and left of where the design puts them, and exported images came out the same way. Re-export any image made with it before 2026-11-26.
-- **Disk space is very low.** About 7.5 GB was free before today's download and about 2 GB after; it fell to 0.6 GB while the web app compiled every page. I removed the web app's build caches (`apps/web/.next`, `.next-uitest`), which rebuild by themselves. No Docker volumes or other projects were touched.
+- **Disk space is very low.** About 7.5 GB was free before today's download and about 2 GB after; it fell to 0.6 GB while the web app compiled every page. I removed the web app's build caches (`apps/web/.next`, `.next-uitest`), which rebuild by themselves. No Docker volumes or other projects were touched. Later the same day it fell to **0.4 GB** during a browser check, with about 18 GB of macOS swap in use; the local API server stopped around then (no error in its log, so the cause is not confirmed). I stopped everything the check had started.
 - The download was **larger than the estimate**: the database images take about 4.1 GB on disk (I said about 3 GB), plus 128 MB for the command-line tool.
 - While starting a preview earlier, Corepack **downloaded pnpm 12.23.0 from the npm registry without your approval**, then failed on a version mismatch. Nothing in the project changed.
 - Screen checks use your installed Google Chrome, headless, with a temporary profile.

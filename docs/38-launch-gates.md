@@ -12,7 +12,7 @@ Labels: **local verified** → **hosted-staging verified** → **launch ready**.
 | A2 | Migrations apply to an empty database; row-level security and grants checks | **Pass** (29 migrations, smoke sections 1–29, on a real Supabase database) |
 | A3 | Production web build | **Pass** |
 | A4 | Screen and journey checks | **Pass** on a fixture backend |
-| A5 | Journeys against a real local database and worker with the current code | **Pass** (41/41 and 46/46; Temporal schedules not covered) |
+| A5 | Journeys against a real local database and worker with the current code | **Pass** (45/45 and 46/46; Temporal schedules not covered) |
 | A6 | Vector search checked with real pgvector | **Pass** (made-up vectors; no embedding model) |
 | A7 | Video render with FFmpeg | **Fail — not run** |
 | A8 | No critical or high dependency advisories | **Pass** (1 moderate remains, audit §5) |

@@ -48,16 +48,16 @@ Evidence keys: **J** = `docs/evidence/local-journey/20261119141435.md` (33/33, 2
 | Check | Result |
 |---|---|
 | Typecheck | Pass, 9/9 |
-| Unit + API tests | Pass: core 244, api 203, jobs 94 (1 skipped), ai 41, integrations 37, web 22, database 10 |
+| Unit + API tests | Pass: core 244, api 216, jobs 94 (1 skipped), ai 41, integrations 37, web 22, database 10 |
 | Migrations on a real Supabase database (PostgreSQL 17, pgvector 0.8.2) | Pass: 29 migrations |
 | Row-level security smoke (sections 1–29) and grants, on that database | Pass, after D-19 was fixed (grants failed before) |
 | Vector and hybrid knowledge search with real pgvector | Pass (`supabase/tests/real/30_vector_search.sql`) |
 | `scripts/local/db-check.sh` (throwaway Postgres) | Pass: now also checks a database with Supabase's older default privileges |
 | Demo seed and `demo:verify` through the real API, worker and web app | Pass: every listed page and API read |
-| Real journeys | `demo:journey` 41/41 with design review (`docs/evidence/local-journey/20261126191227.md`), `demo:programme` 46/46 with the publishing queue (`docs/evidence/local-programme/20261126190033.md`) |
-| Built-in browser on the real stack | Sign-in, Team, Audit log, Channels, content editor, one channel copy by click; review inbox (comparison, checklist, one approval by click; a design before and after, and the files, viewed); publishing queue (reschedule, turn off, cancel by click) |
-| Screen checks on the fixture | 46 routes and 12/12 journeys, with the design review (includes a production web build) |
-| Secret scan, tree and history | 0 hits (829 files and history; own scanner) |
+| Real journeys | `demo:journey` 45/45 with draft attachments (`docs/evidence/local-journey/20261126194144.md`), `demo:programme` 46/46 (`docs/evidence/local-programme/20261126194151.md`) |
+| Built-in browser on the real stack | Sign-in, Team, Audit log, Channels, content editor, one channel copy by click; review inbox (comparison, checklist, one approval by click; a design before and after, and the files, viewed); publishing queue (reschedule, turn off, cancel by click); a draft with two attached library images (thumbnails, preview and the format warning viewed; adding files by click only on the fixture) |
+| Screen checks on the fixture | 46 routes and 13/13 journeys, with draft attachments (includes a production web build) |
+| Secret scan, tree and history | 0 hits (847 files and history; own scanner) |
 | Dependency audit | **Pass at high level**: 0 critical, 0 high, 1 moderate (§5). Before the upgrade: 3 critical, 7 high, 28 moderate, 2 low |
 | Email library after the upgrade | One message caught by the local mail catcher through the app's mailer; a recipient off the allow-list was refused. No external email |
 | Hosted anything, any AI, social, payment or email provider | **Not run** |
@@ -92,6 +92,7 @@ Evidence keys: **J** = `docs/evidence/local-journey/20261119141435.md` (33/33, 2
 | D-22 | Low | The development console reports a missing list `key` in the workspace layout. **Open**; cause not found | Browser console |
 | D-23 | High | The design editor drew every layer from its centre while designs are measured from the top-left corner (a Fabric 7 default), so text, shapes and pictures sat half a box up and left, partly off the canvas, and exported images were wrong the same way. **Fixed**. Images exported before the fix should be exported again, and a text box dragged in the editor before it may have a shifted position saved | Seen in the browser; a pixel check in the fixture journeys fails with the old setting |
 | D-24 | Low | Saving a text edit did not copy the draft's list of attached files to the new version. **Fixed** | Code review; API test |
+| D-25 | Medium | AI rewrites, translations, copies to another channel and restores of an earlier version did not carry the draft's attached files. **Fixed**: each keeps them; a restore brings back the files that version had | API and activity tests; copy and restore on the real stack. The AI rewrite and translation paths are tested with a fake model only |
 
 ### 2.1 Fixes made after the audit (2026-11-26)
 
@@ -137,7 +138,7 @@ Both use an installed Chrome, headless, with the real web app and real API route
 | Check | Command | Result |
 |---|---|---|
 | Screens: 46 routes × desktop/mobile × light/dark, plus a failing and a slow server | `node scripts/ui/smoke.mjs` | 0 hard failures, no console errors. One flag: `/onboarding` shows no message when the server fails, which is expected (it loads nothing before you submit). Report and screenshots: `docs/evidence/ui/` |
-| Journeys: hand-written draft → save → reload → export; copy a draft to another channel; send back and resubmit in the review inbox; retry and cancel posts in the publishing queue; review a changed design and its files; add brand; invite; limit a teammate to a brand and read the audit log; API key create/revoke; schedule/cancel deletion; sole-owner refusal; mobile navigation | `node scripts/ui/journeys.mjs` | 12/12 pass (`docs/evidence/ui/journeys.json`) |
+| Journeys: hand-written draft → save → reload → export; copy a draft to another channel; send back and resubmit in the review inbox; retry and cancel posts in the publishing queue; review a changed design and its files; attach, reorder and remove images on a draft; add brand; invite; limit a teammate to a brand and read the audit log; API key create/revoke; schedule/cancel deletion; sole-owner refusal; mobile navigation | `node scripts/ui/journeys.mjs` | 13/13 pass (`docs/evidence/ui/journeys.json`) |
 
 These are own scripts, not Playwright (installing it needs a download). Neither runs in CI.
 
@@ -344,7 +345,7 @@ Documents 01–09 exist (PRD, IA, schema, API, AI workflows, integration matrix,
 | G5 | Queue and scheduling modes, list view | P | List view built and driven on the real stack: upcoming, needs attention and done, with reschedule, turn off, retry and cancel. No posting-slot queue or other scheduling modes. A role that cannot read channels (reviewer) sees posts without the account or channel name |
 | G6 | Drag to reschedule | U | Built; real-pointer drag not verified |
 | G7 | Approvals inbox presentation | V | Review inbox: list, differences since the last decision, preview, checklist, decide; designs shown before and after with the changes in words; the files each version would publish. `docs/evidence/local-journey/20261126191227.md` (41/41); one approval clicked on the real stack. Video playback in the inbox is built but has not been tried with a real video |
-| G8 | Brand assets in editor and previews | P | Preview uses some kit values; no media panel in studio |
+| G8 | Brand assets in editor and previews | P | Preview uses some kit values and shows the first attached image. Drafts attach, order and remove images and videos from the media library, with the channel's format problems shown (`docs/evidence/local-journey/20261126194144.md`). No upload from inside the editor, no video playback in the preview, and no real social channel has received an attached file |
 | G9 | Home with performance and generated content | U | Command centre built; sample data only |
 | G10 | Analytics learning loop | P | Human-approved insights only |
 | G11 | Paid ads management | B | |

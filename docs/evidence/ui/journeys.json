@@ -13,6 +13,11 @@
    "passed": true
   },
   {
+   "name": "Attach images to a draft: pick, reorder, remove, discard and save",
+   "view": "mobile",
+   "passed": true
+  },
+  {
    "name": "Send a draft back, resubmit it: the review inbox shows what changed",
    "view": "desktop",
    "passed": true
