@@ -54,11 +54,12 @@ Evidence keys: **J** = `docs/evidence/local-journey/20261119141435.md` (33/33, 2
 | Vector and hybrid knowledge search with real pgvector | Pass (`supabase/tests/real/30_vector_search.sql`) |
 | `scripts/local/db-check.sh` (throwaway Postgres) | Pass: now also checks a database with Supabase's older default privileges |
 | Demo seed and `demo:verify` through the real API, worker and web app | Pass: every listed page and API read |
-| Real journeys | `demo:journey` 31/31, `demo:programme` 40/40 |
+| Real journeys | `demo:journey` 31/31, `demo:programme` 40/40; both re-run after the dependency upgrade (one journey check also counted a disconnected account as usable; the check was corrected) |
 | Built-in browser on the real stack | Sign-in, Team, Audit log, Channels, content editor, one channel copy by click |
-| Screen checks on the fixture | 46 routes (before today's two small screen fixes); 9/9 journeys re-run after them |
+| Screen checks on the fixture | 46 routes and 9/9 journeys, after the dependency upgrade (includes a production web build) |
 | Secret scan, tree and history | 0 hits (829 files and history; own scanner) |
-| Dependency audit | **Fail**: 3 critical, 7 high, 28 moderate, 2 low. Production tree only: 6 high (`nodemailer`, `postcss`), 18 moderate, 1 low |
+| Dependency audit | **Pass at high level**: 0 critical, 0 high, 1 moderate (§5). Before the upgrade: 3 critical, 7 high, 28 moderate, 2 low |
+| Email library after the upgrade | One message caught by the local mail catcher through the app's mailer; a recipient off the allow-list was refused. No external email |
 | Hosted anything, any AI, social, payment or email provider | **Not run** |
 
 ## 2. Severity-ranked defects
@@ -103,13 +104,13 @@ Evidence keys: **J** = `docs/evidence/local-journey/20261119141435.md` (33/33, 2
 | D-03 | Fixed (tests) | Every brand route and `/generations` checks brand visibility and per-brand role | Re-checked on a real database for brand lists and content (PR 2a–2i); not every route |
 | D-04 | Fixed (tests) | Per-principal, per-workspace and per-address limits; 2 MB body limit | Counters are per API process: needs a shared limiter before running several |
 | D-05 | **Built, switched off by default** | Export (API + Team page). Owner schedules workspace deletion (7-day grace, cancellable); account deletion (refused for a sole owner); worker job removes files then rows for due workspaces and brands deleted 30+ days ago (`0026`, `purge.ts`; tests; RLS smoke §27 finds no rows left) | Does nothing until `DATA_PURGE_MODE=live`. Never run against real storage; Team page controls clicked in a browser against the fixture only (§2.2). Gaps below |
-| D-06 | **Open** | Nothing: upgrading needs approval to download packages | All of it |
+| D-06 | Fixed (audit, tests, build, local journeys) | `nodemailer` 10, `vitest` 4, `vite` 7, patched `postcss` | 1 moderate (`@hono/node-server`, §5); Docker images not rebuilt; CI has not run |
 | D-07 | Fixed (production build checked) | CSP and security headers | CSP keeps `'unsafe-inline'` for scripts; signed-in pages checked only in the fixture build (§2.2, no console errors) |
 | D-08 | Fixed (404 checked in browser) | Error, not-found and loading boundaries | Error boundary never triggered in a browser |
 | D-09 | Fixed for generation jobs (tests) | Maintenance run closes jobs whose workflow is gone and releases holds | Campaign topic / repurpose output rows are not updated by it; no retry button; relies on the Temporal schedule |
 | D-10 | Fixed (tests; `0023` applies) | Declared-type allow-list; delivered files checked by content; `service-files` size limit | No malware scanning |
 | D-11 | Partly | Access log; worker health endpoint and Docker health check | Metrics, error tracking, alerting; image not rebuilt |
-| D-12 | Partly | CI adds web build, dependency audit (report only), Python tests | Secret scan, lint, grant checks; CI has not run (branch not pushed) |
+| D-12 | Partly | CI adds web build, dependency audit (fails on high or critical), Python tests | Secret scan, lint, grant checks; CI has not run (branch not pushed) |
 | D-13 | **Open** | | Adding a linter needs a package download |
 | D-14 | Fixed (tests) | Request ids restricted to safe characters, 100 max | |
 | D-15 | Built (tests) | The invitation is emailed through the guarded mailer; the inviter still gets the link and is told whether an email went | No email has been delivered; needs a provider and domain |
@@ -350,7 +351,7 @@ Documents 01–09 exist (PRD, IA, schema, API, AI workflows, integration matrix,
 
 ## 5. Dependency and licence risks
 
-**Vulnerabilities (2026-11-26).** Runtime: `nodemailer` (<10.1.4: SMTP injection, TLS validation, address-parsing DoS), `@hono/node-server` (static path decoding; static serving is not used). Build/dev: `postcss` (via Next/Tailwind), `vitest`, `vite`, `tinypool`, `@vitest/mocker`, `esbuild`.
+**Vulnerabilities (2026-11-26, after the upgrade).** One moderate advisory remains: `@hono/node-server` 1.x `serveStatic` path decoding (fixed in 2.1.3, a major version). The API does not serve static files. Cleared: `nodemailer` (7 → 10), `postcss` (override on the copy Next bundles), `vite` (pinned to 7), `vitest` (2 → 4) with `tinypool`, `@vitest/mocker` and `esbuild`. The `next>postcss` and `vite` overrides in the root `package.json` should be dropped once upstream versions include the fixes.
 
 **npm licences (production tree).** Mostly MIT/Apache/BSD/ISC. To review: `web-push` and `lightningcss` (MPL-2.0, file-level copyleft), `sharp-libvips` (LGPL-3.0, dynamically linked), `unionfs` (licence not declared; transitive).
 

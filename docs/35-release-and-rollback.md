@@ -28,7 +28,7 @@ node scripts/ui/smoke.mjs && node scripts/ui/journeys.mjs
 pnpm audit --prod
 ```
 
-`pnpm audit` **fails today** (audit D-06).
+`pnpm audit --audit-level=high` must exit 0; CI fails otherwise. One moderate advisory is known (audit §5).
 
 ## 2. Migrations
 

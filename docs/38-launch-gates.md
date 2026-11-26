@@ -15,7 +15,7 @@ Labels: **local verified** → **hosted-staging verified** → **launch ready**.
 | A5 | Journeys against a real local database and worker with the current code | **Pass** (31/31 and 40/40; Temporal schedules not covered) |
 | A6 | Vector search checked with real pgvector | **Pass** (made-up vectors; no embedding model) |
 | A7 | Video render with FFmpeg | **Fail — not run** |
-| A8 | No critical or high dependency advisories | **Fail** (audit D-06) |
+| A8 | No critical or high dependency advisories | **Pass** (1 moderate remains, audit §5) |
 | A9 | Secret scan of tree and history | **Pass**, rerun at the end of 2026-11-26 (own scanner) |
 
 **Gate A: not passed** for the current code.

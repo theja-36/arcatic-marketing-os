@@ -185,7 +185,7 @@ Researched **2026-11-26** from the vendors' own pages. Companions: [32 — appro
 | Price / limits | Free 3,000/month, 100/day; Pro $20 for 50,000. 10 requests/s per team. Data retained 30 days |
 | Rules | >5,000/day to Gmail: SPF+DKIM+DMARC, spam rate <0.30% (aim <0.10%), one-click unsubscribe for marketing mail |
 | Events | Signed webhooks (delivered, bounced, …); full event list and retry policy not read |
-| Arcatic today | SMTP adapter with a recipient allow-list guard (works with Resend's SMTP). No bounce/complaint handling; invitations are links, not emails; Resend domain setup was paused. **`nodemailer` has high-severity advisories (D-06)** |
+| Arcatic today | SMTP adapter with a recipient allow-list guard (works with Resend's SMTP). No bounce/complaint handling; invitations are links, not emails; Resend domain setup was paused. |
 | Approach | Transactional only at launch. Add bounce webhook → suppression list. Marketing email stays out until unsubscribe handling exists |
 
 ## 12. AI providers

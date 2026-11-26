@@ -57,7 +57,8 @@ From 2026-11-18/19 and not repeated: install and offline in desktop Chrome, the 
 | Real-stack journeys | 31/31 and 40/40 |
 | 9 clicked journeys on an in-memory fixture | 9/9 |
 | Secret scan, tree and history | 0 hits (829 files and history; own scanner) |
-| Dependency audit | **Fail**: 3 critical, 7 high |
+| Dependency audit | **Pass**: 0 critical, 0 high, 1 moderate (was 3 critical, 7 high) |
+| 46 screens on the in-memory fixture, production web build | Pass |
 | Temporal schedules, Docker images, FFmpeg render, Playwright, lint, load and security testing | Not run |
 
 **Found by the real-database run and fixed:** on a Supabase database with its older default privileges, visitor and signed-in roles held more table permissions than intended, including `TRUNCATE` (D-19, migration `0029`). Row-level security still hid the rows. The earlier throwaway-database check did not model this; it does now.
@@ -108,7 +109,7 @@ Unblocked and not built:
 - Mobile composing
 - Insights and billing: Google Analytics and Search Console adapter; ledger-against-invoice report; removing the Google Ads developer-token requirement
 - Operations: job retry and dead-letter screen; metrics, error tracking and alerting; copy of stored files; shared rate limiter
-- Quality: dependency upgrades, linter, Playwright in CI (these need download approval); AI evaluation set; the development-console warning (D-22)
+- Quality: linter, Playwright in CI (these need download approval); `@hono/node-server` 2.x (the one moderate advisory); AI evaluation set; the development-console warning (D-22)
 
 ## 6. Local preview
 
@@ -167,18 +168,17 @@ Wait for "Preview ready", open `http://127.0.0.1:4600/sign-in`. This is the real
 
 In order. Gates and pass marks: [38](38-launch-gates.md).
 
-1. Critical and high dependency advisories fixed.
-2. Legal entity, domain, website, privacy policy, terms, DPA.
-3. Hosted staging from a commit, migrations `0021`–`0029` after an approved dry run.
-4. Paid database with backups; stored files copied elsewhere; restore and rollback rehearsed.
-5. Monitoring that alerts a person; Temporal schedules proven on a real Temporal service.
-6. One AI provider live with spend limits; output quality evaluated; cost measured; prices revised.
-7. Email delivering sign-up and reset messages.
-8. Publishing routes approved and used once from test accounts, or sell without publishing.
-9. Payment provider live after one reconciled test cycle.
-10. FFmpeg render proven, or video editing left out.
-11. Independent security test, load test, accessibility check with a screen reader and real phones.
-12. Private beta with no severity-1 or -2 incident.
+1. Legal entity, domain, website, privacy policy, terms, DPA.
+2. Hosted staging from a commit, migrations `0021`–`0029` after an approved dry run.
+3. Paid database with backups; stored files copied elsewhere; restore and rollback rehearsed.
+4. Monitoring that alerts a person; Temporal schedules proven on a real Temporal service.
+5. One AI provider live with spend limits; output quality evaluated; cost measured; prices revised.
+6. Email delivering sign-up and reset messages.
+7. Publishing routes approved and used once from test accounts, or sell without publishing.
+8. Payment provider live after one reconciled test cycle.
+9. FFmpeg render proven, or video editing left out.
+10. Independent security test, load test, accessibility check with a screen reader and real phones.
+11. Private beta with no severity-1 or -2 incident.
 
 Still unverified from before, with no further manual tests requested: push click on a closed desktop app and Android. Large-media tests stay blocked on the free database plan.
 
@@ -188,4 +188,5 @@ Still unverified from before, with no further manual tests requested: push click
 - The download was **larger than the estimate**: the database images take about 4.1 GB on disk (I said about 3 GB), plus 128 MB for the command-line tool.
 - While starting a preview earlier, Corepack **downloaded pnpm 12.23.0 from the npm registry without your approval**, then failed on a version mismatch. Nothing in the project changed.
 - Screen checks use your installed Google Chrome, headless, with a temporary profile.
+- Dependency upgrade (you approved the download): `nodemailer` 10, `vitest` 4, `vite` 7, patched `postcss`. Afterwards typecheck, tests, production web build, screen checks, real-database journeys and one local email passed. **The Docker images were not rebuilt with it and CI has not run** (not pushed).
 - Some screens waited about 20 seconds for data on their first visit to the development server; repeat visits took about 2 seconds. Cause not established; a production build was not measured.

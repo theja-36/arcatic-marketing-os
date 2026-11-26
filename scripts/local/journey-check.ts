@@ -52,7 +52,7 @@ async function main() {
   check("8 export (markdown) contains the approved text and metadata", exp.status === 200 && String(exp.body).includes("Tuesdays smell like caramel") && String(exp.body).includes('"status": "approved"') === false && String(exp.body).includes("status: \"approved\""), String(exp.headers.get("content-disposition")));
   check("8b export json", (await call(owner, "GET", `${bp}/content/${draft.body.id}/export?format=json`)).body.blocks?.length >= 2);
   const sched = await call(owner, "GET", `${bp}/content/${draft.body.id}/publish-options`);
-  check("9 scheduling needs a connected channel: no usable account is offered (externally blocked)", sched.status === 200 && ((sched.body.targets ?? sched.body.accounts ?? sched.body.data ?? []) as any[]).filter((a) => !a.settings?.demo && a.enabled !== false).length === 0, JSON.stringify(sched.body).slice(0, 140));
+  check("9 scheduling needs a connected channel: no usable account is offered (externally blocked)", sched.status === 200 && ((sched.body.targets ?? sched.body.accounts ?? sched.body.data ?? []) as any[]).filter((a) => !a.settings?.demo && a.enabled !== false && a.status === "active").length === 0, JSON.stringify(sched.body).slice(0, 140));
   const ai = await call(owner, "POST", `${bp}/strategies`, { weeks: 4, channels: ["instagram"] });
   check("10 AI generation is refused honestly while no model is configured (503 not_configured)", ai.status === 503 && ai.body.error?.code === "not_configured");
 
