@@ -40,6 +40,8 @@ export interface ApiDeps {
   fetchImpl?: typeof fetch;
   encryptionKey?: string;
   corsOrigins: string[];
+  /** PUBLISH_MODE, shown to people before they schedule; the worker is what enforces it */
+  publishMode?: import("@arcatic/core").SendMode;
   /** Postiz backend base URL (POSTIZ_URL); the public API lives under /public/v1 */
   postizUrl?: string;
   /** web app origin, used for redirects back from connect flows (APP_URL) */

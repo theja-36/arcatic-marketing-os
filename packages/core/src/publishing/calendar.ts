@@ -4,7 +4,7 @@
  */
 export type CalendarState =
   | "idea" | "planned" | "draft" | "in_review" | "changes_requested" | "approved"
-  | "scheduled" | "publishing" | "published" | "failed" | "missed" | "cancelled";
+  | "scheduled" | "publishing" | "published" | "failed" | "missed" | "cancelled" | "dry_run";
 
 export interface CalendarEntry {
   key: string;

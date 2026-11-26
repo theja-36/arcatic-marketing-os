@@ -13,7 +13,7 @@ run("publish workflow", () => {
 
   type Opts = {
     publishAt?: number; revision?: number; claim?: { ok: boolean; reason?: string };
-    outcomes?: Array<"submitted" | "published" | "reject" | "reconnect">;
+    outcomes?: Array<"submitted" | "published" | "reject" | "reconnect" | "dry_run">;
     checks?: Array<{ state: string; error?: string; url?: string }>;
   };
   function fakes(o: Opts) {
@@ -29,6 +29,7 @@ run("publish workflow", () => {
         const { ApplicationFailure } = await import("@temporalio/common");
         if (next === "reject") throw ApplicationFailure.create({ type: "publish_rejected", message: "Instagram carousel only supports up to 20 media attachments", nonRetryable: true });
         if (next === "reconnect") throw ApplicationFailure.create({ type: "reconnect_needed", message: "Please re-authenticate", nonRetryable: true });
+        if (next === "dry_run") return { outcome: "dry_run" };
         return next === "published" ? { outcome: "published", externalId: "wp1", url: "https://blog.test/a" } : { outcome: "submitted", externalId: `p${calls.length}` };
       },
       checkPostiz: async () => { const c = checks.shift() ?? { state: "QUEUE" }; calls.push(`check:${c.state}`); return c; },
@@ -75,5 +76,11 @@ run("publish workflow", () => {
     const auth = fakes({ outcomes: ["reconnect"] });
     expect(await exec("q-pub8", auth.acts, { scheduleId: "s", revision: 1 })).toBe("failed");
     expect(auth.calls.at(-1)).toBe("finish:failed:reconnect_needed");
+  }, 60_000);
+
+  it("a dry run is recorded as such, with no confirmation polling", async () => {
+    const f = fakes({ outcomes: ["dry_run"] });
+    expect(await exec("q-pub9", f.acts, { scheduleId: "s", revision: 1 })).toBe("dry_run");
+    expect(f.calls).toEqual(["claim", "publish:dry_run", "finish:dry_run:"]);
   }, 60_000);
 });

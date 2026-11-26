@@ -62,7 +62,7 @@ describe("executeAdAction: only approved, unchanged, in-limit actions reach the 
   it("launches a Google campaign (created PAUSED by the sidecar) and records platform ids", async () => {
     const m = await seed();
     const ads = fakeAds();
-    const r = await createAdsActivities({ db: m.db, llm: llm(() => ({})).p, ads: ads.client, encryptionKey: KEY }).executeAdAction({ actionId: "act1" });
+    const r = await createAdsActivities({ db: m.db, llm: llm(() => ({})).p, ads: ads.client, encryptionKey: KEY, adsMode: "live" }).executeAdAction({ actionId: "act1" });
     expect(r).toEqual({ status: "done", campaignStatus: "paused" });
     expect(ads.calls[0]!.fn).toBe("googleCreate");
     expect(ads.calls[0]!.body).toMatchObject({ customerId: "1234567890", refreshToken: "token-123", campaign: { id: "camp1", dailyBudgetMinor: 50_000, currency: "INR" } });
@@ -70,10 +70,19 @@ describe("executeAdAction: only approved, unchanged, in-limit actions reach the 
     expect(m.tables.ad_actions![0]).toMatchObject({ status: "done" });
   });
 
+  it("does not reach the platform unless ADS_MODE is live", async () => {
+    const m = await seed();
+    const ads = fakeAds();
+    const r = await createAdsActivities({ db: m.db, llm: llm(() => ({})).p, ads: ads.client, encryptionKey: KEY }).executeAdAction({ actionId: "act1" });
+    expect(r.status).toBe("failed");
+    expect(ads.calls).toHaveLength(0);
+    expect(m.tables.ad_actions![0]).toMatchObject({ status: "failed", error: expect.stringContaining("ADS_MODE") });
+  });
+
   it("refuses an action approved for an older revision (no platform call)", async () => {
     const m = await seed({ action: { campaign_revision: 1 } });
     const ads = fakeAds();
-    await expect(createAdsActivities({ db: m.db, llm: llm(() => ({})).p, ads: ads.client, encryptionKey: KEY }).executeAdAction({ actionId: "act1" })).rejects.toMatchObject({ type: "conflict" });
+    await expect(createAdsActivities({ db: m.db, llm: llm(() => ({})).p, ads: ads.client, encryptionKey: KEY, adsMode: "live" }).executeAdAction({ actionId: "act1" })).rejects.toMatchObject({ type: "conflict" });
     expect(ads.calls).toHaveLength(0);
     expect(m.tables.ad_actions![0]!.status).toBe("cancelled");
   });
@@ -82,7 +91,7 @@ describe("executeAdAction: only approved, unchanged, in-limit actions reach the 
     for (const over of [{ policy: { manage_enabled: false } }, { policy: null }, { campaign: { daily_budget_minor: 500_000 } }, { action: { status: "pending" } }]) {
       const m = await seed(over);
       const ads = fakeAds();
-      await expect(createAdsActivities({ db: m.db, llm: llm(() => ({})).p, ads: ads.client, encryptionKey: KEY }).executeAdAction({ actionId: "act1" })).rejects.toBeTruthy();
+      await expect(createAdsActivities({ db: m.db, llm: llm(() => ({})).p, ads: ads.client, encryptionKey: KEY, adsMode: "live" }).executeAdAction({ actionId: "act1" })).rejects.toBeTruthy();
       expect(ads.calls).toHaveLength(0);
     }
   });
@@ -95,7 +104,7 @@ describe("executeAdAction: only approved, unchanged, in-limit actions reach the 
 
     const meta = await seed({ provider: "meta_ads", campaign: { platform: "meta", objective: "traffic", status: "active", external: { campaignId: "m1", adSetId: "as1" } }, action: { action: "budget_change", payload: { dailyBudgetMinor: 80_000, confirm: "800.00" } } });
     const a2 = fakeAds();
-    await createAdsActivities({ db: meta.db, llm: llm(() => ({})).p, ads: a2.client, encryptionKey: KEY }).executeAdAction({ actionId: "act1" });
+    await createAdsActivities({ db: meta.db, llm: llm(() => ({})).p, ads: a2.client, encryptionKey: KEY, adsMode: "live" }).executeAdAction({ actionId: "act1" });
     expect(a2.calls[0]).toMatchObject({ fn: "metaUpdate", body: { accessToken: "token-123", campaignId: "m1", adSetId: "as1", dailyBudgetMinor: 80_000 } });
     expect(meta.tables.ad_campaigns![0]).toMatchObject({ status: "active", daily_budget_minor: 80_000 });
   });
@@ -103,7 +112,7 @@ describe("executeAdAction: only approved, unchanged, in-limit actions reach the 
   it("Meta launch sends a signed image URL and the Page id from the account policy", async () => {
     const m = await seed({ provider: "meta_ads", campaign: { platform: "meta", objective: "traffic", creative: { primaryText: "P", headline: "H", cta: "LEARN_MORE", mediaAssetId: IMG } } });
     const ads = fakeAds();
-    await createAdsActivities({ db: m.db, llm: llm(() => ({})).p, ads: ads.client, encryptionKey: KEY }).executeAdAction({ actionId: "act1" });
+    await createAdsActivities({ db: m.db, llm: llm(() => ({})).p, ads: ads.client, encryptionKey: KEY, adsMode: "live" }).executeAdAction({ actionId: "act1" });
     expect(ads.calls[0]).toMatchObject({ fn: "metaCreate", body: { adAccountId: "1234567890", campaign: { pageId: "555", imageUrl: "https://storage.test/ws/img.jpg?token=t" } } });
   });
 });

@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { isRole } from "@arcatic/core";
+import { isRole, sendModeFromEnv } from "@arcatic/core";
 import { createUserClient, dbConfigFromEnv, getServiceClient } from "@arcatic/database";
 import { AdsSyncClient, LagoClient, embedderFromEnv, mailerFromEnv, pushFromEnv } from "@arcatic/integrations";
 import { JobStarter, connectTemporal, temporalConfigFromEnv } from "@arcatic/jobs";
@@ -24,6 +24,7 @@ export function realDeps(env: NodeJS.ProcessEnv = process.env): ApiDeps {
     trustedProxyHops: Number(env.TRUST_PROXY_HOPS) > 0 ? Math.floor(Number(env.TRUST_PROXY_HOPS)) : 0,
     embedder: embedderFromEnv(env),
     encryptionKey: env.ENCRYPTION_KEY,
+    publishMode: sendModeFromEnv(env.PUBLISH_MODE, "PUBLISH_MODE"),
     postizUrl: env.POSTIZ_URL || undefined,
     lago: env.LAGO_API_URL && env.LAGO_API_KEY ? new LagoClient({ baseUrl: env.LAGO_API_URL, apiKey: env.LAGO_API_KEY }) : null,
     lagoWebhookKey: env.LAGO_WEBHOOK_SECRET || undefined,

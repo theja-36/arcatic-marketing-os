@@ -18,11 +18,12 @@ type Target = { on: boolean; custom: boolean; text: string; settings: Record<str
 
 const SHORT_VIDEO: PublishChannel[] = ["instagram", "tiktok", "youtube", "facebook"];
 const tone = (s: string) => (s === "published" ? "success" : s === "failed" || s === "missed" ? "danger" : s === "publishing" ? "warning" : s === "scheduled" ? "accent" : "neutral");
+const statusLabel = (s: string) => (s === "dry_run" ? "dry run · not sent" : s);
 const localInput = (d: Date) => new Date(d.getTime() - d.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
 
 export function PublishPanel({ workspaceId, brandId, contentId, contentType, title, canPublish }: { workspaceId: string; brandId: string; contentId: string; contentType: string; title: string | null; canPublish: boolean }) {
   const base = `/workspaces/${workspaceId}/brands/${brandId}`;
-  const options = useApi<{ channels: PublishChannel[]; accounts: Account[]; approval: string | null; status: string }>(`${base}/content/${contentId}/publish-options`);
+  const options = useApi<{ channels: PublishChannel[]; accounts: Account[]; approval: string | null; status: string; mode?: "dry_run" | "live" }>(`${base}/content/${contentId}/publish-options`);
   const schedules = useApi<{ data: Schedule[] }>(`${base}/schedules?contentItemId=${contentId}`);
   const [targets, setTargets] = useState<Record<string, Target>>({});
   const [previews, setPreviews] = useState<Record<string, Preview>>({});
@@ -84,7 +85,7 @@ export function PublishPanel({ workspaceId, brandId, contentId, contentType, tit
     setTargets({});
     setPreviews({});
     return r;
-  }, (r) => `Scheduled to ${r.scheduleIds.length} account(s).${r.approval ? ` ${r.approval}` : ""}`);
+  }, (r) => `Scheduled to ${r.scheduleIds.length} account(s).${options.data?.mode !== "live" ? " Dry run: nothing will be sent." : ""}${r.approval ? ` ${r.approval}` : ""}`);
 
   const shortVideoSet = () => {
     const next: Record<string, Target> = { ...targets };
@@ -93,10 +94,13 @@ export function PublishPanel({ workspaceId, brandId, contentId, contentType, tit
   };
 
   if (options.error) return null;
+  const dryRun = !!options.data && options.data.mode !== "live";
   const live = (schedules.data?.data ?? []).filter((s) => s.status !== "cancelled");
   return (
     <Card className="flex flex-col gap-3">
       <div className="flex items-center justify-between"><h3 className="font-semibold">Publish</h3>{options.data?.status === "approved" ? <Badge tone="success">approved</Badge> : <Badge tone="warning">needs approval</Badge>}</div>
+
+      {dryRun && <p className="rounded-md border border-[var(--border)] p-2 text-xs text-[var(--text-muted)]" role="note"><strong className="text-[var(--text)]">Dry run is on.</strong> Posts are checked and queued as usual, but nothing is sent to any platform.</p>}
 
       {live.length > 0 && (
         <ul className="flex flex-col gap-2 text-sm">
@@ -104,12 +108,12 @@ export function PublishPanel({ workspaceId, brandId, contentId, contentType, tit
             <li key={s.id} className="rounded-md border border-[var(--border)] p-2">
               <div className="flex items-center justify-between gap-2">
                 <span className="truncate">{s.account?.display_name ?? s.account?.channel}</span>
-                <Badge tone={tone(s.status)}>{s.status}</Badge>
+                <Badge tone={tone(s.status)}>{statusLabel(s.status)}</Badge>
               </div>
               <p className="text-xs text-[var(--text-muted)]">{new Date(s.publish_at).toLocaleString()}{s.attempts > 1 ? ` · ${s.attempts} tries` : ""}{!s.enabled ? " · turned off" : ""}</p>
               {s.last_error?.message && <p className="text-xs text-[var(--danger)]">{s.last_error.message}</p>}
               {s.external_url && <a className="text-xs text-[var(--accent)] hover:underline" href={s.external_url} target="_blank" rel="noreferrer">View post</a>}
-              {canPublish && ["scheduled", "missed", "failed"].includes(s.status) && (
+              {canPublish && ["scheduled", "missed", "failed", "dry_run"].includes(s.status) && (
                 <div className="mt-1 flex flex-wrap gap-1">
                   {editing === s.id ? (
                     <form className="flex gap-1" onSubmit={(e) => { e.preventDefault(); const v = (e.currentTarget.elements.namedItem("at") as HTMLInputElement).value; void run(() => api(`${base}/schedules/${s.id}`, { method: "PATCH", body: JSON.stringify({ publishAt: new Date(v).toISOString() }) }).then(() => setEditing(undefined)), "Rescheduled."); }}>

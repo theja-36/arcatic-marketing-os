@@ -1,5 +1,5 @@
 import { ApplicationFailure } from "@temporalio/activity";
-import { AppError, classifyFailure, fromDbError } from "@arcatic/core";
+import { AppError, classifyFailure, fromDbError, type SendMode } from "@arcatic/core";
 import type { Db } from "@arcatic/database";
 import type { PostizClient } from "@arcatic/integrations";
 import {
@@ -14,14 +14,18 @@ export interface PublishDeps {
   resolve?: (h: string) => Promise<string[]>;
   /** test seam */
   postiz?: (workspaceId: string) => Promise<PostizClient>;
+  /** PUBLISH_MODE; anything but "live" checks the target and sends nothing */
+  publishMode?: SendMode;
 }
 
 export interface ScheduleState { status: string; revision: number; publishAt: string; enabled: boolean }
-export interface PublishOutcome { outcome: "published" | "submitted"; externalId: string; url?: string | null }
+export type PublishOutcome =
+  | { outcome: "published" | "submitted"; externalId: string; url?: string | null }
+  | { outcome: "dry_run" };
 export interface PostizCheck { state: "QUEUE" | "PUBLISHED" | "ERROR" | "MISSING"; url?: string | null; error?: string | null }
 export interface FinishInput {
   scheduleId: string;
-  status: "published" | "failed";
+  status: "published" | "failed" | "dry_run";
   externalId?: string | null;
   url?: string | null;
   error?: { message: string; kind?: string } | null;
@@ -100,6 +104,14 @@ export function createPublishActivities(deps: PublishDeps) {
         const payload = await buildTargetPayload(db, { item, version }, account, { textOverride: s.text_override, mediaAssetIds: s.media_asset_ids, settings: s.channel_settings, utm: await utmFor(db, item, s.id) });
         if (!payload.report.passed) throw new AppError("validation_failed", payload.report.issues.filter((i) => i.severity === "error").map((i) => i.message).join(" "));
         const job = await jobFor(s, account, payload);
+
+        if (deps.publishMode !== "live") {
+          // prove the saved credentials still load, without calling the platform
+          if (account.transport === "postiz") await postiz(s.workspace_id);
+          else if (account.transport === "wordpress") await wordpressFor(db, account as never, { key: deps.encryptionKey, fetchImpl: deps.fetchImpl, resolve: deps.resolve });
+          else await mauticFor(db, s.workspace_id, { key: deps.encryptionKey, fetchImpl: deps.fetchImpl, resolve: deps.resolve });
+          return { outcome: "dry_run" };
+        }
 
         if (account.transport === "postiz") {
           const client = await postiz(s.workspace_id);
@@ -184,6 +196,12 @@ export function createPublishActivities(deps: PublishDeps) {
       const s = await one<Sched>(db.from("schedules").select("*").eq("id", f.scheduleId).single());
       const now = new Date().toISOString();
       const reconnect = f.error?.kind === "reconnect_needed";
+      if (f.status === "dry_run") {
+        // nothing left the building: no external ids, and the content is not marked published
+        await one(db.from("schedules").update({ status: "dry_run", last_error: null }).eq("id", s.id));
+        await one(db.from("publishing_jobs").update({ status: "dry_run", error: null }).eq("workspace_id", s.workspace_id).eq("idempotency_key", `schedule:${s.id}:${s.attempts}`));
+        return;
+      }
       await one(db.from("schedules").update(f.status === "published"
         ? { status: "published", external_post_id: f.externalId ?? null, external_url: f.url ?? null, published_at: now, last_error: null }
         : { status: "failed", last_error: { code: f.error?.kind ?? "failed", message: f.error?.message ?? "Publishing failed." } }).eq("id", s.id));

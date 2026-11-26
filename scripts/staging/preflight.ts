@@ -75,6 +75,7 @@ for (const k of ["SUPABASE_URL", "NEXT_PUBLIC_SUPABASE_URL", "APP_URL", "NEXT_PU
 }
 if (env.SUPABASE_URL && env.NEXT_PUBLIC_SUPABASE_URL && env.SUPABASE_URL !== env.NEXT_PUBLIC_SUPABASE_URL) add("safety", "Supabase URLs agree", "FAIL", "SUPABASE_URL ≠ NEXT_PUBLIC_SUPABASE_URL");
 add("safety", "EMAIL_MODE is not 'all'", env.EMAIL_MODE === "all" ? "FAIL" : ["allowlist", "off"].includes(env.EMAIL_MODE ?? "") ? "PASS" : "FAIL", `EMAIL_MODE=${env.EMAIL_MODE ?? "(unset)"}`);
+for (const k of ["PUBLISH_MODE", "ADS_MODE"]) add("safety", `${k} is not 'live'`, !env[k] || env[k] === "dry_run" ? "PASS" : "FAIL", `${k}=${env[k] || "(unset: dry run)"}`);
 const allow = (env.EMAIL_ALLOWLIST ?? "").split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);
 const publicMail = allow.filter((d) => !d.includes("@")).filter((d) => /^(gmail|googlemail|outlook|hotmail|live|yahoo|icloud|proton|protonmail|aol)\./.test(d) || /^(gmail|yahoo|outlook)\.com$/.test(d));
 add("safety", "EMAIL_ALLOWLIST: test domains or exact addresses only", allow.length === 0 ? "FAIL" : publicMail.length ? "FAIL" : "PASS", publicMail.length ? `contains whole public mailbox domain(s): ${publicMail.join(", ")} — list exact addresses instead` : `${allow.length} entr${allow.length === 1 ? "y" : "ies"} (${allow.filter((d) => d.includes("@")).length} exact address)`);

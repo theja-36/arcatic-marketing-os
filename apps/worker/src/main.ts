@@ -1,7 +1,7 @@
 import { createRequire } from "node:module";
 import { startHealthServer } from "./health.js";
 import { AnthropicProvider } from "@arcatic/ai";
-import { TASK_QUEUES } from "@arcatic/core";
+import { TASK_QUEUES, sendModeFromEnv } from "@arcatic/core";
 import { dbConfigFromEnv, getServiceClient } from "@arcatic/database";
 import { createActivities } from "@arcatic/jobs/activities";
 import { createBrandActivities } from "@arcatic/jobs/brand-activities";
@@ -42,16 +42,19 @@ async function main() {
   if (!embedder) console.warn(JSON.stringify({ level: "warn", msg: "No embedding service configured; knowledge search will be keyword-only" }));
   let jobStarter: Promise<JobStarter> | null = null;   // connected on first use
   const jobs = () => (jobStarter ??= connectTemporal(cfg).then((c) => new JobStarter(c)).catch((e) => { jobStarter = null; throw e; }));
+  const publishMode = sendModeFromEnv(process.env.PUBLISH_MODE, "PUBLISH_MODE");
+  const adsMode = sendModeFromEnv(process.env.ADS_MODE, "ADS_MODE");
+  console.log(JSON.stringify({ level: "info", msg: "outside writes", publishMode, adsMode }));
   const activities = {
     ...createActivities({ db, llm, embedder }),
     ...createBrandActivities({ db, llm, firecrawl }),
     ...createStrategyActivities({ db, llm, embedder }),
     ...createMediaActivities({ db, ffmpegBin: process.env.FFMPEG_PATH, ffprobeBin: process.env.FFPROBE_PATH, fontFile: process.env.RENDER_FONT_FILE, encryptionKey: process.env.ENCRYPTION_KEY }),
-    ...createPublishActivities({ db, encryptionKey: process.env.ENCRYPTION_KEY }),
+    ...createPublishActivities({ db, encryptionKey: process.env.ENCRYPTION_KEY, publishMode }),
     ...createAnalyticsActivities({ db, encryptionKey: process.env.ENCRYPTION_KEY, ads, langfuse }),
     ...createRepurposeActivities({ db, llm }),
     ...createSeoActivities({ db, llm, firecrawl, embedder, ads, encryptionKey: process.env.ENCRYPTION_KEY }),
-    ...createAdsActivities({ db, llm, ads, embedder, encryptionKey: process.env.ENCRYPTION_KEY }),
+    ...createAdsActivities({ db, llm, ads, embedder, encryptionKey: process.env.ENCRYPTION_KEY, adsMode }),
     ...createServiceActivities({ db, appUrl: process.env.APP_URL, notifier: createNotifier({ db, push: pushFromEnv(), mailer: mailerFromEnv(), appUrl: process.env.APP_URL, receiptSecret: process.env.PUSH_RECEIPT_SECRET || process.env.VAPID_PRIVATE_KEY, receiptUrl: process.env.API_PUBLIC_URL ? `${process.env.API_PUBLIC_URL}/push/receipt` : undefined }) }),
     ...createBillingActivities({ db, workflowState: async (jobId) => (await jobs()).workflowState(jobId), lago: process.env.LAGO_API_URL && process.env.LAGO_API_KEY ? new LagoClient({ baseUrl: process.env.LAGO_API_URL, apiKey: process.env.LAGO_API_KEY }) : null }),
     ...createImageActivities({ db, comfy: new ComfyUiClient({ baseUrl: process.env.COMFYUI_URL ?? "http://localhost:8188", sharedSecret: process.env.COMFYUI_SHARED_SECRET || undefined }) }),

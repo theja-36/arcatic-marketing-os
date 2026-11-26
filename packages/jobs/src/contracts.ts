@@ -192,7 +192,7 @@ export interface PublishScheduleInput {
   scheduleId: string;
   revision: number;
 }
-export type PublishScheduleResult = "published" | "failed" | "superseded" | "not_found" | "not_scheduled" | "blocked";
+export type PublishScheduleResult = "published" | "failed" | "superseded" | "not_found" | "not_scheduled" | "blocked" | "dry_run";
 export const publishWorkflowId = (scheduleId: string, revision: number) => `publish:${scheduleId}:${revision}`;
 
 export interface AnalyticsSyncInput { workspaceId: string; brandId?: string; insightsOnly?: boolean; skipInsights?: boolean }

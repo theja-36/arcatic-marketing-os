@@ -265,7 +265,7 @@ export const publishingRoutes = (deps: ApiDeps) => {
     const { item } = await loadItem(c);
     const channels = channelsForContentType(item.type);
     const accounts = check(await c.get("db").from("connected_accounts").select(ACCOUNT_COLS).eq("workspace_id", ws(c)).or(`brand_id.is.null,brand_id.eq.${c.req.param("brandId")}`).in("channel", channels.length ? channels : ["-"]));
-    return c.json({ channels, accounts, approval: approvalNote(item), status: item.status });
+    return c.json({ channels, accounts, approval: approvalNote(item), status: item.status, mode: deps.publishMode ?? "dry_run" });
   });
 
   r.post("/brands/:brandId/content/:contentId/publish/preview", can("publish.read"), async (c) => {
@@ -338,7 +338,7 @@ export const publishingRoutes = (deps: ApiDeps) => {
   r.patch("/brands/:brandId/schedules/:scheduleId", can("publish.execute"), async (c) => {
     const i = await body(c, PatchScheduleSchema);
     const s = await loadSchedule(c);
-    if (!["scheduled", "missed", "failed"].includes(s.status)) throw new AppError("conflict", `This post is ${s.status}.`);
+    if (!["scheduled", "missed", "failed", "dry_run"].includes(s.status)) throw new AppError("conflict", `This post is ${s.status}.`);
     const item = await itemOf(c, s);
     const version = await versionOf(item);
     const at = i.publishAt ? when(i.publishAt) : new Date(s.publish_at);
@@ -358,15 +358,15 @@ export const publishingRoutes = (deps: ApiDeps) => {
 
   r.post("/brands/:brandId/schedules/:scheduleId/cancel", can("publish.execute"), async (c) => {
     const s = await loadSchedule(c);
-    if (s.status !== "scheduled" && s.status !== "missed" && s.status !== "failed") throw new AppError("conflict", `This post is ${s.status}.`);
+    if (!["scheduled", "missed", "failed", "dry_run"].includes(s.status)) throw new AppError("conflict", `This post is ${s.status}.`);
     const row = check(await svc().from("schedules").update({ status: "cancelled", revision: s.revision + 1 }).eq("id", s.id).eq("revision", s.revision).select(SCHEDULE_COLS));
     return c.json((row as Sched[])[0] ?? null);
   });
 
-  /** Try a failed or missed post again (now, or at its time if that's still ahead). Approval is checked again. */
+  /** Try a failed, missed or dry-run post again (now, or at its time if that's still ahead). Approval is checked again. */
   r.post("/brands/:brandId/schedules/:scheduleId/retry", can("publish.execute"), async (c) => {
     const s = await loadSchedule(c);
-    if (s.status !== "failed" && s.status !== "missed") throw new AppError("conflict", `This post is ${s.status}.`);
+    if (!["failed", "missed", "dry_run"].includes(s.status)) throw new AppError("conflict", `This post is ${s.status}.`);
     const at = Math.max(Date.now(), Date.parse(s.publish_at));
     return c.json(await restart(c, s, { status: "scheduled", publish_at: new Date(at).toISOString(), last_error: null, enabled: true }));
   });

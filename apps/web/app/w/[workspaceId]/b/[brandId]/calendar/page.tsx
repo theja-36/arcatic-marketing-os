@@ -22,13 +22,14 @@ const STATE: Record<string, { label: string; tone: Tone; bar: string }> = {
   failed: { label: "Failed", tone: "danger", bar: "var(--danger)" },
   missed: { label: "Missed", tone: "danger", bar: "var(--danger)" },
   cancelled: { label: "Cancelled", tone: "neutral", bar: "var(--border-strong)" },
+  dry_run: { label: "Dry run · not sent", tone: "neutral", bar: "var(--border-strong)" },
 };
 const DAY = 86_400_000;
 const ymd = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 const TZ = Intl.DateTimeFormat().resolvedOptions().timeZone;
 
 /** What can be moved: plan dates of topics that are not in production yet, and posts that are scheduled but not yet sent (the API enforces both rules). */
-const movable = (e: CalendarEntry) => (e.kind === "topic" && ["idea", "planned"].includes(e.state)) || (e.kind === "post" && !!e.scheduleId && ["scheduled", "missed", "failed"].includes(e.state));
+const movable = (e: CalendarEntry) => (e.kind === "topic" && ["idea", "planned"].includes(e.state)) || (e.kind === "post" && !!e.scheduleId && ["scheduled", "missed", "failed", "dry_run"].includes(e.state));
 
 export default function CalendarPage() {
   const { workspaceId, brandId } = useParams<{ workspaceId: string; brandId: string }>();

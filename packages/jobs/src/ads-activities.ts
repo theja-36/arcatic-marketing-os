@@ -3,6 +3,7 @@ import { adsBrief, googleRsaCopy, metaAdCopy, type LlmProvider } from "@arcatic/
 import {
   AdAudienceSchema, AppError, campaignsToPause, checkCompliance, docText, estimateCredits, fromDbError, GoogleCreativeSchema, MetaCreativeSchema,
   seedGoogleCreative, seedMetaCreative, statusAfter, type AdAction, type AdStatus, type ContentDoc,
+  type SendMode
 } from "@arcatic/core";
 import type { Db } from "@arcatic/database";
 import type { AdsSyncClient, Embedder } from "@arcatic/integrations";
@@ -17,7 +18,7 @@ import { retrieveForGeneration } from "./retrieval.js";
  * re-checks that here before touching the platform. The spend guard can pause on its own (never
  * start or raise spend).
  */
-export interface AdsDeps { db: Db; llm: LlmProvider; ads: AdsSyncClient | null; embedder?: Embedder | null; encryptionKey?: string; signedUrl?: (path: string) => Promise<string> }
+export interface AdsDeps { db: Db; llm: LlmProvider; ads: AdsSyncClient | null; embedder?: Embedder | null; encryptionKey?: string; signedUrl?: (path: string) => Promise<string>; adsMode?: SendMode }
 
 async function wrap<T>(fn: () => Promise<T>): Promise<T> {
   try {
@@ -36,7 +37,7 @@ export interface CampaignRow {
 interface ConnRow { id: string; provider: "google_ads" | "meta_ads"; account_ref: string; secret_id: string | null; settings: { loginCustomerId?: string } }
 interface PolicyRow { connection_id: string; manage_enabled: boolean; max_daily_budget_minor: number; monthly_spend_cap_minor: number | null; auto_pause_on_cap: boolean; page_id: string | null; instagram_user_id: string | null; currency: string }
 
-export function createAdsActivities({ db, llm, ads, embedder = null, encryptionKey, signedUrl }: AdsDeps) {
+export function createAdsActivities({ db, llm, ads, embedder = null, encryptionKey, signedUrl, adsMode = "dry_run" }: AdsDeps) {
   const one = async <T>(q: PromiseLike<{ data: unknown; error: { message: string; code?: string } | null }>): Promise<T> => {
     const r = await q;
     if (r.error) throw fromDbError(r.error as never);
@@ -140,6 +141,14 @@ export function createAdsActivities({ db, llm, ads, embedder = null, encryptionK
         if (raises && !policy?.manage_enabled) throw new AppError("forbidden", "Campaign management is switched off for this ad account.");
         const budget = act.action === "budget_change" ? act.payload.dailyBudgetMinor ?? 0 : c.daily_budget_minor ?? 0;
         if (raises && policy && budget > policy.max_daily_budget_minor) throw new AppError("forbidden", "Above this ad account's daily budget limit.");
+
+        // pausing and ending stay available so spending can always be stopped
+        if (raises && adsMode !== "live") {
+          const msg = "Ad spending is switched off on this installation (ADS_MODE is dry_run). The request passed its checks; nothing was sent to the ad platform.";
+          await one(db.from("ad_actions").update({ status: "failed", error: msg }).eq("id", act.id));
+          await one(db.from("ad_campaigns").update({ last_error: msg }).eq("id", c.id));
+          return { status: "failed", campaignStatus: c.status };
+        }
 
         await one(db.from("ad_actions").update({ status: "executing" }).eq("id", act.id).in("status", ["approved", "executing"]));
         if (act.action === "launch") await one(db.from("ad_campaigns").update({ status: "launching", last_error: null }).eq("id", c.id));

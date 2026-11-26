@@ -30,7 +30,7 @@ describe("publish activities", () => {
   it("uploads media to Postiz and creates one post with the provider settings and our job id as group", async () => {
     const m = seed();
     const pz = fakePostiz();
-    const acts = createPublishActivities({ db: m.db, postiz: async () => pz.client as never });
+    const acts = createPublishActivities({ db: m.db, publishMode: "live", postiz: async () => pz.client as never });
     const out = await acts.publishTarget({ scheduleId: "s1" });
     expect(out).toEqual({ outcome: "submitted", externalId: "post-1" });
     expect(pz.calls[0]).toEqual(["upload", `https://storage.test/${WS}/b1/m1/video.mp4?token=t`]);
@@ -50,7 +50,7 @@ describe("publish activities", () => {
     m.tables.content_items![0]!.campaign = { name: "Diwali Offer 2026" };
     (m.tables.content_versions![0]!.body as { doc: { blocks: Array<{ text: string }> } }).doc.blocks[0]!.text = "Order now: https://cafe.example/menu";
     const pz = fakePostiz();
-    await createPublishActivities({ db: m.db, postiz: async () => pz.client as never }).publishTarget({ scheduleId: "s1" });
+    await createPublishActivities({ db: m.db, publishMode: "live", postiz: async () => pz.client as never }).publishTarget({ scheduleId: "s1" });
     const body = pz.calls.find((c) => c[0] === "create")![1] as { posts: Array<{ value: Array<{ content: string }> }> };
     expect(body.posts[0]!.value[0]!.content).toBe("Order now: https://cafe.example/menu?utm_source=instagram&utm_medium=social&utm_campaign=diwali-offer-2026&utm_content=s1");
   });
@@ -59,7 +59,7 @@ describe("publish activities", () => {
     const m = seed();
     m.tables.publishing_jobs!.push({ id: "job-1", workspace_id: WS, idempotency_key: "schedule:s1:1", external_post_id: null, external_ref: {} });
     const pz = fakePostiz([{ id: "post-old", group: "job-1", state: "QUEUE" }]);
-    const acts = createPublishActivities({ db: m.db, postiz: async () => pz.client as never });
+    const acts = createPublishActivities({ db: m.db, publishMode: "live", postiz: async () => pz.client as never });
     expect(await acts.publishTarget({ scheduleId: "s1" })).toEqual({ outcome: "submitted", externalId: "post-old" });
     expect(pz.calls).toEqual([]);
   });
@@ -83,5 +83,24 @@ describe("publish activities", () => {
     await createPublishActivities({ db: m2.db }).finishTarget({ scheduleId: "s1", status: "failed", error: { kind: "reconnect_needed", message: "Please re-authenticate" } });
     expect(m2.tables.schedules![0]).toMatchObject({ status: "failed" });
     expect(m2.tables.connected_accounts![0]).toMatchObject({ status: "refresh_needed", last_error: "Please re-authenticate" });
+  });
+
+  it("is a dry run unless the deployment says live: nothing is uploaded or posted", async () => {
+    for (const publishMode of [undefined, "dry_run" as const]) {
+      const m = seed();
+      const pz = fakePostiz();
+      const acts = createPublishActivities({ db: m.db, publishMode, postiz: async () => pz.client as never });
+      expect(await acts.publishTarget({ scheduleId: "s1" })).toEqual({ outcome: "dry_run" });
+      expect(pz.calls).toEqual([]);
+      await acts.finishTarget({ scheduleId: "s1", status: "dry_run" });
+      expect(m.tables.schedules![0]).toMatchObject({ status: "dry_run", last_error: null });
+      expect(m.tables.publishing_jobs![0]!.status).toBe("dry_run");
+      expect(m.tables.content_items![0]!.status).toBe("approved");
+    }
+  });
+
+  it("still fails an invalid target in a dry run", async () => {
+    const acts = createPublishActivities({ db: seed({ media_asset_ids: [] }).db, postiz: async () => fakePostiz().client as never });
+    await expect(acts.publishTarget({ scheduleId: "s1" })).rejects.toMatchObject({ type: "publish_rejected" });
   });
 });

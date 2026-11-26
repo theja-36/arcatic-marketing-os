@@ -145,7 +145,7 @@ function Agenda({ ws }: { ws: string }) {
           <div className="flex flex-col gap-2">
             {list.map((s) => { const it = one(s.item); const acc = one(s.account); return (
               <Link key={s.id} href={`/w/${ws}/b/${s.brand_id}/content/${s.content_item_id}`}>
-                <Card className="flex items-center gap-3 p-3 text-sm"><span className="w-12 tabular-nums text-[var(--text-muted)]">{time(s.publish_at)}</span><span className="min-w-0 flex-1"><span className="block truncate font-medium">{it?.title ?? "Untitled"}</span><span className="text-xs text-[var(--text-muted)]">{acc?.channel} · {acc?.display_name}</span></span><Badge tone={statusTone(s.status)}>{s.status}</Badge></Card>
+                <Card className="flex items-center gap-3 p-3 text-sm"><span className="w-12 tabular-nums text-[var(--text-muted)]">{time(s.publish_at)}</span><span className="min-w-0 flex-1"><span className="block truncate font-medium">{it?.title ?? "Untitled"}</span><span className="text-xs text-[var(--text-muted)]">{acc?.channel} · {acc?.display_name}</span></span><Badge tone={statusTone(s.status)}>{s.status === "dry_run" ? "dry run" : s.status}</Badge></Card>
               </Link>
             ); })}
           </div>
@@ -200,12 +200,12 @@ function Status({ ws }: { ws: string }) {
       {msg && <p className={cn("text-sm", msg.err ? "text-[var(--danger)]" : "text-[var(--success)]")} role="status">{msg.text}</p>}
       {rows.map((s) => { const it = one(s.item); const acc = one(s.account); return (
         <Card key={s.id} className="flex flex-col gap-1 p-3 text-sm">
-          <div className="flex items-center gap-2"><span className="min-w-0 flex-1 truncate font-medium">{it?.title ?? "Untitled"}</span><Badge tone={statusTone(s.status)}>{s.status}</Badge></div>
+          <div className="flex items-center gap-2"><span className="min-w-0 flex-1 truncate font-medium">{it?.title ?? "Untitled"}</span><Badge tone={statusTone(s.status)}>{s.status === "dry_run" ? "dry run" : s.status}</Badge></div>
           <p className="text-xs text-[var(--text-muted)]">{acc?.channel} · {acc?.display_name} · {new Date(s.published_at ?? s.publish_at).toLocaleString()}</p>
           {s.last_error?.message && s.status === "failed" && <p className="text-xs text-[var(--danger)]">{s.last_error.message}</p>}
           <div className="flex gap-3 text-sm">
             {s.external_url && <a className="text-[var(--accent)]" href={s.external_url} target="_blank" rel="noreferrer">View post</a>}
-            {(s.status === "failed" || s.status === "missed") && <button className="text-[var(--accent)]" onClick={() => void retry(s)}>Retry</button>}
+            {(s.status === "failed" || s.status === "missed" || s.status === "dry_run") && <button className="text-[var(--accent)]" onClick={() => void retry(s)}>Retry</button>}
           </div>
         </Card>
       ); })}

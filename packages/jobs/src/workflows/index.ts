@@ -514,6 +514,10 @@ export async function publishScheduleWorkflow(input: PublishScheduleInput): Prom
       await publishBook.finishTarget({ scheduleId: input.scheduleId, status: "failed", error: failureOf(err) });
       return "failed";
     }
+    if (out.outcome === "dry_run") {
+      await publishBook.finishTarget({ scheduleId: input.scheduleId, status: "dry_run" });
+      return "dry_run";
+    }
     if (out.outcome === "published") {
       await publishBook.finishTarget({ scheduleId: input.scheduleId, status: "published", externalId: out.externalId, url: out.url });
       return "published";
