@@ -107,9 +107,14 @@ async function probe() {
     else add("auth", "JWKS has an asymmetric signing key (otherwise every API call would be refused)", asym ? "PASS" : "FAIL", asym ? `keys: ${algs.join(",")}` : "none — enable JWT signing keys in the dashboard (Auth → JWT Signing Keys)");
   }, "auth");
   // migrations: probe one object introduced by each recent migration (0017 tables, 0018 view, 0019 column)
-  for (const [path, label] of [["service_offerings?select=key&limit=1", "0017 service_offerings"], ["service_ops?select=id&limit=1", "0018 service_ops view"], ["notifications?select=receipts&limit=1", "0019 notifications.receipts"], ["plans?select=key&limit=1", "0004 plans seeded"]] as const) {
+  for (const [path, label] of [["service_offerings?select=key&limit=1", "0017 service_offerings"], ["service_ops?select=id&limit=1", "0018 service_ops view"], ["notifications?select=receipts&limit=1", "0019 notifications.receipts"], ["plans?select=key&limit=1", "0004 plans seeded"], ["community_comments?select=id&limit=1", "0021 community"], ["ai_usage?select=id&limit=1", "0025 ai_usage"], ["deletion_requests?select=id&limit=1", "0026 deletion_requests"]] as const) {
     await to(label, async () => { const r = await fetchT(`${sb}/rest/v1/${path}`, { headers: sbH }); add("migrations", label, r.ok ? "PASS" : "FAIL", r.ok ? undefined : r.status === 403 ? "HTTP 403 — table privileges missing: apply migration 20261201000020 (explicit grants) — hosted projects do not auto-grant new tables" : `HTTP ${r.status} — apply migrations`); }, "migrations");
   }
+  // 0022–0024 add no object that can be probed over REST; `supabase migration list --linked` is the record for those
+  await to("0027 ai_spend_micros", async () => {
+    const r = await fetchT(`${sb}/rest/v1/rpc/ai_spend_micros`, { method: "POST", headers: { ...sbH, "content-type": "application/json" }, body: JSON.stringify({ p_since: new Date().toISOString() }) });
+    add("migrations", "0027 ai_spend_micros", r.ok ? "PASS" : "FAIL", r.ok ? undefined : `HTTP ${r.status} — apply migrations`);
+  }, "migrations");
   await to("offerings seeded", async () => { const r = await fetchT(`${sb}/rest/v1/service_offerings?select=key&active=eq.true`, { headers: sbH }); const j = (await r.json()) as unknown[]; add("migrations", "service offerings seeded", Array.isArray(j) && j.length > 0 ? "PASS" : "FAIL", `${Array.isArray(j) ? j.length : 0} active`); }, "migrations");
   await to("storage buckets", async () => {
     const r = await fetchT(`${sb}/storage/v1/bucket`, { headers: sbH });
