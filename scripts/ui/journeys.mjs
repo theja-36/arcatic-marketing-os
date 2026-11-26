@@ -182,7 +182,8 @@ const JOURNEYS = [
     const names = `[...document.querySelectorAll("main ol li p.truncate")].map((e) => e.textContent).join(", ")`;
     await p.shows("Processing…");
     await p.until(`${names} === "counter.jpg, oven.mp4"`, "both files attached", 30_000);
-    await p.until(`document.querySelector('[aria-label="Uploads"]')?.innerText.includes("broken.png")`, "the refused file explained");
+    // the name shows while it is still uploading; the button only once it has been refused
+    await p.until(`!!document.querySelector('[aria-label="Dismiss broken.png"]')`, "the refused file explained");
     await p.run(`document.querySelector('[aria-label="Dismiss broken.png"]').click()`);
     await p.until(`!document.querySelector('[aria-label="Uploads"]')`, "the notice dismissed");
     await p.shows("Unsaved changes");
