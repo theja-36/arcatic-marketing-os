@@ -3,7 +3,7 @@
   "private": true,
   "packageManager": "pnpm@10.6.1",
   "engines": {
-    "node": ">=20"
+    "node": "^20.19.0 || >=22.12.0"
   },
   "scripts": {
     "dev": "turbo run dev --parallel",
@@ -33,11 +33,16 @@
   "devDependencies": {
     "turbo": "^2.3.3",
     "typescript": "^5.7.2",
-    "vitest": "^2.1.8",
+    "vite": "7.3.7",
+    "vitest": "^4.1.12",
     "@types/node": "^22.10.2",
     "tsx": "^4.19.2"
   },
   "pnpm": {
+    "overrides": {
+      "next>postcss": "8.5.32",
+      "vite": "7.3.7"
+    },
     "onlyBuiltDependencies": [
       "esbuild",
       "@swc/core",

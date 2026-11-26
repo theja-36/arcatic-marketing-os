@@ -1,4 +1,4 @@
-import nodemailer from "nodemailer";
+import nodemailer, { type Transporter } from "nodemailer";
 
 /**
  * Transactional email over SMTP (staging: the local / staging mail catcher; production: the
@@ -21,7 +21,7 @@ export function isAllowedRecipient(mode: "off" | "allowlist" | "all", allowlist:
 }
 
 export class Mailer {
-  private readonly tx: nodemailer.Transporter;
+  private readonly tx: Transporter;
   constructor(private readonly opts: { host: string; port: number; secure?: boolean; user?: string; pass?: string; from: string; mode: "off" | "allowlist" | "all"; allowlist: string[] }) {
     this.tx = nodemailer.createTransport({ host: opts.host, port: opts.port, secure: !!opts.secure, ...(opts.user && { auth: { user: opts.user, pass: opts.pass } }) });
   }
