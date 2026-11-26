@@ -77,8 +77,7 @@ begin
     raise exception 'viewer created brand';
   exception when insufficient_privilege then null;
   end;
-  update public.workspace_members set role = 'owner' where workspace_id = wsA and user_id = auth.uid();
-  get diagnostics n = row_count;
+  begin update public.workspace_members set role = 'owner' where workspace_id = wsA and user_id = auth.uid(); get diagnostics n = row_count; exception when insufficient_privilege then n := 0; end;
   assert n = 0, 'viewer self-promoted';
 end $$;
 reset role; select set_config('request.jwt.claim.sub', '', false);
@@ -537,8 +536,7 @@ do $$
 declare n int;
 begin
   assert (select count(*) from public.video_projects where id = (select v from ctx where k='vp')) = 1, 'viewer reads projects';
-  update public.video_projects set title = 'hacked' where id = (select v from ctx where k='vp');
-  get diagnostics n = row_count;
+  begin update public.video_projects set title = 'hacked' where id = (select v from ctx where k='vp'); get diagnostics n = row_count; exception when insufficient_privilege then n := 0; end;
   assert n = 0, 'client updated a project directly';
   begin
     insert into public.media_collections (workspace_id, name) values ((select v from ctx where k='wsA'), 'viewer folder');
@@ -619,8 +617,8 @@ begin
   end;
   assert (select count(*) from public.publishing_connections) = 1, 'owner sees the connection';
   assert (select count(*) from public.connected_accounts where channel is not null) = 2, 'owner sees own workspace accounts only';
-  update public.schedules set status = 'scheduled', publish_at = now() where id = (select v from ctx where k='sch');
-  get diagnostics n = row_count;
+  -- hosted-style grants refuse the UPDATE outright (stricter than "0 rows"); either outcome means blocked
+  begin update public.schedules set status = 'scheduled', publish_at = now() where id = (select v from ctx where k='sch'); get diagnostics n = row_count; exception when insufficient_privilege then n := 0; end;
   assert n = 0, 'client changed a schedule directly';
   begin
     insert into public.schedules (workspace_id, brand_id, content_item_id, connected_account_id, publish_at)
@@ -692,8 +690,7 @@ declare n int;
 begin
   assert (select count(*) from public.post_performance((select v from ctx where k='brandA'), now() - interval '7 days', now())) = 1, 'owner reads performance';
   assert (select count(*) from public.analytics_connections) = 1, 'owner sees analytics source';
-  update public.insights set status = 'accepted' where fingerprint = 'len:instagram';
-  get diagnostics n = row_count;
+  begin update public.insights set status = 'accepted' where fingerprint = 'len:instagram'; get diagnostics n = row_count; exception when insufficient_privilege then n := 0; end;
   assert n = 0, 'client accepted an insight directly';
   begin
     insert into public.performance_metrics (workspace_id, channel, kind, metric_key, metric_date) values ((select v from ctx where k='wsA'), 'x', 'post', 'forged', current_date);
@@ -748,8 +745,7 @@ begin
     raise exception 'client created a project directly';
   exception when insufficient_privilege then null;
   end;
-  update public.repurpose_runs set status = 'succeeded';
-  get diagnostics n = row_count;
+  begin update public.repurpose_runs set status = 'succeeded'; get diagnostics n = row_count; exception when insufficient_privilege then n := 0; end;
   assert n = 0, 'client changed a run';
 end $$;
 select set_config('request.jwt.claim.sub', :'b', false);   -- owner B
@@ -917,8 +913,7 @@ begin
   assert (select count(*) from public.ad_campaigns) = 1, 'owner reads campaigns';
   assert (select count(*) from public.ad_actions) >= 3, 'owner reads requests';
   assert (select count(*) from public.keyword_sets) = 1 and (select count(*) from public.competitors) = 1, 'owner reads research';
-  update public.ad_campaigns set daily_budget_minor = 99999999;
-  get diagnostics n = row_count;
+  begin update public.ad_campaigns set daily_budget_minor = 99999999; get diagnostics n = row_count; exception when insufficient_privilege then n := 0; end;
   assert n = 0, 'client changed a budget';
   begin
     insert into public.ad_actions (workspace_id, campaign_id, action, campaign_revision, summary) values ((select v from ctx where k='wsA'), (select v from ctx where k='camp'), 'activate', 2, 'x');
@@ -1002,8 +997,7 @@ begin
   assert (select count(*) from public.service_deliverables) = 0, 'customer does not see work in progress';
   assert (select count(*) from public.notifications) = 1, 'own notifications only';
   assert (select count(*) from public.service_staff) = 0, 'customers do not see the staff list';
-  update public.service_requests set status = 'cancelled';
-  get diagnostics n = row_count;
+  begin update public.service_requests set status = 'cancelled'; get diagnostics n = row_count; exception when insufficient_privilege then n := 0; end;
   assert n = 0, 'client changed a request directly';
   begin
     perform public.extend_reservation(gen_random_uuid(), now());
@@ -1061,12 +1055,9 @@ select set_config('request.jwt.claim.sub', :'a', false);   -- customer (owner A)
 do $$
 declare n int; req uuid := (select v from ctx where k='sreq');
 begin
-  update public.service_requests set status = 'approved', assignee_id = auth.uid() where id = req;
-  get diagnostics n = row_count; assert n = 0, 'customer approved / assigned directly';
-  update public.service_deliverables set status = 'delivered';
-  get diagnostics n = row_count; assert n = 0, 'customer changed a deliverable';
-  update public.notifications set body = 'x';
-  get diagnostics n = row_count; assert n = 0, 'customer edited a notification';
+  begin update public.service_requests set status = 'approved', assignee_id = auth.uid() where id = req; get diagnostics n = row_count; exception when insufficient_privilege then n := 0; end; assert n = 0, 'customer approved / assigned directly';
+  begin update public.service_deliverables set status = 'delivered'; get diagnostics n = row_count; exception when insufficient_privilege then n := 0; end; assert n = 0, 'customer changed a deliverable';
+  begin update public.notifications set body = 'x'; get diagnostics n = row_count; exception when insufficient_privilege then n := 0; end; assert n = 0, 'customer edited a notification';
   begin insert into public.service_messages (request_id, workspace_id, brand_id, author_kind, body) values (req, (select v from ctx where k='wsA'), (select v from ctx where k='brandA'), 'staff', 'fake staff message'); raise exception 'customer posted as staff'; exception when insufficient_privilege then null; end;
   begin insert into public.service_events (request_id, workspace_id, brand_id, kind, actor_kind) values (req, (select v from ctx where k='wsA'), (select v from ctx where k='brandA'), 'charge', 'system'); raise exception 'customer forged a timeline event'; exception when insufficient_privilege then null; end;
   begin insert into public.service_staff (user_id, role, display_name) values (auth.uid(), 'manager', 'me'); raise exception 'customer made themselves staff'; exception when insufficient_privilege then null; end;
@@ -1082,10 +1073,8 @@ select set_config('request.jwt.claim.sub', 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee
 do $$
 declare n int;
 begin
-  update public.service_staff set role = 'manager' where user_id = auth.uid();
-  get diagnostics n = row_count; assert n = 0, 'specialist promoted themselves';
-  update public.service_requests set status = 'delivered';
-  get diagnostics n = row_count; assert n = 0, 'specialist changed status directly';
+  begin update public.service_staff set role = 'manager' where user_id = auth.uid(); get diagnostics n = row_count; exception when insufficient_privilege then n := 0; end; assert n = 0, 'specialist promoted themselves';
+  begin update public.service_requests set status = 'delivered'; get diagnostics n = row_count; exception when insufficient_privilege then n := 0; end; assert n = 0, 'specialist changed status directly';
   begin perform 1 from public.service_ops; raise exception 'specialist read ops view'; exception when insufficient_privilege then null; end;
   assert (select count(*) from public.user_devices) = 1, 'specialist sees own device only';
   assert (select count(*) from public.audit_logs) = 0, 'specialist cannot read workspace audit logs';
