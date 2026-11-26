@@ -1,5 +1,5 @@
 "use client";
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { CHANNEL_LIMITS, docText, type Channel, type ContentDoc } from "@arcatic/core";
 import { Badge, Card, cn } from "@arcatic/ui";
 
@@ -15,7 +15,7 @@ function kindsText(doc: ContentDoc, kinds: string[]) {
   return doc.blocks.filter((b) => kinds.includes(b.kind)).map((b) => b.text).join("\n\n");
 }
 
-export function PlatformPreview({ doc, channel, type, brandName, primary, accent, image, mediaNote = "Media goes here. Add an image from the Media library." }: { doc: ContentDoc; channel: string | null; type: string; brandName: string; primary?: string; accent?: string; image?: { src: string; alt: string }; mediaNote?: string }) {
+export function PlatformPreview({ doc, channel, type, brandName, primary, accent, image, video, mediaNote = "Media goes here. Add an image from the Media library." }: { doc: ContentDoc; channel: string | null; type: string; brandName: string; primary?: string; accent?: string; image?: { src: string; alt: string }; video?: ReactNode; mediaNote?: string }) {
   const key = type === "email" || type === "newsletter" ? "email" : type === "blog" ? "blog" : channel && LABEL[channel] ? channel : "instagram";
   const [expanded, setExpanded] = useState(false);
   const clean = brandName.replace(/\s*\[DEMO\]/, "");
@@ -49,8 +49,8 @@ export function PlatformPreview({ doc, channel, type, brandName, primary, accent
               <span aria-hidden className="grid h-8 w-8 place-items-center rounded-full text-sm font-semibold text-white" style={{ background: p }}>{clean[0]}</span>
               <div className="min-w-0"><p className="truncate text-[13px] font-semibold">{clean}</p><p className="text-[11px] text-[var(--text-subtle)]">{LABEL[key]} · Preview</p></div>
             </div>
-            {image ? <img className="max-h-96 w-full bg-[var(--surface-2)] object-contain" src={image.src} alt={image.alt} />
-              : key !== "x" && key !== "threads" && <div className="grid aspect-[4/3] place-items-center text-center text-[11px]" style={{ background: `linear-gradient(135deg, ${p}, ${accent ?? p})`, color: "#fff" }}><span className="max-w-[70%] opacity-90">{mediaNote}</span></div>}
+            {video ?? (image ? <img className="max-h-96 w-full bg-[var(--surface-2)] object-contain" src={image.src} alt={image.alt} />
+              : key !== "x" && key !== "threads" && <div className="grid aspect-[4/3] place-items-center text-center text-[11px]" style={{ background: `linear-gradient(135deg, ${p}, ${accent ?? p})`, color: "#fff" }}><span className="max-w-[70%] opacity-90">{mediaNote}</span></div>)}
             <div className="px-3 py-3 text-[13px] leading-relaxed">
               <p className="whitespace-pre-wrap">{shown}{fold && body.length > fold && !expanded && <> <button type="button" className="text-[var(--text-subtle)] underline" onClick={() => setExpanded(true)}>more</button></>}</p>
               {hashtags && <p className="mt-2" style={{ color: accent ?? "var(--accent)" }}>{hashtags}</p>}

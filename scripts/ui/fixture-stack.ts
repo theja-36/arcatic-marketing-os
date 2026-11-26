@@ -50,6 +50,7 @@ const lenient = (builder: any): any => new Proxy(builder, {
 });
 /** Files with real bytes are served and uploaded by this server; the rest only need an address. */
 const blobs = new Map<string, Uint8Array>();
+const blobTypes = new Map<string, string>();
 const BLOB = `http://127.0.0.1:${PORT}/__blob/`;
 const bucket = {
   ...store.db.storage.from("media"),
@@ -75,7 +76,11 @@ const deps: ApiDeps = {
   resolveApiKey: async () => null,
   resolveMembership: async (ws) => (ws === IDS.workspace ? { role: "owner", brandRestricted: false } : null),
   userDb: () => db, serviceDb: () => db,
-  jobs: (async () => ({ publishSchedule: async () => {} })) as never,
+  jobs: (async () => ({
+    publishSchedule: async () => {},
+    // stands in for the worker's FFmpeg check: a moment later the video counts as processed
+    probeMedia: async ({ assetId }: { assetId: string }) => { setTimeout(() => void store.db.from("media_assets").update({ status: "ready", duration_ms: 1200, metadata: { hasAudio: false } }).eq("id", assetId).then(() => {}), 1500); },
+  })) as never,
   appUrl: WEB,
   rateLimits: Object.fromEntries(Object.keys(DEFAULT_LIMITS).map((k) => [k, 1_000_000])) as never,
 } as ApiDeps;
@@ -150,8 +155,12 @@ createServer(async (req, res) => {
   if (url.pathname.startsWith("/__blob/") && req.method === "GET") {
     const bytes = blobs.get(decodeURIComponent(url.pathname.slice("/__blob/".length)));
     if (!bytes) return json(404, { error: "no such file" });
-    res.writeHead(200, { ...cors, "content-type": "application/octet-stream" });
-    return void res.end(Buffer.from(bytes));
+    // like Storage, answer a request for part of the file with that part: video players ask for one
+    const part = /^bytes=(\d+)-(\d*)$/.exec(String(req.headers.range ?? ""));
+    const from = part ? Number(part[1]) : 0, to = part?.[2] ? Math.min(Number(part[2]), bytes.length - 1) : bytes.length - 1;
+    const head = { ...cors, "content-type": blobTypes.get(decodeURIComponent(url.pathname.slice("/__blob/".length))) ?? "application/octet-stream", "accept-ranges": "bytes", "content-length": String(to - from + 1) };
+    res.writeHead(part ? 206 : 200, part ? { ...head, "content-range": `bytes ${from}-${to}/${bytes.length}` } : head);
+    return void res.end(Buffer.from(bytes.subarray(from, to + 1)));
   }
   // where supabase-js sends a signed upload: a multipart form holding the file
   if (url.pathname.startsWith("/storage/v1/object/upload/sign/media/")) {
@@ -161,6 +170,7 @@ createServer(async (req, res) => {
     const sent = [...form.values()].find((v) => typeof v !== "string") as Blob;
     const key = decodeURIComponent(url.pathname.slice("/storage/v1/object/upload/sign/media/".length));
     blobs.set(key, new Uint8Array(await sent.arrayBuffer()));
+    if (sent.type) blobTypes.set(key, sent.type);
     return json(200, { Key: `media/${key}` });
   }
   if (url.pathname === "/__problems") return json(200, problems.splice(0));

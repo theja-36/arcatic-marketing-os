@@ -152,6 +152,66 @@ const JOURNEYS = [
     if (JSON.stringify(saved.version.media_asset_ids) !== JSON.stringify(["aaaaaaaa-aaaa-4aaa-8aaa-000000000001"])) throw new Error(`saved files: ${JSON.stringify(saved.version.media_asset_ids)}`);
     if (await p.run("document.documentElement.scrollWidth > innerWidth + 1")) throw new Error("the page scrolls sideways");
   }],
+  ["Upload a picture and a video from inside a draft; play the video in the draft and in review", "mobile", async (p) => {
+    await p.go(`${B}/create`);
+    await p.type("Title", "Upload draft");
+    await p.click("Start writing");
+    await p.until(`/\\/content\\/[0-9a-f-]{36}$/.test(location.pathname) && !!document.querySelector("main textarea")`, "the editor");
+    const draft = await p.run("location.pathname");
+    await p.shows("Nothing attached.");
+    // both files are made by the browser, so no media is kept in the repository
+    const send = (build) => p.run(`(async () => { const files = await (${build})(); const input = document.querySelector('input[aria-label="Upload images or video"]'); const bag = new DataTransfer(); files.forEach((f) => bag.items.add(f)); input.files = bag.files; input.dispatchEvent(new Event("change", { bubbles: true })); })(); true`);
+    await send(`async () => {
+      const canvas = Object.assign(document.createElement("canvas"), { width: 320, height: 240 });
+      const pen = canvas.getContext("2d");
+      const paint = (n) => { pen.fillStyle = n % 2 ? "#b4532a" : "#2a6fb4"; pen.fillRect(0, 0, 320, 240); };
+      paint(0);
+      const still = await new Promise((ok) => canvas.toBlob(ok, "image/jpeg"));
+      const type = ["video/mp4;codecs=avc1", "video/mp4"].find((t) => MediaRecorder.isTypeSupported(t));
+      const recorder = new MediaRecorder(canvas.captureStream(25), { mimeType: type });
+      const parts = [];
+      recorder.ondataavailable = (e) => parts.push(e.data);
+      const done = new Promise((ok) => (recorder.onstop = ok));
+      recorder.start();
+      let n = 0;
+      const timer = setInterval(() => paint(n++), 80);
+      await new Promise((ok) => setTimeout(ok, 1500));
+      clearInterval(timer); recorder.stop(); await done;
+      return [new File([still], "counter.jpg", { type: "image/jpeg" }), new File(parts, "oven.mp4", { type: "video/mp4" }), new File(["not a picture"], "broken.png", { type: "image/png" })];
+    }`);
+    const names = `[...document.querySelectorAll("main ol li p.truncate")].map((e) => e.textContent).join(", ")`;
+    await p.shows("Processing…");
+    await p.until(`${names} === "counter.jpg, oven.mp4"`, "both files attached", 30_000);
+    await p.until(`document.querySelector('[aria-label="Uploads"]')?.innerText.includes("broken.png")`, "the refused file explained");
+    await p.run(`document.querySelector('[aria-label="Dismiss broken.png"]').click()`);
+    await p.until(`!document.querySelector('[aria-label="Uploads"]')`, "the notice dismissed");
+    await p.shows("Unsaved changes");
+    await p.until(`document.querySelector("main img.max-h-96")?.alt === "counter.jpg"`, "the picture first in the preview");
+    await p.run(`document.querySelector('main [aria-label="Move oven.mp4 earlier"]').click()`);
+    await p.until(`(() => { const v = document.querySelector("main video.max-h-96"); return v && v.readyState >= 1 && v.videoWidth === 320; })()`, "the video loaded in the preview");
+    await p.run(`document.querySelector('main [aria-label="Play oven.mp4"]').click()`);
+    await p.until(`!!document.querySelector('main ol video')`, "a player in the list");
+    await p.run(`(() => { const v = document.querySelector("main ol video"); v.muted = true; void v.play(); })()`);
+    await p.until(`document.querySelector("main ol video").currentTime > 0.3`, "the video playing");
+    if (await p.run("document.documentElement.scrollWidth > innerWidth + 1")) throw new Error("the page scrolls sideways");
+    await p.click("Save version");
+    await p.shows("Saved as a new version.");
+    await p.go(draft);
+    await p.until(`${names} === "oven.mp4, counter.jpg"`, "the saved files after a reload");
+    await p.run(`document.querySelector("main textarea").focus()`);
+    await p.type(await p.run(`document.querySelector("main textarea").getAttribute("aria-label")`), "Watch the first batch.");
+    await p.click("Save version");
+    await p.shows("Saved as a new version.");
+    await p.click("Submit for approval");
+    await p.shows("Submitted for review.");
+    await p.go(`${B}/review`);
+    await p.until(`!![...document.querySelectorAll("main button")].find((b) => b.textContent.includes("Upload draft"))`, "the submission in the list");
+    await p.run(`[...document.querySelectorAll("main button")].find((b) => b.textContent.includes("Upload draft")).click()`);
+    await p.until(`(() => { const all = [...document.querySelectorAll("main video")]; return all.length === 2 && all.every((v) => v.readyState >= 1 && v.videoWidth === 320); })()`, "the video in the preview and in the files");
+    // leave the review inbox empty for the journeys that follow
+    await p.click("Approve");
+    await p.shows("Approved “Upload draft”.");
+  }],
   ["Make a JPEG copy of a PNG for Instagram and save it on the draft", "desktop", async (p) => {
     // uses the files the journey above put in the library
     await p.go(`${B}/create`);

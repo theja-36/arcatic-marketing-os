@@ -71,7 +71,10 @@ export function createMediaActivities({ db, ffmpegBin = "ffmpeg", ffprobeBin = "
             const info = await probeFile(input.workspaceId, a.data as never, local, Context.current().cancellationSignal);
             return { durationMs: info.durationMs, hasAudio: info.hasAudio, hasVideo: info.hasVideo };
           } catch (e) {
-            await db.from("media_assets").update({ status: "failed", metadata: { ...((a.data.metadata as object) ?? {}), error: "This file couldn't be read as audio/video." } }).eq("id", input.assetId);
+            // a missing tool says nothing about the file, so don't blame the file
+            const noTool = e instanceof AppError && e.message.includes("failed to start");
+            const error = noTool ? "This server can't process video or audio yet (FFmpeg isn't available)." : "This file couldn't be read as audio/video.";
+            await db.from("media_assets").update({ status: "failed", metadata: { ...((a.data.metadata as object) ?? {}), error } }).eq("id", input.assetId);
             throw e instanceof AppError ? new AppError("validation_failed", e.message) : e;
           }
         } finally {

@@ -7,6 +7,7 @@ import { api } from "@/lib/api";
 import { useApi } from "@/lib/use-api";
 import { Checklist } from "@/components/content/Checklist";
 import { PlatformPreview } from "@/components/content/PlatformPreview";
+import { VideoPlayer } from "@/components/media/VideoPlayer";
 import type { Version } from "@/components/content/types";
 import { useSignedUrl } from "@/lib/media";
 import { Changes, type Baseline } from "./Changes";
@@ -30,8 +31,9 @@ export function Submission({ workspaceId, brandId, base, contentBase, approvalId
   const [comment, setComment] = useState("");
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string>();
-  const lead = data?.files.now.find((f) => f.kind === "image" && f.status === "ready");
+  const lead = data?.files.now.find((f) => (f.kind === "image" || f.kind === "video") && f.status === "ready");
   const leadUrl = useSignedUrl(workspaceId, lead?.id, { enabled: !!lead });
+  const leadPoster = useSignedUrl(workspaceId, lead?.id, { poster: true, enabled: lead?.kind === "video" && !!lead.metadata?.poster_path });
 
   if (error) return <p role="alert" className="text-sm text-[var(--danger)]">This submission couldn’t be opened: {error}</p>;
   if (!data || data.approval.id !== approvalId) return <p className="text-sm text-[var(--text-muted)]">Loading…</p>;
@@ -77,7 +79,8 @@ export function Submission({ workspaceId, brandId, base, contentBase, approvalId
 
       {version.doc && def?.category !== "image" && (
         <PlatformPreview doc={version.doc} channel={item.channel} type={item.type} brandName={kit.data?.brand.name ?? "Brand"} primary={colours.find((c) => c.role === "primary")?.hex} accent={colours.find((c) => c.role === "accent")?.hex}
-          image={lead && leadUrl ? { src: leadUrl, alt: lead.alt_text ?? lead.title ?? "Attached image" } : undefined}
+          image={lead?.kind === "image" && leadUrl ? { src: leadUrl, alt: lead.alt_text ?? lead.title ?? "Attached image" } : undefined}
+          video={lead?.kind === "video" && leadUrl ? <VideoPlayer src={leadUrl} poster={leadPoster} label={lead.title ?? "the video"} className="max-h-96" /> : undefined}
           mediaNote={data.files.now.length ? "See Files to be published below." : "This version has no image or video."} />
       )}
       {data.design && <Design key={`design-${a.id}`} workspaceId={workspaceId} brandId={brandId} design={data.design} version={version.version} baselineVersion={data.baseline?.version ?? null} />}

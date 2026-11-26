@@ -2,6 +2,7 @@
 import type { Scene } from "@arcatic/core";
 import { Badge, Card } from "@arcatic/ui";
 import { VisualEditor } from "@/components/content/VisualEditor";
+import { VideoPlayer } from "@/components/media/VideoPlayer";
 import { useSignedUrl } from "@/lib/media";
 
 export type ReviewFile = { id: string; missing?: boolean; kind?: string; status?: string; title?: string | null; alt_text?: string | null; mime_type?: string | null; metadata?: { poster_path?: string } | null };
@@ -20,7 +21,7 @@ function Preview({ workspaceId, file }: { workspaceId: string; file: ReviewFile 
     <>
       {note ? <p className="flex min-h-24 items-center justify-center rounded-md bg-[var(--surface-2)] p-3 text-center text-sm text-[var(--text-muted)]">{note}</p>
         : !src ? <div className="min-h-24 rounded-md bg-[var(--surface-2)]" aria-label={`Loading ${name}`} />
-        : video ? <video className="max-h-80 w-full rounded-md bg-black" controls preload="metadata" poster={poster} src={src} aria-label={name} />
+        : video ? <VideoPlayer src={src} poster={poster} label={name} className="max-h-80 rounded-md" />
         : <a href={src} target="_blank" rel="noreferrer" aria-label={`Open ${name} full size`}><img className="max-h-80 w-full rounded-md bg-[var(--surface-2)] object-contain" src={src} alt={file.alt_text ?? name} /></a>}
       {!file.missing && <p className="break-words text-xs text-[var(--text-muted)]">{name}{image && !file.alt_text ? " · no alt text" : ""}</p>}
     </>

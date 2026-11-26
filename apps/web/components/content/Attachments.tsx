@@ -1,12 +1,16 @@
 "use client";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { CHANNEL_RULES, validateTarget, type PublishChannel } from "@arcatic/core";
 import { Button, Card } from "@arcatic/ui";
-import type { MediaAsset } from "@/lib/media";
+import { api } from "@/lib/api";
+import { useSignedUrl, type MediaAsset } from "@/lib/media";
+import { uploadFile } from "@/lib/upload";
+import { DRAFT_ACCEPT, notAttachable, untilProcessed } from "@/lib/draft-upload";
 import { canMakeJpeg, makeJpegCopy } from "@/lib/jpeg";
 import { MediaPicker } from "@/components/media/MediaPicker";
 import { MediaThumb } from "@/components/media/MediaThumb";
+import { VideoPlayer } from "@/components/media/VideoPlayer";
 import type { AttachedFile } from "./types";
 
 const MAX = 20;
@@ -19,15 +23,34 @@ function mediaIssues(channel: PublishChannel, ids: string[], files: Record<strin
 }
 const facts = (f: AttachedFile) => [f.kind, f.width && f.height ? `${f.width}×${f.height}` : null, extension(f).toUpperCase()].filter(Boolean).join(" · ");
 
+function AttachedVideo({ workspaceId, file, name }: { workspaceId: string; file: AttachedFile; name: string }) {
+  const url = useSignedUrl(workspaceId, file.id);
+  const poster = useSignedUrl(workspaceId, file.id, { poster: true, enabled: !!file.metadata?.poster_path });
+  return url ? <VideoPlayer src={url} poster={poster} label={name} className="max-h-72 rounded-md" /> : <div className="h-40 w-full rounded-md bg-[var(--surface-2)]" />;
+}
+
+type Upload = { key: string; name: string; note: string; failed?: boolean };
+
 /** The images and videos a draft is sent with, in order. Changes are saved with the draft. */
-export function Attachments({ workspaceId, brandId, channel, ids, files, readOnly, afterDesign, onChange }: {
+export function Attachments({ workspaceId, brandId, channel, ids, files, readOnly, afterDesign, onChange, onUploaded }: {
   workspaceId: string; brandId: string; channel: string | null; ids: string[]; files: Record<string, AttachedFile>;
   readOnly: boolean; afterDesign: boolean; onChange: (ids: string[], added?: MediaAsset[]) => void;
+  /** adds to whatever is attached by then: the list may have changed while a file was on its way */
+  onUploaded: (asset: MediaAsset) => void;
 }) {
   const [picking, setPicking] = useState(false);
   const [converting, setConverting] = useState<string>();
   const [error, setError] = useState<string>();
+  const [uploads, setUploads] = useState<Upload[]>([]);
+  const [playing, setPlaying] = useState<string>();
+  const chooser = useRef<HTMLInputElement>(null);
+  const mounted = useRef(true);
+  const blocked = useRef(readOnly);
+  blocked.current = readOnly;
+  useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
   const locked = !!converting;   // the list must not change under a conversion
+  const onTheWay = uploads.filter((u) => !u.failed).length;
+  const room = Math.max(0, MAX - ids.length - onTheWay);
   const rule = CHANNEL_RULES[channel as PublishChannel];
   const issues = rule ? mediaIssues(channel as PublishChannel, ids, files) : [];
   const move = (from: number, to: number) => {
@@ -48,11 +71,42 @@ export function Attachments({ workspaceId, brandId, channel, ids, files, readOnl
     }
   };
 
+  const note = (key: string, patch: Partial<Upload> | null) => setUploads((list) => (patch ? list.map((u) => (u.key === key ? { ...u, ...patch } : u)) : list.filter((u) => u.key !== key)));
+  /** Each file goes to the media library; it joins this draft once it can be sent. */
+  const upload = async (chosen: File[]) => {
+    const taking = chosen.slice(0, room).map((file) => ({ file, key: crypto.randomUUID() }));
+    setError(chosen.length > taking.length ? `A draft takes ${MAX} files; ${chosen.length - taking.length} not uploaded.` : undefined);
+    setUploads((list) => [...list, ...taking.map(({ file, key }) => ({ key, name: file.name, note: "Uploading…" }))]);
+    for (const { file, key } of taking) {
+      try {
+        let asset = (await uploadFile(workspaceId, file, brandId)) as unknown as MediaAsset;
+        if (asset.status === "processing") note(key, { note: "Processing…" });
+        asset = await untilProcessed(asset, async () => (await api<{ data: MediaAsset[] }>(`/workspaces/${workspaceId}/media?brandId=${brandId}&kind=${asset.kind}&limit=60`)).data.find((a) => a.id === asset.id), { wanted: () => mounted.current });
+        if (!mounted.current) return;
+        const why = notAttachable(asset) ?? (blocked.current ? "This draft can't be changed now. The file is in the media library." : null);
+        if (why) note(key, { note: why, failed: true });
+        else {
+          onUploaded(asset);
+          note(key, null);
+        }
+      } catch (e) {
+        note(key, { note: (e as Error).message, failed: true });
+      }
+    }
+  };
+
   return (
     <Card className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="font-semibold">Images and video</h3>
-        {!readOnly && <Button variant="secondary" className="h-8 px-3 text-xs" disabled={locked || ids.length >= MAX} onClick={() => setPicking(true)}>Add from media library</Button>}
+        {!readOnly && (
+          <div className="flex flex-wrap gap-1">
+            <Button variant="secondary" className="h-8 px-3 text-xs" disabled={locked || !room} onClick={() => chooser.current?.click()}>Upload</Button>
+            <Button variant="secondary" className="h-8 px-3 text-xs" disabled={locked || !room} onClick={() => setPicking(true)}>Add from media library</Button>
+            <input ref={chooser} type="file" hidden multiple accept={DRAFT_ACCEPT} aria-label="Upload images or video"
+              onChange={(e) => { const chosen = [...(e.target.files ?? [])]; e.target.value = ""; if (chosen.length) void upload(chosen); }} />
+          </div>
+        )}
       </div>
       <p className="text-xs text-[var(--text-muted)]">
         {afterDesign ? "The exported design is sent first, then these files in this order." : "Sent with the post, in this order."}
@@ -74,6 +128,12 @@ export function Attachments({ workspaceId, brandId, channel, ids, files, readOnl
                       {f.kind === "image" && !f.alt_text && <p className="text-xs text-[var(--warning)]">No description (alt text). <Link className="underline" href={`/w/${workspaceId}/media`}>Media library</Link></p>}
                     </>
                   ) : <p className="text-sm text-[var(--danger)]">This file is no longer in the media library. Remove it before publishing.</p>}
+                  {f?.kind === "video" && (
+                    <div className="mt-1 flex flex-col items-start gap-1">
+                      <Button variant="ghost" className="h-8 px-2 text-xs" aria-expanded={playing === id} onClick={() => setPlaying(playing === id ? undefined : id)} aria-label={`${playing === id ? "Hide" : "Play"} ${name}`}>{playing === id ? "Hide video" : "▶ Play"}</Button>
+                      {playing === id && <AttachedVideo workspaceId={workspaceId} file={f} name={name} />}
+                    </div>
+                  )}
                   {!readOnly && (
                     <div className="mt-1 flex flex-wrap items-center gap-1">
                       {ids.length > 1 && (
@@ -93,6 +153,16 @@ export function Attachments({ workspaceId, brandId, channel, ids, files, readOnl
             );
           })}
         </ol>
+      )}
+      {uploads.length > 0 && (
+        <ul className="flex flex-col gap-1 text-xs" aria-label="Uploads" aria-live="polite">
+          {uploads.map((u) => (
+            <li key={u.key} className="flex items-start gap-2">
+              <span className={u.failed ? "min-w-0 flex-1 text-[var(--danger)]" : "min-w-0 flex-1 text-[var(--text-muted)]"}><span className="break-all font-medium">{u.name}</span>: {u.note}</span>
+              {u.failed && <Button variant="ghost" className="h-6 px-2 text-xs" onClick={() => note(u.key, null)} aria-label={`Dismiss ${u.name}`}>Dismiss</Button>}
+            </li>
+          ))}
+        </ul>
       )}
       {error && <p className="text-xs text-[var(--danger)]" role="alert">{error}</p>}
       {!readOnly && channel === "instagram" && ids.some((id) => canMakeJpeg(files[id]?.mime_type)) && <p className="text-xs text-[var(--text-muted)]">A JPEG copy is added to the media library and takes the original&apos;s place here; transparent areas become white. Save the draft to keep it.</p>}
