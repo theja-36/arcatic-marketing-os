@@ -18,3 +18,5 @@ export * from "./seo/index.js";
 export * from "./ads/index.js";
 export * from "./services/index.js";
 export * from "./limits.js";
+export * from "./community/capabilities.js";
+export * from "./community/reply.js";

@@ -8,6 +8,7 @@ export const ERROR_STATUS = {
   plan_limit: 402,
   rate_limited: 429,
   upstream_error: 502,
+  not_configured: 503,
   internal: 500,
 } as const;
 

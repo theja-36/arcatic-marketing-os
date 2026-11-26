@@ -14,6 +14,8 @@ export interface CalendarEntry {
   title: string;
   channel: string | null;
   campaignId?: string | null;
+  /** planned topic behind this entry (lets the UI move the plan date) */
+  topicId?: string | null;
   contentItemId?: string | null;
   scheduleId?: string;
   groupId?: string;
@@ -59,7 +61,7 @@ export function buildCalendar(input: CalendarInput): { entries: CalendarEntry[];
     if (!t.planned_for) continue;
     if (item && CONTENT_STATES.has(item.status)) {
       placed.add(item.id);
-      entries.push({ key: `content:${item.id}`, date: `${t.planned_for}T09:00:00`, kind: "content", state: item.status as CalendarState, title: item.title ?? t.title, channel: item.channel ?? t.channel, contentItemId: item.id, campaignId: t.campaign_id });
+      entries.push({ key: `content:${item.id}`, topicId: t.id, date: `${t.planned_for}T09:00:00`, kind: "content", state: item.status as CalendarState, title: item.title ?? t.title, channel: item.channel ?? t.channel, contentItemId: item.id, campaignId: t.campaign_id });
     } else if (!item) {
       entries.push({ key: `topic:${t.id}`, date: `${t.planned_for}T09:00:00`, kind: "topic", state: t.status === "idea" ? "idea" : "planned", title: t.title, channel: t.channel, campaignId: t.campaign_id });
     }
