@@ -77,9 +77,9 @@ export function validateTarget(input: TargetInput): TargetReport {
     case "instagram": {
       if (!media.length) err("Instagram needs at least one image or video.", "media");
       if (media.length > 20) err("Instagram carousels take up to 20 items.", "media");
-      // Meta accepts JPEG only (docs/31 §1) and the publisher converts PNG for TikTok, not for Instagram
+      // Meta accepts JPEG only (docs/31 §1). Nothing is converted when publishing: what was approved is what is sent.
       const notJpeg = images.find((m) => m.ext !== "jpg" && m.ext !== "jpeg");
-      if (notJpeg) err(`Instagram accepts JPEG images only; one is .${notJpeg.ext}. Export it again as JPEG (an image can be placed in a visual post and exported).`, "media");
+      if (notJpeg) err(`Instagram accepts JPEG images only; one is .${notJpeg.ext}. ${notJpeg.ext === "png" || notJpeg.ext === "webp" ? "An Instagram draft can make a JPEG copy of it under Images and video." : "Use a JPEG instead."}`, "media");
       if (settings.is_trial_reel && (media.length !== 1 || !videos.length)) err("A trial Reel must be exactly one video.", "settings.is_trial_reel");
       if (videos.length === 1 && media.length === 1 && !vertical(videos[0]!)) warn("Reels look best as vertical 9:16 video.", "media");
       break;

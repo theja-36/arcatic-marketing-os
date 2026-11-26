@@ -4,6 +4,7 @@ import { useState } from "react";
 import { CHANNEL_RULES, validateTarget, type PublishChannel } from "@arcatic/core";
 import { Button, Card } from "@arcatic/ui";
 import type { MediaAsset } from "@/lib/media";
+import { canMakeJpeg, makeJpegCopy } from "@/lib/jpeg";
 import { MediaPicker } from "@/components/media/MediaPicker";
 import { MediaThumb } from "@/components/media/MediaThumb";
 import type { AttachedFile } from "./types";
@@ -24,6 +25,9 @@ export function Attachments({ workspaceId, brandId, channel, ids, files, readOnl
   readOnly: boolean; afterDesign: boolean; onChange: (ids: string[], added?: MediaAsset[]) => void;
 }) {
   const [picking, setPicking] = useState(false);
+  const [converting, setConverting] = useState<string>();
+  const [error, setError] = useState<string>();
+  const locked = !!converting;   // the list must not change under a conversion
   const rule = CHANNEL_RULES[channel as PublishChannel];
   const issues = rule ? mediaIssues(channel as PublishChannel, ids, files) : [];
   const move = (from: number, to: number) => {
@@ -31,12 +35,24 @@ export function Attachments({ workspaceId, brandId, channel, ids, files, readOnl
     next.splice(to, 0, ...next.splice(from, 1));
     onChange(next);
   };
+  const convert = async (f: AttachedFile) => {
+    setConverting(f.id);
+    setError(undefined);
+    try {
+      const copy = await makeJpegCopy(workspaceId, brandId, f);
+      onChange(ids.map((id) => (id === f.id ? copy.id : id)), [copy]);
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setConverting(undefined);
+    }
+  };
 
   return (
     <Card className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="font-semibold">Images and video</h3>
-        {!readOnly && <Button variant="secondary" className="h-8 px-3 text-xs" disabled={ids.length >= MAX} onClick={() => setPicking(true)}>Add from media library</Button>}
+        {!readOnly && <Button variant="secondary" className="h-8 px-3 text-xs" disabled={locked || ids.length >= MAX} onClick={() => setPicking(true)}>Add from media library</Button>}
       </div>
       <p className="text-xs text-[var(--text-muted)]">
         {afterDesign ? "The exported design is sent first, then these files in this order." : "Sent with the post, in this order."}
@@ -62,11 +78,14 @@ export function Attachments({ workspaceId, brandId, channel, ids, files, readOnl
                     <div className="mt-1 flex flex-wrap items-center gap-1">
                       {ids.length > 1 && (
                         <>
-                          <Button variant="ghost" className="h-8 w-8 px-0" disabled={i === 0} onClick={() => move(i, i - 1)} aria-label={`Move ${name} earlier`}>↑</Button>
-                          <Button variant="ghost" className="h-8 w-8 px-0" disabled={i === ids.length - 1} onClick={() => move(i, i + 1)} aria-label={`Move ${name} later`}>↓</Button>
+                          <Button variant="ghost" className="h-8 w-8 px-0" disabled={locked || i === 0} onClick={() => move(i, i - 1)} aria-label={`Move ${name} earlier`}>↑</Button>
+                          <Button variant="ghost" className="h-8 w-8 px-0" disabled={locked || i === ids.length - 1} onClick={() => move(i, i + 1)} aria-label={`Move ${name} later`}>↓</Button>
                         </>
                       )}
-                      <Button variant="ghost" className="h-8 px-2 text-xs" onClick={() => onChange(ids.filter((x) => x !== id))} aria-label={`Remove ${name}`}>Remove</Button>
+                      <Button variant="ghost" className="h-8 px-2 text-xs" disabled={locked} onClick={() => onChange(ids.filter((x) => x !== id))} aria-label={`Remove ${name}`}>Remove</Button>
+                      {channel === "instagram" && f && canMakeJpeg(f.mime_type) && (
+                        <Button variant="secondary" className="h-8 px-2 text-xs" disabled={locked} onClick={() => void convert(f)} aria-label={`Make a JPEG copy of ${name}`}>{converting === id ? "Converting…" : "Make a JPEG copy"}</Button>
+                      )}
                     </div>
                   )}
                 </div>
@@ -75,6 +94,8 @@ export function Attachments({ workspaceId, brandId, channel, ids, files, readOnl
           })}
         </ol>
       )}
+      {error && <p className="text-xs text-[var(--danger)]" role="alert">{error}</p>}
+      {!readOnly && channel === "instagram" && ids.some((id) => canMakeJpeg(files[id]?.mime_type)) && <p className="text-xs text-[var(--text-muted)]">A JPEG copy is added to the media library and takes the original&apos;s place here; transparent areas become white. Save the draft to keep it.</p>}
       {issues.map((i) => <p key={i.message} className={i.severity === "error" ? "text-xs text-[var(--danger)]" : "text-xs text-[var(--warning)]"} role="note">{i.message}</p>)}
       {picking && (
         <MediaPicker workspaceId={workspaceId} brandId={brandId} exclude={ids} kinds={["image", "video"]} multiple title="Attach images or video" onClose={() => setPicking(false)}

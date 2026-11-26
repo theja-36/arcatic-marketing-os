@@ -8,9 +8,10 @@
  *   POST /__kit                                    give the brand an approved Brand Kit (journeys that write drafts need one)
  *   POST /__visuals                                a draft resubmitted with a changed design and file (the visual review journey)
  *   POST /__posts                                  give the brand one scheduled and one failed post (the queue journey)
- *   POST /__files                                  two library files for the brand and one for another (the attachment journey)
+ *   POST /__files                                  three library files for the brand and one for another (the attachment journeys)
  */
 import { createServer } from "node:http";
+import { crc32, deflateSync } from "node:zlib";
 import { buildApp } from "../../apps/api/src/app.js";
 import { compileBrandContext, emptyKit } from "../../packages/core/src/index.js";
 import { DEFAULT_LIMITS } from "../../apps/api/src/middleware/rate-limit.js";
@@ -47,7 +48,26 @@ const lenient = (builder: any): any => new Proxy(builder, {
     return () => lenient(target);
   },
 });
-const db: any = { ...store.db, from: (t: string) => lenient(store.db.from(t)), auth: { admin: { deleteUser: async () => ({ error: null }) } } };
+/** Files with real bytes are served and uploaded by this server; the rest only need an address. */
+const blobs = new Map<string, Uint8Array>();
+const BLOB = `http://127.0.0.1:${PORT}/__blob/`;
+const bucket = {
+  ...store.db.storage.from("media"),
+  createSignedUrl: async (p: string) => ({ data: { signedUrl: blobs.has(p) ? BLOB + p : `https://storage.test/${p}?token=t` }, error: null }),
+  createSignedUploadUrl: async (p: string) => ({ data: { signedUrl: `${BLOB}${p}`, token: "t" }, error: null }),
+};
+/** A fully transparent PNG, built here so no image file is kept in the repository. */
+function transparentPng(width: number, height: number) {
+  const chunk = (type: string, data: Buffer) => {
+    const body = Buffer.concat([Buffer.from(type), data]);
+    const edge = (n: number) => { const b = Buffer.alloc(4); b.writeUInt32BE(n >>> 0); return b; };
+    return Buffer.concat([edge(data.length), body, edge(crc32(body))]);
+  };
+  const head = Buffer.alloc(13);
+  head.writeUInt32BE(width, 0); head.writeUInt32BE(height, 4); head.set([8, 6], 8);   // 8-bit RGBA
+  return Buffer.concat([Buffer.from("89504e470d0a1a0a", "hex"), chunk("IHDR", head), chunk("IDAT", deflateSync(Buffer.alloc(height * (width * 4 + 1)))), chunk("IEND", Buffer.alloc(0))]);
+}
+const db: any = { ...store.db, from: (t: string) => lenient(store.db.from(t)), storage: { from: () => bucket }, auth: { admin: { deleteUser: async () => ({ error: null }) } } };
 
 const deps: ApiDeps = {
   corsOrigins: [WEB],
@@ -105,7 +125,8 @@ createServer(async (req, res) => {
   if (url.pathname === "/__files") {
     const file = (n: number, title: string, mime: string, alt: string | null, brand = IDS.brand) =>
       ({ id: `aaaaaaaa-aaaa-4aaa-8aaa-00000000000${n}`, workspace_id: IDS.workspace, brand_id: brand, kind: "image", status: "ready", title, alt_text: alt, mime_type: mime, width: 1080, height: 1350, storage_path: `fixture/${n}`, tags: [] });
-    await store.db.from("media_assets").insert([file(1, "Shop front", "image/jpeg", "The shop front"), file(2, "Loaf close-up", "image/png", null), file(3, "Other brand photo", "image/jpeg", null, "another-brand")]);
+    await store.db.from("media_assets").insert([file(1, "Shop front", "image/jpeg", "The shop front"), file(2, "Loaf close-up", "image/png", null), file(3, "Other brand photo", "image/jpeg", null, "another-brand"), file(4, "Menu board", "image/png", "Today's menu")]);
+    blobs.set("fixture/4", transparentPng(40, 50));
     return json(200, { ok: true });
   }
   if (url.pathname === "/__posts") {
@@ -118,6 +139,22 @@ createServer(async (req, res) => {
       { ...post, id: "queued-failed", status: "failed", publish_at: new Date(Date.now() - 86_400_000).toISOString(), last_error: { message: "The page refused the post." } },
     ]);
     return json(200, { ok: true });
+  }
+  if (url.pathname.startsWith("/__blob/") && req.method === "GET") {
+    const bytes = blobs.get(decodeURIComponent(url.pathname.slice("/__blob/".length)));
+    if (!bytes) return json(404, { error: "no such file" });
+    res.writeHead(200, { ...cors, "content-type": "application/octet-stream" });
+    return void res.end(Buffer.from(bytes));
+  }
+  // where supabase-js sends a signed upload: a multipart form holding the file
+  if (url.pathname.startsWith("/storage/v1/object/upload/sign/media/")) {
+    const parts: Buffer[] = [];
+    for await (const c of req) parts.push(c as Buffer);
+    const form = await new Response(Buffer.concat(parts), { headers: { "content-type": String(req.headers["content-type"]) } }).formData();
+    const sent = [...form.values()].find((v) => typeof v !== "string") as Blob;
+    const key = decodeURIComponent(url.pathname.slice("/storage/v1/object/upload/sign/media/".length));
+    blobs.set(key, new Uint8Array(await sent.arrayBuffer()));
+    return json(200, { Key: `media/${key}` });
   }
   if (url.pathname === "/__problems") return json(200, problems.splice(0));
   if (url.pathname === "/auth/v1/token") return json(200, session());

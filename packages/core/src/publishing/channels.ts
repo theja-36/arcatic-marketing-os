@@ -109,7 +109,7 @@ export interface ChannelRule {
 const SRC = "postiz-app-main/libraries/nestjs-libraries/src/integrations/social";
 export const CHANNEL_RULES: Record<PublishChannel, ChannelRule> = {
   instagram: {
-    label: "Instagram", transport: "postiz", media: "Required. Up to 20 items. Images must be JPEG.", maxChars: 2200, counting: "graphemes", concurrency: 400, source: `${SRC}/instagram.provider.ts`,
+    label: "Instagram", transport: "postiz", media: "Required. Up to 20 items. Images must be JPEG (a draft can make JPEG copies of PNG and WebP).", maxChars: 2200, counting: "graphemes", concurrency: 400, source: `${SRC}/instagram.provider.ts`,
     accountTypes: [
       { identifier: "instagram", label: "Instagram (via Facebook Page)", note: "Business or Creator account linked to a Facebook Page" },
       { identifier: "instagram-standalone", label: "Instagram (Instagram login)", note: "Professional account without a Facebook Page" },

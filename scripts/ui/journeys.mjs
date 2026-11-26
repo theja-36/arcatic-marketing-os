@@ -152,6 +152,39 @@ const JOURNEYS = [
     if (JSON.stringify(saved.version.media_asset_ids) !== JSON.stringify(["aaaaaaaa-aaaa-4aaa-8aaa-000000000001"])) throw new Error(`saved files: ${JSON.stringify(saved.version.media_asset_ids)}`);
     if (await p.run("document.documentElement.scrollWidth > innerWidth + 1")) throw new Error("the page scrolls sideways");
   }],
+  ["Make a JPEG copy of a PNG for Instagram and save it on the draft", "desktop", async (p) => {
+    // uses the files the journey above put in the library
+    await p.go(`${B}/create`);
+    await p.type("Title", "JPEG draft");
+    await p.click("Start writing");
+    await p.until(`/\\/content\\/[0-9a-f-]{36}$/.test(location.pathname) && !!document.querySelector("main textarea")`, "the editor");
+    const id = (await p.run("location.pathname")).split("/").pop();
+    const names = `[...document.querySelectorAll("main ol li p.truncate")].map((e) => e.textContent).join(", ")`;
+    await p.click("Add from media library");
+    const tile = `[...document.querySelectorAll('[role="dialog"] button')].find((b) => b.textContent.includes("Menu board"))`;
+    await p.until(`!!(${tile})`, "the library");
+    await p.run(`(${tile}).click()`);
+    await p.click("Add");
+    await p.shows("Instagram accepts JPEG images only; one is .png.");
+    await p.click("Make a JPEG copy");
+    await p.until(`${names} === "Menu board (JPEG)"`, "the copy in the original's place");
+    await p.shows("image · 40×50 · JPEG");
+    if (await p.run(`document.body.innerText.includes("accepts JPEG images only") || document.body.innerText.includes("No description (alt text)")`)) throw new Error("the format problem stayed, or the description was lost");
+    await p.click("Save version");
+    await p.shows("Saved as a new version.");
+    const base = `/workspaces/${ids.w}`;
+    const [copy] = (await (await apiFetch(`${base}/brands/${ids.b}/content/${id}`)).json()).version.media_asset_ids;
+    if (!copy || copy.endsWith("000000000004")) throw new Error(`the draft still holds the original: ${copy}`);
+    const { url } = await (await apiFetch(`${base}/media/${copy}/url`)).json();
+    const bytes = new Uint8Array(await (await fetch(url)).arrayBuffer());
+    if (bytes[0] !== 0xff || bytes[1] !== 0xd8) throw new Error("the stored file is not a JPEG");
+    // the PNG was fully transparent, so every pixel of the copy must be white
+    await p.run(`window.__copy = null; fetch(${JSON.stringify(url)}).then((r) => r.blob()).then(createImageBitmap).then((b) => { const c = new OffscreenCanvas(b.width, b.height); const x = c.getContext("2d"); x.drawImage(b, 0, 0); window.__copy = [...x.getImageData(20, 25, 1, 1).data]; })`);
+    const pixel = await p.until("window.__copy", "the copy to be read");
+    if (pixel.slice(0, 3).some((v) => v < 250)) throw new Error(`transparent areas became ${pixel}`);
+    const library = (await (await apiFetch(`${base}/media?limit=60`)).json()).data.map((a) => a.title);
+    if (!library.includes("Menu board")) throw new Error("the original is gone from the library");
+  }],
   ["Send a draft back, resubmit it: the review inbox shows what changed", "desktop", async (p) => {
     const write = async (text) => {
       await p.run(`document.querySelector("main textarea").focus(); document.querySelector("main textarea").select()`);
