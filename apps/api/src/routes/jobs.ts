@@ -1,8 +1,8 @@
-import { AppError, PaginationSchema, estimateCredits, fromDbError, JOB_STATUSES, type CostedKind } from "@arcatic/core";
+import { AppError, PaginationSchema, apiKeyCan, estimateCredits, JOB_STATUSES, roleCan, type CostedKind } from "@arcatic/core";
 import { Hono } from "hono";
 import { z } from "zod";
 import { body, check, idempotencyKey, parse } from "../http.js";
-import { requirePermission as can } from "../middleware/workspace.js";
+import { enterBrand, requirePermission as can } from "../middleware/workspace.js";
 import { startCostedJob } from "../job-start.js";
 import type { ApiDeps, AppEnv } from "../types.js";
 
@@ -68,9 +68,10 @@ export const jobRoutes = (deps: ApiDeps) => {
     const key = idempotencyKey(c);
     const input = await body(c, GenerateSchema);
     const ws = c.get("workspaceId");
-    const brand = await c.get("db").from("brands").select("id").eq("workspace_id", ws).eq("id", input.brandId).is("deleted_at", null).maybeSingle();
-    if (brand.error) throw fromDbError(brand.error);
-    if (!brand.data) throw new AppError("not_found", "Brand not found.");
+    // brand-level role and restriction apply here too (the brand arrives in the body, not the path)
+    const role = await enterBrand(c, input.brandId);
+    const who = c.get("principal");
+    if (!(who.kind === "api_key" ? apiKeyCan(role, who.scopes, "content.create") : roleCan(role, "content.create"))) throw new AppError("forbidden", "Missing permission content.create.");
 
     let cost;
     try {

@@ -9,7 +9,9 @@ export type Op = { table: string; op: "select" | "insert" | "update" | "delete" 
 export const ACTIVE_SUBSCRIPTION = { plan_key: "growth", status: "active", current_period_start: "2026-11-01T00:00:00Z", current_period_end: "2099-01-01T00:00:00Z", cancel_at_period_end: false, pending_plan_key: null, past_due_since: null, plan: { name: "Growth", limits: { video: true, max_brands: 3 } } };
 
 export function fakeDb(tablesIn: Record<string, unknown[]> = {}, rpc: Record<string, unknown> = {}, updates: Record<string, unknown[]> = {}) {
-  const tables: Record<string, unknown[]> = { subscriptions: [ACTIVE_SUBSCRIPTION], ...tablesIn };
+  // every brand route first checks the brand is visible: by default it is (a row with no columns matches any filter).
+  // Pass `brands: []` to make it invisible; test/access.test.ts covers the check itself.
+  const tables: Record<string, unknown[]> = { subscriptions: [ACTIVE_SUBSCRIPTION], brands: [{}], ...tablesIn };
   const ops: Op[] = [];
   const builder = (table: string, op: Op["op"], payload?: unknown) => {
     let single = false;

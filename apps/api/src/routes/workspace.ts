@@ -7,7 +7,7 @@ import {
 } from "@arcatic/core";
 import { Hono } from "hono";
 import { body, check, ok, parse } from "../http.js";
-import { requirePermission as can, workspaceContext } from "../middleware/workspace.js";
+import { assertCanManageMember, brandContext, requirePermission as can, workspaceContext } from "../middleware/workspace.js";
 import type { ApiDeps, AppEnv } from "../types.js";
 import { providerRows } from "../providers.js";
 import { brandKitRoutes } from "./brand-kit.js";
@@ -34,6 +34,8 @@ export const workspaceRoutes = (deps: ApiDeps) => {
   const r = new Hono<AppEnv>();
   r.use("/:workspaceId/*", workspaceContext(deps));
   r.use("/:workspaceId", workspaceContext(deps));
+  r.use("/:workspaceId/brands/:brandId", brandContext);
+  r.use("/:workspaceId/brands/:brandId/*", brandContext);
 
   const actorId = (c: { get: (k: "principal") => AppEnv["Variables"]["principal"] }) => {
     const p = c.get("principal");
@@ -104,6 +106,7 @@ export const workspaceRoutes = (deps: ApiDeps) => {
   r.patch("/:workspaceId/members/:userId", can("member.update"), async (c) => {
     const input = await body(c, UpdateMemberSchema);
     if (input.role && !canAssignRole(c.get("role"), input.role)) throw new AppError("forbidden", "You cannot grant a role above your own.");
+    await assertCanManageMember(c, c.req.param("userId")!);
     const row = check(
       await c.get("db").from("workspace_members")
         .update({ role: input.role, status: input.status, brand_restricted: input.brandRestricted })
@@ -118,6 +121,7 @@ export const workspaceRoutes = (deps: ApiDeps) => {
     if (actorId(c) === c.req.param("userId")) return next();
     return can("member.remove")(c, next);
   }, async (c) => {
+    await assertCanManageMember(c, c.req.param("userId")!);
     ok(await c.get("db").from("workspace_members").delete().eq("workspace_id", c.get("workspaceId")).eq("user_id", c.req.param("userId")));
     return c.body(null, 204);
   });

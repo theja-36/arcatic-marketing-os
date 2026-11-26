@@ -1084,4 +1084,23 @@ begin
 end $$;
 reset role; select set_config('request.jwt.claim.sub', '', false);
 
+
+-- 25. Nobody may change or remove a member ranked above themselves (0022)
+insert into auth.users (id, email) values ('25000000-0000-4000-8000-000000000001','owner2@example.test'), ('25000000-0000-4000-8000-000000000002','admin2@example.test');
+insert into public.workspace_members (workspace_id, user_id, role)
+  select v, '25000000-0000-4000-8000-000000000001', 'owner' from ctx where k='wsA'
+  union all select v, '25000000-0000-4000-8000-000000000002', 'admin' from ctx where k='wsA';
+set role authenticated;
+select set_config('request.jwt.claim.sub', '25000000-0000-4000-8000-000000000002', false);   -- the admin
+do $$
+declare wsA uuid := (select v from ctx where k='wsA'); owner2 uuid := '25000000-0000-4000-8000-000000000001';
+begin
+  begin update public.workspace_members set role = 'viewer' where workspace_id = wsA and user_id = owner2; raise exception 'admin demoted an owner'; exception when insufficient_privilege then null; end;
+  begin update public.workspace_members set status = 'suspended' where workspace_id = wsA and user_id = owner2; raise exception 'admin suspended an owner'; exception when insufficient_privilege then null; end;
+  begin delete from public.workspace_members where workspace_id = wsA and user_id = owner2; raise exception 'admin removed an owner'; exception when insufficient_privilege then null; end;
+  delete from public.workspace_members where workspace_id = wsA and user_id = auth.uid();   -- leaving is still allowed
+end $$;
+reset role; select set_config('request.jwt.claim.sub', '', false);
+delete from public.workspace_members where user_id = '25000000-0000-4000-8000-000000000001';
+
 select 'RLS SMOKE: ALL PASSED' as result;
