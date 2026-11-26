@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { CONTENT_TYPE_DEFS, LANGUAGES, TONE_OPTIONS, channelName, docText, type ContentDoc, type Scene } from "@arcatic/core";
+import { CONTENT_TYPE_DEFS, LANGUAGES, TONE_OPTIONS, channelName, channelsForContentType, docText, type ContentDoc, type Scene } from "@arcatic/core";
 import { Badge, Button, Card, Input, cn } from "@arcatic/ui";
 import { api, ApiError } from "@/lib/api";
 import { supabase } from "@/lib/supabase";
@@ -19,7 +19,8 @@ import { Feedback } from "@/components/content/Feedback";
 import { PlatformPreview } from "@/components/content/PlatformPreview";
 import { IdeasPanel } from "@/components/content/IdeasPanel";
 import { SeoPanel } from "@/components/content/SeoPanel";
-import type { Item, Version } from "@/components/content/types";
+import type { AttachedFile, Item, Version } from "@/components/content/types";
+import { Attachments } from "@/components/content/Attachments";
 import { LoadFailed } from "@/components/LoadFailed";
 
 const statusTone = (s: string) => (s === "approved" ? "success" : s === "in_review" ? "accent" : s === "changes_requested" || s === "failed" ? "danger" : "neutral");
@@ -58,6 +59,10 @@ function GeneratedImages({ workspaceId, ids }: { workspaceId: string; ids: strin
 /** Long-form types that get the SEO / answer-engine panel. */
 const SEO_TYPES = new Set(["blog", "landing_page", "case_study", "press_release", "newsletter", "document", "product_copy"]);
 
+/** Files that belong to how a version was made (video, exported design, generated images) rather than attached by a person. */
+const madeFiles = (v: Version | null | undefined) => new Set([v?.body?.video?.assetId, v?.body?.scene?.exportAssetId, ...(v?.body?.images ?? [])].filter(Boolean) as string[]);
+const attachedFiles = (v: Version | null | undefined) => { const made = madeFiles(v); return (v?.media_asset_ids ?? []).filter((id) => !made.has(id)); };
+
 export default function Editor() {
   const { workspaceId, brandId, contentId } = useParams<{ workspaceId: string; brandId: string; contentId: string }>();
   const router = useRouter();
@@ -71,6 +76,8 @@ export default function Editor() {
   const canDecide = ["owner", "admin", "editor", "reviewer"].includes(role);
   const [doc, setDoc] = useState<ContentDoc>();
   const [scene, setScene] = useState<Scene>();
+  const [media, setMedia] = useState<string[]>([]);
+  const [picked, setPicked] = useState<Record<string, AttachedFile>>({});
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [focus, setFocus] = useState("");
   const [instruction, setInstruction] = useState("");
@@ -81,7 +88,11 @@ export default function Editor() {
   const [msg, setMsg] = useState<{ err?: boolean; text: string }>();
 
   const v = data?.version;
-  useEffect(() => { setDoc(v?.body?.doc); setScene(v?.body?.scene); setSelected(new Set()); }, [v?.id]);  // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { setDoc(v?.body?.doc); setScene(v?.body?.scene); setMedia(attachedFiles(v)); setSelected(new Set()); }, [v?.id]);  // eslint-disable-line react-hooks/exhaustive-deps
+  const files: Record<string, AttachedFile> = { ...picked, ...Object.fromEntries((data?.files ?? []).map((f) => [f.id, f])) };
+  // the preview shows the first picture that would be sent: the exported design, else an attached image
+  const previewId = v?.body?.scene?.exportAssetId ?? media.find((id) => files[id]?.kind === "image");
+  const previewUrl = useSignedUrl(workspaceId, previewId);
   useEffect(() => {
     const ch = supabase().channel(`content:${contentId}`)
       .on("postgres_changes", { event: "UPDATE", schema: "public", table: "content_items", filter: `id=eq.${contentId}` }, () => { void reload(); void versions.reload(); })
@@ -93,9 +104,13 @@ export default function Editor() {
   if (!data) return <p className="text-sm text-[var(--text-muted)]">Loading…</p>;
   const def = CONTENT_TYPE_DEFS[data.type as keyof typeof CONTENT_TYPE_DEFS];
   const editable = canEdit && data.editable && !job;
-  const dirty = !!v?.body && (JSON.stringify(doc) !== JSON.stringify(v.body.doc) || JSON.stringify(scene) !== JSON.stringify(v.body.scene));
+  const mediaChanged = !!v?.body && !!doc && JSON.stringify(media) !== JSON.stringify(attachedFiles(v));
+  const dirty = !!v?.body && (JSON.stringify(doc) !== JSON.stringify(v.body.doc) || JSON.stringify(scene) !== JSON.stringify(v.body.scene) || mediaChanged);
   const pending = data.approvals.find((a) => a.status === "pending");
   const isImage = def?.category === "image";
+  // drafts that can be posted somewhere that takes files (videos and AI images carry their own)
+  const attachable = !isImage && def?.category !== "video" && channelsForContentType(data.type).some((c) => c !== "email");
+  const showAttachments = !!doc && (attachable || attachedFiles(v).length > 0);
   // channels this draft could be copied to: text types only, and not one that already has a live copy
   const otherChannels = def?.category === "text" ? ((def.channels ?? []) as readonly string[]).filter((c) => c !== data.channel && !data.translations.some((t) => t.channel === c && t.type === data.type && t.language === data.language && t.status !== "archived")) : [];
 
@@ -110,7 +125,7 @@ export default function Editor() {
       setMsg({ err: true, text: e instanceof ApiError && e.code === "conflict" ? e.message : (e as Error).message });
     }
   };
-  const save = (sceneOverride?: Scene) => run(() => api(`${base}/content/${contentId}/versions`, { method: "POST", body: JSON.stringify({ baseVersion: v!.version, doc, scene: sceneOverride ?? scene }) }), "Saved as a new version.");
+  const save = (sceneOverride?: Scene) => run(() => api(`${base}/content/${contentId}/versions`, { method: "POST", body: JSON.stringify({ baseVersion: v!.version, doc, scene: sceneOverride ?? scene, ...(mediaChanged && { mediaAssetIds: [...(v!.media_asset_ids ?? []).filter((id) => madeFiles(v).has(id)), ...media] }) }) }), "Saved as a new version.");
   const startJob = async (path: string, payload: unknown, label: string) => {
     setMsg(undefined);
     try {
@@ -162,10 +177,12 @@ export default function Editor() {
           {v?.body?.video && <Card><VideoAttachment workspaceId={workspaceId} brandId={brandId} video={v.body.video} /></Card>}
           {isImage && v?.body?.images && <Card><GeneratedImages workspaceId={workspaceId} ids={v.body.images} /></Card>}
           {doc && !isImage && <BlockEditor doc={doc} onChange={setDoc} issues={v?.validation_report?.issues ?? []} selected={selected} onSelect={setSelected} readOnly={!editable} />}
+          {showAttachments && <Attachments workspaceId={workspaceId} brandId={brandId} channel={data.channel} ids={media} files={files} readOnly={!editable} afterDesign={!!v?.body?.scene}
+            onChange={(ids, added) => { if (added) setPicked((p) => ({ ...p, ...Object.fromEntries(added.map((a) => [a.id, a])) })); setMedia(ids); }} />}
           {editable && dirty && (
             <div className="sticky bottom-4 z-10 flex items-center justify-end gap-2 rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] p-3 shadow-lg">
               <span className="mr-auto text-sm">Unsaved changes</span>
-              <Button variant="ghost" onClick={() => { setDoc(v?.body?.doc); setScene(v?.body?.scene); }}>Discard</Button>
+              <Button variant="ghost" onClick={() => { setDoc(v?.body?.doc); setScene(v?.body?.scene); setMedia(attachedFiles(v)); }}>Discard</Button>
               <Button onClick={() => save()}>Save version</Button>
             </div>
           )}
@@ -185,7 +202,10 @@ export default function Editor() {
         <div className="flex flex-col gap-4">
           {doc && !isImage && (() => {
             const cols = (kitInfo.data?.kit.facts["visual.colors"]?.value ?? []) as Array<{ hex: string; role: string }>;
-            return <PlatformPreview doc={doc} channel={data.channel} type={data.type} brandName={kitInfo.data?.brand.name ?? "Brand"} primary={cols.find((c) => c.role === "primary")?.hex} accent={cols.find((c) => c.role === "accent")?.hex} />;
+            const shown = previewId ? files[previewId] : undefined;
+            return <PlatformPreview doc={doc} channel={data.channel} type={data.type} brandName={kitInfo.data?.brand.name ?? "Brand"} primary={cols.find((c) => c.role === "primary")?.hex} accent={cols.find((c) => c.role === "accent")?.hex}
+              image={previewUrl ? { src: previewUrl, alt: shown?.alt_text ?? shown?.title ?? "Exported design" } : undefined}
+              mediaNote={media.some((id) => files[id]?.kind === "video") ? "A video is attached. This preview doesn't play it." : attachable ? "No picture yet. Add one under Images and video." : undefined} />;
           })()}
           <Checklist report={v?.validation_report ?? null} dirty={dirty} />
           {canEdit && !isImage && v && otherChannels.length > 0 && (

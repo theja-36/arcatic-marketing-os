@@ -109,6 +109,49 @@ const JOURNEYS = [
     await p.shows(`${first} version`);
     if (await p.run(`${copies}.some((b) => b.textContent.trim() === ${JSON.stringify(first)})`)) throw new Error("a second copy for the same channel was offered");
   }],
+  ["Attach images to a draft: pick, reorder, remove, discard and save", "mobile", async (p) => {
+    await fetch(`${API}/__files`, { method: "POST" });
+    await p.go(`${B}/create`);
+    await p.type("Title", "Photo draft");
+    await p.click("Start writing");
+    await p.until(`/\\/content\\/[0-9a-f-]{36}$/.test(location.pathname) && !!document.querySelector("main textarea")`, "the editor");
+    const id = (await p.run("location.pathname")).split("/").pop();
+    const names = `[...document.querySelectorAll("main ol li p.truncate")].map((e) => e.textContent).join(", ")`;
+    const order = (want) => p.until(`${names} === ${JSON.stringify(want)}`, `the files “${want}”`);
+    const press = (label) => p.run(`document.querySelector('main [aria-label=${JSON.stringify(label)}]').click()`);
+    const tile = (title) => `[...document.querySelectorAll('[role="dialog"] button')].find((b) => b.textContent.includes(${JSON.stringify(title)}))`;
+    await p.shows("Nothing attached.");
+    await p.shows("Instagram: Required.");
+    await p.click("Add from media library");
+    await p.until(`!!(${tile("Loaf close-up")})`, "the library");
+    if (await p.run(`!!(${tile("Other brand photo")})`)) throw new Error("another brand's file was offered");
+    await p.run(`(${tile("Shop front")}).click()`);
+    await p.run(`(${tile("Loaf close-up")}).click()`);
+    await p.click("Add");
+    await order("Shop front, Loaf close-up");
+    await p.shows("Unsaved changes");
+    await p.shows("No description (alt text).");
+    await p.shows("Instagram accepts JPEG images only; one is .png.");
+    await press("Move Loaf close-up earlier");
+    await order("Loaf close-up, Shop front");
+    await p.click("Save version");
+    await p.shows("Saved as a new version.");
+    await p.go(`${B}/content/${id}`);
+    await order("Loaf close-up, Shop front");
+    await p.until(`document.querySelector("main img.max-h-96")?.alt === "Loaf close-up"`, "the first picture in the preview");
+    await press("Remove Loaf close-up");
+    await order("Shop front");
+    await p.click("Discard");
+    await order("Loaf close-up, Shop front");
+    await press("Remove Loaf close-up");
+    await p.click("Save version");
+    await p.shows("Saved as a new version.");
+    await order("Shop front");
+    if (await p.run(`document.body.innerText.includes("accepts JPEG images only")`)) throw new Error("the format problem stayed after the PNG was removed");
+    const saved = await (await apiFetch(`/workspaces/${ids.w}/brands/${ids.b}/content/${id}`)).json();
+    if (JSON.stringify(saved.version.media_asset_ids) !== JSON.stringify(["aaaaaaaa-aaaa-4aaa-8aaa-000000000001"])) throw new Error(`saved files: ${JSON.stringify(saved.version.media_asset_ids)}`);
+    if (await p.run("document.documentElement.scrollWidth > innerWidth + 1")) throw new Error("the page scrolls sideways");
+  }],
   ["Send a draft back, resubmit it: the review inbox shows what changed", "desktop", async (p) => {
     const write = async (text) => {
       await p.run(`document.querySelector("main textarea").focus(); document.querySelector("main textarea").select()`);

@@ -6,8 +6,12 @@ import type { MediaAsset } from "@/lib/media";
 import { MediaThumb } from "./MediaThumb";
 
 /** Modal file chooser over the media library (ready files only). */
-export function MediaPicker({ workspaceId, kinds, multiple, title, onPick, onClose }: {
+export function MediaPicker({ workspaceId, kinds, multiple, title, onPick, onClose, brandId, exclude }: {
   workspaceId: string; kinds: Array<"image" | "video" | "audio">; multiple?: boolean; title: string;
+  /** only this brand's files and ones shared by the workspace */
+  brandId?: string;
+  /** files already chosen elsewhere */
+  exclude?: string[];
   onPick: (assets: MediaAsset[]) => void; onClose: () => void;
 }) {
   const [kind, setKind] = useState<string>(kinds.length === 1 ? kinds[0]! : "");
@@ -15,7 +19,7 @@ export function MediaPicker({ workspaceId, kinds, multiple, title, onPick, onClo
   const [picked, setPicked] = useState<MediaAsset[]>([]);
   const params = new URLSearchParams({ limit: "60", ...(kind && { kind }), ...(q && { q }) });
   const { data, loading } = useApi<{ data: MediaAsset[] }>(`/workspaces/${workspaceId}/media?${params}`);
-  const rows = (data?.data ?? []).filter((a) => a.status === "ready" && (kinds as string[]).includes(a.kind));
+  const rows = (data?.data ?? []).filter((a) => a.status === "ready" && (kinds as string[]).includes(a.kind) && (!brandId || !a.brand_id || a.brand_id === brandId) && !exclude?.includes(a.id));
   const toggle = (a: MediaAsset) => {
     if (!multiple) return onPick([a]);
     setPicked((p) => (p.some((x) => x.id === a.id) ? p.filter((x) => x.id !== a.id) : [...p, a]));

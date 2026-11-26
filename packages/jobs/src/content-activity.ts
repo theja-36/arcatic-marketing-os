@@ -82,6 +82,7 @@ export async function generateContentActivity(db: Db, llm: LlmProvider, embedder
   let prov: { template: string; model: string; prompt: string; usage: unknown; sourceChunkIds: string[]; brandFacts: string[]; tier?: string };
   let knowledge: RetrievedChunk[];
   let insightIds: string[] = [];
+  let attached: string[] = [];   // files a person attached stay with the rewritten or translated draft
 
   if (mode === "create") {
     const template = TEMPLATES[input.templateKey];
@@ -123,7 +124,7 @@ export async function generateContentActivity(db: Db, llm: LlmProvider, embedder
     const item = await db.from("content_items").select("id, type, channel, language, current_version_id, status").eq("workspace_id", input.workspaceId).eq("id", contentItemId).single();
     if (item.error) throw fromDbError(item.error);
     if (!isContentType(item.data.type as string)) throw new AppError("validation_failed", `Unsupported content type ${item.data.type}.`);
-    const cur = await db.from("content_versions").select("version, body").eq("id", item.data.current_version_id as string).single();
+    const cur = await db.from("content_versions").select("version, body, media_asset_ids").eq("id", item.data.current_version_id as string).single();
     if (cur.error) throw fromDbError(cur.error);
     const body = cur.data.body as { doc?: ContentDoc; scene?: Scene };
     if (!body.doc) throw new AppError("validation_failed", "This content has no editable text.");
@@ -131,6 +132,7 @@ export async function generateContentActivity(db: Db, llm: LlmProvider, embedder
     channel = (item.data.channel as string | null) ?? null;
     language = mode === "translate" ? input.targetLanguage! : (item.data.language as string);
     baseVersion = cur.data.version as number;
+    attached = (cur.data.media_asset_ids as string[] | null) ?? [];
     knowledge = mode === "translate" ? [] : await knowledgeFor(db, embedder, input, docQuery(body.doc), ac.signal);
     const rw = await runRewrite(llm, {
       brand, doc: body.doc, contentLabel: CONTENT_TYPE_DEFS[type].label.toLowerCase(), blockIds: input.blockIds, tier: input.modelTier,
@@ -187,7 +189,7 @@ export async function generateContentActivity(db: Db, llm: LlmProvider, embedder
     inputs: { ...input.input, mode, focus: input.focus ?? null, transform: input.transform ?? null, tone: input.tone ?? null, targetLanguage: input.targetLanguage ?? null, referenceSourceIds: input.referenceSourceIds ?? [], referenceMediaIds: input.referenceMediaIds ?? [] },
     brand_context_version: brand.version, brand_context_hash: brand.hash, depends_on_facts: prov.brandFacts, source_chunk_ids: prov.sourceChunkIds,
     generation_job_id: input.jobId, credits_cost: input.chargeCredits, validation_report: { passed, issues: validation.issues, stats: validation.stats, ...(sceneCheck && { scene: sceneCheck }) },
-    base_version: baseVersion, transform: transformLabel, regenerated_block_ids: regenerated, insight_ids: insightIds,
+    base_version: baseVersion, media_asset_ids: attached, transform: transformLabel, regenerated_block_ids: regenerated, insight_ids: insightIds,
   }).select("id").single();
   if (version.error) throw fromDbError(version.error);
 

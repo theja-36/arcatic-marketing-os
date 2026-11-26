@@ -1,4 +1,7 @@
 import type { ContentDoc, DocIssue, Scene, SceneIssue } from "@arcatic/core";
+import type { MediaAsset } from "@/lib/media";
+
+export type AttachedFile = Pick<MediaAsset, "id" | "brand_id" | "kind" | "status" | "title" | "alt_text" | "mime_type" | "duration_ms" | "metadata" | "width" | "height">;
 
 export type Version = {
   id: string; version: number; origin: string; transform: string | null; base_version: number | null; model: string | null; prompt_template: string | null;
@@ -6,11 +9,14 @@ export type Version = {
   validation_report: { passed: boolean; issues: DocIssue[]; stats?: { length: number; limit?: number }; scene?: { passed: boolean; issues: SceneIssue[] } } | null;
   body?: { doc: ContentDoc; scene?: Scene; variants?: ContentDoc[]; images?: string[]; video?: { assetId: string; projectId: string; revision: number } };
   prompt?: string; source_chunk_ids?: string[]; depends_on_facts?: string[]; brand_context_version?: number;
+  media_asset_ids?: string[] | null;
 };
 export type Item = {
   id: string; type: string; channel: string | null; language: string; title: string | null; status: string; current_version_id: string | null; source_item_id: string | null;
   project_id?: string | null; repurpose_run_id?: string | null; source_ref?: { kind: string; id: string; title: string; url?: string | null; sourceType?: string | null } | null;
   version: Version | null; editable: boolean;
+  /** the files behind the current version's attachments */
+  files?: AttachedFile[];
   approvals: Array<{ id: string; status: string; comment: string | null; requested_by: string | null; decided_at: string | null; created_at: string; content_version_id: string }>;
   /** other items made from this one: translations and copies for other channels */
   translations: Array<{ id: string; type: string; language: string; channel: string | null; status: string }>;

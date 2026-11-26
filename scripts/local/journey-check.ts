@@ -79,6 +79,21 @@ async function main() {
   check("7c the inbox says what changed on a design", d1.status === 201 && d2.status === 201 && shown.design?.changes?.length === 2 && shown.design.changes[0].startsWith("Background colour") && shown.design.changes[1].includes("Tuesday is roast day"), JSON.stringify(shown.design?.changes ?? [p1.body, p2.body]).slice(0, 200));
   check("7d it lists the file each version would publish", photos.length >= 2 && shown.files?.now?.[0]?.id === photos[1]!.id && shown.files.now[0].status === "ready" && shown.files.before?.[0]?.id === photos[0]!.id, `${shown.files?.before?.[0]?.title} → ${shown.files?.now?.[0]?.title}`);
   check("7e the reviewer can open that file", !!(await call(reviewer, "GET", `/workspaces/${ws}/media/${photos[1]?.id}/url`)).body.url);
+
+  // ---- attaching library files to a text draft
+  const withFiles = (await call(editor, "POST", `${bp}/content/draft`, { type: "social_post", title: "Journey check: with photos" })).body.id as string;
+  const attach = (baseVersion: number, mediaAssetIds: string[]) => call(editor, "POST", `${bp}/content/${withFiles}/versions`, { baseVersion, doc: copy, mediaAssetIds });
+  const pair = [photos[1]!.id, photos[0]!.id];
+  const first = await attach(1, pair);
+  const opened = (await call(editor, "GET", `${bp}/content/${withFiles}`)).body;
+  check("7f two library images attach to a draft, in the chosen order", first.status === 201 && JSON.stringify(opened.version.media_asset_ids) === JSON.stringify(pair) && opened.files?.length === 2, `${first.status}, ${opened.files?.map((f: any) => f.title).join(" + ")}`);
+  const unknown = await attach(2, [...pair, crypto.randomUUID()]);
+  check("7g a file that is not in the brand's library is refused and nothing is saved", unknown.status === 422 && (await call(editor, "GET", `${bp}/content/${withFiles}`)).body.version.version === 2);
+  const one = await attach(2, [photos[0]!.id]);
+  const restored = await call(editor, "POST", `${bp}/content/${withFiles}/restore/2`);
+  check("7h removing one saves; restoring the earlier version brings both back", one.status === 201 && restored.status === 201 && JSON.stringify((await call(editor, "GET", `${bp}/content/${withFiles}`)).body.version.media_asset_ids) === JSON.stringify(pair));
+  const linkedin = await call(editor, "POST", `${bp}/content/${withFiles}/adapt`, { channel: "linkedin" });
+  check("7i the copy for another channel keeps the files", linkedin.status === 201 && JSON.stringify((await call(editor, "GET", `${bp}/content/${linkedin.body.id}`)).body.version.media_asset_ids) === JSON.stringify(pair));
   const exp = await call(owner, "GET", `${bp}/content/${draft.body.id}/export?format=md`);
   check("8 export (markdown) contains the approved text and metadata", exp.status === 200 && String(exp.body).includes("Tuesdays smell like caramel") && String(exp.body).includes('"status": "approved"') === false && String(exp.body).includes("status: \"approved\""), String(exp.headers.get("content-disposition")));
   check("8b export json", (await call(owner, "GET", `${bp}/content/${draft.body.id}/export?format=json`)).body.blocks?.length >= 2);

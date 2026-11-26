@@ -23,6 +23,7 @@ type Approval = { id: string; content_item_id: string; content_version_id: strin
 type Report = { passed?: boolean; issues?: Array<{ severity: string }>; scene?: { passed?: boolean; issues?: Array<{ severity: string }> } } | null;
 type ReviewedVersion = { id: string; version: number; body: { doc?: ContentDoc; scene?: Scene; images?: string[]; video?: { assetId: string; revision?: number } }; validation_report: Report; media_asset_ids: string[] | null };
 const FILE_COLUMNS = "id, kind, status, title, alt_text, mime_type, duration_ms, metadata";
+const ATTACHMENT_COLUMNS = `${FILE_COLUMNS}, brand_id, width, height`;
 
 /** The checklist in numbers, for the inbox list. */
 function checkCounts(report: Report) {
@@ -49,7 +50,7 @@ const GenerateSchema = z.object({
 });
 const EstimateSchema = z.object({ type: z.enum(TYPE_KEYS), modelTier: Tier.default("standard"), count: z.number().int().min(1).max(4).default(1), mode: z.enum(["create", "regenerate", "transform", "translate"]).default("create") });
 const DraftSchema = z.object({ type: z.enum(TYPE_KEYS), channel: z.string().max(40).optional(), title: z.string().trim().min(1).max(200), language: z.string().max(10).default("en"), topicId: z.uuid().optional() });
-const SaveSchema = z.object({ baseVersion: z.number().int().positive(), doc: ContentDocSchema, scene: SceneSchema.optional(), note: z.string().max(300).optional() });
+const SaveSchema = z.object({ baseVersion: z.number().int().positive(), doc: ContentDocSchema, scene: SceneSchema.optional(), note: z.string().max(300).optional(), mediaAssetIds: z.array(z.uuid()).max(20).optional() });
 const RegenerateSchema = z.object({ focus: z.string().max(1000).optional(), blockIds: z.array(z.string()).max(200).optional(), modelTier: Tier.optional() });
 const TransformSchema = z.object({ transform: z.enum(TRANSFORMS), tone: z.enum(TONE_OPTIONS).optional(), instruction: z.string().max(500).optional(), blockIds: z.array(z.string()).max(200).optional() });
 const TranslateSchema = z.object({ targetLanguage: z.enum(Object.keys(LANGUAGES) as [string, ...string[]]) });
@@ -90,6 +91,17 @@ export const contentRoutes = (deps: ApiDeps) => {
       extra: { content_item_id: contentItemId ?? null },
       start: (s, a) => s.generateContent({ ...a, ...input, workspaceId: ws, brandId: brandId(c), contentItemId, requestedBy: actor(c) ?? undefined }),
     });
+  }
+  /**
+   * Files newly attached to a draft must be ready images or videos of this brand (or shared by the workspace).
+   * Files already attached are left alone, so one deleted from the library since doesn't block saving.
+   */
+  async function checkAttachments(c: Context<AppEnv>, ids: string[], already: string[]) {
+    const added = ids.filter((id) => !already.includes(id));
+    if (!added.length) return;
+    const rows = check(await c.get("db").from("media_assets").select("id, kind, status, brand_id").eq("workspace_id", c.get("workspaceId")).in("id", added)) as Array<{ id: string; kind: string; status: string; brand_id: string | null }>;
+    const usable = new Set(rows.filter((a) => a.status === "ready" && (a.kind === "image" || a.kind === "video") && (!a.brand_id || a.brand_id === brandId(c))).map((a) => a.id));
+    if (added.some((id) => !usable.has(id))) throw new AppError("validation_failed", "Only ready images and videos from this brand's media library can be attached.", { details: [{ path: "mediaAssetIds", message: "not available" }] });
   }
   /** Save a version written by a person (or derived without AI) and return its checklist. */
   async function saveHumanVersion(c: Context<AppEnv>, it: { id: string; type: string; channel: string | null }, prev: { version: number; body: { doc?: ContentDoc; scene?: Scene }; media_asset_ids?: string[] | null }, doc: ContentDoc, scene: Scene | undefined, transform: string | null) {
@@ -137,7 +149,11 @@ export const contentRoutes = (deps: ApiDeps) => {
       : null;
     const approvals = check(await c.get("db").from("approvals").select("id, status, comment, requested_by, reviewer_id, decided_at, created_at, content_version_id").eq("content_item_id", it.id).order("created_at", { ascending: false }).limit(10));
     const translations = check(await c.get("db").from("content_items").select("id, type, language, channel, status").eq("source_item_id", it.id));
-    return c.json({ ...it, version, approvals, translations, editable: canEditContent(it.status as never) });
+    const attached = (version as { media_asset_ids?: string[] | null } | null)?.media_asset_ids ?? [];
+    const files = attached.length
+      ? check(await c.get("db").from("media_assets").select(ATTACHMENT_COLUMNS).eq("workspace_id", c.get("workspaceId")).in("id", attached).neq("status", "deleted"))
+      : [];
+    return c.json({ ...it, version, files, approvals, translations, editable: canEditContent(it.status as never) });
   });
 
   r.get("/brands/:brandId/content/:contentId/versions", can("content.read"), async (c) => {
@@ -192,7 +208,7 @@ export const contentRoutes = (deps: ApiDeps) => {
     const def = CONTENT_TYPE_DEFS[it.type];
     if (channel === it.channel || !(def.channels as readonly string[] | null)?.includes(channel)) throw new AppError("validation_failed", `Choose another channel a ${def.label.toLowerCase()} can be written for.`);
     if (!it.current_version_id) throw new AppError("conflict", "This content is still being generated.");
-    const cur = check(await c.get("db").from("content_versions").select("version, body, source_chunk_ids, depends_on_facts").eq("id", it.current_version_id).single()) as { version: number; body: { doc?: ContentDoc }; source_chunk_ids: string[] | null; depends_on_facts: string[] | null };
+    const cur = check(await c.get("db").from("content_versions").select("version, body, source_chunk_ids, depends_on_facts, media_asset_ids").eq("id", it.current_version_id).single()) as { version: number; body: { doc?: ContentDoc }; source_chunk_ids: string[] | null; depends_on_facts: string[] | null; media_asset_ids: string[] | null };
     if (!cur.body.doc) throw new AppError("validation_failed", "There is no text to copy.");
     const existing = check(await c.get("db").from("content_items").select("id, status").eq("source_item_id", it.id).eq("type", it.type).eq("channel", channel).eq("language", it.language)) as Array<{ id: string; status: string }>;
     const live = existing.find((x) => x.status !== "archived");
@@ -208,7 +224,7 @@ export const contentRoutes = (deps: ApiDeps) => {
     const v = check(await svc.from("content_versions").insert({
       workspace_id: ws, brand_id: brandId(c), content_item_id: created.id, version: 1, origin: "human", body: { format: 1, doc: cur.body.doc },
       plain_text: cur.body.doc.blocks.map((b) => b.text).join("\n\n").slice(0, 50_000), created_by: actor(c), brand_context_version: brand.version, brand_context_hash: brand.hash,
-      source_chunk_ids: cur.source_chunk_ids ?? [], depends_on_facts: cur.depends_on_facts ?? [],
+      source_chunk_ids: cur.source_chunk_ids ?? [], depends_on_facts: cur.depends_on_facts ?? [], media_asset_ids: cur.media_asset_ids ?? [],
       validation_report: { passed: validation.passed, issues: validation.issues, stats: validation.stats },
     }).select("id").single()) as { id: string };
     ok(await svc.from("content_items").update({ current_version_id: v.id }).eq("id", created.id));
@@ -269,14 +285,17 @@ export const contentRoutes = (deps: ApiDeps) => {
     if (!canEditContent(it.status as never)) throw new AppError("conflict", `Content is ${it.status}.`);
     const cur = await currentVersion(c, it.current_version_id);
     if (cur.version !== i.baseVersion) throw new AppError("conflict", "Someone else changed this content. Reload to see their version.", { details: { latestVersion: cur.version } });
-    return c.json(await saveHumanVersion(c, it, cur, i.doc, i.scene, null), 201);
+    const media = i.mediaAssetIds && [...new Set(i.mediaAssetIds)];
+    if (media) await checkAttachments(c, media, cur.media_asset_ids ?? []);
+    return c.json(await saveHumanVersion(c, it, media ? { ...cur, media_asset_ids: media } : cur, i.doc, i.scene, null), 201);
   });
 
   r.post("/brands/:brandId/content/:contentId/restore/:version", can("content.update"), async (c) => {
     const it = await item(c);
     const cur = await currentVersion(c, it.current_version_id);
-    const old = check(await c.get("db").from("content_versions").select("version, body").eq("content_item_id", it.id).eq("version", Number(c.req.param("version"))).single()) as { version: number; body: { doc: ContentDoc; scene?: Scene } };
-    return c.json(await saveHumanVersion(c, it, cur, old.body.doc, old.body.scene, `restore:${old.version}`), 201);
+    const old = check(await c.get("db").from("content_versions").select("version, body, media_asset_ids").eq("content_item_id", it.id).eq("version", Number(c.req.param("version"))).single()) as { version: number; body: { doc: ContentDoc; scene?: Scene }; media_asset_ids: string[] | null };
+    // an earlier version comes back with the files it had then
+    return c.json(await saveHumanVersion(c, it, { ...cur, media_asset_ids: old.media_asset_ids }, old.body.doc, old.body.scene, `restore:${old.version}`), 201);
   });
 
   r.post("/brands/:brandId/content/:contentId/variants/:n/use", can("content.update"), async (c) => {

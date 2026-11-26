@@ -71,14 +71,14 @@ describe("generateContentActivity", () => {
     const edited = markHumanEdits(ai, { format: 1, blocks: ai.blocks.map((b) => (b.id === "b2" ? { ...b, text: "Made with my grandmother's recipe." } : b)) }).doc;
     const { db, tables } = await setup({
       content_items: [{ id: "ci1", workspace_id: WS, brand_id: BRAND, type: "social_post", channel: "instagram", language: "en", current_version_id: "v1", status: "approved" }],
-      content_versions: [{ id: "v1", workspace_id: WS, content_item_id: "ci1", version: 1, body: { format: 1, doc: edited } }],
+      content_versions: [{ id: "v1", workspace_id: WS, content_item_id: "ci1", version: 1, body: { format: 1, doc: edited }, media_asset_ids: ["photo"] }],
     });
     const { p } = llm({ blocks: [{ id: "b1", text: "Breakfast, sorted" }, { id: "b2", text: "MODEL TRIED TO CHANGE THIS" }, { id: "b3", text: "Message us" }] });
     await generateContentActivity(db, p, null, { ...base, jobId: "j2", templateKey: "social.post@1", input: {}, mode: "regenerate", contentItemId: "ci1", focus: "festive" });
     const v2 = tables.content_versions!.find((v) => v.version === 2)!;
     const doc = (v2.body as { doc: ContentDoc }).doc;
     expect(doc.blocks.map((b) => [b.text, b.origin])).toEqual([["Breakfast, sorted", "ai"], ["Made with my grandmother's recipe.", "human"], ["Message us", "ai"]]);
-    expect(v2).toMatchObject({ origin: "ai_edit", base_version: 1, transform: "regenerate", regenerated_block_ids: ["b1", "b3"] });
+    expect(v2).toMatchObject({ origin: "ai_edit", base_version: 1, transform: "regenerate", regenerated_block_ids: ["b1", "b3"], media_asset_ids: ["photo"] });
     expect(tables.learning_signals![0]).toMatchObject({ signal: "regenerate", details: { focus: "festive", blocks: ["b1", "b3"] } });
     expect(tables.content_items![0]!.current_version_id).toBe(v2.id);
   });
@@ -86,13 +86,13 @@ describe("generateContentActivity", () => {
   it("translation creates a linked item in the target language", async () => {
     const { db, tables } = await setup({
       content_items: [{ id: "ci1", workspace_id: WS, brand_id: BRAND, type: "social_post", channel: "instagram", language: "en", current_version_id: "v1", status: "draft" }],
-      content_versions: [{ id: "v1", workspace_id: WS, content_item_id: "ci1", version: 3, body: { format: 1, doc: docFrom([["hook", "Fresh idli"]]) } }],
+      content_versions: [{ id: "v1", workspace_id: WS, content_item_id: "ci1", version: 3, body: { format: 1, doc: docFrom([["hook", "Fresh idli"]]) }, media_asset_ids: ["photo"] }],
     });
     const { p } = llm({ blocks: [{ id: "b1", text: "తాజా ఇడ్లీ" }] });
     const r = await generateContentActivity(db, p, null, { ...base, jobId: "j3", templateKey: "social.post@1", input: {}, mode: "translate", targetLanguage: "te", contentItemId: "ci1" });
     const item = tables.content_items!.find((i) => i.id === r.contentItemId)!;
     expect(item).toMatchObject({ language: "te", source_item_id: "ci1", type: "social_post" });
-    expect(tables.content_versions!.find((v) => v.id === r.contentVersionId)).toMatchObject({ version: 1, origin: "ai", base_version: null });
+    expect(tables.content_versions!.find((v) => v.id === r.contentVersionId)).toMatchObject({ version: 1, origin: "ai", base_version: null, media_asset_ids: ["photo"] });
   });
 
   it("captions require a reference image", async () => {

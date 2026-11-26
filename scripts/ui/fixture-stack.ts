@@ -8,6 +8,7 @@
  *   POST /__kit                                    give the brand an approved Brand Kit (journeys that write drafts need one)
  *   POST /__visuals                                a draft resubmitted with a changed design and file (the visual review journey)
  *   POST /__posts                                  give the brand one scheduled and one failed post (the queue journey)
+ *   POST /__files                                  two library files for the brand and one for another (the attachment journey)
  */
 import { createServer } from "node:http";
 import { buildApp } from "../../apps/api/src/app.js";
@@ -99,6 +100,12 @@ createServer(async (req, res) => {
       { id: "visual-first", ...request, content_version_id: "visual-v1", status: "changes_requested", comment: "Use the new photo", reviewer_id: IDS.user, decided_at: "2026-11-20T10:00:00Z", created_at: "2026-11-20T09:00:00Z" },
       { id: "visual-second", ...request, content_version_id: "visual-v2", status: "pending", comment: null, reviewer_id: null, decided_at: null, created_at: new Date().toISOString() },
     ]);
+    return json(200, { ok: true });
+  }
+  if (url.pathname === "/__files") {
+    const file = (n: number, title: string, mime: string, alt: string | null, brand = IDS.brand) =>
+      ({ id: `aaaaaaaa-aaaa-4aaa-8aaa-00000000000${n}`, workspace_id: IDS.workspace, brand_id: brand, kind: "image", status: "ready", title, alt_text: alt, mime_type: mime, width: 1080, height: 1350, storage_path: `fixture/${n}`, tags: [] });
+    await store.db.from("media_assets").insert([file(1, "Shop front", "image/jpeg", "The shop front"), file(2, "Loaf close-up", "image/png", null), file(3, "Other brand photo", "image/jpeg", null, "another-brand")]);
     return json(200, { ok: true });
   }
   if (url.pathname === "/__posts") {
