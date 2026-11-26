@@ -11,6 +11,7 @@ import { z } from "zod";
 import { body, check, idempotencyKey, ok, parse } from "../http.js";
 import { requirePermission as can } from "../middleware/workspace.js";
 import { serviceOps } from "../service-ops.js";
+import { queueHealth } from "../queue-health.js";
 import type { ApiDeps, AppEnv } from "../types.js";
 
 function maybe<T>(res: { data: T; error: { message: string; code?: string } | null }): T | null {
@@ -266,6 +267,8 @@ export const adminRoutes = (deps: ApiDeps) => {
     const days = z.coerce.number().int().min(1).max(366).default(30).parse(c.req.query("days"));
     return c.json(await summariseAiUsage(deps.serviceDb(), new Date(Date.now() - days * 86_400_000).toISOString()));
   });
+  /** Stuck and recently failed background work; see docs/34-operations-runbook.md. */
+  r.get("/queue-health", async (c) => c.json(await queueHealth(deps.serviceDb())));
   /** Service operations snapshot (same as the desk's Operations view). */
   r.get("/service-ops", async (c) => c.json(await serviceOps(deps.serviceDb())));
   /** Service team (Phase 12): add or update a manager / specialist by email. */
