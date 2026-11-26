@@ -50,7 +50,7 @@ Items are **names / decisions only**. "Secret" values go straight into the host'
 ## 2. Deployment order (nothing below has been executed)
 
 1. **Secrets.** Fill `.env.staging.example` into the host secret manager. Run `pnpm staging:preflight --offline` locally against the same file: all `config` and `safety` rows must pass (HTTPS, not-local, not-production, EMAIL_MODE ≠ all, allowlist has no public mailbox domains, CORS exact, secret lengths, VAPID shape).
-2. **Database.** Apply migrations `20261117000001` … `20261130000019` in order to the hosted project (`supabase db push --linked`, or the SQL editor). Then run `supabase/tests/smoke/10_rls_smoke.sql` against a **throwaway copy** (the smoke test writes rows; do not run it on shared staging data).
+2. **Database.** Apply migrations `20261117000001` … `20261201000020` in order (0020 = explicit table grants, required on hosted projects) to the hosted project (`supabase db push --linked`, or the SQL editor). Then run `supabase/tests/smoke/10_rls_smoke.sql` against a **throwaway copy** (the smoke test writes rows; do not run it on shared staging data).
 3. **Storage.** Migrations create two **private** buckets: `media` (policies from migration 0006) and `service-files` (API-only, signed URLs, created by 0017). Confirm in the dashboard they are not public. Preflight checks this.
 4. **Auth.** Set the site URL and redirect URLs to the staging web origin; enable email confirmation as intended; disable open signups if staging should be invite-only.
 5. **Seed.** Staff are not workspace members: create staff with the admin endpoint `PUT /admin/service-staff` using `ADMIN_API_TOKEN` (never from the browser).

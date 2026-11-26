@@ -15,3 +15,6 @@ infrastructure/env/*.env
 __pycache__/
 *.pyc
 supabase/.branches
+
+# local-only preflight output (contains the staging host name)
+docs/evidence/staging/
