@@ -1,6 +1,6 @@
 import {
   AppError, CONTENT_TYPE_DEFS, IntakeFieldSchema, SERVICE_HOLD_TTL_SECONDS, buildServiceBrief, canEditContent, customerStage, docText, dueAt, fromDbError,
-  isContentType, revisionCost, revisionDueAt, transitionAllowed, validateDoc, validateIntake, type BrandContext, type ContentDoc, type ServiceStatus,
+  isContentType, revisionCost, revisionDueAt, transitionAllowed, validateDoc, validateIntake, type BrandContext, type ContentDoc, type ServiceStatus, withoutMarks,
 } from "@arcatic/core";
 import { ledger, type Db } from "@arcatic/database";
 import { Hono, type Context } from "hono";
@@ -317,7 +317,7 @@ async function landContent(db: Db, a: { req: ServiceRequest; o: Offering; doc: C
   const type = item?.type ?? o.deliverable_type ?? "document";
   if (!isContentType(type)) throw new AppError("validation_failed", "Unsupported content type.");
   const report = validateDoc(type, doc, item?.channel ?? null);
-  const plain = doc.blocks.map((b) => b.text).join("\n\n").slice(0, 50_000);
+  const plain = withoutMarks(type, doc).blocks.map((b) => b.text).join("\n\n").slice(0, 50_000);
   if (item && canEditContent(item.status as never) && item.current_version_id) {
     const cur = check(await db.from("content_versions").select("version").eq("id", item.current_version_id).single()) as { version: number };
     const v = check(await db.from("content_versions").insert({

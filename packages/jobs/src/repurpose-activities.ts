@@ -2,7 +2,7 @@ import { ApplicationFailure, Context } from "@temporalio/activity";
 import { digestSource, type LlmProvider } from "@arcatic/ai";
 import {
   AppError, CONTENT_TYPE_DEFS, contentCost, estimateCredits, fromDbError, repurposeInput, repurposeOutputById,
-  type ContentDoc, type Digest, type SourceRef,
+  type ContentDoc, type Digest, type SourceRef, RICH_KINDS, stripMarks,
 } from "@arcatic/core";
 import type { Db } from "@arcatic/database";
 import { activeBrandContext } from "./content-activity.js";
@@ -37,7 +37,8 @@ function docChunks(itemId: string, doc: ContentDoc): Array<{ chunkId: string; co
   for (const b of doc.blocks) {
     if (!b.text.trim() || ["alt_text", "image_prompt", "meta_description"].includes(b.kind)) continue;
     if (buf.length + b.text.length > CHUNK && buf) { out.push({ chunkId: `content:${itemId}:${out.length + 1}`, content: buf.trim() }); buf = ""; }
-    buf += `${b.text}\n\n`;
+    // formatting signs left in would be copied into social posts, which show them as typed
+    buf += `${RICH_KINDS.includes(b.kind) ? stripMarks(b.text) : b.text}\n\n`;
   }
   if (buf.trim()) out.push({ chunkId: `content:${itemId}:${out.length + 1}`, content: buf.trim() });
   return out;

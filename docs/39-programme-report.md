@@ -106,7 +106,7 @@ Judgement, not measurement. One engineer; platform review waiting time is not in
 
 Unblocked and not built:
 
-- Studio: rich text editing; video playback in the library picker; video editor: show "Send to content" messages next to that button, clear out unused text pictures; try footage from a phone
+- Studio: images inside long-form text; video playback in the library picker; video editor: show "Send to content" messages next to that button, clear out unused text pictures; try footage from a phone
 - Publishing: queue reordering and shuffling, recurring posts and other scheduling modes; channel groups and suggested times; Mailchimp; Instagram data-deletion callback and comment webhooks; TikTok's required posting screen; JPEG conversion at publish time (Instagram drafts have a button that makes a JPEG copy instead)
 - Onboarding: guided confirm step; social-account reference sources; persona records
 - Mobile composing
@@ -200,7 +200,8 @@ Done, committed locally:
 
 Not done: no browser look at the new notices beyond the strategy screen; no real provider has answered any of the new adapters; image models for an image API must be added to `ai_models` by you.
 
-Rich text editor: licences checked ([31](31-integration-readiness.md) §17). Tiptap is recommended (MIT, about 10.6 MB, 51 packages). **Waiting for your approval to install;** nothing was installed.
+- Rich text: Tiptap 3.35.0 installed with your approval (51 packages, all MIT, 10.6 MB; [31](31-integration-readiness.md) §17). Bold, italic and links in the running text of long-form drafts, stored as light Markdown in the same blocks, so no database change. The previews and the article/email HTML show the formatting; text files, search, brand checks and social posts use the words without the signs. Browser-checked on a throwaway blog draft (removed afterwards): Telugu with a suffix joined to a formatted word, toolbar bold, italic and link, save, reload, preview, phone width. Production web build passes. Not tried: a real Telugu keyboard, typing key by key, pasting from Word or Google Docs, Safari or Firefox, a real article or email delivery (HTML covered by tests only).
+  - Limits: the review "what changed" view shows the signs (`**`) as typed; a pair of asterisks pasted into a long-form paragraph reads as formatting; social posts stay plain on purpose.
 
 - Phone composer: **/m → Create → Write it yourself** (for example `http://localhost:3000/m/<workspace id>?tab=create`). Browser-checked at phone width against the local database, API and worker with the stub LinkedIn account, dry-run: write (Telugu kept), attach from the library, save, the brand's required-disclaimer rule blocked sending until fixed, send for approval, schedule. The test post was removed. Not tried: camera/file upload from this screen, the queue option, a real phone.
 

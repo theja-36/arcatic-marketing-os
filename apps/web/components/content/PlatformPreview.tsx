@@ -1,7 +1,8 @@
 "use client";
 import { useMemo, useState, type ReactNode } from "react";
-import { CHANNEL_LIMITS, docText, type Channel, type ContentDoc } from "@arcatic/core";
+import { CHANNEL_LIMITS, docText, isRichType, withoutMarks, type Channel, type ContentDoc } from "@arcatic/core";
 import { Badge, Card, cn } from "@arcatic/ui";
+import { Formatted } from "./Formatted";
 
 /**
  * Original-design preview of how a draft reads in each place it will be used. It is a layout approximation
@@ -16,13 +17,16 @@ function kindsText(doc: ContentDoc, kinds: string[]) {
 }
 
 export function PlatformPreview({ doc, channel, type, brandName, primary, accent, image, video, mediaNote = "Media goes here. Add an image from the Media library." }: { doc: ContentDoc; channel: string | null; type: string; brandName: string; primary?: string; accent?: string; image?: { src: string; alt: string }; video?: ReactNode; mediaNote?: string }) {
-  const key = type === "email" || type === "newsletter" ? "email" : type === "blog" ? "blog" : channel && LABEL[channel] ? channel : "instagram";
+  // long-form drafts read as a page or an email, whatever site they are for
+  const rich = isRichType(type);
+  const key = type === "email" || type === "newsletter" ? "email" : rich ? "blog" : channel && LABEL[channel] ? channel : "instagram";
+  const shownText = (text: string) => (rich ? <Formatted text={text} /> : text);
   const [expanded, setExpanded] = useState(false);
   const clean = brandName.replace(/\s*\[DEMO\]/, "");
   const hashtags = kindsText(doc, ["hashtags"]);
   const body = useMemo(() => docText({ ...doc, blocks: doc.blocks.filter((b) => !["hashtags", "alt_text", "image_prompt"].includes(b.kind)) } as ContentDoc), [doc]);
   const limit = CHANNEL_LIMITS[key as Channel];
-  const total = seg(docText(doc));
+  const total = seg(docText(withoutMarks(type, doc)));
   const fold = FOLD[key];
   const over = limit && total > limit.maxChars;
   const shown = !expanded && fold && body.length > fold ? `${body.slice(0, fold).trimEnd()}…` : body;
@@ -38,11 +42,11 @@ export function PlatformPreview({ doc, channel, type, brandName, primary, accent
         {key === "email" ? (
           <div className="bg-white text-[#1c1a17]">
             <div className="border-b border-[#e5e0d6] px-4 py-3"><p className="text-[11px] text-[#7d7567]">{clean} &lt;hello@brand.example&gt;</p><p className="mt-0.5 text-sm font-semibold">{kindsText(doc, ["subject"]) || "(no subject)"}</p><p className="text-xs text-[#7d7567]">{kindsText(doc, ["preheader"])}</p></div>
-            <div className="whitespace-pre-wrap px-4 py-4 text-[13px] leading-relaxed">{docText({ ...doc, blocks: doc.blocks.filter((b) => !["subject", "preheader", "cta"].includes(b.kind)) } as ContentDoc)}
+            <div className="whitespace-pre-wrap px-4 py-4 text-[13px] leading-relaxed">{shownText(docText({ ...doc, blocks: doc.blocks.filter((b) => !["subject", "preheader", "cta"].includes(b.kind)) } as ContentDoc))}
               {kindsText(doc, ["cta"]) && <p className="mt-4"><span className="inline-block rounded px-3 py-1.5 text-xs font-semibold text-white" style={{ background: p }}>{kindsText(doc, ["cta"])}</span></p>}</div>
           </div>
         ) : key === "blog" ? (
-          <div className="bg-white px-4 py-4 text-[#1c1a17]"><p className="text-[11px] uppercase tracking-wide text-[#7d7567]">{clean} · Blog</p><div className="mt-1 whitespace-pre-wrap font-serif text-[13px] leading-relaxed">{body}</div></div>
+          <div className="bg-white px-4 py-4 text-[#1c1a17]"><p className="text-[11px] uppercase tracking-wide text-[#7d7567]">{clean} · Blog</p><div className="mt-1 whitespace-pre-wrap font-serif text-[13px] leading-relaxed">{shownText(body)}</div></div>
         ) : (
           <div className="bg-[var(--surface)]">
             <div className="flex items-center gap-2 px-3 py-2.5">

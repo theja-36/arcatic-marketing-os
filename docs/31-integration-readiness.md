@@ -250,7 +250,9 @@ Read from the LICENSE files in the project folder on 2026-11-26 (GitHub returned
 
 Model weights (ComfyUI) and hosted-API terms are separate from these code licences.
 
-### Editor and video libraries (checked 2026-11-27; none installed)
+### Editor and video libraries (checked 2026-11-27)
+
+Tiptap 3.35.0 was installed on 2026-11-27 with approval: 51 new packages, all MIT, 10.6 MB unpacked, as estimated. Nothing else in this table is installed.
 
 Licences and sizes from the npm registry; terms from [Remotion pricing](https://www.remotion.dev/docs/license/pricing), [Remotion LICENSE](https://raw.githubusercontent.com/remotion-dev/remotion/HEAD/LICENSE.md) and [BlockNote pricing](https://www.blocknotejs.org/pricing). Sizes are unpacked, counting only packages not already in the project, resolved without downloading them. Not legal advice.
 

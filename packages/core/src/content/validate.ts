@@ -2,6 +2,7 @@ import type { ContentRules, ValidationIssue, ValidationReport } from "../validat
 import { validateContent } from "../validation/validate.js";
 import { findTerm, graphemeLength, xWeightedLength } from "../validation/text.js";
 import { docText, type BlockKind, type ContentDoc } from "./doc.js";
+import { withoutMarks } from "./inline.js";
 import { CONTENT_TYPE_DEFS, type ContentType } from "./types.js";
 
 export interface DocIssue extends ValidationIssue {
@@ -38,7 +39,8 @@ const POST_KINDS: readonly BlockKind[] = ["hook", "body", "cta", "hashtags", "ca
  * Deterministic checklist for a content doc: per-block limits, channel limit for the post text,
  * banned words / disclaimers / uncited claims across all text. "passed" gates approval.
  */
-export function validateDoc(type: ContentType, doc: ContentDoc, channel: string | null, rules: ContentRules = {}): DocReport {
+export function validateDoc(type: ContentType, content: ContentDoc, channel: string | null, rules: ContentRules = {}): DocReport {
+  const doc = withoutMarks(type, content);   // "**free** shipping" is still "free shipping"
   const def = CONTENT_TYPE_DEFS[type];
   const issues: DocIssue[] = [];
   if (!doc.blocks.length) issues.push({ code: "empty", severity: "error", message: "There's nothing here yet." });

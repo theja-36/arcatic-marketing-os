@@ -1,4 +1,5 @@
 import { normalizeLoose } from "../brand/util.js";
+import { stripMarks } from "../content/inline.js";
 
 /** Small English stop-word list: enough to keep keyword and overlap maths about content words. */
 export const STOP_WORDS = new Set(
@@ -10,8 +11,8 @@ export const STOP_WORDS = new Set(
 
 const MD_LINK = /\[([^\]]{1,200})\]\((https?:\/\/[^\s)]+)\)/g;
 
-/** Text with markdown links reduced to their anchors (for counting words, not for display). */
-export const plainOf = (s: string) => s.replace(MD_LINK, "$1");
+/** Text with markdown links reduced to their anchors and bold/italic signs gone (for counting words, not for display). */
+export const plainOf = (s: string) => stripMarks(s).replace(MD_LINK, "$1");
 
 export function words(s: string): string[] {
   return normalizeLoose(plainOf(s)).replace(/https?:\/\/\S+/g, " ").match(/[\p{L}\p{N}][\p{L}\p{N}'-]*/gu) ?? [];

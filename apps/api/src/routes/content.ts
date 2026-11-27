@@ -2,7 +2,7 @@ import { TEMPLATES, brandRules, checkImagePrompt } from "@arcatic/ai";
 import {
   AppError, CONTENT_TYPE_DEFS, ContentDocSchema, LANGUAGES, PaginationSchema, SIZE_PRESETS, SceneSchema, TONE_OPTIONS, TRANSFORMS, VISUAL_TEMPLATES,
   apiKeyCan, canEditContent, classifyEdit, contentCost, diffDocs, diffScenes, fromDbError, isContentType, isHandWritable, markHumanEdits, roleCan, starterDoc, validateDoc, validateScene,
-  type BrandContext, type ContentDoc, type ContentType, type Estimate, type ModelTier, type Scene,
+  type BrandContext, type ContentDoc, type ContentType, type Estimate, type ModelTier, type Scene, withoutMarks,
 } from "@arcatic/core";
 import type { GenerateContentInput } from "@arcatic/jobs";
 import { contentMediaIds } from "@arcatic/jobs/publishing";
@@ -118,7 +118,7 @@ export const contentRoutes = (deps: ApiDeps) => {
     const svc = deps.serviceDb();
     const v = check(await svc.from("content_versions").insert({
       workspace_id: c.get("workspaceId"), brand_id: brandId(c), content_item_id: it.id, version: prev.version + 1, origin: transform ? "ai_edit" : "human",
-      body: { ...prev.body, format: 1, doc: marked.doc, ...(scene && { scene }) }, plain_text: marked.doc.blocks.map((b) => b.text).join("\n\n").slice(0, 50_000),
+      body: { ...prev.body, format: 1, doc: marked.doc, ...(scene && { scene }) }, plain_text: withoutMarks(it.type, marked.doc).blocks.map((b) => b.text).join("\n\n").slice(0, 50_000),
       base_version: prev.version, transform, created_by: actor(c), media_asset_ids: prev.media_asset_ids ?? [], brand_context_version: brand.version, brand_context_hash: brand.hash,
       validation_report: { passed, issues, stats: validation.stats, ...(sceneCheck && { scene: sceneCheck }) },
     }).select(VERSION_LIST).single());   // unique (item, version) turns a concurrent save into a 409
@@ -227,7 +227,7 @@ export const contentRoutes = (deps: ApiDeps) => {
     const validation = validateDoc(it.type, cur.body.doc, channel, brandRules(brand, []));
     const v = check(await svc.from("content_versions").insert({
       workspace_id: ws, brand_id: brandId(c), content_item_id: created.id, version: 1, origin: "human", body: { format: 1, doc: cur.body.doc },
-      plain_text: cur.body.doc.blocks.map((b) => b.text).join("\n\n").slice(0, 50_000), created_by: actor(c), brand_context_version: brand.version, brand_context_hash: brand.hash,
+      plain_text: withoutMarks(it.type, cur.body.doc).blocks.map((b) => b.text).join("\n\n").slice(0, 50_000), created_by: actor(c), brand_context_version: brand.version, brand_context_hash: brand.hash,
       source_chunk_ids: cur.source_chunk_ids ?? [], depends_on_facts: cur.depends_on_facts ?? [], media_asset_ids: cur.media_asset_ids ?? [],
       validation_report: { passed: validation.passed, issues: validation.issues, stats: validation.stats },
     }).select("id").single()) as { id: string };
@@ -244,7 +244,7 @@ export const contentRoutes = (deps: ApiDeps) => {
     const blocks = cur.body.doc?.blocks ?? [];
     const meta = { title, type: it.type, channel: it.channel, language: it.language, status: it.status, version: cur.version, checklistPassed: (cur.validation_report as { passed?: boolean } | null)?.passed ?? null, exportedAt: new Date().toISOString() };
     const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60) || "draft";
-    const text = blocks.map((b) => b.text).filter(Boolean).join("\n\n");
+    const text = withoutMarks(it.type, { format: 1, blocks }).blocks.map((b) => b.text).filter(Boolean).join("\n\n");
     const md = blocks.filter((b) => b.text).map((b) => (b.kind === "title" || b.kind === "heading" ? `# ${b.text}` : b.kind === "subject" ? `**Subject:** ${b.text}` : b.kind === "hashtags" ? b.text : b.text)).join("\n\n");
     const out = format === "json" ? JSON.stringify({ ...meta, blocks: blocks.map(({ id, kind, text, origin }) => ({ id, kind, text, origin })) }, null, 2)
       : format === "txt" ? text : `---\n${Object.entries(meta).map(([k, v]) => `${k}: ${JSON.stringify(v)}`).join("\n")}\n---\n\n${md}\n`;

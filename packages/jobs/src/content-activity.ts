@@ -3,7 +3,7 @@ import { TEMPLATES, brandRules, runRewrite, runTemplate, type LlmProvider } from
 import {
   AppError, CONTENT_TYPE_DEFS, IMAGE_KINDS, SIZE_PRESETS, fromDbError, isContentType, isSizePreset, layoutScene, sniffFile, validateDoc, validateScene,
   type BrandContext, type ContentDoc, type ContentType, type Scene, type VisualTemplate,
-  learningsBlock,
+  learningsBlock, withoutMarks,
 } from "@arcatic/core";
 import type { Db } from "@arcatic/database";
 import type { Embedder } from "@arcatic/integrations";
@@ -184,7 +184,7 @@ export async function generateContentActivity(db: Db, llm: LlmProvider, embedder
     workspace_id: input.workspaceId, brand_id: input.brandId, content_item_id: contentItemId, version: (last.data?.version ?? 0) + 1,
     origin: mode === "create" || mode === "translate" ? "ai" : "ai_edit",
     body: { format: 1, doc, ...(output !== undefined && { output }), ...(variants.length && { variants }), ...(scene && { scene }) },
-    plain_text: doc.blocks.map((b) => b.text).join("\n\n").slice(0, 50_000),
+    plain_text: withoutMarks(type, doc).blocks.map((b) => b.text).join("\n\n").slice(0, 50_000),
     prompt: prov.prompt, prompt_template: prov.template, model: prov.model, model_params: { usage: prov.usage, tier: input.modelTier ?? null },
     inputs: { ...input.input, mode, focus: input.focus ?? null, transform: input.transform ?? null, tone: input.tone ?? null, targetLanguage: input.targetLanguage ?? null, referenceSourceIds: input.referenceSourceIds ?? [], referenceMediaIds: input.referenceMediaIds ?? [] },
     brand_context_version: brand.version, brand_context_hash: brand.hash, depends_on_facts: prov.brandFacts, source_chunk_ids: prov.sourceChunkIds,

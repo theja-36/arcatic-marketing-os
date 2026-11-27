@@ -171,12 +171,12 @@ export async function buildTargetPayload(db: Db, c: ContentForPublish, account: 
   const settings: Record<string, unknown> = { ...(target.settings ?? {}) };
   let html: string | undefined;
   if (channel === "wordpress") {
-    const b = blogParts(doc);
+    const b = blogParts(doc, c.item.type);
     html = b.html;
     settings.title ??= b.title || c.item.title || undefined;
     text = "";
   } else if (channel === "email") {
-    const e = emailParts(doc);
+    const e = emailParts(doc, c.item.type);
     html = e.html;
     settings.subject ??= e.subject || c.item.title || undefined;
     settings.preheader ??= e.preheader;

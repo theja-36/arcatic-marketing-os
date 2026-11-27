@@ -245,7 +245,7 @@ Observed once and not explained: on first visits to the development web server s
 | PB-5.6 | Multilingual (incl. Telugu) generation and translation | B | 8 languages configured; never run against a model |
 | PB-5.7 | Brand context + knowledge retrieval injection | B | Code + UT |
 | PB-5.8 | Model selection, prompt templates, structured output | U | Tiers/templates + UT; no real call |
-| PB-5.9 | Human editing | P | Block editor; no rich text (bold, links, lists, images) |
+| PB-5.9 | Human editing | P | Block editor; bold, italic and links in long-form running text (blog, email, newsletter, press release, case study, landing page, document), browser-checked locally. Lists and headings are separate blocks. No images inside text |
 | PB-5.10 | AI improve / tone / simplify / rewrite / expand | B | 7 transforms in code |
 | PB-5.11 | Banned-word and platform-limit enforcement (deterministic) | V | J |
 | PB-5.12 | Regeneration with focus, bulk regeneration | B | Code + UT |
