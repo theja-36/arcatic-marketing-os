@@ -35,6 +35,13 @@ describe("guardrails in toDoc", () => {
     const none = pr.toDoc(out, pr.input.parse({ topic: "New outlet opens", quote_person: "Ravi" })).doc;
     expect(none.blocks.find((b) => b.kind === "quote")!.text).toBe("[Add an approved quote from Ravi here]");
   });
+  it("case study tells the model a required disclaimer never stands in for a section", () => {
+    const input = TEMPLATES["case.study@1"]!.input.parse({ customer: "A shop", challenge: "c", solution: "s", results: "r" });
+    const { task } = TEMPLATES["case.study@1"]!.render({ input, brand: {} as never, knowledge: [] });
+    expect(task).toMatch(/Challenge, Solution and Results each tell their own facts/);
+    expect(task).toMatch(/disclaimer.*after the last Results paragraph/);
+  });
+
   it("case study has no quote unless one was given", () => {
     const cs = TEMPLATES["case.study@1"]!;
     const o = { title: "t", meta_description: "m", summary: "s", challenge: ["c"], solution: ["s"], results: ["r"], highlights: ["h"], cta: "go", cited_chunk_ids: [] };

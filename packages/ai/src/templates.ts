@@ -280,7 +280,9 @@ export const caseStudyV1 = defineTemplate({
     `Write a customer case study about ${input.customer}${input.industry ? ` (${input.industry})` : ""}.`,
     `Challenge (facts): ${input.challenge}`, `Solution (facts): ${input.solution}`, `Results (facts): ${input.results}`,
     "Structure: title (≤ 100 characters), meta description (≤ 160), a 2-sentence summary, Challenge / Solution / Results paragraphs, 2–4 one-line highlights, closing call to action.",
-    "Every number in results and highlights must appear in the facts above or the knowledge — never round up or add metrics. Do NOT write quotes.", basics(input)) }),
+    "Every number in results and highlights must appear in the facts above or the knowledge — never round up or add metrics. Do NOT write quotes.",
+    // a model has answered the whole Challenge section with the brand's disclaimer
+    "Challenge, Solution and Results each tell their own facts in full sentences. If the brand requires a disclaimer, put it once, as its own paragraph after the last Results paragraph, never in place of a section's text.", basics(input)) }),
   toDoc: (o, i) => ({ doc: docFrom(parts([
     ["title", o.title], ["meta_description", o.meta_description], ["paragraph", o.summary],
     ...o.highlights.map((h): [BlockKind, string] => ["list_item", h]),
