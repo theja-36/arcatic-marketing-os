@@ -8,3 +8,4 @@ export * from "./pages.js";
 export * from "./visual.js";
 export * from "./citations.js";
 export { stableStringify, sha256Hex, normalizeLoose } from "./util.js";
+export * from "./site-profile.js";

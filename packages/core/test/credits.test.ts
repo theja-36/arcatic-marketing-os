@@ -12,7 +12,7 @@ describe("estimateCredits", () => {
 
 describe("entitlements", () => {
   it("enforces plan limits", () => {
-    expect(() => assertWithinLimit({ max_brands: 1 }, "max_brands", 1)).toThrowError(/allows 1/);
+    expect(() => assertWithinLimit({ max_brands: 1 }, "max_brands", 1)).toThrowError(/allows 1 brand\./);
     expect(() => assertWithinLimit({}, "max_brands", 100)).not.toThrow();
   });
 });

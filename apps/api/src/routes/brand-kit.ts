@@ -1,13 +1,15 @@
 import { lookup } from "node:dns/promises";
 import {
   AppError, BrandKitSchema, KitOpSchema, OnboardingAnswersSchema, applyKitOps, assertSafeUrl, compileBrandContext,
-  diffKits, emptyKit, estimateCredits, fromDbError, kitCompleteness, seedKitFromOnboarding, type BrandKit,
+  diffKits, emptyKit, estimateCredits, extractSiteProfile, fromDbError, kitCompleteness, seedKitFromOnboarding, type BrandKit,
 } from "@arcatic/core";
 import { Hono, type Context } from "hono";
 import { z } from "zod";
 import { body, check, idempotencyKey } from "../http.js";
 import { startCostedJob, assertProvider } from "../job-start.js";
 import { requirePermission as can } from "../middleware/workspace.js";
+import { DEFAULT_LIMITS, enforce } from "../middleware/rate-limit.js";
+import { readSite } from "../site-reader.js";
 import type { ApiDeps, AppEnv } from "../types.js";
 
 const PutOnboardingSchema = z.object({
@@ -22,6 +24,11 @@ const AnalyzeSchema = z.object({
   maxPages: z.number().int().min(1).max(25).default(12),
   paths: z.array(z.string()).max(40).optional(),
   useFirecrawlBranding: z.boolean().default(false),
+});
+
+const ReadSchema = z.object({
+  url: z.url().max(2000).optional(),
+  attestOwnership: z.literal(true, { message: "Confirm you own or are authorised to analyse this website." }),
 });
 
 const VERSION_LIST_COLUMNS = "id, version, base_version, status, origin, changed_fact_ids, completeness, analysis_job_id, note, created_by, approved_by, approved_at, created_at";
@@ -108,6 +115,39 @@ export const brandKitRoutes = (deps: ApiDeps) => {
     return c.json({ onboarding: saved, kitVersion });
   });
 
+  /** Whoever asked us to read a website has stated it is theirs (docs/06 scraping policy). */
+  async function recordAttestation(c: Context<AppEnv>, brandId: string) {
+    const ob = await c.get("db").from("brand_onboarding").upsert(
+      { brand_id: brandId, workspace_id: c.get("workspaceId"), ownership_attested_at: new Date().toISOString(), ownership_attested_by: actor(c) },
+      { onConflict: "brand_id" },
+    );
+    if (ob.error) throw fromDbError(ob.error);
+  }
+
+  /**
+   * The no-AI read: what the site states about the business, with the page each item came from.
+   * Needs no crawler, model or credits. Nothing is added to the Brand Kit here.
+   */
+  r.post("/brands/:brandId/kit/read-website", can("brand.update"), async (c) => {
+    const input = await body(c, ReadSchema);
+    const brand = await loadBrand(c);
+    const url = input.url ?? brand.website_url;
+    if (!url) throw new AppError("validation_failed", "Add the brand's website first.");
+    enforce(c, c.get("limiter"), `site:${c.get("workspaceId")}`, (deps.rateLimits ?? DEFAULT_LIMITS).jobStarts);
+    await assertSafeUrl(url, { resolve });
+    await recordAttestation(c, brand.id);
+    const site = await readSite(url, { resolve, fetchImpl: deps.fetchImpl }).catch((e) => {
+      if (e instanceof AppError) throw e;
+      throw new AppError("upstream_error", "That website didn't answer.", { cause: e });
+    });
+    return c.json({
+      url: site.url,
+      pages: site.pages.map((p) => ({ url: p.url, type: p.type })),
+      skipped: site.skipped,
+      findings: extractSiteProfile(site.url, site.pages),
+    });
+  });
+
   // ---- website analysis ---------------------------------------------------
   r.post("/brands/:brandId/kit/analyze-website", can("brand.update"), async (c) => {
     const key = idempotencyKey(c);
@@ -121,12 +161,7 @@ export const brandKitRoutes = (deps: ApiDeps) => {
     assertProvider(deps, "ingest.url");
     assertProvider(deps, "brand.extract");
 
-    // record the ownership attestation (docs/06 scraping policy)
-    const ob = await c.get("db").from("brand_onboarding").upsert(
-      { brand_id: brand.id, workspace_id: c.get("workspaceId"), ownership_attested_at: new Date().toISOString(), ownership_attested_by: actor(c) },
-      { onConflict: "brand_id" },
-    );
-    if (ob.error) throw fromDbError(ob.error);
+    await recordAttestation(c, brand.id);
 
     const pages = estimateCredits({ kind: "ingest.url", quantity: input.maxPages });
     const extract = estimateCredits({ kind: "brand.extract", quantity: input.paths?.length ? 0.5 : 1 });

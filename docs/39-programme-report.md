@@ -194,9 +194,11 @@ Done, committed locally:
 - [00](00-original-feature-list.md) created. **Your feature table has not arrived**, so nothing is mapped to your numbers.
 - AI adapters (tests only, **no real or paid call made**): text, embeddings and images can use Anthropic or an OpenAI-compatible service; without one the screens say so and the work is refused before anything is saved or any credit held.
 
+- Website details without AI: **Brand Kit → Read details from your website**. Browser-checked with a made-up site served from memory; one real read of `example.com`. Not tried on real business websites, and saving the ticked items was not clicked through. No linking from onboarding yet, and the AI analysis still needs a crawler plus a model.
+
 Not done: no browser look at the new notices beyond the strategy screen; no real provider has answered any of the new adapters; image models for an image API must be added to `ai_models` by you.
 
-Next, in your order: website reading and business profile; strategy-to-campaign steps; rich text editor (licence check, then ask before installing); mobile composer.
+Next, in your order: strategy-to-campaign steps; rich text editor (licence check, then ask before installing); mobile composer.
 
 ## Things you should know
 

@@ -24,7 +24,7 @@
 - Publishing only via official APIs (through Postiz providers); no scraping of social platforms for posting or analytics.
 - Each platform app needs its own review (Meta App Review, TikTok audit for direct post, YouTube quota, LinkedIn Marketing Developer Platform, X paid tier). Track status per platform in `docs/platforms.md` (Phase 7).
 - AI-generated content labels where platforms require (Meta/TikTok/YouTube "altered or synthetic" disclosures) → `content_items.ai_disclosure_required` set by validator.
-- Scraping: Firecrawl only on URLs the workspace asserts it owns or has rights to analyse; respect robots.txt; per-domain rate limits; competitor analysis restricted to public pages, no login walls.
+- Scraping: only URLs the workspace asserts it owns or has rights to analyse; respect robots.txt; per-domain rate limits; competitor analysis restricted to public pages, no login walls. Firecrawl does the AI analysis. The no-AI "read details from your website" runs in the API (`apps/api/src/site-reader.ts`): at most five pages and two style sheets, one at a time, same site only, private addresses refused on every redirect. It shares the DNS-rebinding residual above.
 
 ## 4. Risk register
 | ID | Risk | Likelihood | Impact | Mitigation | Owner |

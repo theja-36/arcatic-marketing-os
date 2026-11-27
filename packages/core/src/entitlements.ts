@@ -15,7 +15,8 @@ export function assertWithinLimit(limits: PlanLimits, key: CountedLimit, current
   const max = limits[key];
   if (max === undefined) return;
   if (current + adding > max) {
-    throw new AppError("plan_limit", `Your plan allows ${max} ${key.replace("max_", "").replace("_", " ")}.`, {
+    const noun = key.replace("max_", "").replace("_", " ");
+    throw new AppError("plan_limit", `Your plan allows ${max} ${max === 1 ? noun.slice(0, -1) : noun}.`, {
       details: { limit: key, max, current },
     });
   }

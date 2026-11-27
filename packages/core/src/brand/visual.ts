@@ -61,7 +61,7 @@ export function extractVisualSignals(html: string, pageUrl: string): VisualSigna
   const css = [...html.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/gi)].map((m) => m[1]).join("\n") + "\n" +
     [...html.matchAll(/\sstyle\s*=\s*(["'])(.*?)\1/gis)].map((m) => m[2]).join(";");
   const counts = new Map<string, number>();
-  for (const m of css.matchAll(/#[0-9a-f]{3,8}\b|rgba?\([^)]*\)/gi)) {
+  for (const m of css.matchAll(/#[0-9a-f]{3,8}\b|rgba?\([^)]{0,80}\)/gi)) {
     const hex = normalizeColor(m[0]);
     if (hex) counts.set(hex, (counts.get(hex) ?? 0) + 1);
   }

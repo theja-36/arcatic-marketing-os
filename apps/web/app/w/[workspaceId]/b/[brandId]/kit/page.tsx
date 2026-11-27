@@ -10,6 +10,7 @@ import { useApi } from "@/lib/use-api";
 import { FactCard } from "@/components/kit/FactCard";
 import { ListSection } from "@/components/kit/ListSection";
 import { History } from "@/components/kit/History";
+import { SiteRead } from "@/components/kit/SiteRead";
 import { IdentityPreview } from "@/components/kit/IdentityPreview";
 import { TABS } from "@/components/kit/fields";
 import { ProviderNotice } from "@/components/ProviderNotice";
@@ -120,7 +121,7 @@ export default function BrandKitPage() {
       </div>
 
       <BrandTabs workspaceId={workspaceId} brandId={brandId} />
-      <ProviderNotice workspaceId={workspaceId} need="ai" what="Analysing your website" />
+      <ProviderNotice workspaceId={workspaceId} need="ai" what="AI website analysis" />
 
       {analysisJob && <AnalysisProgress workspaceId={workspaceId} jobId={analysisJob} onDone={() => { setAnalysisJob(null); void reload(); }} />}
 
@@ -132,6 +133,8 @@ export default function BrandKitPage() {
           {data.completeness.missing.length > 0 && <p className="mt-2 text-xs text-[var(--text-muted)]">Still needed: {data.completeness.missing.slice(0, 6).map((m) => m.label).join(", ")}{data.completeness.missing.length > 6 ? "…" : ""}</p>}
         </div>
       </Card>
+
+      {canEdit && <SiteRead base={base} defaultUrl={data.brand.websiteUrl} facts={facts} onOps={queue} />}
 
       <IdentityPreview facts={facts} name={data.brand.name} />
 
