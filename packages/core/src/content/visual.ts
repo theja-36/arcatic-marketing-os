@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { findTerm } from "../validation/text.js";
 
 /**
  * Visual composition model (rendered with Fabric.js in the browser, validated here).
@@ -80,9 +81,27 @@ export const VISUAL_TEMPLATES = {
   "split-offer": "Photo on one side, offer on the other",
   "quote-card": "Customer quote or tip card",
   "banner-wide": "Wide banner with logo and tagline",
-  "profile-badge": "Logo on a brand colour (profile picture)",
+  "profile-badge": "Logo or words on a round brand colour",
 } as const;
 export type VisualTemplate = keyof typeof VISUAL_TEMPLATES;
+
+/** What each layout actually draws, so a form asks for nothing it would drop. */
+export const TEMPLATE_FIELDS: Record<VisualTemplate, { subhead: boolean; cta: boolean; photo: boolean }> = {
+  "bold-headline": { subhead: true, cta: true, photo: false },
+  "photo-overlay": { subhead: true, cta: true, photo: true },
+  "split-offer": { subhead: true, cta: true, photo: true },
+  "quote-card": { subhead: true, cta: false, photo: false },
+  "banner-wide": { subhead: true, cta: false, photo: false },
+  "profile-badge": { subhead: false, cta: false, photo: false },
+};
+
+/** A round profile picture crops everything near the edge, so only the badge layout fits it. */
+// a round profile picture and a cut-out sticker only work as a badge: the others fill the whole square
+export const layoutsFor = (preset: string): VisualTemplate[] => (preset === "profile-picture" || preset === "sticker" ? ["profile-badge"] : (Object.keys(VISUAL_TEMPLATES) as VisualTemplate[]));
+
+/** Brand art (covers, profile pictures, thumbnails, stickers) is filed apart from post graphics. */
+const BRAND_ART: readonly string[] = ["profile-picture", "facebook-cover", "linkedin-banner", "youtube-banner", "youtube-thumbnail", "sticker"];
+export const designType = (preset: string) => (BRAND_ART.includes(preset) ? "profile_asset" as const : "static_visual" as const);
 
 /** Rough text width at a font size (avg glyph ≈ 0.55em Latin, 0.75em Indic). */
 function textWidth(text: string, size: number) {
@@ -124,7 +143,7 @@ export function layoutScene(args: { template: VisualTemplate; preset: SizePreset
     layers.push({
       id, type: "text", role, text: t.trim(), x, y, w: bw, h: bh, color, align: "left",
       fontFamily: role === "headline" ? heading : bodyFont, fontWeight: role === "headline" ? "800" : role === "cta" ? "700" : "400",
-      fontSize: fitFontSize(t.trim(), bw * w, bh * h, max), ...extra,
+      fontSize: fitFontSize(t.trim(), bw * w, bh * h, Math.min(max, 400)), ...extra,   // 400 is the largest a layer may be
     });
   };
   let background: Scene["background"] = { color: primary, imageAssetId: null, overlay: null };
@@ -146,19 +165,22 @@ export function layoutScene(args: { template: VisualTemplate; preset: SizePreset
     text("cta", "cta", args.copy.cta, m, y, wide ? 0.3 : 0.5, tall ? 0.05 : 0.08, Math.round(h * 0.045), readableOn(fill), { fill, radius: 0.3 });
   };
 
-  switch (args.template) {
+  const allowed = layoutsFor(args.preset);
+  const template = allowed.includes(args.template) ? args.template : allowed[0]!;
+  switch (template) {
     case "photo-overlay":
       background = { color: "#111111", imageAssetId: args.imageAssetId ?? null, overlay: { color: "#000000", opacity: 0.45 } };
-      text("headline", "headline", args.copy.headline, m, tall ? 0.55 : 0.45, 1 - 2 * m, tall ? 0.18 : 0.3, Math.round(h * 0.09), "#ffffff");
-      text("subhead", "subhead", args.copy.subhead, m, tall ? 0.74 : 0.77, 1 - 2 * m, 0.08, Math.round(h * 0.04), "#ffffff");
-      cta(tall ? 0.84 : 0.87);
-      logo(m, m, tall ? 0.06 : 0.1);
+      // a story's lowest 18% and top 12% are covered by the app's own buttons
+      text("headline", "headline", args.copy.headline, m, tall ? 0.46 : 0.45, 1 - 2 * m, tall ? 0.18 : 0.3, Math.round(h * 0.09), "#ffffff");
+      text("subhead", "subhead", args.copy.subhead, m, tall ? 0.65 : 0.77, 1 - 2 * m, 0.08, Math.round(h * 0.04), "#ffffff");
+      cta(tall ? 0.75 : 0.87);
+      logo(m, tall ? 0.13 : m, tall ? 0.06 : 0.1);
       break;
     case "split-offer":
       layers.push({ id: "photo", type: "image", assetId: args.imageAssetId ?? null, x: 0, y: 0, w: wide ? 0.5 : 1, h: wide ? 1 : 0.5, fit: "cover" });
-      text("headline", "headline", args.copy.headline, wide ? 0.54 : m, wide ? 0.18 : 0.55, wide ? 0.42 : 1 - 2 * m, wide ? 0.4 : 0.2, Math.round(h * 0.08), ink);
-      text("subhead", "subhead", args.copy.subhead, wide ? 0.54 : m, wide ? 0.6 : 0.77, wide ? 0.42 : 1 - 2 * m, 0.1, Math.round(h * 0.035), ink);
-      cta(wide ? 0.78 : 0.88);
+      text("headline", "headline", args.copy.headline, wide ? 0.54 : m, wide ? 0.18 : tall ? 0.53 : 0.55, wide ? 0.42 : 1 - 2 * m, wide ? 0.4 : tall ? 0.13 : 0.2, Math.round(h * 0.08), ink);
+      text("subhead", "subhead", args.copy.subhead, wide ? 0.54 : m, wide ? 0.6 : tall ? 0.67 : 0.77, wide ? 0.42 : 1 - 2 * m, tall ? 0.08 : 0.1, Math.round(h * 0.035), ink);
+      cta(wide ? 0.78 : tall ? 0.76 : 0.88);
       break;
     case "quote-card":
       background = { color: blend(primary, "#ffffff", 0.88), imageAssetId: null, overlay: null };
@@ -171,23 +193,31 @@ export function layoutScene(args: { template: VisualTemplate; preset: SizePreset
       text("headline", "headline", args.copy.headline, 0.32, 0.22, 0.62, 0.36, Math.round(h * 0.22), ink);
       text("subhead", "subhead", args.copy.subhead, 0.32, 0.62, 0.62, 0.2, Math.round(h * 0.1), ink);
       break;
-    case "profile-badge":
-      background = { color: primary, imageAssetId: null, overlay: null, transparent: args.preset === "sticker" };
+    case "profile-badge": {
+      const sticker = args.preset === "sticker";
+      const hasLogo = !!(args.brand.logoAssetId || args.brand.logoUrl);
+      background = { color: primary, imageAssetId: null, overlay: null, transparent: sticker };
+      // a sticker is the round shape itself; everything around it stays transparent
+      if (sticker) layers.push({ id: "shape", type: "rect", x: 0.04, y: 0.04, w: 0.92, h: 0.92, fill: primary, opacity: 1, radius: 1 });
       logo(0.2, 0.2, 0.6);
-      if (!args.brand.logoAssetId && !args.brand.logoUrl) text("headline", "headline", args.copy.headline.slice(0, 3).toUpperCase(), 0.15, 0.3, 0.7, 0.4, Math.round(h * 0.3), ink, { align: "center" });
+      if (!hasLogo) {
+        if (sticker) text("headline", "headline", args.copy.headline, 0.17, 0.32, 0.66, 0.36, Math.round(h * 0.13), ink, { align: "center" });
+        else text("headline", "headline", args.copy.headline.slice(0, 3).toUpperCase(), 0.15, 0.3, 0.7, 0.4, Math.round(h * 0.3), ink, { align: "center" });
+      }
       break;
+    }
     default: // bold-headline
       text("headline", "headline", args.copy.headline, m, tall ? 0.3 : 0.2, 1 - 2 * m, tall ? 0.3 : 0.4, Math.round(h * 0.11), ink);
       text("subhead", "subhead", args.copy.subhead, m, tall ? 0.62 : 0.64, 1 - 2 * m, 0.1, Math.round(h * 0.04), ink);
       cta(tall ? 0.76 : 0.8);
       logo(m, tall ? 0.88 : 1 - m - 0.1, tall ? 0.05 : 0.1);
   }
-  return SceneSchema.parse({ format: 1, preset: args.preset, width: w, height: h, template: args.template, background, layers });
+  return SceneSchema.parse({ format: 1, preset: args.preset, width: w, height: h, template, background, layers });
 }
 
 // ---------------------------------------------------------------- brand-rule validation
 export interface SceneIssue {
-  code: "low_contrast" | "off_palette" | "outside_safe_zone" | "text_too_small" | "missing_logo" | "missing_image" | "text_on_photo";
+  code: "banned_word" | "low_contrast" | "off_palette" | "outside_safe_zone" | "text_too_small" | "missing_logo" | "missing_image" | "text_on_photo";
   severity: "error" | "warning";
   message: string;
   layerId?: string;
@@ -208,7 +238,7 @@ function bgUnder(scene: Scene, l: Layer): string | null {
   return scene.background.color;
 }
 
-export function validateScene(scene: Scene, brand: BrandVisuals, opts: { requireLogo?: boolean } = {}): { passed: boolean; issues: SceneIssue[] } {
+export function validateScene(scene: Scene, brand: BrandVisuals, opts: { requireLogo?: boolean; bannedWords?: readonly string[] } = {}): { passed: boolean; issues: SceneIssue[] } {
   const issues: SceneIssue[] = [];
   const palette = new Set([...brand.colors.map((c) => c.hex.toLowerCase()), "#ffffff", "#111111", "#000000"]);
   const margin = scene.preset === "story" ? { x: 0.05, top: 0.12, bottom: 0.18 } : scene.preset === "profile-picture" ? { x: 0.15, top: 0.15, bottom: 0.15 } : { x: 0.03, top: 0.03, bottom: 0.03 };
@@ -216,6 +246,9 @@ export function validateScene(scene: Scene, brand: BrandVisuals, opts: { require
 
   for (const l of scene.layers) {
     if (l.type === "text") {
+      for (const w of opts.bannedWords ?? []) {
+        if (findTerm(l.text, w).length) issues.push({ code: "banned_word", severity: "error", message: `Avoid "${w}" (in the words on the design).`, layerId: l.id });
+      }
       const bg = l.fill ?? bgUnder(scene, l);
       const large = l.fontSize >= scene.width * 0.04 || (l.fontSize >= scene.width * 0.03 && Number(l.fontWeight) >= 700);
       if (bg) {

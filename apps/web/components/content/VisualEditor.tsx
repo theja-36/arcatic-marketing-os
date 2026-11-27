@@ -3,6 +3,8 @@ import { useEffect, useRef, useState } from "react";
 import type { Scene } from "@arcatic/core";
 import { Button } from "@arcatic/ui";
 import { api } from "@/lib/api";
+import { canvasMeasure, fontStack, missingFonts } from "@/lib/fonts";
+import { boxFromText, textFrame } from "@/lib/scene-geometry";
 import { uploadFile } from "@/lib/upload";
 
 /**
@@ -18,21 +20,38 @@ export function VisualEditor({ scene, workspaceId, brandId, readOnly, maxWidth =
   sceneRef.current = scene;
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
-  const displayW = Math.min(maxWidth, typeof window === "undefined" ? maxWidth : window.innerWidth - 48);
+  const [missing, setMissing] = useState<string[]>([]);
+  // drawn to the width there is room for, so a phone shows the whole design
+  const host = useRef<HTMLDivElement>(null);
+  const [room, setRoom] = useState(0);
+  useEffect(() => {
+    const el = host.current!;
+    // small changes (a scrollbar) don't redraw: that would end a text edit
+    const seen = new ResizeObserver(() => setRoom((was) => (Math.abs(el.clientWidth - was) > 8 ? el.clientWidth : was)));
+    seen.observe(el);
+    return () => seen.disconnect();
+  }, []);
+  const displayW = Math.min(maxWidth, room || maxWidth);
   const scale = displayW / scene.width;
 
   useEffect(() => {
     let disposed = false;
     (async () => {
+      if (!room) return;
       const fabric = await import("fabric");
+      await canvasRef.current?.dispose();
       if (disposed || !el.current) return;
-      canvasRef.current?.dispose();
       const s = sceneRef.current;
       const c = new fabric.Canvas(el.current, { width: s.width * scale, height: s.height * scale, selection: !readOnly, backgroundColor: s.background.transparent ? undefined : s.background.color });
       canvasRef.current = c;
       c.setZoom(scale);
       // Fabric 7 places objects by their centre; a scene's boxes are measured from the top-left corner
       const TL = { originX: "left", originY: "top" } as const;
+      // fonts must be ready before the first draw: Fabric remembers the widths it measured
+      const texts = s.layers.flatMap((l) => (l.type === "text" ? [l] : []));
+      await Promise.all(texts.map((l) => document.fonts?.load(`${l.fontWeight} ${l.fontSize}px "${l.fontFamily}"`, l.text).catch(() => undefined)));
+      if (disposed) return;
+      setMissing(missingFonts(texts.map((l) => l.fontFamily), canvasMeasure()));
       const url = async (assetId: string) => (await api<{ url: string }>(`/workspaces/${workspaceId}/media/${assetId}/url`)).url;
 
       if (s.background.imageAssetId) {
@@ -44,9 +63,15 @@ export function VisualEditor({ scene, workspaceId, brandId, readOnly, maxWidth =
         } catch { /* missing image is reported by validation */ }
         if (s.background.overlay) c.add(new fabric.Rect({ ...TL, left: 0, top: 0, width: s.width, height: s.height, fill: s.background.overlay.color, opacity: s.background.overlay.opacity, selectable: false, evented: false }));
       }
+      // only what the scene stores can be changed here: text moves and re-wraps, a logo moves
+      const SIDES_ONLY = { tl: false, tr: false, bl: false, br: false, mt: false, mb: false, mtr: false };
+      const pills = new Map<string, import("fabric").Rect>();
       for (const l of s.layers) {
         const box = { ...TL, left: l.x * s.width, top: l.y * s.height, width: l.w * s.width, height: l.h * s.height };
-        if (l.type === "rect") c.add(new fabric.Rect({ ...box, fill: l.fill, opacity: l.opacity, selectable: false }));
+        if (l.type === "rect") {
+          const round = (l.radius ?? 0) * Math.min(box.width, box.height) / 2;   // radius 1 on a square is a circle
+          c.add(new fabric.Rect({ ...box, fill: l.fill, opacity: l.opacity, rx: round, ry: round, selectable: false, evented: false }));
+        }
         if (l.type === "image" && l.assetId) {
           try {
             const img = await fabric.FabricImage.fromURL(await url(l.assetId), { crossOrigin: "anonymous" });
@@ -59,25 +84,48 @@ export function VisualEditor({ scene, workspaceId, brandId, readOnly, maxWidth =
           try {
             const img = await fabric.FabricImage.fromURL(l.assetId ? await url(l.assetId) : l.url!, { crossOrigin: "anonymous" });
             const k = Math.min(box.width / img.width!, box.height / img.height!);
-            img.set({ ...TL, left: box.left, top: box.top, scaleX: k, scaleY: k, selectable: !readOnly });
+            img.set({ ...TL, left: box.left, top: box.top, scaleX: k, scaleY: k, selectable: !readOnly, evented: !readOnly, hasControls: false });
+            (img as unknown as { layerId: string }).layerId = l.id;
             c.add(img);
           } catch { /* skip */ }
         }
         if (l.type === "text") {
-          if (l.fill) c.add(new fabric.Rect({ ...box, fill: l.fill, rx: (l.radius ?? 0) * box.height / 2, ry: (l.radius ?? 0) * box.height / 2, selectable: false, evented: false }));
+          if (l.fill) {
+            const pill = new fabric.Rect({ ...box, fill: l.fill, rx: (l.radius ?? 0) * box.height / 2, ry: (l.radius ?? 0) * box.height / 2, selectable: false, evented: false });
+            pills.set(l.id, pill);
+            c.add(pill);
+          }
           const t = new fabric.Textbox(l.text, {
-            ...TL, left: box.left + (l.fill ? box.height * 0.3 : 0), top: box.top + (l.fill ? (box.height - l.fontSize * 1.15) / 2 : 0), width: box.width - (l.fill ? box.height * 0.6 : 0),
-            fontSize: l.fontSize, fontFamily: l.fontFamily, fontWeight: l.fontWeight, fill: l.color, textAlign: l.align, lineHeight: 1.15, editable: !readOnly, selectable: !readOnly,
+            ...TL, ...textFrame(l, s),
+            fontSize: l.fontSize, fontFamily: fontStack(l.fontFamily), fontWeight: l.fontWeight, fill: l.color, textAlign: l.align, lineHeight: 1.15, editable: !readOnly, selectable: !readOnly,
           });
           (t as unknown as { layerId: string }).layerId = l.id;
+          t.setControlsVisibility(SIDES_ONLY);
           c.add(t);
         }
       }
+      // a button's background follows its text while it is dragged or re-wrapped
+      const follow = (o: { layerId?: string; left: number; top: number; width: number }) => {
+        const pill = o.layerId ? pills.get(o.layerId) : undefined;
+        const l = sceneRef.current.layers.find((x) => x.id === o.layerId);
+        if (!pill || l?.type !== "text") return;
+        const size = sceneRef.current;
+        const b = boxFromText(l, o, size);
+        pill.set({ left: b.x * size.width, top: b.y * size.height, width: b.w * size.width });
+        pill.setCoords();
+      };
+      c.on("object:moving", (e) => follow(e.target as unknown as Parameters<typeof follow>[0]));
+      c.on("object:resizing", (e) => follow(e.target as unknown as Parameters<typeof follow>[0]));
       c.on("object:modified", (e) => {
-        const o = e.target as unknown as { layerId?: string; left: number; top: number; width: number; scaleX: number; text?: string; getScaledHeight: () => number } | undefined;
+        const o = e.target as unknown as { layerId?: string; left: number; top: number; width: number; text?: string } | undefined;
         if (!o?.layerId) return;
+        follow(o);
         const cur = sceneRef.current;
-        onChange({ ...cur, exportAssetId: null, layers: cur.layers.map((l) => (l.id === o.layerId && l.type === "text" ? { ...l, x: Math.max(0, o.left / cur.width), y: Math.max(0, o.top / cur.height), w: Math.min(1, (o.width * o.scaleX) / cur.width), text: o.text ?? l.text } : l)) });
+        onChange({ ...cur, exportAssetId: null, layers: cur.layers.map((l) => {
+          if (l.id !== o.layerId) return l;
+          if (l.type === "text") return { ...l, ...boxFromText(l, o, cur), text: o.text ?? l.text };
+          return { ...l, x: Math.min(1, Math.max(0, o.left / cur.width)), y: Math.min(1, Math.max(0, o.top / cur.height)) };
+        }) });
       });
       c.on("text:changed", (e) => {
         const o = e.target as unknown as { layerId?: string; text: string };
@@ -90,7 +138,7 @@ export function VisualEditor({ scene, workspaceId, brandId, readOnly, maxWidth =
       disposed = true;
     };
     // re-render when the layout (not just text) changes
-  }, [scene.template, scene.preset, scene.background.imageAssetId, workspaceId, readOnly, scale]);  // eslint-disable-line react-hooks/exhaustive-deps
+  }, [scene.template, scene.preset, scene.background.imageAssetId, workspaceId, readOnly, scale, !room]);  // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => () => void canvasRef.current?.dispose(), []);
 
@@ -116,11 +164,12 @@ export function VisualEditor({ scene, workspaceId, brandId, readOnly, maxWidth =
   }
 
   return (
-    <div className="flex flex-col gap-2">
+    <div ref={host} className="flex w-full min-w-0 flex-col gap-2 [contain:inline-size]">
       <div className="overflow-hidden rounded-md border border-[var(--border)]" style={{ width: scene.width * scale, background: "repeating-conic-gradient(#ddd 0% 25%, #fff 0% 50%) 50% / 16px 16px" }}>
         <canvas ref={el} />
       </div>
       <p className="text-xs text-[var(--text-muted)]">{scene.width}×{scene.height}px{readOnly ? "" : " · double-click text to edit · drag to move"}</p>
+      {missing.length > 0 && <p className="text-xs text-[var(--warning)]" role="note">{missing.join(", ")} {missing.length > 1 ? "aren't" : "isn't"} available on this device, so another font is drawn here and in the exported image.</p>}
       {!readOnly && <div><Button variant="secondary" onClick={exportImage} disabled={busy}>{busy ? "Exporting…" : scene.exportAssetId ? "Export again" : `Export ${format.toUpperCase()} to media`}</Button></div>}
       {err && <p className="text-xs text-[var(--danger)]">{err}</p>}
     </div>

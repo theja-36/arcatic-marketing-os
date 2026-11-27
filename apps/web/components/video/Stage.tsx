@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { clipDuration, clipStarts, timelineDuration, type AudioTrack, type Overlay, type Timeline } from "@arcatic/core";
 import { cn } from "@arcatic/ui";
 import { useSignedUrl } from "@/lib/media";
-import { fontStack } from "./render-text";
+import { fontStack } from "@/lib/fonts";
 
 /**
  * Live editor preview. It approximates the export (the browser plays each source file);

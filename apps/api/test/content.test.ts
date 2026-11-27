@@ -137,3 +137,61 @@ describe("copy a draft to another channel", () => {
     expect(svc.ops.some((o) => o.op === "insert")).toBe(false);
   });
 });
+
+describe("a graphic started by hand", () => {
+  const PHOTO = "99999999-9999-4999-8999-999999999999";
+  const tables = async (extra: Record<string, unknown[]> = {}) => ({
+    brands: [{ active_kit_version_id: "kv" }],
+    brand_contexts: [{ context: await compileBrandContext({ ...emptyKit(BRAND, "A"), facts: {
+      "vocabulary.banned": { id: "vocabulary.banned", value: ["cheap"], status: "approved", origin: "human", sources: [] },
+      "visual.colors": { id: "visual.colors", value: [{ hex: "#3b2a20", role: "primary" }], status: "approved", origin: "human", sources: [] },
+    } }) }],
+    ...extra,
+  });
+  const design = { title: "Roast day", template: "bold-headline", preset: "instagram-square", headline: "Roast day is Tuesday", cta: "Order a bag" };
+  type Version = { origin: string; version: number; body: { doc: { blocks: Array<{ kind: string }> }; scene: { width: number; background: { color: string }; layers: Array<{ type: string; text?: string }> } }; validation_report: { passed: boolean; scene: { passed: boolean; issues: Array<{ code: string }> } } };
+  const saved = (svc: ReturnType<typeof setup>["svc"]) => ({
+    item: svc.ops.find((o) => o.table === "content_items" && o.op === "insert")!.payload as { type: string; channel: string | null },
+    version: svc.ops.find((o) => o.table === "content_versions" && o.op === "insert")!.payload as Version,
+  });
+
+  it("lays out the person's words in the brand's colours, with no AI and no credits", async () => {
+    const { call, svc, generateContent } = setup("editor", await tables({ content_items: [{ id: ITEM }], content_versions: [{ id: "v1" }] }));
+    const res = await call("POST", "/content/design", design);
+    expect(res.status).toBe(201);
+    const { item, version } = saved(svc);
+    expect(item).toMatchObject({ type: "static_visual", channel: "instagram" });
+    expect(version).toMatchObject({ origin: "human", version: 1 });
+    expect(version.body.scene).toMatchObject({ width: 1080, background: { color: "#3b2a20" } });
+    expect(version.body.scene.layers.filter((l) => l.type === "text").map((l) => l.text)).toEqual(["Roast day is Tuesday", "Order a bag"]);
+    expect(version.body.doc.blocks.map((b) => b.kind)).toEqual(["caption"]);
+    expect(version.validation_report.passed).toBe(true);
+    expect(svc.ops.some((o) => o.op === "rpc")).toBe(false);
+    expect(generateContent).not.toHaveBeenCalled();
+  });
+
+  it("files covers and profile art apart, and fails the checklist on a banned word", async () => {
+    const { call, svc } = setup("editor", await tables({ content_items: [{ id: ITEM }], content_versions: [{ id: "v1" }] }));
+    expect((await call("POST", "/content/design", { ...design, preset: "facebook-cover", template: "banner-wide", headline: "Cheap beans" })).status).toBe(201);
+    const { item, version } = saved(svc);
+    expect(item).toMatchObject({ type: "profile_asset", channel: null });
+    expect(version.validation_report.passed).toBe(false);
+    expect(version.validation_report.scene.issues).toContainEqual(expect.objectContaining({ code: "banned_word" }));
+  });
+
+  it("refuses a photo layout without a photo, a layout the size can't take, and someone else's file", async () => {
+    const { call, svc } = setup("editor", await tables({ media_assets: [{ id: PHOTO, kind: "image", status: "ready", brand_id: "another-brand" }] }));
+    expect((await call("POST", "/content/design", { ...design, template: "photo-overlay" })).status).toBe(422);
+    expect((await call("POST", "/content/design", { ...design, preset: "profile-picture" })).status).toBe(422);
+    expect((await call("POST", "/content/design", { ...design, template: "photo-overlay", imageAssetId: PHOTO })).status).toBe(422);
+    expect(svc.ops.some((o) => o.op === "insert")).toBe(false);
+  });
+
+  it("checks the design again when only the caption is saved", async () => {
+    const scene = { format: 1, preset: "instagram-square", width: 1080, height: 1080, template: "bold-headline", background: { color: "#3b2a20", imageAssetId: null, overlay: null }, layers: [{ id: "headline", type: "text", role: "headline", text: "Cheap beans", x: 0.1, y: 0.2, w: 0.8, h: 0.4, fontFamily: "Inter", fontSize: 100, fontWeight: "800", color: "#ffffff", align: "left" }] };
+    const item = { id: ITEM, brand_id: BRAND, type: "static_visual", channel: "instagram", status: "draft", current_version_id: "v1", language: "en" };
+    const { call } = setup("editor", await tables({ content_items: [item], content_versions: [{ id: "v1", version: 1, body: { format: 1, doc: docFrom([["caption", ""]]), scene } }] }));
+    const res = await call("POST", `/content/${ITEM}/versions`, { baseVersion: 1, doc: docFrom([["caption", "Fresh today"]]) });
+    expect((await res.json()).validation.passed).toBe(false);
+  });
+});

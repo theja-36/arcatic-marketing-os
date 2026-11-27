@@ -1,7 +1,7 @@
 import { Context } from "@temporalio/activity";
 import { TEMPLATES, brandRules, runRewrite, runTemplate, type LlmProvider } from "@arcatic/ai";
 import {
-  AppError, CONTENT_TYPE_DEFS, IMAGE_KINDS, SIZE_PRESETS, fromDbError, isContentType, isSizePreset, layoutScene, sniffFile, validateDoc, validateScene,
+  AppError, CONTENT_TYPE_DEFS, IMAGE_KINDS, SIZE_PRESETS, fromDbError, isContentType, isSizePreset, layoutScene, designType, sniffFile, validateDoc, validateScene,
   type BrandContext, type ContentDoc, type ContentType, type Scene, type VisualTemplate,
   learningsBlock, withoutMarks,
 } from "@arcatic/core";
@@ -116,7 +116,7 @@ export async function generateContentActivity(db: Db, llm: LlmProvider, embedder
         brand: { colors: brand.data.visual.colors, fonts: brand.data.visual.fonts, logoUrl: null },
       });
       if (type === "static_visual" && !CONTENT_TYPE_DEFS.static_visual.channels.includes(channel as never)) channel = null;
-      if (["profile-picture", "facebook-cover", "linkedin-banner", "youtube-banner", "youtube-thumbnail", "sticker"].includes(v.preset)) type = "profile_asset";
+      if (designType(v.preset) === "profile_asset") type = "profile_asset";
     }
     prov = { template: r.provenance.promptTemplate, model: r.provenance.model, prompt: `${r.provenance.prompt.system}\n\n---\n\n${r.provenance.prompt.user}`, usage: { ...r.provenance.usage, ...r.provenance.modelParams, servedByFallback: r.provenance.servedByFallback }, sourceChunkIds: r.provenance.sourceChunkIds, brandFacts: r.provenance.dependsOnFacts };
   } else {
@@ -163,7 +163,7 @@ export async function generateContentActivity(db: Db, llm: LlmProvider, embedder
   }
 
   const validation = validateDoc(type, doc, channel, brandRules(brand, knowledge));
-  const sceneCheck = scene ? validateScene(scene, { colors: brand.data.visual.colors, fonts: brand.data.visual.fonts }) : undefined;
+  const sceneCheck = scene ? validateScene(scene, { colors: brand.data.visual.colors, fonts: brand.data.visual.fonts }, { bannedWords: brandRules(brand, knowledge).bannedWords }) : undefined;
   const passed = validation.passed && (sceneCheck?.passed ?? true);
 
   if (!contentItemId) {

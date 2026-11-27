@@ -35,6 +35,11 @@ const BLOCK_LIMITS: Partial<Record<ContentType, Partial<Record<BlockKind, { max:
 /** Which blocks count towards the channel's post-length limit. */
 const POST_KINDS: readonly BlockKind[] = ["hook", "body", "cta", "hashtags", "caption"];
 
+/** Banned words in text drawn into a picture or video, which isn't one of the draft's text blocks. */
+export function pictureWordIssues(words: readonly string[], banned: readonly string[] = [], where: string): DocIssue[] {
+  return banned.filter((w) => words.some((t) => findTerm(t, w).length)).map((w) => ({ code: "banned_word", severity: "error" as const, message: `Avoid "${w}" (in the words on the ${where}).` }));
+}
+
 /**
  * Deterministic checklist for a content doc: per-block limits, channel limit for the post text,
  * banned words / disclaimers / uncited claims across all text. "passed" gates approval.

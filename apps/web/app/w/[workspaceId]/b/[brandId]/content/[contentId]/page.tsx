@@ -78,6 +78,7 @@ export default function Editor() {
   const canDecide = ["owner", "admin", "editor", "reviewer"].includes(role);
   const [doc, setDoc] = useState<ContentDoc>();
   const [scene, setScene] = useState<Scene>();
+  const [discards, setDiscards] = useState(0);   // the canvas is drawn once per version, so a discard redraws it
   const [media, setMedia] = useState<string[]>([]);
   const [picked, setPicked] = useState<Record<string, AttachedFile>>({});
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -177,7 +178,7 @@ export default function Editor() {
 
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_340px]">
         <div className="flex flex-col gap-4">
-          {scene && <Card><VisualEditor scene={scene} workspaceId={workspaceId} brandId={brandId} readOnly={!editable} onChange={setScene} onExported={(id) => { const s = { ...scene, exportAssetId: id }; setScene(s); void save(s); }} /></Card>}
+          {scene && <Card><VisualEditor key={`${v?.id}-${discards}`} scene={scene} workspaceId={workspaceId} brandId={brandId} readOnly={!editable} onChange={setScene} onExported={(id) => { const s = { ...scene, exportAssetId: id }; setScene(s); void save(s); }} /></Card>}
           {v?.body?.video && <Card><VideoAttachment workspaceId={workspaceId} brandId={brandId} video={v.body.video} /></Card>}
           {isImage && v?.body?.images && <Card><GeneratedImages workspaceId={workspaceId} ids={v.body.images} /></Card>}
           {doc && !isImage && <BlockEditor doc={doc} type={data.type} onChange={setDoc} issues={v?.validation_report?.issues ?? []} selected={selected} onSelect={setSelected} readOnly={!editable} />}
@@ -187,7 +188,7 @@ export default function Editor() {
           {editable && dirty && (
             <div className="sticky bottom-4 z-10 flex items-center justify-end gap-2 rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] p-3 shadow-lg">
               <span className="mr-auto text-sm">Unsaved changes</span>
-              <Button variant="ghost" onClick={() => { setDoc(v?.body?.doc); setScene(v?.body?.scene); setMedia(attachedFiles(v)); }}>Discard</Button>
+              <Button variant="ghost" onClick={() => { setDoc(v?.body?.doc); setScene(v?.body?.scene); setMedia(attachedFiles(v)); setDiscards((n) => n + 1); }}>Discard</Button>
               <Button onClick={() => save()}>Save version</Button>
             </div>
           )}

@@ -67,12 +67,12 @@ describe("video projects API", () => {
 });
 
 describe("sending a rendered video to content", () => {
-  async function send(payload: Record<string, unknown>) {
+  async function send(payload: Record<string, unknown>, timeline: unknown = tl) {
     const kit = { ...emptyKit(BRAND, "A"), facts: { "vocabulary.banned": { id: "vocabulary.banned", value: ["cheap"], status: "approved" as const, origin: "human" as const, sources: [] } } };
     const m = memDb({
       brands: [{ id: BRAND, workspace_id: WS, languages: ["en"], active_kit_version_id: "kv" }],
       brand_contexts: [{ kit_version_id: "kv", context: await compileBrandContext(kit) }],
-      video_projects: [{ id: P, workspace_id: WS, brand_id: BRAND, status: "rendered", revision: 2, rendered_revision: 2, output_asset_id: A, timeline: tl, title: "x" }],
+      video_projects: [{ id: P, workspace_id: WS, brand_id: BRAND, status: "rendered", revision: 2, rendered_revision: 2, output_asset_id: A, timeline, title: "x" }],
       content_items: [], content_versions: [],
     });
     const deps: ApiDeps = {
@@ -81,8 +81,16 @@ describe("sending a rendered video to content", () => {
     };
     const res = await buildApp(deps).request(`/v1/workspaces/${WS}/brands/${BRAND}/video-projects/${P}/send-to-content`, { method: "POST", body: JSON.stringify(payload), headers: { authorization: "Bearer t", "content-type": "application/json" } });
     expect(res.status).toBe(201);
-    return m.tables.content_versions![0] as { body: { doc: { blocks: Array<{ kind: string; text: string }> }; video: { assetId: string } }; validation_report: { passed: boolean; issues: Array<{ code: string }> } };
+    return m.tables.content_versions![0] as { body: { doc: { blocks: Array<{ kind: string; text: string }> }; video: { assetId: string; words?: string[] } }; validation_report: { passed: boolean; issues: Array<{ code: string }> } };
   }
+
+  it("checks the words written on the video against the banned words", async () => {
+    const words = { id: "o1", kind: "text", startMs: 0, endMs: 1000, x: 0.1, y: 0.1, w: 0.5, h: 0.1, opacity: 1, text: "The cheap one" };
+    const v = await send({ channel: "instagram" }, { ...tl, overlays: [words] });
+    expect(v.validation_report.passed).toBe(false);
+    expect(v.validation_report.issues).toContainEqual(expect.objectContaining({ code: "banned_word" }));
+    expect(v.body.video.words).toEqual(["The cheap one"]);   // kept, so a later edit of the caption checks them again
+  });
 
   it("makes caption and hashtag boxes even when both are left blank", async () => {
     const v = await send({ channel: "instagram" });

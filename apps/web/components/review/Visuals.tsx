@@ -61,12 +61,12 @@ export function Files({ workspaceId, now, before, version }: { workspaceId: stri
 function Canvas({ label, scene, workspaceId, brandId, width }: { label: string; scene: Scene; workspaceId: string; brandId: string; width: number }) {
   const words = scene.layers.flatMap((l) => (l.type === "text" && l.text ? [l.text] : []));
   return (
-    <figure className="flex min-w-0 flex-col gap-1">
+    <figure className="flex min-w-0 flex-col gap-1" style={{ flex: `0 1 ${width}px` }}>
       <figcaption className="text-sm font-semibold">{label}</figcaption>
       <div className="max-w-full overflow-x-auto">
         <VisualEditor scene={scene} workspaceId={workspaceId} brandId={brandId} maxWidth={width} readOnly onChange={() => {}} onExported={() => {}} />
       </div>
-      {words.length > 0 && <p className="sr-only">Text on the design: {words.join(". ")}</p>}
+      {words.length > 0 && <p className="sr-only">Text on the design: {words.map((w) => w.replace(/\.+$/, "")).join(". ")}</p>}
     </figure>
   );
 }

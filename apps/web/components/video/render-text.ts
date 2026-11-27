@@ -1,10 +1,9 @@
 "use client";
+import { fontStack } from "@/lib/fonts";
 import { overlayRenderKey, type Overlay, type Timeline } from "@arcatic/core";
 import { uploadFile } from "@/lib/upload";
 import { wrap } from "@/lib/wrap-text";
 
-/** CSS font stack used both on the editor stage and when drawing the PNG, so they match. */
-export const fontStack = (family?: string) => `${family ? `"${family}", ` : ""}"Noto Sans Telugu", "Noto Sans", system-ui, sans-serif`;
 
 /**
  * Draw a text overlay at export size with the browser's text shaper (correct for Telugu and

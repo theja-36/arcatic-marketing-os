@@ -1,8 +1,8 @@
 import { TEMPLATES, brandRules, checkImagePrompt } from "@arcatic/ai";
 import {
-  AppError, CONTENT_TYPE_DEFS, ContentDocSchema, LANGUAGES, PaginationSchema, SIZE_PRESETS, SceneSchema, TONE_OPTIONS, TRANSFORMS, VISUAL_TEMPLATES,
-  apiKeyCan, canEditContent, classifyEdit, contentCost, diffDocs, diffScenes, fromDbError, isContentType, isHandWritable, markHumanEdits, roleCan, starterDoc, validateDoc, validateScene,
-  type BrandContext, type ContentDoc, type ContentType, type Estimate, type ModelTier, type Scene, withoutMarks,
+  AppError, CONTENT_TYPE_DEFS, ContentDocSchema, LANGUAGES, PaginationSchema, SIZE_PRESETS, SceneSchema, TEMPLATE_FIELDS, TONE_OPTIONS, TRANSFORMS, VISUAL_TEMPLATES,
+  apiKeyCan, canEditContent, classifyEdit, contentCost, diffDocs, diffScenes, fromDbError, isContentType, isHandWritable, designType, layoutScene, layoutsFor, markHumanEdits, pictureWordIssues, roleCan, starterDoc, validateDoc, validateScene,
+  type BrandContext, type ContentDoc, type ContentType, type Estimate, type ModelTier, type Scene, type SizePreset, type VisualTemplate, withoutMarks,
 } from "@arcatic/core";
 import type { GenerateContentInput } from "@arcatic/jobs";
 import { contentMediaIds } from "@arcatic/jobs/publishing";
@@ -50,6 +50,12 @@ const GenerateSchema = z.object({
 });
 const EstimateSchema = z.object({ type: z.enum(TYPE_KEYS), modelTier: Tier.default("standard"), count: z.number().int().min(1).max(4).default(1), mode: z.enum(["create", "regenerate", "transform", "translate"]).default("create") });
 const DraftSchema = z.object({ type: z.enum(TYPE_KEYS), channel: z.string().max(40).optional(), title: z.string().trim().min(1).max(200), language: z.string().max(10).default("en"), topicId: z.uuid().optional() });
+const DesignSchema = z.object({
+  title: z.string().trim().min(1).max(200), template: z.enum(Object.keys(VISUAL_TEMPLATES) as [VisualTemplate, ...VisualTemplate[]]), preset: z.enum(Object.keys(SIZE_PRESETS) as [SizePreset, ...SizePreset[]]),
+  headline: z.string().trim().min(1).max(120), subhead: z.string().trim().max(200).optional(), cta: z.string().trim().max(40).optional(), imageAssetId: z.uuid().optional(), language: z.string().max(10).default("en"),
+});
+/** Where a post graphic of this size is normally published. */
+const DESIGN_CHANNEL: Partial<Record<SizePreset, string>> = { "facebook-post": "facebook", "linkedin-post": "linkedin", "x-post": "x" };
 const SaveSchema = z.object({ baseVersion: z.number().int().positive(), doc: ContentDocSchema, scene: SceneSchema.optional(), note: z.string().max(300).optional(), mediaAssetIds: z.array(z.uuid()).max(20).optional() });
 const RegenerateSchema = z.object({ focus: z.string().max(1000).optional(), blockIds: z.array(z.string()).max(200).optional(), modelTier: Tier.optional() });
 const TransformSchema = z.object({ transform: z.enum(TRANSFORMS), tone: z.enum(TONE_OPTIONS).optional(), instruction: z.string().max(500).optional(), blockIds: z.array(z.string()).max(200).optional() });
@@ -109,12 +115,17 @@ export const contentRoutes = (deps: ApiDeps) => {
     const brand = await brandContext(c);
     const marked = transform?.startsWith("restore") || transform?.startsWith("variant") ? { doc, changed: [], added: [], removed: [] } : markHumanEdits(prev.body.doc ?? null, doc);
     const validation = validateDoc(it.type, marked.doc, it.channel, brandRules(brand, []));
-    const sceneCheck = scene ? validateScene(scene, { colors: brand.data.visual.colors, fonts: brand.data.visual.fonts }) : undefined;
+    const made = prev.body as { scene?: Scene; video?: { words?: string[] }; images?: unknown[] };
+    // the design stays on the draft when only words are saved, so it is checked either way
+    const design = scene ?? made.scene;
+    const banned = brandRules(brand, []).bannedWords;
+    const sceneCheck = design ? validateScene(design, { colors: brand.data.visual.colors, fonts: brand.data.visual.fonts }, { bannedWords: banned }) : undefined;
     // boxes alone aren't a post: it needs words, or a file or design to send
-    const made = prev.body as { scene?: Scene; video?: unknown; images?: unknown[] };
     const blank = !marked.doc.blocks.some((b) => b.text.trim()) && !prev.media_asset_ids?.length && !(scene ?? made.scene) && !made.video && !made.images?.length;
-    const issues: typeof validation.issues = blank && !validation.issues.some((x) => x.code === "empty") ? [{ code: "empty", severity: "error", message: "There's nothing here yet." }, ...validation.issues] : validation.issues;
-    const passed = !blank && validation.passed && (sceneCheck?.passed ?? true);
+    const videoWords = pictureWordIssues(made.video?.words ?? [], banned, "video");
+    const found = [...validation.issues, ...videoWords];
+    const issues: typeof validation.issues = blank && !found.some((x) => x.code === "empty") ? [{ code: "empty", severity: "error", message: "There's nothing here yet." }, ...found] : found;
+    const passed = !blank && validation.passed && !videoWords.length && (sceneCheck?.passed ?? true);
     const svc = deps.serviceDb();
     const v = check(await svc.from("content_versions").insert({
       workspace_id: c.get("workspaceId"), brand_id: brandId(c), content_item_id: it.id, version: prev.version + 1, origin: transform ? "ai_edit" : "human",
@@ -201,6 +212,39 @@ export const contentRoutes = (deps: ApiDeps) => {
     }).select("id").single()) as { id: string };
     ok(await svc.from("content_items").update({ current_version_id: v.id }).eq("id", created.id));
     if (topic) ok(await svc.from("campaign_topics").update({ content_item_id: created.id, status: "in_production" }).eq("id", topic.id));
+    return c.json({ id: created.id }, 201);
+  });
+
+  /** A graphic laid out from the person's own words, the brand's colours and a layout. No AI, no credits. */
+  r.post("/brands/:brandId/content/design", can("content.create"), async (c) => {
+    const i = await body(c, DesignSchema);
+    const wants = TEMPLATE_FIELDS[i.template];
+    const refuse = (path: string, message: string) => { throw new AppError("validation_failed", message, { details: [{ path, message }] }); };
+    if (!layoutsFor(i.preset).includes(i.template)) refuse("template", "That layout doesn't fit this size.");
+    if (wants.photo && !i.imageAssetId) refuse("imageAssetId", "Choose a photo for this layout.");
+    const brand = await brandContext(c);
+    const ws = c.get("workspaceId");
+    const imageAssetId = wants.photo ? i.imageAssetId! : null;
+    if (imageAssetId) {
+      const [a] = check(await c.get("db").from("media_assets").select("id, kind, status, brand_id").eq("workspace_id", ws).eq("id", imageAssetId)) as Array<{ kind: string; status: string; brand_id: string | null }>;
+      if (!a || a.kind !== "image" || a.status !== "ready" || (a.brand_id && a.brand_id !== brandId(c))) refuse("imageAssetId", "Only a ready image from this brand's media library can be used.");
+    }
+    const type = designType(i.preset);
+    const channel = type === "static_visual" ? DESIGN_CHANNEL[i.preset] ?? CONTENT_TYPE_DEFS.static_visual.defaultChannel : null;
+    const visuals = { colors: brand.data.visual.colors, fonts: brand.data.visual.fonts, logoAssetId: brand.data.visual.logoAssetId ?? null };
+    const scene = layoutScene({ template: i.template, preset: i.preset, imageAssetId, copy: { headline: i.headline, subhead: wants.subhead ? i.subhead : undefined, cta: wants.cta ? i.cta : undefined }, brand: visuals });
+    // the words posted with the picture; the words on it live in the design
+    const doc: ContentDoc = { format: 1, blocks: [{ id: "b1", kind: "caption", text: "", origin: "human" }] };
+    const rules = brandRules(brand, []);
+    const validation = validateDoc(type, doc, channel, rules);
+    const sceneCheck = validateScene(scene, visuals, { bannedWords: rules.bannedWords });
+    const svc = deps.serviceDb();
+    const created = check(await svc.from("content_items").insert({ workspace_id: ws, brand_id: brandId(c), type, channel, language: i.language, title: i.title, status: "draft", created_by: actor(c) }).select("id").single()) as { id: string };
+    const v = check(await svc.from("content_versions").insert({
+      workspace_id: ws, brand_id: brandId(c), content_item_id: created.id, version: 1, origin: "human", body: { format: 1, doc, scene }, plain_text: "", created_by: actor(c),
+      brand_context_version: brand.version, brand_context_hash: brand.hash, validation_report: { passed: validation.passed && sceneCheck.passed, issues: validation.issues, stats: validation.stats, scene: sceneCheck },
+    }).select("id").single()) as { id: string };
+    ok(await svc.from("content_items").update({ current_version_id: v.id }).eq("id", created.id));
     return c.json({ id: created.id }, 201);
   });
 

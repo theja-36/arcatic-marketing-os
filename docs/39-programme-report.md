@@ -36,6 +36,7 @@ Driven through the real app against a real local database. **Re-run on 2026-11-2
 - Sign-in, organisations, workspaces, brands, roles, per-brand access, tenant isolation at database level
 - Brand Kit (seeded and approved), pasted-text knowledge, campaigns, topics, hand-written drafts
 - Banned-word and platform-limit checks, versions, approval, previews, export, a linked copy per channel
+- Graphics by hand, no AI (2026-11-27): **Create → Design it yourself**. Words, colours and a layout; text moved and edited on the canvas; brand checks; image export; approval
 - A review inbox: what was submitted, what changed since the last decision (text, design and files), its checklist, and the decision
 - Scheduling with the approval gate, and a **publishing dry run through the real worker** (against a stand-in for Postiz; nothing sent)
 - A publishing queue: upcoming, needs attention and done, with reschedule, turn off, retry and cancel (retry clicked only on the fixture)
@@ -108,7 +109,8 @@ Judgement, not measurement. One engineer; platform review waiting time is not in
 
 Unblocked and not built, by your IDs (building these needs no account, key or purchase):
 
-- Studio: start a graphic by hand (75, 152-156 are blocked today only because AI is the one way to start a design); images inside long-form text; video playback in the library picker; "Send to content" messages beside that button; clear unused text pictures; try footage from a phone
+- Designs: upload or bundle the brand's own fonts (a missing one is replaced, with a notice); try the thumbnail, channel-art and banner sizes in a browser (154, 155)
+- Studio: images inside long-form text; video playback in the library picker; "Send to content" messages beside that button; clear unused text pictures; try footage from a phone
 - Brand: rename a brand (9); purpose (12); visual keywords (21); choose the logo from the library (22)
 - Campaigns: your own defaults (64); make the review window do something (65); schedule a whole campaign (106); video references (57)
 - Regeneration screens, which will then wait on AI: after a brand change (26), whole campaign (71), in bulk (88); cost shown before generating (70, 90)
@@ -212,7 +214,11 @@ Not done: no browser look at the new notices beyond the strategy screen; no real
 
 - Phone composer: **/m → Create → Write it yourself** (for example `http://localhost:3000/m/<workspace id>?tab=create`). Browser-checked at phone width against the local database, API and worker with the stub LinkedIn account, dry-run: write (Telugu kept), attach from the library, save, the brand's required-disclaimer rule blocked sending until fixed, send for approval, schedule. The test post was removed. Not tried: camera/file upload from this screen, the queue option, a real phone.
 
-Next: the unblocked list in §5, starting with graphics by hand (75, 152-156) and the brand fields (9, 12, 21, 22).
+- Graphics by hand: **Create → Design it yourself** (size, layout, words, photo from the library). No AI and no credits. Browser-checked against the local database: a story with a photo (move text, edit it, a banned word blocked, discard, save, export 1080×1920 JPEG, submit, approve), a profile picture (made and drawn), a sticker (exported PNG read back: transparent corners) and a Facebook cover (exported 851×315). Phone width checked for the form and the editor. The test drafts are archived; the exported test pictures are still in the demo's media library. The check found nine faults, all fixed (audit D-33 to D-41). 75 and 152-156 stay B, by the same rule as hand-written posts: generating them still needs a model.
+  - Not tried: thumbnail, channel-art and banner sizes in a browser; moving a logo (the demo brand has none); a real phone; Safari or Firefox.
+  - Your call: profile pictures, covers and stickers still demand the brand's required disclaimer, typed into a caption that is never posted with them. Left as it is, because loosening a brand rule is your decision.
+
+Next: the unblocked list in §5, starting with the brand fields (9, 12, 21, 22).
 
 ## Things you should know
 

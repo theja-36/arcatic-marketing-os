@@ -26,7 +26,7 @@ export interface BrandContext {
     objections: string[];
     voice: { tone: string[]; personality: string[]; emotions: string[]; syntax: string[]; do: string[]; dont: string[] };
     vocabulary: { preferred: string[]; banned: string[] };
-    visual: { colors: Array<{ hex: string; role: string }>; fonts: Array<{ family: string; role: string }>; imageryStyle?: string; layoutRules: string[] };
+    visual: { colors: Array<{ hex: string; role: string }>; fonts: Array<{ family: string; role: string }>; imageryStyle?: string; logoAssetId?: string; layoutRules: string[] };
     channelRules: Record<string, string[]>;
     languages: { primary: string; supported: string[] };
     compliance: { disclaimers: string[]; claimsPolicy: "strict" | "relaxed" };
@@ -130,6 +130,7 @@ function build(kit: BrandKit, caps: Caps, channel?: string) {
       colors: get<Array<{ hex: string; role: string }>>("visual.colors") ?? [],
       fonts: get<Array<{ family: string; role: string }>>("visual.fonts") ?? [],
       imageryStyle: txt("visual.imageryStyle"),
+      logoAssetId: get<string>("visual.logoAssetId"),
       layoutRules: list("visual.layoutRules"),
     },
     channelRules,

@@ -1,6 +1,6 @@
 import { brandRules } from "@arcatic/ai";
 import {
-  AppError, EXPORT_PRESETS, TimelineSchema, addClip, emptyTimeline, estimateCredits, fromDbError, validateDoc, validateTimeline,
+  AppError, EXPORT_PRESETS, TimelineSchema, addClip, emptyTimeline, estimateCredits, fromDbError, pictureWordIssues, validateDoc, validateTimeline,
   type BrandContext, type ContentDoc, type ExportPreset, type Timeline,
 } from "@arcatic/core";
 import { Hono, type Context } from "hono";
@@ -122,14 +122,19 @@ export const videoRoutes = (deps: ApiDeps) => {
     // both boxes are made even when left blank, so the caption can still be written on the post
     const doc: ContentDoc = { format: 1, blocks: ([["caption", i.caption], ["hashtags", i.hashtags]] as const).map(([kind, text], n) => ({ id: `b${n + 1}`, kind, text: text.trim(), origin: "human" as const })) };
     // approval trusts this report, so the Brand Kit's rules apply here as they do to any draft
-    const validation = validateDoc("video", doc, i.channel, kit ? brandRules(kit, []) : {});
+    const rules = kit ? brandRules(kit, []) : {};
+    const checked = validateDoc("video", doc, i.channel, rules);
+    // words drawn on the video are published with it, so they are checked too and kept for later edits
+    const words = p.timeline.overlays.flatMap((o) => (o.kind === "text" && o.text?.trim() ? [o.text.trim()] : []));
+    const onVideo = pictureWordIssues(words, rules.bannedWords, "video");
+    const validation = { ...checked, passed: checked.passed && !onVideo.length, issues: [...checked.issues, ...onVideo] };
     const item = check(await svc.from("content_items").insert({
       workspace_id: c.get("workspaceId"), brand_id: brandId(c), type: "video", channel: i.channel, language: brand.languages[0] ?? "en", title: p.title,
       status: "draft", template: null, created_by: actor(c), metadata: { videoProjectId: p.id, revision: p.revision },
     }).select("id").single()) as { id: string };
     const v = check(await svc.from("content_versions").insert({
       workspace_id: c.get("workspaceId"), brand_id: brandId(c), content_item_id: item.id, version: 1, origin: "human",
-      body: { format: 1, doc, video: { assetId: p.output_asset_id, projectId: p.id, revision: p.revision } }, media_asset_ids: [p.output_asset_id],
+      body: { format: 1, doc, video: { assetId: p.output_asset_id, projectId: p.id, revision: p.revision, ...(words.length && { words }) } }, media_asset_ids: [p.output_asset_id],
       plain_text: `${i.caption}\n\n${i.hashtags}`.trim(), created_by: actor(c), brand_context_version: kit?.version ?? null, brand_context_hash: kit?.hash ?? null, validation_report: { passed: validation.passed, issues: validation.issues, stats: validation.stats },
     }).select("id").single()) as { id: string };
     ok(await svc.from("content_items").update({ current_version_id: v.id }).eq("id", item.id));

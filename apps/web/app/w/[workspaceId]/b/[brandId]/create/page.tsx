@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { PenLine, Sparkles } from "lucide-react";
 import { WIZARDS, type WizardGroup } from "@arcatic/core";
 import { Badge, Button, Card, Input, PageHeader } from "@arcatic/ui";
+import { NewDesign } from "@/components/content/NewDesign";
 import { api } from "@/lib/api";
 import { useApi } from "@/lib/use-api";
 
@@ -60,8 +61,9 @@ function Hub() {
   };
   return (
     <div className="flex flex-col gap-5">
-      <PageHeader eyebrow="Studio" title="Create" description={<>Write a draft yourself, or let a guide write the first draft in your brand voice from your Knowledge.{project && " New drafts will be filed in the selected project."} Prefer one form for everything? <Link className="text-[var(--accent)] hover:underline" href={`${b}/create/classic`}>Use the quick form</Link>.</>} />
+      <PageHeader eyebrow="Studio" title="Create" description={<>Write or design it yourself, or let a guide write the first draft in your brand voice from your Knowledge.{project && " New drafts will be filed in the selected project."} Prefer one form for everything? <Link className="text-[var(--accent)] hover:underline" href={`${b}/create/classic`}>Use the quick form</Link>.</>} />
       <WriteYourself workspaceId={workspaceId} brandId={brandId} />
+      <NewDesign workspaceId={workspaceId} brandId={brandId} />
       {aiOff && (
         <div role="status" className="flex items-start gap-3 rounded-[var(--radius)] border border-[var(--border-strong)] bg-[var(--surface)] p-4 text-sm">
           <Sparkles size={18} aria-hidden className="mt-0.5 shrink-0 text-[var(--text-muted)]" />

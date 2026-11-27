@@ -102,6 +102,15 @@ Evidence keys: **J** = `docs/evidence/local-journey/20261119141435.md` (33/33, 2
 | D-30 | Medium | Non-Latin text, or a format change, left Preview and Final disabled until the user pressed Save, with nothing saying so. **Fixed** | Seen in the browser; core test |
 | D-31 | Medium | The video editor's number fields could not be cleared and retyped; typed digits were lost. **Fixed** | Seen in the browser, before and after |
 | D-32 | Low | The videos list kept showing the format a project was created with. **Fixed** (projects saved before the fix correct themselves on their next save) | Database check; API test |
+| D-33 | High | Words on a design were never checked against the brand's banned words, and saving the words alone skipped the design checks. **Fixed** | Core and API tests; seen in the browser (blocked word held the draft) |
+| D-34 | Medium | Text laid over a video was not checked against banned words. **Fixed** | API test |
+| D-35 | Low | Large initials on a profile picture failed with a validation error. **Fixed** | Core test |
+| D-36 | Medium | Story layouts started with text too close to the edge, in the area the app covers with its own buttons. **Fixed** | Core test over every size and layout |
+| D-37 | Medium | A brand font the device lacks was drawn as a Times-style face, in the editor and the exported image, with no word about it. **Fixed**: plain sans-serif and a notice | Seen in the browser; web test |
+| D-38 | Medium | Dragging button text left its background behind, each save shifted the box, logo moves were not saved, and resize handles changed things that were never stored. **Fixed** (a logo move is untested: the demo brand has no logo) | Seen in the browser, before and after; web test |
+| D-39 | Low | Discard did not redraw the design. **Fixed** | Seen in the browser, before and after |
+| D-40 | Medium | The design editor ran off the side of a phone screen. **Fixed** | Seen in the browser at 375 px, before and after |
+| D-41 | Medium | The sticker size gave an opaque square, or three white letters on nothing. **Fixed**: a round shape with all the words | Exported file read back: transparent corners; core test |
 
 ### 2.1 Fixes made after the audit (2026-11-26)
 
@@ -407,7 +416,7 @@ The reason for each ID is in §3.3.
 
 | ID | Read as | St | Why |
 |---|---|---|---|
-| 75 | Static visual posts | B | A design can only be started by AI; the editor then changes it |
+| 75 | Static visual posts | B | Generating one with AI needs a model. Designing by hand is verified: made, edited, checked, exported and approved |
 
 **76-77 — Emails and blogs**
 
@@ -644,11 +653,11 @@ The reason for each ID is in §3.3.
 
 | ID | Read as | St | Why |
 |---|---|---|---|
-| 152 | Profile pictures | B | Exact size and template exist; only AI can start one |
-| 153 | Covers | B | Same |
-| 154 | Banners and channel art | B | Same |
-| 155 | Thumbnails | B | Same |
-| 156 | Stickers | B | Same |
+| 152 | Profile pictures | B | Generating one with AI needs a model. By hand: made and drawn in the browser; not exported |
+| 153 | Covers | B | Generating one with AI needs a model. By hand: a Facebook cover made and exported |
+| 154 | Banners and channel art | B | Generating one with AI needs a model. By hand: layout test only, not tried in the browser |
+| 155 | Thumbnails | B | Generating one with AI needs a model. By hand: layout test only, not tried in the browser |
+| 156 | Stickers | B | Generating one with AI needs a model. By hand: round transparent PNG exported and checked |
 
 **157 — Mobile creation workflows**
 
