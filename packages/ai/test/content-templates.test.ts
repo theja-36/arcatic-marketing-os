@@ -44,10 +44,17 @@ describe("templates → docs", () => {
     const thread = await runTemplate(fake({ posts: ["one", "two", "three"], cited_chunk_ids: [] }).p, xThreadV1, { brand: b, knowledge: [], input: { topic: "Breakfast tips" } }, { workspaceId: "w" });
     expect(thread.doc.blocks.map((x) => x.meta)).toEqual([{ index: 1 }, { index: 2 }, { index: 3 }]);
     const video = await runTemplate(fake({ title_options: ["T"], hook: "H", scenes: [{ visual: "Kitchen", voiceover: "Hi", on_screen_text: "" }], cta: "Subscribe", description: "D", chapters: ["0:00 Intro"], cited_chunk_ids: [] }).p, videoScriptV1, { brand: b, knowledge: [], input: { topic: "Behind the kitchen", format: "short" } }, { workspaceId: "w" });
-    expect(video.doc.blocks.map((x) => x.kind)).toEqual(["title", "hook", "scene", "voiceover", "cta", "description", "chapter"]);
+    expect(video.doc.blocks.map((x) => x.kind)).toEqual(["title", "hook", "scene", "voiceover", "cta", "description"]);   // a short video has no chapters
+    const long = await runTemplate(fake({ title_options: ["T"], hook: "H", scenes: [{ visual: "Kitchen", voiceover: "Hi", on_screen_text: "" }], cta: "Subscribe", description: "D", chapters: ["0:00 Intro"], cited_chunk_ids: [] }).p, videoScriptV1, { brand: b, knowledge: [], input: { topic: "Behind the kitchen" } }, { workspaceId: "w" });
+    expect(long.doc.blocks.at(-1)!.kind).toBe("chapter");
     const ad = await runTemplate(fake({ primary_texts: ["p1", "p2", "p3"], headlines: ["h1", "h2", "h3"], descriptions: ["d1", "d2", "d3"], cited_chunk_ids: [] }).p, metaAdV1, { brand: b, knowledge: [], input: { topic: "Lunch subscription" } }, { workspaceId: "w" });
     expect(ad.variants).toHaveLength(2);
     expect(ad.variants[1]!.blocks.map((x) => x.text)).toEqual(["p3", "h3", "d3"]);
+  });
+  it("puts the sign on every hashtag once", async () => {
+    const { p } = fake({ variants: [{ hook: "Idli", body: "Hot", cta: "", hashtags: ["idli", "#Warangal", "##tea", "Rainy Evening", ""], alt_text: "", cited_chunk_ids: [] }] });
+    const r = await runTemplate(p, TEMPLATES["social.post@1"]!, { brand: await brand(), knowledge: [], input: { channel: "instagram", topic: "Tags" } }, { workspaceId: "w" });
+    expect(r.doc.blocks.find((b) => b.kind === "hashtags")!.text).toBe("#idli #Warangal #tea #Rainy #Evening");
   });
   it("forwards images to the model for captions", async () => {
     const { p, calls } = fake({ caption: "Fresh idli", hashtags: ["#idli"], alt_text: "Plate of idli", cited_chunk_ids: [] });

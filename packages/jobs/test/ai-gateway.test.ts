@@ -123,6 +123,13 @@ describe("AI gateway", () => {
     expect(none.claimed.length + long.claimed.length + paid.claimed.length).toBe(0);
   });
 
+  it("says when the chosen model can't read the picture, without sending it", async () => {
+    const s = setup({ routes: [{ ...route("v/free:free"), spec: { ...spec("v/free:free"), vision: false } }] });
+    await expect(s.llm.generateStructured({ ...req, images: [{ mediaType: "image/png", data: "AAAA" }] })).rejects.toThrow(/can't read pictures/);
+    expect(s.fetchImpl).not.toHaveBeenCalled();
+    await expect(s.llm.generateStructured(req)).resolves.toMatchObject({ output: { title: "ok" } });
+  });
+
   it("holds a paid call to the run and daily spending limits", async () => {
     const run = setup({ routes: [route("v/paid")], env: { AI_ALLOW_PAID: "true", AI_RUN_SPEND_LIMIT_USD: "0.001" } });
     await expect(run.llm.generateStructured(req)).rejects.toThrow(/one run/);

@@ -108,7 +108,7 @@ export function createRepurposeActivities({ db, llm }: RepurposeDeps) {
           }
           outputs[i] = { ...o, jobId, status: "running" };
           res.push({ index: i, input: {
-            jobId, workspaceId: run.workspace_id, brandId: run.brand_id, chargeCredits: 0, templateKey: gen.templateKey, input: gen.input,
+            jobId, workspaceId: run.workspace_id, brandId: run.brand_id, chargeCredits: 0, templateKey: gen.templateKey, contentType: def.type, input: gen.input,
             referenceSourceIds: run.source_kind === "source" && run.source_id ? [run.source_id] : undefined,
             projectId: run.project_id ?? undefined, repurposeRunId: run.id, sourceRef: run.source_ref, requestedBy: input.requestedBy,
           } });
@@ -142,7 +142,12 @@ export function createRepurposeActivities({ db, llm }: RepurposeDeps) {
     },
 
     async markRunFailed(a: { runId: string; message: string }): Promise<void> {
-      await db.from("repurpose_runs").update({ status: "failed" }).eq("id", a.runId).in("status", ["queued", "digesting", "generating"]);
+      const open = ["queued", "digesting", "generating"];
+      const run = await load(a.runId);
+      if (!open.includes(run.status)) return;
+      // pieces never written must not be left looking like they are still coming
+      const outputs = run.outputs.map((o) => (o.status === "succeeded" || o.status === "failed" ? o : { ...o, status: "failed" as const, error: a.message.slice(0, 300) }));
+      await db.from("repurpose_runs").update({ status: "failed", outputs }).eq("id", a.runId).in("status", open);
     },
   };
 }

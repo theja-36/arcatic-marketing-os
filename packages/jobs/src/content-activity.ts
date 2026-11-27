@@ -87,7 +87,8 @@ export async function generateContentActivity(db: Db, llm: LlmProvider, embedder
   if (mode === "create") {
     const template = TEMPLATES[input.templateKey];
     if (!template) throw new AppError("validation_failed", `Unknown template ${input.templateKey}`);
-    type = template.contentType;
+    const asked = input.contentType;
+    type = asked && CONTENT_TYPE_DEFS[asked]?.template === `${template.id}@${template.version}` ? asked : template.contentType;
     const q = input.input as { topic?: string; goal?: string; focus?: string; channel?: string; language?: string };
     knowledge = await knowledgeFor(db, embedder, input, [q.topic, q.goal, q.focus].filter(Boolean).join(". "), ac.signal);
     const images = await visionImages(db, input.workspaceId, input.referenceMediaIds);
@@ -101,6 +102,8 @@ export async function generateContentActivity(db: Db, llm: LlmProvider, embedder
     const r = await runTemplate(llm, template, { brand, input: input.input as never, images, knowledge: knowledge.map((k) => ({ chunkId: k.chunkId, content: k.content, url: k.url })) }, {
       workspaceId: input.workspaceId, jobId: input.jobId, signal: ac.signal, tier: input.modelTier, learnings: learned.text || undefined,
     });
+    // an answer can have the right shape and no words in it: empty strings, or "..." as a placeholder
+    if (!r.doc.blocks.some((b) => b.kind !== "hashtags" && /[\p{L}\p{N}]/u.test(b.text))) throw new AppError("upstream_error", "The model sent back an empty answer, so nothing was saved or charged. Try again.", { retryable: false });
     doc = r.doc;
     variants = r.variants;
     output = r.output;

@@ -138,7 +138,7 @@ function Wizard() {
           </div>
         )}
         {missing.length > 0 && <p className="text-sm text-[var(--danger)]">Please fill in the marked fields.</p>}
-        {err && <p className="text-sm text-[var(--danger)]">{err}</p>}
+        {err && <p role="alert" className="text-sm text-[var(--danger)]">{err}</p>}
         <div className="flex gap-2">
           {step > 0 && <Button variant="secondary" onClick={() => { setMissing([]); setStep(step - 1); }} disabled={!!job}>Back</Button>}
           <Button onClick={next} disabled={!!job}>{last ? "Write the draft" : "Next"}</Button>
@@ -147,7 +147,10 @@ function Wizard() {
       {job && <JobProgress workspaceId={workspaceId} jobId={job} label="Writing" onDone={(j) => {
         const out = j.output as { contentItemId?: string } | null;
         if (j.status === "succeeded" && out?.contentItemId) router.push(`/w/${workspaceId}/b/${brandId}/content/${out.contentItemId}`);
-        else setJob(undefined);
+        else {
+          setJob(undefined);
+          setErr(`${j.error?.message ?? (j.status === "cancelled" ? "Cancelled." : "It didn't finish.")} No credits were charged for it.`);
+        }
       }} />}
     </div>
   );

@@ -166,13 +166,14 @@ export async function openRouterRequest(path: string, opts: { apiKey?: string; b
 
 /** Public model list (no key needed). */
 export async function openRouterModels(fetchImpl?: typeof fetch): Promise<ModelSpec[]> {
-  const r = await openRouterRequest("/models", { fetchImpl, timeoutMs: 20_000 }) as { data?: Array<{ id: string; pricing?: { prompt?: string; completion?: string }; supported_parameters?: string[]; architecture?: { output_modalities?: string[] } }> };
+  const r = await openRouterRequest("/models", { fetchImpl, timeoutMs: 20_000 }) as { data?: Array<{ id: string; pricing?: { prompt?: string; completion?: string }; supported_parameters?: string[]; architecture?: { input_modalities?: string[]; output_modalities?: string[] } }> };
   return (r.data ?? [])
     .filter((m) => m.architecture?.output_modalities?.join() === "text" && (m.supported_parameters?.includes("response_format") || m.supported_parameters?.includes("structured_outputs")))
     .map((m) => ({
       id: m.id,
       structured: !!m.supported_parameters?.includes("structured_outputs"),
       reasoning: !!m.supported_parameters?.includes("reasoning"),
+      ...(m.architecture?.input_modalities && { vision: m.architecture.input_modalities.includes("image") }),
       priceIn: Math.round(Number(m.pricing?.prompt ?? NaN) * 1e12) / 1e6,
       priceOut: Math.round(Number(m.pricing?.completion ?? NaN) * 1e12) / 1e6,
     }))

@@ -109,6 +109,25 @@ describe("generateContentActivity", () => {
     }
   });
 
+  it("saves nothing when a new draft comes back with no words", async () => {
+    const { db, tables } = await setup();
+    const { p } = llm({ title_options: [""], hook: "", scenes: [{ visual: "", voiceover: "", on_screen_text: "" }], cta: "", description: "", chapters: [], cited_chunk_ids: [] });
+    await expect(generateContentActivity(db, p, null, { ...base, jobId: "j-empty", templateKey: "video.script@1", input: { channel: "youtube", topic: "Breakfast" } })).rejects.toThrow(/empty answer/);
+    const dots = llm({ title_options: ["..."], hook: "...", scenes: [{ visual: "", voiceover: "", on_screen_text: "" }], cta: "...", description: "…", chapters: [], cited_chunk_ids: [] });
+    await expect(generateContentActivity(db, dots.p, null, { ...base, jobId: "j-dots", templateKey: "video.script@1", input: { channel: "youtube", topic: "Breakfast" } })).rejects.toThrow(/empty answer/);
+    expect(tables.content_items ?? []).toHaveLength(0);
+    expect(tables.content_versions ?? []).toHaveLength(0);
+  });
+
+  it("keeps the kind asked for when kinds share a writing template", async () => {
+    const { db, tables } = await setup();
+    const { p } = llm({ title_options: ["Idli"], hook: "Hot idli", scenes: [{ visual: "Steam", voiceover: "Soft and hot", on_screen_text: "Idli" }], cta: "Order", description: "", chapters: [], cited_chunk_ids: [] });
+    await generateContentActivity(db, p, null, { ...base, jobId: "j-short", templateKey: "video.script@1", contentType: "short_video", input: { channel: "instagram", topic: "Breakfast", format: "short" } });
+    // a kind that doesn't use this template is ignored
+    await generateContentActivity(db, p, null, { ...base, jobId: "j-odd", templateKey: "video.script@1", contentType: "email", input: { channel: "youtube", topic: "Breakfast" } });
+    expect(tables.content_items!.map((i) => i.type)).toEqual(["short_video", "yt_script"]);
+  });
+
   it("captions require a reference image", async () => {
     const { db } = await setup();
     const { p } = llm({});

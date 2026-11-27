@@ -117,6 +117,7 @@ export function createAiGateway(o: GatewayOptions): LlmProvider {
       const route = pickRoute(await readModelRoutes(o.db, workspaceId), workspaceId, task, who.mode, o.env);
       if (!route) throw new AppError("not_configured", `No model is chosen for “${AI_TASK_LABELS[task].label}” yet. Choose one in Settings → AI.`, { retryable: false });
       const spec = route.spec;
+      if (req.images?.length && spec.vision === false) throw new AppError("not_configured", `${spec.id} can't read pictures, so nothing was written. Choose a model that reads images in Settings → AI.`, { retryable: false });
 
       const inputTokens = estimateInputTokens(req);
       if (inputTokens > limits.maxInputTokens) throw new AppError("validation_failed", `This is too long to send to the model (about ${inputTokens} tokens; the limit is ${limits.maxInputTokens}).`);

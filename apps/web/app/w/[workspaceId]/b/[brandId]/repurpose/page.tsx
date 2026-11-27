@@ -123,7 +123,7 @@ function Repurpose() {
           {msg && <p className={cn("text-sm", msg.err ? "text-[var(--danger)]" : "text-[var(--success)]")} role="status">{msg.text}</p>}
         </Card>
       </div>
-      {job && <JobProgress workspaceId={workspaceId} jobId={job} label="Repurposing" onDone={() => { setJob(undefined); void runs.reload(); }} />}
+      {job && <JobProgress workspaceId={workspaceId} jobId={job} label="Repurposing" onDone={(j) => { setJob(undefined); if (j.status !== "succeeded") setMsg({ err: true, text: j.error?.message ?? (j.status === "cancelled" ? "Cancelled." : "It didn't finish.") }); void runs.reload(); }} />}
 
       <section className="flex flex-col gap-3">
         <h2 className="font-semibold">Runs</h2>
@@ -141,6 +141,7 @@ function Repurpose() {
                   : <span className={cn("rounded border px-2 py-1", x.status === "failed" ? "border-[var(--danger)] text-[var(--danger)]" : "border-dashed border-[var(--border)] text-[var(--text-muted)]")} title={x.error}>{o?.outputs.find((y) => y.id === x.outputId)?.label ?? x.outputId} · {x.status}</span>}</li>
               ))}
             </ul>
+            {[...new Set(r.outputs.flatMap((x) => (x.error ? [x.error] : [])))].map((e) => <p key={e} className="text-sm text-[var(--danger)]">{e}</p>)}
           </Card>
         ))}
       </section>

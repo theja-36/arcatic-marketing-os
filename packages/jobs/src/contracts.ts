@@ -35,6 +35,8 @@ export interface GenerateContentInput extends BaseJobInput {
   topicId?: string;
   campaignId?: string;
   templateKey: string;    // 'social.post@1'
+  /** the kind asked for, when several share one writing template (story, short video script) */
+  contentType?: import("@arcatic/core").ContentType;
   input: Record<string, unknown>;
   contentItemId?: string; // regenerate into an existing item
   requestedBy?: string;

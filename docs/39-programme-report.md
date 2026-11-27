@@ -2,7 +2,7 @@
 
 2026-11-26. Branch `production-completion`, local commits only, nothing pushed or deployed.
 
-**Status: not launch ready. Not hosted-staging verified.** "Local verified" covers only the 68 of your 185 features marked V below. The current code was run against a real local database, API and worker on 2026-11-26; that run did not cover every V row (some rest on runs of 2026-11-18/19).
+**Status: not launch ready. Not hosted-staging verified.** "Local verified" covers only the 84 of your 185 features marked V below. The current code was run against a real local database, API and worker on 2026-11-26; that run did not cover every V row (some rest on runs of 2026-11-18/19).
 
 **The programme is not finished.** Phases 1, 2 and 4 are done as documents and checks. Phase 3 is partly done: §5 lists unblocked work that is still unbuilt.
 
@@ -12,12 +12,12 @@ Your original feature IDs 1-185 ([00](00-original-feature-list.md)), mapped on 2
 
 | Status | Count | IDs |
 |---|---|---|
-| Verified locally (V) | 68 | 6-9, 11-17, 19-26, 36, 40-41, 45, 48, 50-54, 58, 60-65, 67, 70-71, 73, 80-92, 95-98, 100-103, 106-107, 164-166, 170, 183 |
-| Implemented, unverified (U) | 30 | 1-3, 18, 27, 39, 43, 49, 59, 66, 72, 93-94, 104, 111, 121, 125-129, 131-132, 134-135, 167-169, 171, 184 |
-| Partial (P) | 3 | 57, 157, 182 |
+| Verified locally (V) | 84 | 6-9, 11-17, 19-26, 36-37, 40-41, 45-48, 50-54, 58, 60-65, 67, 69-71, 73, 76-77, 80-92, 95-98, 100-103, 106-107, 137, 141-142, 145-147, 149-151, 159, 164-166, 170, 183 |
+| Implemented, unverified (U) | 31 | 1-3, 18, 27, 39, 43, 49, 59, 66, 72, 93-94, 104, 111, 121, 125-129, 131-132, 134-135, 144, 167-169, 171, 184 |
+| Partial (P) | 4 | 57, 143, 157, 182 |
 | Scaffold or sample only (S) | 0 | — |
 | Missing (M) | 5 | 34-35, 79, 99, 130 |
-| Externally blocked (B) | 79 | 4-5, 10, 28-33, 37-38, 42, 44, 46-47, 55-56, 68-69, 74-78, 105, 108-110, 112-120, 122-124, 133, 136-156, 158-163, 172-181, 185 |
+| Externally blocked (B) | 61 | 4-5, 10, 28-33, 38, 42, 44, 55-56, 68, 74-75, 78, 105, 108-110, 112-120, 122-124, 133, 136, 138-140, 148, 152-156, 158, 160-163, 172-181, 185 |
 | **Total** | **185** | |
 
 Competitive gaps, separate from the 185: G1–G13 are V 1 · U 2 · P 8 · M 1 · B 1.
@@ -26,7 +26,7 @@ How to read this:
 
 * **V is local only.** Nothing is hosted-staging verified or launch ready.
 * **No S rows** does not mean no sample data: the Insights screens (121, 125-129, 131-132) have only ever shown labelled sample figures, so they are U, not V.
-* **79 blocked.** A working free model key exists since 2026-11-27, so the AI items still marked B are waiting to be re-checked, or need something else besides.
+* **61 blocked.** A working free model key exists since 2026-11-27, so the AI items still marked B are waiting to be re-checked, or need something else besides.
 * These numbers replace the earlier provisional matrix (117 rows with `PB-` IDs). They are not comparable with it: your list is finer, and where the old matrix counted writing by hand separately, your list asks about generation.
 
 ## 2. What works end to end locally
@@ -74,7 +74,7 @@ Feature IDs from your list. An ID in two rows needs both.
 
 | Waiting for | Blocks |
 |---|---|
-| Re-checking now that a free model works ([40](40-ai-integration.md)); some need more as the rows below say | 4-5, 10, 37, 46-47, 68-69, 74-77, 136-147, 149-156, 159, 162-163, 176-177 |
+| Re-checking now that a free model works ([40](40-ai-integration.md)); some need more as the rows below say | 4-5, 10, 68, 74-75, 136, 138-140, 152-156, 162-163, 176-177 |
 | Crawler | 4-5, 28-29, 55, 160 |
 | Document and transcription services | 30-33, 56, 158, 161 |
 | Image generation provider or GPU | 44, 78, 148 |
@@ -239,7 +239,11 @@ Not done: no browser look at the new notices beyond the strategy screen; no real
   - For you to decide: whether to allow prompt-keeping model companies for testing (it would open Particle, which did better; never with real customer data); a Telugu reader for the outputs; lowering the key's spend limit if you like.
   - Not verified: customers' own accounts against the real service, paid models, embeddings, hosting.
 
-Next: re-check the other AI items with the model, then the unblocked list in §5: video references (57), the review-window reminder, editing existing drafts on a phone (157) and landing pages (182).
+- Second real-model pass ([evidence](evidence/local-ai-real/20261127.md#second-pass-later-the-same-day-api-unless-stated)): strategy, weekly plan, knowledge summary, repurposing and most writing formats through the API; 84 IDs are now V (local). Nine faults found and fixed, among them a charge for an empty answer and a guided form that showed nothing when its job failed. The 50-a-day limit was reached and held.
+  - Weak with this free model: case studies, over-long ad and button text. Captions need a model that reads pictures, which means either allowing prompt-keeping companies (test data only) or a paid model: your call.
+  - Not re-run after their fix: the brief's banned words, hashtags, short-video chapters.
+
+Next: finish the AI items still open (guided screens, brief, document editing) once the daily limit resets, then the unblocked list in §5: video references (57), the review-window reminder, editing existing drafts on a phone (157) and landing pages (182).
 
 ## Things you should know
 

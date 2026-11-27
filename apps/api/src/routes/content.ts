@@ -357,7 +357,7 @@ export const contentRoutes = (deps: ApiDeps) => {
     if (def.category === "visual" && !g.visual) throw new AppError("validation_failed", "Choose a size and layout.", { details: [{ path: "visual", message: "required" }] });
     if (g.projectId) check(await c.get("db").from("projects").select("id").eq("brand_id", brandId(c)).eq("id", g.projectId).eq("status", "active").maybeSingle());
     const res = await startText(c, key, g.type, contentCost(g.type, { modelTier: g.modelTier }), {
-      templateKey: def.template!, input, modelTier: g.modelTier, referenceSourceIds: g.referenceSourceIds, referenceMediaIds: g.referenceMediaIds, visual: g.visual, projectId: g.projectId,
+      templateKey: def.template!, contentType: g.type, input, modelTier: g.modelTier, referenceSourceIds: g.referenceSourceIds, referenceMediaIds: g.referenceMediaIds, visual: g.visual, projectId: g.projectId,
     });
     return c.json({ job: res.job, credits: res.credits }, 202);
   });

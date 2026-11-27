@@ -26,6 +26,8 @@ export interface ModelSpec {
   /** the model's service enforces a JSON schema; otherwise it is only asked for JSON */
   structured: boolean;
   reasoning: boolean;
+  /** can read pictures (captions); unknown for choices saved before this was recorded */
+  vision?: boolean;
   /** the operator's setting for a reasoning model, instead of the app's usual choice for the task */
   effort?: "low" | "medium" | "high";
   /** USD per million tokens */

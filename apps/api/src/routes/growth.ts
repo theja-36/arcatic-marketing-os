@@ -176,7 +176,7 @@ export const growthRoutes = (deps: ApiDeps) => {
         const input = parse(TEMPLATES[def.template!]!.input, req.input);
         const res = await startCostedJob(deps, c, {
           idempotencyKey: `${key}:${n}`, kind: `generate.${req.type}`, brandId: brandId(c), cost: contentCost(req.type), input: { type: req.type, mode: "create", ...input, fromIdeas: item.id },
-          start: (s, a) => s.generateContent({ ...a, workspaceId: ws(c), brandId: brandId(c), templateKey: def.template!, input, projectId: projectId ?? undefined, requestedBy: actor(c) ?? undefined }),
+          start: (s, a) => s.generateContent({ ...a, workspaceId: ws(c), brandId: brandId(c), templateKey: def.template!, contentType: req.type, input, projectId: projectId ?? undefined, requestedBy: actor(c) ?? undefined }),
         });
         results.push({ index: n, type: req.type, job: res.job });
       } catch (e) {

@@ -263,7 +263,7 @@ export const campaignRoutes = (deps: ApiDeps) => {
       input: { ...gen.input, topicId: t.id, campaignId: t.campaign_id }, extra: { content_item_id: t.content_item_id },
       start: async (st, a) => {
         await deps.serviceDb().from("campaign_topics").update({ status: "in_production", generation_job_id: a.jobId, generation_count: t.generation_count + 1, status_note: null }).eq("id", t.id);
-        return st.generateContent({ ...a, workspaceId: ws, brandId: brandId(c), templateKey: gen.templateKey, input: gen.input, referenceSourceIds: gen.referenceSourceIds, referenceMediaIds: gen.referenceMediaIds, topicId: t.id, campaignId: t.campaign_id, contentItemId: t.content_item_id ?? undefined, requestedBy: actor(c) ?? undefined });
+        return st.generateContent({ ...a, workspaceId: ws, brandId: brandId(c), templateKey: gen.templateKey, contentType: gen.contentType as ContentType, input: gen.input, referenceSourceIds: gen.referenceSourceIds, referenceMediaIds: gen.referenceMediaIds, topicId: t.id, campaignId: t.campaign_id, contentItemId: t.content_item_id ?? undefined, requestedBy: actor(c) ?? undefined });
       },
     }).catch(async (e) => {
       await deps.serviceDb().from("campaign_topics").update({ status: t.status }).eq("id", t.id).eq("status", "in_production");

@@ -62,6 +62,16 @@ describe("repurpose activities", () => {
     expect(await acts.finishRun({ runId: "run1" })).toEqual({ status: "partial", succeeded: 1, failed: 1, credits: 3 });   // digest 2 + social post 1
   });
 
+  it("gives the reason to every piece that was never written when the run fails", async () => {
+    const m = await seed({ status: "digesting" });
+    const acts = createRepurposeActivities({ db: m.db, llm: digestLlm().p });
+    await acts.markRunFailed({ runId: "run1", message: "Today's limit is used up." });
+    expect(m.tables.repurpose_runs![0]).toMatchObject({ status: "failed", outputs: [{ status: "failed", error: "Today's limit is used up." }, { status: "failed", error: "Today's limit is used up." }] });
+    // a finished run is left alone
+    await acts.markRunFailed({ runId: "run1", message: "later" });
+    expect(JSON.stringify(m.tables.repurpose_runs![0])).not.toContain("later");
+  });
+
   it("won't digest a source that isn't ready", async () => {
     const m = await seed({});
     m.tables.sources![0]!.status = "processing";
