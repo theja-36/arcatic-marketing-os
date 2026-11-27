@@ -1,5 +1,5 @@
 import {
-  AppError, CreateCampaignSchema, CreateTopicSchema, PaginationSchema, SeasonalEventSchema, UpdateCampaignSchema, UpdateTopicSchema,
+  AppError, CreateCampaignSchema, WizardCampaignSchema, CreateTopicSchema, PaginationSchema, SeasonalEventSchema, UpdateCampaignSchema, UpdateTopicSchema,
   builtInMoments, canTransition, estimateCredits, fromDbError, mergeMoments, topicGenerationInput, type CampaignStatus, type SeasonalMoment,
 } from "@arcatic/core";
 import { Hono, type Context } from "hono";
@@ -81,6 +81,40 @@ export const campaignRoutes = (deps: ApiDeps) => {
       context: input.context ?? null, reference_source_ids: input.referenceSourceIds, reference_media_ids: input.referenceMediaIds, status: "draft", created_by: actor(c),
     }).select(CAMPAIGN_COLUMNS).single());
     return c.json(row, 201);
+  });
+
+  /** The step-by-step builder: one campaign and its posting slots, all as ideas. Nothing is generated. */
+  r.post("/brands/:brandId/campaigns/from-wizard", can("campaign.create"), async (c) => {
+    const { campaign: input, strategyId, planKey, topics } = await body(c, WizardCampaignSchema);
+    await checkMedia(c, input.referenceMediaIds);
+    const ws = c.get("workspaceId");
+    if (strategyId) {
+      const own = await c.get("db").from("strategies").select("id").eq("workspace_id", ws).eq("brand_id", brandId(c)).eq("id", strategyId).maybeSingle();
+      if (own.error) throw fromDbError(own.error);
+      if (!own.data) throw new AppError("not_found", "Strategy not found.");
+    }
+    const made = await c.get("db").from("campaigns").insert({
+      workspace_id: ws, brand_id: brandId(c), strategy_id: strategyId ?? null, plan_key: planKey ?? null, name: input.name, goal: input.goal ?? null,
+      starts_on: input.startsOn, ends_on: input.endsOn, channels: input.channels, content_types: input.contentTypes, frequency: input.frequency,
+      review_window_hours: input.reviewWindowHours, generation_schedule: input.generationSchedule, brief: input.brief, pillar: input.pillar ?? null,
+      context: input.context ?? null, reference_source_ids: input.referenceSourceIds, reference_media_ids: input.referenceMediaIds,
+      status: strategyId ? "planned" : "draft", created_by: actor(c),
+    }).select("id").single();
+    if (made.error?.code === "23505") throw new AppError("conflict", "This part of the strategy already has a campaign.");
+    if (made.error) throw fromDbError(made.error);
+    const id = (made.data as { id: string }).id;
+    if (topics.length) {
+      const saved = await c.get("db").from("campaign_topics").insert(topics.map((t, position) => ({
+        campaign_id: id, strategy_id: strategyId ?? null, title: t.title, channel: t.channel, channels: [t.channel], content_type: t.contentType, planned_for: t.plannedFor,
+        slot_key: t.slotKey ?? null, status: "idea", origin: "human", position,
+      })));
+      if (saved.error) {
+        // don't leave a campaign with none of the topics that were asked for
+        await deps.serviceDb().from("campaigns").delete().eq("id", id).eq("workspace_id", ws);
+        throw fromDbError(saved.error);
+      }
+    }
+    return c.json({ id, topics: topics.length }, 201);
   });
 
   r.get("/brands/:brandId/campaigns/:campaignId", can("campaign.read"), async (c) => {

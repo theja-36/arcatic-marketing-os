@@ -25,6 +25,7 @@ export function fakeDb(tablesIn: Record<string, unknown[]> = {}, rpc: Record<str
               const err = rows && typeof rows === "object" && "__error" in (rows as object) ? (rows as { __error: { message: string; code?: string } }).__error : null;
               return res(err ? { data: null, error: err } : { data: rows ?? null, error: null });
             }
+            if (rows && !Array.isArray(rows) && typeof rows === "object" && "__error" in (rows as object)) return res({ data: null, error: (rows as { __error: unknown }).__error });
             // canned write results (insert/update/…) are returned as given; reads honour eq()
             const arr = op !== "select" ? (rows as unknown[]) : (rows as Array<Record<string, unknown>>).filter((r) => eqs.every(([k, v]) => !(r && typeof r === "object" && k in r) || r[k] === v));
             res({ data: single ? (arr[0] ?? null) : arr, error: null, count: arr.length });

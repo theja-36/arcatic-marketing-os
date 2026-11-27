@@ -1,10 +1,8 @@
 "use client";
 import Link from "next/link";
-import { useParams, useRouter } from "next/navigation";
-import { useState } from "react";
+import { useParams } from "next/navigation";
 import { Plus } from "lucide-react";
-import { Badge, Button, Card, EmptyState, Input, PageHeader, ProgressBar, Skeleton } from "@arcatic/ui";
-import { api } from "@/lib/api";
+import { Badge, Button, Card, EmptyState, PageHeader, ProgressBar, Skeleton } from "@arcatic/ui";
 import { useApi } from "@/lib/use-api";
 
 type Campaign = { id: string; name: string; status: string; starts_on: string | null; ends_on: string | null; goal: string | null; channels: string[]; topicCounts: Record<string, number>; plan_key: string | null; brief?: { theme?: string } };
@@ -22,44 +20,18 @@ function timing(c: Campaign) {
 
 export default function Campaigns() {
   const { workspaceId, brandId } = useParams<{ workspaceId: string; brandId: string }>();
-  const router = useRouter();
   const base = `/workspaces/${workspaceId}/brands/${brandId}`;
   const list = useApi<{ data: Campaign[] }>(`${base}/campaigns`);
   const ws = useApi<{ role: string }>(`/workspaces/${workspaceId}`);
   const canEdit = ["owner", "admin", "editor"].includes(ws.data?.role ?? "");
-  const [open, setOpen] = useState(false);
-  const [name, setName] = useState("");
-  const [startsOn, setStartsOn] = useState("");
-  const [endsOn, setEndsOn] = useState("");
-  const [err, setErr] = useState("");
-
-  async function create(e: React.FormEvent) {
-    e.preventDefault();
-    try {
-      const c = await api<{ id: string }>(`${base}/campaigns`, { method: "POST", body: JSON.stringify({ name, startsOn: startsOn || undefined, endsOn: endsOn || undefined }) });
-      router.push(`/w/${workspaceId}/b/${brandId}/campaigns/${c.id}`);
-    } catch (e) {
-      setErr((e as Error).message);
-    }
-  }
+  const create = canEdit ? <Link href={`/w/${workspaceId}/b/${brandId}/campaigns/new`}><Button><Plus size={16} aria-hidden />New campaign</Button></Link> : undefined;
 
   return (
     <div>
       <PageHeader eyebrow="Plan" title="Campaigns" description="Each campaign connects a brief, a weekly cadence, topics, drafts and their review status."
-        actions={canEdit ? <Button onClick={() => setOpen((x) => !x)} variant={open ? "secondary" : "primary"}><Plus size={16} aria-hidden />{open ? "Close" : "New campaign"}</Button> : undefined} />
-      {open && (
-        <Card className="mb-4">
-          <form onSubmit={create} className="grid gap-3 sm:grid-cols-3">
-            <Input required placeholder="Campaign name, e.g. Spring launch" value={name} onChange={(e) => setName(e.target.value)} aria-label="Name" className="sm:col-span-3" />
-            <label className="flex flex-col gap-1 text-sm">Starts<Input type="date" value={startsOn} onChange={(e) => setStartsOn(e.target.value)} /></label>
-            <label className="flex flex-col gap-1 text-sm">Ends<Input type="date" value={endsOn} onChange={(e) => setEndsOn(e.target.value)} /></label>
-            <div className="flex items-end"><Button type="submit">Create and open</Button></div>
-            {err && <p role="alert" className="text-sm text-[var(--danger)] sm:col-span-3">{err}</p>}
-          </form>
-        </Card>
-      )}
+        actions={create} />
       {list.loading && !list.data && <div className="grid gap-4 sm:grid-cols-2"><Skeleton className="h-40" /><Skeleton className="h-40" /></div>}
-      {list.data?.data.length === 0 && !open && <EmptyState title="No campaigns yet" body="Activate a strategy to create campaigns from its plan, or start one by hand." action={canEdit ? <Button onClick={() => setOpen(true)}>New campaign</Button> : undefined} />}
+      {list.data?.data.length === 0 && <EmptyState title="No campaigns yet" body="Build one step by step, or activate a strategy to create all of its campaigns." action={create} />}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         {list.data?.data.map((c) => {
           const t = c.topicCounts ?? {};

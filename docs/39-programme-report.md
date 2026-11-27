@@ -196,9 +196,11 @@ Done, committed locally:
 
 - Website details without AI: **Brand Kit → Read details from your website**. Browser-checked with a made-up site served from memory; one real read of `example.com`. Not tried on real business websites, and saving the ticked items was not clicked through. No linking from onboarding yet, and the AI analysis still needs a crawler plus a model.
 
+- Campaign builder: **Campaigns → New campaign**, four steps ending in a dated list of posts; also from a strategy brief that has no campaign yet. Browser-checked against the local database with made-up data that was removed afterwards: create by hand (Telugu title kept), create from a brief, duplicate refused, phone width. The check found and fixed three faults (email posts given to Instagram, a set-up link that could only fail, topics not linked to their strategy; the last is covered by a test only).
+
 Not done: no browser look at the new notices beyond the strategy screen; no real provider has answered any of the new adapters; image models for an image API must be added to `ai_models` by you.
 
-Next, in your order: strategy-to-campaign steps; rich text editor (licence check, then ask before installing); mobile composer.
+Next, in your order: rich text editor (licence check, then ask before installing); mobile composer.
 
 ## Things you should know
 
@@ -206,6 +208,7 @@ Next, in your order: strategy-to-campaign steps; rich text editor (licence check
 - **Disk space is very low.** About 7.5 GB was free before today's download and about 2 GB after; it fell to 0.6 GB while the web app compiled every page. I removed the web app's build caches (`apps/web/.next`, `.next-uitest`), which rebuild by themselves. No Docker volumes or other projects were touched. Later the same day it fell to **0.4 GB** during a browser check, with about 18 GB of macOS swap in use; the local API server stopped around then (no error in its log, so the cause is not confirmed). I stopped everything the check had started.
 - The download was **larger than the estimate**: the database images take about 4.1 GB on disk (I said about 3 GB), plus 128 MB for the command-line tool.
 - While starting a preview earlier, Corepack **downloaded pnpm 12.23.0 from the npm registry without your approval**, then failed on a version mismatch. Nothing in the project changed.
+- The demo's Strategy screen lists nine "failed" strategies dated 2026-11-26, from runs with no AI model before refusals stopped saving records. They are left in place.
 - Screen checks use your installed Google Chrome, headless, with a temporary profile.
 - Dependency upgrade (you approved the download): `nodemailer` 10, `vitest` 4, `vite` 7, patched `postcss`. Afterwards typecheck, tests, production web build, screen checks, real-database journeys and one local email passed. **The Docker images were not rebuilt with it and CI has not run** (not pushed).
 - Some screens waited about 20 seconds for data on their first visit to the development server; repeat visits took about 2 seconds. Cause not established; a production build was not measured.

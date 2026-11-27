@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { CHANNELS, CONTENT_TYPES, StrategyPlanSchema, addDays, checkPlan, nextMonday, type StrategyPlan } from "@arcatic/core";
@@ -76,6 +77,7 @@ function Section({ title, children, hint }: { title: string; hint?: string; chil
 }
 
 function Editor({ base, workspaceId, strategy, canEdit, onSaved }: { base: string; workspaceId: string; strategy: Strategy; canEdit: boolean; onSaved: () => void }) {
+  const { brandId } = useParams<{ brandId: string }>();
   const [plan, setPlan] = useState<StrategyPlan>(strategy.plan!);
   const [dirty, setDirty] = useState(false);
   const [msg, setMsg] = useState<{ err?: boolean; text: string }>();
@@ -83,6 +85,9 @@ function Editor({ base, workspaceId, strategy, canEdit, onSaved }: { base: strin
   const [weeksToPlan, setWeeksToPlan] = useState(1);
   const [autoApprove, setAutoApprove] = useState(false);
   const [planJob, setPlanJob] = useState<string>();
+  // activating a strategy creates its campaigns, so only briefs without one can still be set up step by step
+  const campaigns = useApi<{ data: Array<{ strategy_id: string | null; plan_key: string | null }> }>(`${base}/campaigns`);
+  const open = campaigns.data ? (strategy.plan?.campaigns ?? []).filter((c) => !campaigns.data!.data.some((x) => x.strategy_id === strategy.id && x.plan_key === c.key)) : [];
   useEffect(() => { setPlan(strategy.plan!); setDirty(false); }, [strategy.revision, strategy.plan]);
   const update = <K extends keyof StrategyPlan>(k: K, v: StrategyPlan[K]) => { setPlan((p) => ({ ...p, [k]: v })); setDirty(true); };
   const issues = useMemo(() => checkPlan(plan, { startsOn: strategy.starts_on, endsOn: strategy.ends_on }), [plan, strategy.starts_on, strategy.ends_on]);
@@ -106,6 +111,7 @@ function Editor({ base, workspaceId, strategy, canEdit, onSaved }: { base: strin
       const r = await api<{ campaigns: { created: number; kept: number } }>(`${base}/strategies/${strategy.id}/activate`, { method: "POST" });
       setMsg({ text: `Strategy is active. ${r.campaigns.created} campaign(s) created${r.campaigns.kept ? `, ${r.campaigns.kept} kept as you edited them` : ""}.` });
       onSaved();
+      void campaigns.reload();
     } catch (e) {
       setMsg({ err: true, text: (e as Error).message });
     }
@@ -161,6 +167,13 @@ function Editor({ base, workspaceId, strategy, canEdit, onSaved }: { base: strin
             { key: "offer", label: "Offer" }, { key: "cta", label: "CTA" }, { key: "channels", label: "Channels", type: "multiselect", options: channelsInPlan },
             { key: "contentTypes", label: "Content types", type: "multiselect", options: CONTENT_TYPES }, { key: "kpis", label: "KPIs", type: "list" },
           ]} />
+        {canEdit && !dirty && open.length > 0 && (
+          <p className="text-sm">Or set one up step by step, choosing its dates and posts:{" "}
+            {open.map((c, i) => (
+              <span key={c.key}>{i > 0 && " · "}<Link className="text-[var(--accent)] hover:underline" href={`/w/${workspaceId}/b/${brandId}/campaigns/new?strategy=${strategy.id}&key=${c.key}`}>{c.name || c.key}</Link></span>
+            ))}
+          </p>
+        )}
       </Section>
       <Section title="Week by week">
         <RowsEditor readOnly={ro} rows={plan.weeks} onChange={(v) => update("weeks", v)}
