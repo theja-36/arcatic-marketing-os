@@ -273,6 +273,9 @@ Not done: no browser look at the new notices beyond the strategy screen; no real
   - Needs you: nothing is served at `arcatic.vercel.app` yet, and the name is not reserved for you; a contact address for the page (`BOT_CONTACT_EMAIL`); approval to deploy.
   - Not re-checked: 43's import from a real address was run before the `robots.txt` check was added.
 
+**Publishing check** ([evidence](evidence/local-programme/publication-check-20261127.md)): the whole local history, amended commits included, holds no real credential. The empty public repository `arcatic-marketing-os` exists with secret scanning and push protection on. **Nothing pushed.**
+  - Needs you: whether to redact private infrastructure details from history before the push, what to do with the older public repository, and approval to push.
+
 Next: finish the AI items still open (guided screens, brief, document editing) once the daily limit resets.
 
 ## Things you should know

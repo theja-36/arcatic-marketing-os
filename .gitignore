@@ -3,6 +3,17 @@ node_modules
 .env.*
 !.env.example
 !.env.staging.example
+# keys and credential files, whatever they are called
+*.pem
+*.key
+*.p12
+*.pfx
+secrets.*
+*service-account*.json
+.vercel
+# source code that happens to be named "secrets"
+!packages/database/src/secrets.ts
+!packages/database/test/secrets.test.ts
 dist
 .next
 .next-uitest
