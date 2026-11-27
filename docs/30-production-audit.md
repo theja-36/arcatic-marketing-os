@@ -361,7 +361,7 @@ Documents 01–09 exist (PRD, IA, schema, API, AI workflows, integration matrix,
 | G9 | Home with performance and generated content | U | Command centre built; sample data only |
 | G10 | Analytics learning loop | P | Human-approved insights only |
 | G11 | Paid ads management | B | |
-| G12 | Mobile composing | M | |
+| G12 | Mobile composing | P | 2026-11-27: **/m → Create → Write it yourself**: text, language, pictures or video, save, send for approval, schedule or queue. Checked locally at 375 px with a stub account in dry-run (library picture; phone camera upload and a real phone not tried). One channel per draft; no AI; no editing of an existing draft |
 | G13 | Channel groups, suggested times | M | |
 
 ## 5. Dependency and licence risks

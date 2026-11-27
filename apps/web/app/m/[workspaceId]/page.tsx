@@ -10,6 +10,8 @@ import { ConfirmDialog } from "@/components/ads/ConfirmDialog";
 import { MediaThumb } from "@/components/media/MediaThumb";
 import { NotificationsBell } from "@/components/mobile/Notifications";
 import { InstallButton } from "@/components/mobile/RegisterSW";
+import { Composer } from "@/components/mobile/Composer";
+import { ProviderNotice } from "@/components/ProviderNotice";
 
 type Tab = "inbox" | "create" | "calendar" | "media" | "status";
 type InboxItem = { kind: "content_approval" | "service_delivery" | "ad_request"; id: string; brandId: string | null; brandName: string | null; title: string; subtitle: string; at: string; dueAt: string | null; canDecide: boolean; ref: { contentItemId?: string | null; campaignId?: string | null; confirm?: string | null } };
@@ -122,6 +124,19 @@ function QuickCreate({ ws }: { ws: string }) {
   );
 }
 
+function Create({ ws }: { ws: string }) {
+  const [mode, setMode] = useState<"write" | "generate">("write");
+  return (
+    <>
+      <div role="group" aria-label="How to create" className="flex gap-2 px-4 pt-4 text-sm">
+        {([["write", "Write it yourself"], ["generate", "Generate with AI"]] as const).map(([k, l]) => <button key={k} type="button" aria-pressed={mode === k} className={cn("min-h-9 rounded-full border px-3", mode === k ? "border-[var(--accent)] bg-[var(--surface-2)]" : "border-[var(--border)]")} onClick={() => setMode(k)}>{l}</button>)}
+      </div>
+      <div hidden={mode !== "write"}><Composer ws={ws} /></div>
+      {mode === "generate" && <><div className="px-4 pt-3"><ProviderNotice workspaceId={ws} need="ai" what="Generating here" /></div><QuickCreate ws={ws} /></>}
+    </>
+  );
+}
+
 function Agenda({ ws }: { ws: string }) {
   const [rows, setRows] = useState<Sched[]>([]);
   const [cursor, setCursor] = useState<string | null | undefined>(undefined);
@@ -220,6 +235,9 @@ function Hub() {
   const router = useRouter();
   const tab = (params.get("tab") as Tab) || "inbox";
   const w = useApi<{ name: string }>(`/workspaces/${ws}`);
+  // once opened, the Create tab stays mounted so a half-written post and its pictures survive a look elsewhere
+  const [composing, setComposing] = useState(false);
+  useEffect(() => { if (tab === "create") setComposing(true); }, [tab]);
   const inbox = useApi<{ counts: Record<string, number> }>(`/workspaces/${ws}/inbox`);
   const pending = inbox.data ? Object.values(inbox.data.counts).reduce((a, b) => a + b, 0) : 0;
   useEffect(() => { try { localStorage.setItem("arcatic:lastWorkspace", ws); } catch { /* private mode */ } }, [ws]);
@@ -243,7 +261,7 @@ function Hub() {
       <main id="main" className="flex-1 pb-24">
         <h1 className="sr-only">{TABS.find((t) => t.id === tab)?.label}</h1>
         {tab === "inbox" && <><ServiceUpdate ws={ws} /><Inbox ws={ws} /></>}
-        {tab === "create" && <QuickCreate ws={ws} />}
+        {composing && <div hidden={tab !== "create"}><Create ws={ws} /></div>}
         {tab === "calendar" && <Agenda ws={ws} />}
         {tab === "media" && <Media ws={ws} />}
         {tab === "status" && <Status ws={ws} />}

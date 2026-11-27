@@ -202,7 +202,9 @@ Not done: no browser look at the new notices beyond the strategy screen; no real
 
 Rich text editor: licences checked ([31](31-integration-readiness.md) §17). Tiptap is recommended (MIT, about 10.6 MB, 51 packages). **Waiting for your approval to install;** nothing was installed.
 
-Next: mobile composer.
+- Phone composer: **/m → Create → Write it yourself** (for example `http://localhost:3000/m/<workspace id>?tab=create`). Browser-checked at phone width against the local database, API and worker with the stub LinkedIn account, dry-run: write (Telugu kept), attach from the library, save, the brand's required-disclaimer rule blocked sending until fixed, send for approval, schedule. The test post was removed. Not tried: camera/file upload from this screen, the queue option, a real phone.
+
+Next: remaining original-scope gaps. These wait on your feature table for numbering.
 
 ## Things you should know
 
@@ -211,6 +213,7 @@ Next: mobile composer.
 - The download was **larger than the estimate**: the database images take about 4.1 GB on disk (I said about 3 GB), plus 128 MB for the command-line tool.
 - While starting a preview earlier, Corepack **downloaded pnpm 12.23.0 from the npm registry without your approval**, then failed on a version mismatch. Nothing in the project changed.
 - The demo's Strategy screen lists nine "failed" strategies dated 2026-11-26, from runs with no AI model before refusals stopped saving records. They are left in place.
+- The demo's media library holds test files from the video editor checks (titles starting `[CHECK]`, `check-`, and four early `video-text-o1.png` pictures saved before such pictures were hidden). They show in the pickers; nothing was deleted.
 - Screen checks use your installed Google Chrome, headless, with a temporary profile.
 - Dependency upgrade (you approved the download): `nodemailer` 10, `vitest` 4, `vite` 7, patched `postcss`. Afterwards typecheck, tests, production web build, screen checks, real-database journeys and one local email passed. **The Docker images were not rebuilt with it and CI has not run** (not pushed).
 - Some screens waited about 20 seconds for data on their first visit to the development server; repeat visits took about 2 seconds. Cause not established; a production build was not measured.
