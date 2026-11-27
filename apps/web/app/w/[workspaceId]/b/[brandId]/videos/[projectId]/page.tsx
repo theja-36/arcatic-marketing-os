@@ -54,8 +54,8 @@ export default function VideoEditor() {
   const [pick, setPick] = useState<PickFor>();
   const [job, setJob] = useState<{ id: string; label: string }>();
   const [busy, setBusy] = useState("");
-  // `at: "render"` shows the message beside the render buttons, which are far below the top of the page
-  const [msg, setMsg] = useState<{ err?: boolean; text: string; at?: "render" }>();
+  // `at` shows the message beside the buttons it is about, which are far below the top of the page
+  const [msg, setMsg] = useState<{ err?: boolean; text: string; at?: "render" | "send" }>();
   const [send, setSend] = useState({ channel: "instagram" as (typeof CHANNELS)[number], caption: "", hashtags: "" });
 
   const p = proj.data;
@@ -118,8 +118,9 @@ export default function VideoEditor() {
   const rendering = p.status === "rendering" || !!job;
   const finalCost = Math.max(1, Math.ceil(dur / 60_000)) * 0.5;
   const upToDate = !!p.output_asset_id && p.rendered_revision === revision && !dirty;
+  const blocked = v.issues.find((i) => i.severity === "error");
 
-  async function run<T>(label: string, fn: () => Promise<T>, ok?: string, at?: "render"): Promise<T | undefined> {
+  async function run<T>(label: string, fn: () => Promise<T>, ok?: string, at?: "render" | "send"): Promise<T | undefined> {
     setBusy(label);
     setMsg(undefined);
     try {
@@ -232,7 +233,7 @@ export default function VideoEditor() {
           <Button variant="secondary" className={tool} disabled={!!busy || rendering || (!dirty && title === p.title)} onClick={() => void save()}>{busy === "Saving" ? "Saving…" : "Save"}</Button>
         </div>
       </Card>
-      {msg?.at !== "render" && note}
+      {!msg?.at && note}
 
       <div className="grid gap-4 lg:grid-cols-[1fr_300px]">
         <div className="flex min-w-0 flex-col gap-4">
@@ -270,6 +271,7 @@ export default function VideoEditor() {
               <Button variant="secondary" className={tool} disabled={!!busy || rendering || !v.passed} onClick={() => void render("preview")}>Preview (free, low-res)</Button>
               <Button className={tool} disabled={!!busy || rendering || !v.passed} onClick={() => void render("final")}>Final · {finalCost} credit{finalCost === 1 ? "" : "s"}</Button>
             </div>
+            {blocked && <p className="text-sm text-[var(--danger)]">Can&apos;t render yet: {blocked.message}</p>}
             {msg?.at === "render" && note}
             <p className="text-xs text-[var(--text-muted)]">{EXPORT_PRESETS[t.preset].label}: {t.width}×{t.height}, {t.fps} fps, H.264 MP4.</p>
             {job && <JobProgress workspaceId={workspaceId} jobId={job.id} label={job.label} onDone={(j) => { setJob(undefined); void proj.reload(); setMsg(j.status === "succeeded" ? { text: job.label === "Rendering preview" ? "Preview ready." : "Final video ready.", at: "render" } : { err: true, text: j.error?.message ?? "Render failed.", at: "render" }); }} />}
@@ -281,7 +283,7 @@ export default function VideoEditor() {
             <h3 className="font-semibold">Send to content</h3>
             {p.content_item_id && <Link className="text-sm text-[var(--accent)] hover:underline" href={`/w/${workspaceId}/b/${brandId}/content/${p.content_item_id}`}>Open the post for this video →</Link>}
             {!upToDate ? <p className="text-sm text-[var(--text-muted)]">Render the final video first; it then goes through review and scheduling like any post.</p> : (
-              <form className="flex flex-col gap-2 text-sm" onSubmit={(e) => { e.preventDefault(); void run("Sending", () => api<{ contentItemId: string }>(`${base}/video-projects/${projectId}/send-to-content`, { method: "POST", body: JSON.stringify(send) }).then(() => proj.reload()), "Sent. Review the caption and submit it for approval."); }}>
+              <form className="flex flex-col gap-2 text-sm" onSubmit={(e) => { e.preventDefault(); void run("Sending", () => api<{ contentItemId: string }>(`${base}/video-projects/${projectId}/send-to-content`, { method: "POST", body: JSON.stringify(send) }).then(() => proj.reload()), "Sent. Review the caption and submit it for approval.", "send"); }}>
                 <select className="h-9 rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] px-2" value={send.channel} onChange={(e) => setSend({ ...send, channel: e.target.value as typeof send.channel })} aria-label="Channel">
                   {CHANNELS.map((c) => <option key={c} value={c}>{c}</option>)}
                 </select>
@@ -290,6 +292,7 @@ export default function VideoEditor() {
                 <Button type="submit" disabled={!!busy}>{p.content_item_id ? "Send again as a new post" : "Send to content"}</Button>
               </form>
             )}
+            {msg?.at === "send" && note}
           </Card>
         </div>
       </div>

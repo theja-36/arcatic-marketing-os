@@ -1,23 +1,10 @@
 "use client";
 import { overlayRenderKey, type Overlay, type Timeline } from "@arcatic/core";
 import { uploadFile } from "@/lib/upload";
+import { wrap } from "@/lib/wrap-text";
 
 /** CSS font stack used both on the editor stage and when drawing the PNG, so they match. */
 export const fontStack = (family?: string) => `${family ? `"${family}", ` : ""}"Noto Sans Telugu", "Noto Sans", system-ui, sans-serif`;
-
-function wrap(ctx: CanvasRenderingContext2D, text: string, maxWidth: number): string[] {
-  const lines: string[] = [];
-  for (const para of text.split("\n")) {
-    let line = "";
-    for (const word of para.split(/\s+/).filter(Boolean)) {
-      const next = line ? `${line} ${word}` : word;
-      if (ctx.measureText(next).width <= maxWidth || !line) line = next;
-      else { lines.push(line); line = word; }
-    }
-    lines.push(line);
-  }
-  return lines;
-}
 
 /**
  * Draw a text overlay at export size with the browser's text shaper (correct for Telugu and
