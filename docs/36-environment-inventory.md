@@ -23,7 +23,7 @@ Names only. **Never put values in chat or git.** `.env.staging.example` is the t
 | `ADS_MODE` | `dry_run` | `live` can spend money |
 | `DATA_PURGE_MODE` | `dry_run` | `live` permanently removes data |
 | `EMAIL_MODE`, `EMAIL_ALLOWLIST` | `off`, or allowlist | `all` emails anyone |
-| `AI_MONTHLY_SPEND_LIMIT_USD`, `AI_WORKSPACE_MONTHLY_SPEND_LIMIT_USD` | Set a number; `0` pauses | Empty = **no limit** |
+| `AI_MONTHLY_SPEND_LIMIT_USD`, `AI_WORKSPACE_MONTHLY_SPEND_LIMIT_USD` | Set a number; `0` pauses | Empty = **no limit**. Covers text generation only, not embeddings or image APIs. With a limit set, a configured model without a stated price is refused |
 
 ## Operational
 
@@ -39,11 +39,11 @@ Names only. **Never put values in chat or git.** `.env.staging.example` is the t
 
 | Feature | Names |
 |---|---|
-| AI text | `ANTHROPIC_API_KEY`, `ARCATIC_MODEL_ECONOMY`, `_STANDARD`, `_PREMIUM` |
-| Embeddings | `EMBEDDINGS_PROVIDER`, `EMBEDDINGS_MODEL`, `VOYAGE_API_KEY` or `EMBEDDINGS_URL`, `EMBEDDINGS_API_KEY` |
+| AI text | `ANTHROPIC_API_KEY`; or `AI_PROVIDER=openai_compatible` with `AI_BASE_URL`, `AI_MODEL`, `AI_API_KEY`, `AI_PRICE_INPUT_USD_PER_M`, `AI_PRICE_OUTPUT_USD_PER_M`. Optional: `ARCATIC_MODEL_ECONOMY`, `_STANDARD`, `_PREMIUM` |
+| Embeddings | `EMBEDDINGS_PROVIDER`, `EMBEDDINGS_MODEL`, `VOYAGE_API_KEY` or `EMBEDDINGS_URL`, `EMBEDDINGS_API_KEY`. `EMBEDDINGS_PROVIDER=openai_compatible` must return 1024 numbers |
 | Website reading | `FIRECRAWL_URL`, `FIRECRAWL_API_KEY` |
 | Documents, transcription | `DOCLING_SERVICE_URL`, `DOCLING_API_KEY`, `WHISPER_URL`, `WHISPER_MODEL`, `WHISPER_API_KEY` |
-| Images, video | `COMFYUI_URL`, `COMFYUI_SHARED_SECRET`, `FFMPEG_PATH`, `FFPROBE_PATH`, `RENDER_FONT_FILE` |
+| Images, video | `COMFYUI_URL`, `COMFYUI_SHARED_SECRET`, or `IMAGE_API_BASE_URL`, `IMAGE_API_KEY` (plus an `ai_models` row with provider `other`); `FFMPEG_PATH`, `FFPROBE_PATH`, `RENDER_FONT_FILE` |
 | Email | `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, `EMAIL_FROM` |
 | Push | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`, `PUSH_RECEIPT_SECRET` |
 | Publishing, analytics | `POSTIZ_URL`, `MATOMO_URL` |

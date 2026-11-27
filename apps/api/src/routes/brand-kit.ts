@@ -6,7 +6,7 @@ import {
 import { Hono, type Context } from "hono";
 import { z } from "zod";
 import { body, check, idempotencyKey } from "../http.js";
-import { startCostedJob } from "../job-start.js";
+import { startCostedJob, assertProvider } from "../job-start.js";
 import { requirePermission as can } from "../middleware/workspace.js";
 import type { ApiDeps, AppEnv } from "../types.js";
 
@@ -116,6 +116,10 @@ export const brandKitRoutes = (deps: ApiDeps) => {
     const url = input.url ?? brand.website_url;
     if (!url) throw new AppError("validation_failed", "Add the brand's website first.");
     const safe = await assertSafeUrl(url, { resolve });
+
+    // analysis reads the pages through the crawler, then summarises them with the AI model
+    assertProvider(deps, "ingest.url");
+    assertProvider(deps, "brand.extract");
 
     // record the ownership attestation (docs/06 scraping policy)
     const ob = await c.get("db").from("brand_onboarding").upsert(

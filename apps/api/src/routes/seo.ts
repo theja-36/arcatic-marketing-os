@@ -6,7 +6,7 @@ import { lookup } from "node:dns/promises";
 import { Hono, type Context } from "hono";
 import { z } from "zod";
 import { body, check, idempotencyKey, ok } from "../http.js";
-import { startCostedJob } from "../job-start.js";
+import { startCostedJob, assertProvider } from "../job-start.js";
 import { requirePermission as can } from "../middleware/workspace.js";
 import type { ApiDeps, AppEnv } from "../types.js";
 
@@ -72,6 +72,7 @@ export const seoRoutes = (deps: ApiDeps) => {
       if (conn.brand_id && conn.brand_id !== b.id) throw new AppError("forbidden", "That Google Ads account belongs to another brand.");
       if (!deps.ads) throw new AppError("conflict", "The ads-sync service isn't configured, so Keyword Planner is unavailable.");
     }
+    assertProvider(deps, "research.keywords");
     const set = check(await svc().from("keyword_sets").insert({
       workspace_id: ws(c), brand_id: b.id, name: i.name, seeds: i.seeds, seed_url: i.seedUrl ?? null, language: i.language ?? b.languages?.[0] ?? "en", geo: i.geo,
       source: i.connectionId ? "google_ads_keyword_planner" : "ai_suggested", status: "running", created_by: actor(c),
@@ -79,6 +80,10 @@ export const seoRoutes = (deps: ApiDeps) => {
     const res = await startCostedJob(deps, c, {
       idempotencyKey: idempotencyKey(c), kind: "research.keywords", brandId: b.id, cost: estimateCredits({ kind: "research.keywords" }), input: { keywordSetId: set.id },
       start: (s, a) => s.keywordResearch({ ...a, workspaceId: ws(c), brandId: b.id, keywordSetId: set.id, connectionId: i.connectionId ?? undefined, locationIds: i.locationIds, languageId: i.languageId }),
+    }).catch(async (e) => {
+      // nothing will ever fill this set (no credits, queue down …): don't leave it on "running"
+      ok(await svc().from("keyword_sets").delete().eq("id", set.id));
+      throw e;
     });
     if (res.replay) { ok(await svc().from("keyword_sets").delete().eq("id", set.id)); return c.json({ job: res.job }, 202); }
     if (res.job) ok(await svc().from("keyword_sets").update({ generation_job_id: res.job.id }).eq("id", set.id));

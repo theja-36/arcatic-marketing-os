@@ -7,6 +7,7 @@ import { Button, Card, Input, cn } from "@arcatic/ui";
 import { api, ApiError } from "@/lib/api";
 import { supabase } from "@/lib/supabase";
 import { useApi } from "@/lib/use-api";
+import { ProviderNotice } from "@/components/ProviderNotice";
 import { BrandTabs } from "@/components/BrandTabs";
 import { JobProgress } from "@/components/plan/JobProgress";
 
@@ -95,6 +96,7 @@ function Create() {
         <h1 className="text-xl font-semibold">Create <Link href={`/w/${workspaceId}/b/${brandId}/create`} className="ml-2 text-sm font-normal text-[var(--accent)] hover:underline">← guided wizards</Link></h1>
         <div className="mt-3"><BrandTabs workspaceId={workspaceId} brandId={brandId} /></div>
       </div>
+      <ProviderNotice workspaceId={workspaceId} need={def.category === "image" ? "comfyui" : "ai"} what="Creating this" />
       {GROUPS.map((g) => (
         <section key={g.label}>
           <h2 className="mb-2 text-sm font-medium text-[var(--text-muted)]">{g.label}</h2>

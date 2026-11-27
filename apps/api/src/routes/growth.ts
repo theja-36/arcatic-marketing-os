@@ -6,7 +6,7 @@ import {
 import { Hono, type Context } from "hono";
 import { z } from "zod";
 import { body, check, idempotencyKey, ok, parse } from "../http.js";
-import { startCostedJob } from "../job-start.js";
+import { startCostedJob, assertProvider } from "../job-start.js";
 import { requirePermission as can } from "../middleware/workspace.js";
 import type { ApiDeps, AppEnv } from "../types.js";
 
@@ -122,6 +122,7 @@ export const growthRoutes = (deps: ApiDeps) => {
       ref = { kind: "content", id: it.id, title: it.title ?? CONTENT_TYPE_DEFS[it.type as ContentType]?.label ?? "Content", url: null, sourceType: it.type };
     }
     const outputs = i.outputs.map((id) => { const o = repurposeOutputById(id)!; return { outputId: id, type: o.type, channel: o.channel ?? null, status: "queued" }; });
+    assertProvider(deps, "repurpose");
     const run = check(await svc().from("repurpose_runs").insert({
       workspace_id: ws(c), brand_id: brandId(c), project_id: projectId, source_kind: ref.kind, source_id: ref.kind === "source" ? ref.id : null, source_item_id: ref.kind === "content" ? ref.id : null,
       source_ref: ref, outputs, language: i.language ?? await brandLanguage(c), created_by: actor(c),

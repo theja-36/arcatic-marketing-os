@@ -186,6 +186,18 @@ In order. Gates and pass marks: [38](38-launch-gates.md).
 
 Still unverified from before, with no further manual tests requested: push click on a closed desktop app and Android. Large-media tests stay blocked on the free database plan.
 
+## Checkpoint 2026-11-27
+
+Done, committed locally:
+
+- Video editor pass: Telugu text, image and logo overlays, trim, split, reorder and audio replace checked in the browser against real renders; render errors now show beside the Render button ([evidence](evidence/local-ffmpeg/20261126-editor.md)). Word wrapping for long words and the "Send to content" message position are covered by code and a test only.
+- [00](00-original-feature-list.md) created. **Your feature table has not arrived**, so nothing is mapped to your numbers.
+- AI adapters (tests only, **no real or paid call made**): text, embeddings and images can use Anthropic or an OpenAI-compatible service; without one the screens say so and the work is refused before anything is saved or any credit held.
+
+Not done: no browser look at the new notices beyond the strategy screen; no real provider has answered any of the new adapters; image models for an image API must be added to `ai_models` by you.
+
+Next, in your order: website reading and business profile; strategy-to-campaign steps; rich text editor (licence check, then ask before installing); mobile composer.
+
 ## Things you should know
 
 - **The design editor was placing layers wrongly** (audit D-23, now fixed): text, shapes and pictures sat up and left of where the design puts them, and exported images came out the same way. Re-export any image made with it before 2026-11-26.

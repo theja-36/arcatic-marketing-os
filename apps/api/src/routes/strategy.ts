@@ -4,7 +4,7 @@ import {
 } from "@arcatic/core";
 import { Hono, type Context } from "hono";
 import { body, check, idempotencyKey, parse } from "../http.js";
-import { startCostedJob } from "../job-start.js";
+import { startCostedJob, assertProvider } from "../job-start.js";
 import { requirePermission as can } from "../middleware/workspace.js";
 import type { ApiDeps, AppEnv } from "../types.js";
 
@@ -54,6 +54,7 @@ export const strategyRoutes = (deps: ApiDeps) => {
     const channels = input.channels?.length ? input.channels : (answers.channels ?? []).filter((ch) => ch !== "website");
     if (!channels.length) throw new AppError("validation_failed", "Choose at least one channel.", { details: [{ path: "channels", message: "required" }] });
 
+    assertProvider(deps, "strategy.generate");
     const s = check(await deps.serviceDb().from("strategies").insert({
       workspace_id: ws, brand_id: b.id, title: input.title ?? `Plan ${weeks[0]} – ${addDays(weeks.at(-1)!, 6)}`, status: "generating",
       starts_on: weeks[0], ends_on: addDays(weeks.at(-1)!, 6), inputs: { ...input, channels }, created_by: actor(c),

@@ -75,7 +75,8 @@ for (const k of ["SUPABASE_URL", "NEXT_PUBLIC_SUPABASE_URL", "APP_URL", "NEXT_PU
 }
 if (env.SUPABASE_URL && env.NEXT_PUBLIC_SUPABASE_URL && env.SUPABASE_URL !== env.NEXT_PUBLIC_SUPABASE_URL) add("safety", "Supabase URLs agree", "FAIL", "SUPABASE_URL ≠ NEXT_PUBLIC_SUPABASE_URL");
 add("safety", "EMAIL_MODE is not 'all'", env.EMAIL_MODE === "all" ? "FAIL" : ["allowlist", "off"].includes(env.EMAIL_MODE ?? "") ? "PASS" : "FAIL", `EMAIL_MODE=${env.EMAIL_MODE ?? "(unset)"}`);
-add("safety", "AI spending is capped", !env.ANTHROPIC_API_KEY || env.AI_MONTHLY_SPEND_LIMIT_USD ? "PASS" : "FAIL", env.AI_MONTHLY_SPEND_LIMIT_USD ? "limit set" : env.ANTHROPIC_API_KEY ? "AI key present without AI_MONTHLY_SPEND_LIMIT_USD" : "no AI key");
+const aiOn = Boolean(env.ANTHROPIC_API_KEY) || env.AI_PROVIDER === "openai_compatible";
+add("safety", "AI spending is capped", !aiOn || env.AI_MONTHLY_SPEND_LIMIT_USD ? "PASS" : "FAIL", env.AI_MONTHLY_SPEND_LIMIT_USD ? "limit set" : aiOn ? "text model configured without AI_MONTHLY_SPEND_LIMIT_USD" : "no text model");
 for (const k of ["PUBLISH_MODE", "ADS_MODE", "DATA_PURGE_MODE"]) add("safety", `${k} is not 'live'`, !env[k] || env[k] === "dry_run" ? "PASS" : "FAIL", `${k}=${env[k] || "(unset: dry run)"}`);
 const allow = (env.EMAIL_ALLOWLIST ?? "").split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);
 const publicMail = allow.filter((d) => !d.includes("@")).filter((d) => /^(gmail|googlemail|outlook|hotmail|live|yahoo|icloud|proton|protonmail|aol)\./.test(d) || /^(gmail|yahoo|outlook)\.com$/.test(d));

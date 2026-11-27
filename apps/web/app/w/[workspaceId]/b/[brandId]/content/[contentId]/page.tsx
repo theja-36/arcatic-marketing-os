@@ -9,6 +9,7 @@ import { supabase } from "@/lib/supabase";
 import { useApi } from "@/lib/use-api";
 import { useSignedUrl } from "@/lib/media";
 import { downloadFromApi } from "@/lib/download";
+import { ProviderNotice } from "@/components/ProviderNotice";
 import { BrandTabs } from "@/components/BrandTabs";
 import { JobProgress } from "@/components/plan/JobProgress";
 import { BlockEditor } from "@/components/content/BlockEditor";
@@ -235,6 +236,7 @@ export default function Editor() {
             <Card className="flex flex-col gap-3">
               <h3 className="font-semibold">AI tools</h3>
               <p className="text-xs text-[var(--text-muted)]">{selected.size ? `Applies to ${selected.size} selected block(s).` : "Applies to all blocks you haven't locked."} Your edits are kept when regenerating.</p>
+              <ProviderNotice workspaceId={workspaceId} need="ai" what="Regenerating or editing with AI" />
               <div className="flex gap-2">
                 <Input placeholder="Direction, e.g. more festive" value={focus} onChange={(e) => setFocus(e.target.value)} aria-label="Regeneration focus" />
                 <Button variant="secondary" disabled={!!job || dirty} onClick={() => startJob("regenerate", { focus: focus || undefined, blockIds }, "Regenerating")}>Regenerate</Button>

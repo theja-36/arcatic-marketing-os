@@ -5,6 +5,7 @@ import { CHANNELS, CONTENT_TYPES, StrategyPlanSchema, addDays, checkPlan, nextMo
 import { Badge, Button, Card, EmptyState, Input, cn } from "@arcatic/ui";
 import { api, ApiError } from "@/lib/api";
 import { useApi } from "@/lib/use-api";
+import { ProviderNotice } from "@/components/ProviderNotice";
 import { BrandTabs } from "@/components/BrandTabs";
 import { JobProgress } from "@/components/plan/JobProgress";
 import { RowsEditor } from "@/components/plan/RowsEditor";
@@ -235,6 +236,7 @@ export default function StrategyPage() {
         <h1 className="text-xl font-semibold">Strategy</h1>
         <div className="mt-3"><BrandTabs workspaceId={workspaceId} brandId={brandId} /></div>
       </div>
+      <ProviderNotice workspaceId={workspaceId} need="ai" what="Writing a strategy or planning topics" />
       <div className="flex flex-wrap items-center gap-2">
         {list.data?.data.map((s) => (
           <button key={s.id} onClick={() => router.push(`?s=${s.id}`)} className={cn("rounded-md border px-3 py-1.5 text-sm", s.id === selectedId ? "border-[var(--accent)]" : "border-[var(--border)]")}>

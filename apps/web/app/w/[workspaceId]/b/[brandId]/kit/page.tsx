@@ -12,6 +12,7 @@ import { ListSection } from "@/components/kit/ListSection";
 import { History } from "@/components/kit/History";
 import { IdentityPreview } from "@/components/kit/IdentityPreview";
 import { TABS } from "@/components/kit/fields";
+import { ProviderNotice } from "@/components/ProviderNotice";
 import { BrandTabs } from "@/components/BrandTabs";
 
 type KitResponse = {
@@ -119,6 +120,7 @@ export default function BrandKitPage() {
       </div>
 
       <BrandTabs workspaceId={workspaceId} brandId={brandId} />
+      <ProviderNotice workspaceId={workspaceId} need="ai" what="Analysing your website" />
 
       {analysisJob && <AnalysisProgress workspaceId={workspaceId} jobId={analysisJob} onDone={() => { setAnalysisJob(null); void reload(); }} />}
 

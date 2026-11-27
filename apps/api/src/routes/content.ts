@@ -262,8 +262,9 @@ export const contentRoutes = (deps: ApiDeps) => {
       const im = g.image;
       const safe = checkImagePrompt(im.prompt);
       if (!safe.ok) throw new AppError("validation_failed", safe.reason);
-      const model = check(await c.get("db").from("ai_models").select("key, enabled, commercial_use, kind").eq("key", im.modelKey).maybeSingle()) as { enabled: boolean; commercial_use: boolean; kind: string } | null;
+      const model = check(await c.get("db").from("ai_models").select("key, provider, enabled, commercial_use, kind").eq("key", im.modelKey).maybeSingle()) as { provider: string; enabled: boolean; commercial_use: boolean; kind: string } | null;
       if (!model || model.kind !== "image" || !model.enabled || !model.commercial_use) throw new AppError("validation_failed", `${im.modelKey} isn't available for commercial use here.`);
+      if (deps.imageBackends && !deps.imageBackends[model.provider]) throw new AppError("not_configured", `The service for ${im.modelKey} is not configured here, so no image can be made.`, { details: { provider: "comfyui" } });
       if (g.type === "product_photo" && !im.productAssetId) throw new AppError("validation_failed", "Choose the product photo to restyle.");
       const res = await startCostedJob(deps, c, {
         idempotencyKey: key, kind: `generate.${g.type}`, brandId: brandId(c), cost: contentCost(g.type, { count: g.type === "product_photo" ? 1 : im.count }),

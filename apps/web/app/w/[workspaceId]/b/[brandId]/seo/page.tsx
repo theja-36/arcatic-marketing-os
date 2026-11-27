@@ -6,6 +6,7 @@ import { Badge, Button, Card, Input, cn } from "@arcatic/ui";
 import { api, ApiError } from "@/lib/api";
 import { supabase } from "@/lib/supabase";
 import { useApi } from "@/lib/use-api";
+import { ProviderNotice } from "@/components/ProviderNotice";
 import { BrandTabs } from "@/components/BrandTabs";
 import { JobProgress } from "@/components/plan/JobProgress";
 
@@ -104,6 +105,7 @@ export default function SeoPage() {
         <h1 className="text-xl font-semibold">SEO & answer engines</h1>
         <div className="mt-3"><BrandTabs workspaceId={workspaceId} brandId={brandId} /></div>
       </div>
+      <ProviderNotice workspaceId={workspaceId} need="ai" what="Keyword research, competitor analysis and article drafting" />
       <p className="text-sm text-[var(--text-muted)]">Find what people search for, see what competitors cover, then write articles that answer the question directly, back their claims with your sources and link to your own pages. Search volumes come only from Google Keyword Planner (when a Google Ads account is connected); AI suggestions have no numbers.</p>
       {msg && <p className={cn("text-sm", msg.err ? "text-[var(--danger)]" : "text-[var(--success)]")} role="status">{msg.text}</p>}
       {job && <JobProgress workspaceId={workspaceId} jobId={job.id} label={job.label} onDone={(j) => { const after = job.after; setJob(undefined); void sets.reload(); void comps.reload(); if (j.status === "succeeded") after?.(j.output); else setMsg({ err: true, text: j.error?.message ?? "It didn't finish." }); }} />}

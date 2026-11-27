@@ -6,6 +6,7 @@ import { CONTENT_TYPE_DEFS, missingFields, wizardById, wizardDefaults, wizardToR
 import { Button, Card, Input, cn } from "@arcatic/ui";
 import { api, ApiError } from "@/lib/api";
 import { useApi } from "@/lib/use-api";
+import { ProviderNotice } from "@/components/ProviderNotice";
 import { BrandTabs } from "@/components/BrandTabs";
 import { JobProgress } from "@/components/plan/JobProgress";
 import { MediaPicker } from "@/components/media/MediaPicker";
@@ -112,6 +113,7 @@ function Wizard() {
         <h1 className="text-xl font-semibold"><Link href={`/w/${workspaceId}/b/${brandId}/create`} className="text-[var(--text-muted)] hover:underline">Create</Link> / {w.label}</h1>
         <div className="mt-3"><BrandTabs workspaceId={workspaceId} brandId={brandId} /></div>
       </div>
+      <ProviderNotice workspaceId={workspaceId} need="ai" what="This guide" />
       <ol className="flex flex-wrap gap-2 text-xs" aria-label="Steps">
         {steps.map((s, i) => <li key={s.title} className={cn("rounded-full border px-3 py-1", i === step ? "border-[var(--accent)] font-medium" : i < step ? "border-[var(--border)] text-[var(--text-muted)]" : "border-dashed border-[var(--border)] text-[var(--text-muted)]")}>{i + 1}. {s.title}</li>)}
       </ol>

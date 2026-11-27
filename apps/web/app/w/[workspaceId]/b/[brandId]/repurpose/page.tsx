@@ -7,6 +7,7 @@ import { Badge, Button, Card, Input, cn } from "@arcatic/ui";
 import { api, ApiError } from "@/lib/api";
 import { supabase } from "@/lib/supabase";
 import { useApi } from "@/lib/use-api";
+import { ProviderNotice } from "@/components/ProviderNotice";
 import { BrandTabs } from "@/components/BrandTabs";
 import { JobProgress } from "@/components/plan/JobProgress";
 
@@ -82,6 +83,7 @@ function Repurpose() {
         <h1 className="text-xl font-semibold">Repurpose</h1>
         <div className="mt-3"><BrandTabs workspaceId={workspaceId} brandId={brandId} /></div>
       </div>
+      <ProviderNotice workspaceId={workspaceId} need="ai" what="Repurposing" />
       <p className="text-sm text-[var(--text-muted)]">One video, document, web page or article becomes many channel-specific pieces. Arcatic reads the source once, then writes each piece from it; every piece links back to the source and cites the passages it used.</p>
 
       <div className="grid gap-4 lg:grid-cols-2">

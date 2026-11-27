@@ -15,8 +15,19 @@ const PRICES: Record<string, (promptTokens: number) => Price> = {
     : { input: 0.5, cacheWrite: 0.625, cacheRead: 0.05, output: 2.5 },
 };
 
+/** For another provider the operator states the price; we never assume one. Cached input is charged at the full input price. */
+function configuredPrice(model: string, env: Record<string, string | undefined>): { input: number; output: number } | null {
+  if (env.AI_PROVIDER !== "openai_compatible") return null;
+  const input = Number(env.AI_PRICE_INPUT_USD_PER_M?.trim() || NaN);
+  const output = Number(env.AI_PRICE_OUTPUT_USD_PER_M?.trim() || NaN);
+  const ours = [env.AI_MODEL, env.ARCATIC_MODEL_ECONOMY, env.ARCATIC_MODEL_STANDARD, env.ARCATIC_MODEL_PREMIUM].includes(model);
+  return ours && Number.isFinite(input) && input >= 0 && Number.isFinite(output) && output >= 0 ? { input, output } : null;
+}
+
 /** Micro-dollars (USD per million tokens × tokens). null when the model's price isn't known: never guessed. */
-export function estimateCostUsdMicros(model: string, u: GenerateUsage): number | null {
+export function estimateCostUsdMicros(model: string, u: GenerateUsage, env: Record<string, string | undefined> = process.env): number | null {
+  const configured = configuredPrice(model, env);
+  if (configured) return Math.round((u.inputTokens + u.cacheReadTokens + u.cacheWriteTokens) * configured.input + u.outputTokens * configured.output);
   const key = Object.keys(PRICES).find((k) => model === k || (model.startsWith(`${k}-`) && /^\d+$/.test(model.slice(k.length + 1))));
   if (!key) return null;
   const p = PRICES[key]!(u.inputTokens + u.cacheReadTokens + u.cacheWriteTokens);

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { Button, Input, cn } from "@arcatic/ui";
 import { supabase } from "@/lib/supabase";
 import { useApi } from "@/lib/use-api";
+import { ProviderNotice } from "@/components/ProviderNotice";
 import { BrandTabs } from "@/components/BrandTabs";
 import { AddSource } from "@/components/knowledge/AddSource";
 import { KnowledgeSearch } from "@/components/knowledge/Search";
@@ -44,6 +45,7 @@ export default function KnowledgePage() {
         <h1 className="text-xl font-semibold">{brand.data?.name ?? "Brand"}</h1>
         <div className="mt-3"><BrandTabs workspaceId={workspaceId} brandId={brandId} /></div>
       </div>
+      <ProviderNotice workspaceId={workspaceId} need="firecrawl" what="Importing a web page or a whole site" />
 
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex gap-1">

@@ -8,6 +8,7 @@ import { api, ApiError } from "@/lib/api";
 import { supabase } from "@/lib/supabase";
 import { useApi } from "@/lib/use-api";
 import { LoadFailed } from "@/components/LoadFailed";
+import { ProviderNotice } from "@/components/ProviderNotice";
 import { BrandTabs } from "@/components/BrandTabs";
 import { ConfirmDialog } from "@/components/ads/ConfirmDialog";
 import { OBJECTIVES, money, statusTone } from "@/components/ads/format";
@@ -106,6 +107,7 @@ export default function CampaignPage() {
         </div>
         <div className="mt-3"><BrandTabs workspaceId={workspaceId} brandId={brandId} /></div>
       </div>
+      <ProviderNotice workspaceId={workspaceId} need="ai" what="Drafting the brief, audience and copy" />
       {c.last_error && <p className="text-sm text-[var(--danger)]">{c.last_error}</p>}
       {msg && <p className={cn("text-sm", msg.err ? "text-[var(--danger)]" : "text-[var(--success)]")} role="status">{msg.text}</p>}
       {job && <JobProgress workspaceId={workspaceId} jobId={job} label="Drafting brief, audience and copy" onDone={() => { setJob(undefined); void reload(); }} />}

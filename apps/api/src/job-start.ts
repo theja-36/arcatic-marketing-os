@@ -11,6 +11,18 @@ import { DEFAULT_LIMITS, enforce } from "./middleware/rate-limit.js";
 type JobRow = { id: string; kind: string; status: string };
 
 /**
+ * Refuses work whose provider isn't configured. Routes that save a record before starting a job
+ * call this first, so a refused request leaves nothing behind.
+ */
+export function assertProvider(deps: ApiDeps, kind: string): void {
+  const need = requiredProvider(kind);
+  if (need && deps.providers && !deps.providers[need]) {
+    const row = providerRows(process.env, null).find((r) => r.key === need);
+    throw new AppError("not_configured", `${row?.label ?? need} is not configured in this environment, so this can't run. ${row?.setup ?? ""}`.trim(), { details: { provider: need } });
+  }
+}
+
+/**
  * The one way the API starts paid background work:
  * replay check → reserve credits (idempotent) → job row → Temporal start (workflowId = job id).
  * If the start fails, credits are released and the job is marked failed.
@@ -40,12 +52,7 @@ export async function startCostedJob(
   const prior = await existing();
   if (prior) return { job: prior, credits: null, replay: true };   // replays are free: they start nothing
   enforce(c, c.get("limiter"), `j:${ws}`, (deps.rateLimits ?? DEFAULT_LIMITS).jobStarts);
-  // refuse up front (no credits held, no job row) when the provider this kind of work needs isn't configured
-  const need = requiredProvider(opts.kind);
-  if (need && deps.providers && !deps.providers[need]) {
-    const row = providerRows(process.env, null).find((r) => r.key === need);
-    throw new AppError("not_configured", `${row?.label ?? need} is not configured in this environment, so this can't run. ${row?.setup ?? ""}`.trim(), { details: { provider: need } });
-  }
+  assertProvider(deps, opts.kind);   // refuse up front: no credits held, no job row
   if (opts.cost.max > 0) await assertCanSpend(deps, ws);   // trial ended / overdue / cancelled → no new paid work
 
   const jobId = randomUUID();

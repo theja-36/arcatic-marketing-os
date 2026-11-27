@@ -2,13 +2,16 @@ import { ApplicationFailure, Context } from "@temporalio/activity";
 import { buildImagePrompt, checkImagePrompt, sdxlSize } from "@arcatic/ai";
 import { AppError, docFrom, fromDbError, imageDimensions, sniffFile, IMAGE_KINDS } from "@arcatic/core";
 import type { Db } from "@arcatic/database";
-import { ComfyUiClient, img2imgGraph, txt2imgGraph } from "@arcatic/integrations";
+import { ComfyUiClient, img2imgGraph, txt2imgGraph, type OpenAiCompatibleImages } from "@arcatic/integrations";
 import type { GenerateContentResult, GenerateImageInput } from "./contracts.js";
 import { activeBrandContext, presetSize } from "./content-activity.js";
 
 export interface ImageDeps {
   db: Db;
-  comfy: ComfyUiClient;
+  /** ComfyUI, for models registered with provider "comfyui". null: not configured. */
+  comfy: ComfyUiClient | null;
+  /** an OpenAI-style image service, for models registered with provider "other". null: not configured. */
+  imageApi?: OpenAiCompatibleImages | null;
   pollMs?: number;
 }
 
@@ -24,11 +27,13 @@ async function wrap<T>(fn: () => Promise<T>): Promise<T> {
 /** Deterministic seed from the job id (repeatable on retry, different per job). */
 const seedFrom = (id: string) => [...id.replace(/-/g, "")].reduce((h, c) => (h * 31 + parseInt(c, 16)) % 2_147_483_647, 7);
 
-export function createImageActivities({ db, comfy, pollMs = 3000 }: ImageDeps) {
+export function createImageActivities({ db, comfy, imageApi = null, pollMs = 3000 }: ImageDeps) {
+  const notConfigured = (what: string) => new AppError("not_configured", `${what} is not configured, so no image was made.`, { retryable: false });
   return {
     /**
-     * Prompt check → licence check → ComfyUI (idempotent: the job id is the ComfyUI prompt id)
-     * → poll with heartbeats → store outputs as media assets → content version.
+     * Prompt check → licence check → the model's service → store outputs as media assets → content version.
+     * ComfyUI: idempotent (the job id is the ComfyUI prompt id), polled with heartbeats.
+     * Image API: one request, never repeated, because it may be billed.
      */
     async generateImage(input: GenerateImageInput): Promise<GenerateContentResult & { assetIds: string[] }> {
       return wrap(async () => {
@@ -37,7 +42,7 @@ export function createImageActivities({ db, comfy, pollMs = 3000 }: ImageDeps) {
 
         const safe = checkImagePrompt(input.prompt);
         if (!safe.ok) throw new AppError("validation_failed", safe.reason);
-        const model = await db.from("ai_models").select("key, checkpoint, enabled, commercial_use, kind, default_params, license").eq("key", input.modelKey).single();
+        const model = await db.from("ai_models").select("key, provider, checkpoint, enabled, commercial_use, kind, default_params, license").eq("key", input.modelKey).single();
         if (model.error) throw new AppError("validation_failed", `Unknown image model ${input.modelKey}.`);
         if (model.data.kind !== "image" || !model.data.enabled || !model.data.commercial_use || !model.data.checkpoint) {
           throw new AppError("validation_failed", `${input.modelKey} isn't available for commercial use here.`);
@@ -56,54 +61,73 @@ export function createImageActivities({ db, comfy, pollMs = 3000 }: ImageDeps) {
         };
 
         const ctx = Context.current();
-        let job = await comfy.job(input.jobId);
-        if (!job) {
-          let graph: Record<string, unknown>;
-          if (isProduct) {
-            if (!input.productAssetId) throw new AppError("validation_failed", "Choose the product photo to restyle.");
-            const a = await db.from("media_assets").select("storage_path, kind, status").eq("workspace_id", input.workspaceId).eq("id", input.productAssetId).single();
-            if (a.error || a.data.kind !== "image" || a.data.status !== "ready") throw new AppError("validation_failed", "The product photo must be a ready image.");
-            const f = await db.storage.from("media").download(a.data.storage_path as string);
-            if (f.error) throw new AppError("upstream_error", "Could not read the product photo.", { retryable: true });
-            const up = await comfy.uploadImage(new Uint8Array(await f.data.arrayBuffer()), `${input.jobId}.png`);
-            graph = img2imgGraph({ ...base, inputImage: up.subfolder ? `${up.subfolder}/${up.name}` : up.name, denoise: input.denoise ?? 0.55 });
-          } else {
-            graph = txt2imgGraph({ ...base, width: size.width, height: size.height, batch: Math.max(1, Math.min(4, input.count)) });
+        let produced: Uint8Array[];
+        if (model.data.provider === "other") {
+          if (!imageApi) throw notConfigured("The image service");
+          if (isProduct) throw new AppError("validation_failed", "This image model can't restyle a photo. Choose a ComfyUI model.");
+          const beat = setInterval(() => ctx.heartbeat({ status: "waiting for the image service" }), 10_000);
+          try {
+            produced = await imageApi.generate({ model: model.data.checkpoint as string, prompt: p.positive, width: size.width, height: size.height, count: Math.max(1, Math.min(4, input.count)), signal: ctx.cancellationSignal });
+          } finally {
+            clearInterval(beat);
           }
-          await comfy.submit(graph, input.jobId);
+        } else {
+          if (!comfy) throw notConfigured("ComfyUI");
+          produced = await fromComfy(comfy);
         }
 
-        // poll until done; cancellation is passed on to ComfyUI
-        const cancelled = ctx.cancelled.catch(() => comfy.cancel(input.jobId).catch(() => undefined));
-        void cancelled;
-        for (let i = 0; ; i++) {
-          job = await comfy.job(input.jobId);
-          ctx.heartbeat({ status: job?.status ?? "submitted", polls: i });
-          if (job && ["completed", "failed", "cancelled"].includes(job.status)) break;
-          if (i > 1200) throw new AppError("upstream_error", "Image generation timed out.", { retryable: false });
-          await ctx.sleep(pollMs);
-        }
-        if (job!.status !== "completed") {
-          throw new AppError(job!.status === "cancelled" ? "upstream_error" : "upstream_error", `Image generation ${job!.status}: ${job!.execution_error?.exception_message ?? "no details"}`, { retryable: false });
+        async function fromComfy(comfy: ComfyUiClient): Promise<Uint8Array[]> {
+          let job = await comfy.job(input.jobId);
+          if (!job) {
+            let graph: Record<string, unknown>;
+            if (isProduct) {
+              if (!input.productAssetId) throw new AppError("validation_failed", "Choose the product photo to restyle.");
+              const a = await db.from("media_assets").select("storage_path, kind, status").eq("workspace_id", input.workspaceId).eq("id", input.productAssetId).single();
+              if (a.error || a.data.kind !== "image" || a.data.status !== "ready") throw new AppError("validation_failed", "The product photo must be a ready image.");
+              const f = await db.storage.from("media").download(a.data.storage_path as string);
+              if (f.error) throw new AppError("upstream_error", "Could not read the product photo.", { retryable: true });
+              const up = await comfy.uploadImage(new Uint8Array(await f.data.arrayBuffer()), `${input.jobId}.png`);
+              graph = img2imgGraph({ ...base, inputImage: up.subfolder ? `${up.subfolder}/${up.name}` : up.name, denoise: input.denoise ?? 0.55 });
+            } else {
+              graph = txt2imgGraph({ ...base, width: size.width, height: size.height, batch: Math.max(1, Math.min(4, input.count)) });
+            }
+            await comfy.submit(graph, input.jobId);
+          }
+
+          // poll until done; cancellation is passed on to ComfyUI
+          const cancelled = ctx.cancelled.catch(() => comfy.cancel(input.jobId).catch(() => undefined));
+          void cancelled;
+          for (let i = 0; ; i++) {
+            job = await comfy.job(input.jobId);
+            ctx.heartbeat({ status: job?.status ?? "submitted", polls: i });
+            if (job && ["completed", "failed", "cancelled"].includes(job.status)) break;
+            if (i > 1200) throw new AppError("upstream_error", "Image generation timed out.", { retryable: false });
+            await ctx.sleep(pollMs);
+          }
+          if (job!.status !== "completed") {
+            throw new AppError("upstream_error", `Image generation ${job!.status}: ${job!.execution_error?.exception_message ?? "no details"}`, { retryable: false });
+          }
+          const refs = ComfyUiClient.outputImages(job!);
+          if (!refs.length) throw new AppError("upstream_error", "ComfyUI returned no images.", { retryable: false });
+          const files: Uint8Array[] = [];
+          for (const ref of refs) files.push((await comfy.view(ref)).bytes);
+          return files;
         }
 
-        const refs = ComfyUiClient.outputImages(job!);
-        if (!refs.length) throw new AppError("upstream_error", "ComfyUI returned no images.", { retryable: false });
         const assetIds: string[] = [];
-        for (const [n, ref] of refs.entries()) {
-          const img = await comfy.view(ref);
-          const sniff = sniffFile(img.bytes, ref.filename);
-          if (!IMAGE_KINDS.has(sniff.kind)) throw new AppError("upstream_error", "ComfyUI returned a file that isn't an image.", { retryable: false });
+        for (const [n, bytes] of produced.entries()) {
+          const sniff = sniffFile(bytes, "generated");
+          if (!IMAGE_KINDS.has(sniff.kind)) throw new AppError("upstream_error", "The image service returned a file that isn't an image.", { retryable: false });
           const id = crypto.randomUUID();
           const path = `${input.workspaceId}/${input.brandId}/${id}/generated-${n + 1}.${sniff.mime.split("/")[1]!.replace("jpeg", "jpg")}`;
-          const up = await db.storage.from("media").upload(path, img.bytes, { contentType: sniff.mime, upsert: true });
+          const up = await db.storage.from("media").upload(path, bytes, { contentType: sniff.mime, upsert: true });
           if (up.error) throw new AppError("upstream_error", `Storage upload failed: ${up.error.message}`, { retryable: true });
-          const dims = imageDimensions(img.bytes);
+          const dims = imageDimensions(bytes);
           const ins = await db.from("media_assets").insert({
             id, workspace_id: input.workspaceId, brand_id: input.brandId, kind: "image", status: "ready", storage_path: path, source: "generated",
-            mime_type: sniff.mime, bytes: img.bytes.byteLength, width: dims?.width ?? null, height: dims?.height ?? null,
+            mime_type: sniff.mime, bytes: bytes.byteLength, width: dims?.width ?? null, height: dims?.height ?? null,
             title: `${input.prompt.slice(0, 60)} (${n + 1})`, generation_job_id: input.jobId, created_by: input.requestedBy ?? null,
-            metadata: { model: input.modelKey, license: model.data.license, seed, prompt: p.positive },
+            metadata: { model: input.modelKey, license: model.data.license, seed: model.data.provider === "other" ? null : seed, prompt: p.positive },
           });
           if (ins.error) throw fromDbError(ins.error);
           assetIds.push(id);
@@ -123,8 +147,10 @@ export function createImageActivities({ db, comfy, pollMs = 3000 }: ImageDeps) {
         const v = await db.from("content_versions").insert({
           workspace_id: input.workspaceId, brand_id: input.brandId, content_item_id: itemId, version: (last.data?.version ?? 0) + 1, origin: "ai",
           body: { format: 1, doc: docFrom([["image_prompt", input.prompt]]), images: assetIds }, media_asset_ids: assetIds,
-          prompt: `${p.positive}\n\nnegative: ${p.negative}`, prompt_template: isProduct ? "image.product@1" : "image.generate@1", model: input.modelKey,
-          model_params: { ...base, width: size.width, height: size.height, denoise: input.denoise ?? null, license: model.data.license },
+          prompt: model.data.provider === "other" ? p.positive : `${p.positive}\n\nnegative: ${p.negative}`, prompt_template: isProduct ? "image.product@1" : "image.generate@1", model: input.modelKey,
+          model_params: model.data.provider === "other"
+            ? { service: "image-api", model: model.data.checkpoint, width: size.width, height: size.height, license: model.data.license }
+            : { ...base, width: size.width, height: size.height, denoise: input.denoise ?? null, license: model.data.license },
           inputs: { prompt: input.prompt, preset: input.preset, count: input.count, productAssetId: input.productAssetId ?? null },
           brand_context_version: brand.version, brand_context_hash: brand.hash, depends_on_facts: brand.factIds.filter((f) => f.startsWith("visual.")),
           generation_job_id: input.jobId, credits_cost: input.chargeCredits, validation_report: { passed: true, issues: [] },

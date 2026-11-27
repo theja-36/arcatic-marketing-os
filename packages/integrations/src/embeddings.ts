@@ -5,7 +5,8 @@ import { HttpClient } from "./http.js";
  * Embedding providers. The DB column is vector(1024), so every provider must return 1024 dims.
  *  - TEI (Hugging Face text-embeddings-inference, Apache-2.0) serving BAAI/bge-m3 (MIT, multilingual incl. Telugu) — default, self-hosted.
  *  - Voyage (hosted) — voyage-3.5 with output_dimension 1024.
- * Neither service is in the project folder; contracts follow their public HTTP APIs and are
+ *  - OpenAI-compatible (EMBEDDINGS_PROVIDER=openai_compatible): POST {url}/embeddings, asked for 1024 dimensions.
+ * No such service is in the project folder; contracts follow their public HTTP APIs and are
  * covered by fixture tests. Verify against a running instance before production (docs/11).
  */
 export const EMBEDDING_DIMS = 1024;
@@ -62,10 +63,27 @@ export class VoyageEmbedder implements Embedder {
   }
 }
 
+export class OpenAiCompatibleEmbedder implements Embedder {
+  private readonly http: HttpClient;
+  constructor(private readonly opts: { baseUrl: string; model: string; apiKey?: string; batchSize?: number; fetchImpl?: typeof fetch }) {
+    this.http = new HttpClient({ baseUrl: opts.baseUrl, service: "embeddings", headers: opts.apiKey ? { authorization: `Bearer ${opts.apiKey}` } : {}, fetchImpl: opts.fetchImpl, timeoutMs: 60_000 });
+  }
+  get model() {
+    return this.opts.model;
+  }
+  embed(texts: string[], _kind: EmbedKind, signal?: AbortSignal) {
+    return inBatches(texts, this.opts.batchSize ?? 64, async (input) => {
+      const r = await this.http.request<{ data: Array<{ embedding: number[]; index: number }> }>("POST", "/embeddings", { input, model: this.model, dimensions: EMBEDDING_DIMS }, { idempotent: true, signal });
+      return checkDims([...r.data].sort((a, b) => a.index - b.index).map((d) => d.embedding), EMBEDDING_DIMS, this.model);
+    });
+  }
+}
+
 export function embedderFromEnv(env: NodeJS.ProcessEnv = process.env): Embedder | null {
   const provider = env.EMBEDDINGS_PROVIDER ?? (env.EMBEDDINGS_URL ? "tei" : env.VOYAGE_API_KEY ? "voyage" : "none");
   if (provider === "tei" && env.EMBEDDINGS_URL) return new TeiEmbedder({ baseUrl: env.EMBEDDINGS_URL, model: env.EMBEDDINGS_MODEL, apiKey: env.EMBEDDINGS_API_KEY });
   if (provider === "voyage" && env.VOYAGE_API_KEY) return new VoyageEmbedder({ apiKey: env.VOYAGE_API_KEY, model: env.EMBEDDINGS_MODEL });
+  if (provider === "openai_compatible" && env.EMBEDDINGS_URL && env.EMBEDDINGS_MODEL) return new OpenAiCompatibleEmbedder({ baseUrl: env.EMBEDDINGS_URL, model: env.EMBEDDINGS_MODEL, apiKey: env.EMBEDDINGS_API_KEY });
   return null;   // search runs full-text only
 }
 

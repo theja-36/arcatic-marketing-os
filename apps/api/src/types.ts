@@ -32,6 +32,8 @@ export interface ApiDeps {
   jobs(): Promise<JobStarter>;
   /** Which external providers are configured; when set, work that needs a missing one is refused up front. */
   providers?: ProviderFlags;
+  /** by the provider on an image model; when set, a model whose service is missing is refused */
+  imageBackends?: Record<string, boolean>;
   /** DNS lookup for SSRF checks (injectable for tests). */
   resolveHost?(hostname: string): Promise<string[]>;
   /** query embeddings for knowledge search; null → keyword search only */

@@ -1,6 +1,6 @@
 import { createRequire } from "node:module";
 import { startHealthServer } from "./health.js";
-import { AnthropicProvider } from "@arcatic/ai";
+import { llmFromEnv } from "@arcatic/ai";
 import { TASK_QUEUES, sendModeFromEnv } from "@arcatic/core";
 import { dbConfigFromEnv, getServiceClient } from "@arcatic/database";
 import { createActivities } from "@arcatic/jobs/activities";
@@ -18,7 +18,7 @@ import { createAdsActivities } from "@arcatic/jobs/ads-activities";
 import { createServiceActivities } from "@arcatic/jobs/service-activities";
 import { createNotifier } from "@arcatic/jobs/notifier";
 import { createBillingActivities } from "@arcatic/jobs/billing";
-import { AdsSyncClient, LagoClient, mailerFromEnv, pushFromEnv, ComfyUiClient, DoclingClient, FirecrawlClient, LangfuseTracer, OpenAiCompatibleTranscriber, embedderFromEnv, langfuseFromEnv } from "@arcatic/integrations";
+import { AdsSyncClient, LagoClient, mailerFromEnv, pushFromEnv, ComfyUiClient, imageApiFromEnv, DoclingClient, FirecrawlClient, LangfuseTracer, OpenAiCompatibleTranscriber, embedderFromEnv, langfuseFromEnv } from "@arcatic/integrations";
 import { JobStarter, connectTemporal, temporalConfigFromEnv, temporalConnectionOptions } from "@arcatic/jobs";
 import { NativeConnection, Worker } from "@temporalio/worker";
 
@@ -35,7 +35,7 @@ async function main() {
   if (!langfuse) console.warn(JSON.stringify({ level: "warn", msg: "Langfuse not configured; AI runs are not traced" }));
   const spendLimits = spendLimitsFromEnv(process.env);
   if (spendLimits.totalUsd === undefined) console.warn(JSON.stringify({ level: "warn", msg: "No AI_MONTHLY_SPEND_LIMIT_USD: model calls are not capped here" }));
-  const llm = withSpendLimit(new AnthropicProvider({ tracer: combineTracers(usageTracer(db), langfuse ? new LangfuseTracer(langfuse) : null) }), db, spendLimits);   // credentials resolved from ANTHROPIC_API_KEY / ant profile
+  const llm = withSpendLimit(llmFromEnv(process.env, combineTracers(usageTracer(db), langfuse ? new LangfuseTracer(langfuse) : null)), db, spendLimits);   // AI_PROVIDER picks the service; none configured → every call is refused
   const ads = process.env.ADS_SYNC_URL && process.env.ADS_SYNC_SECRET ? new AdsSyncClient({ baseUrl: process.env.ADS_SYNC_URL, secret: process.env.ADS_SYNC_SECRET }) : null;
   const firecrawl = new FirecrawlClient({
     baseUrl: process.env.FIRECRAWL_URL ?? "http://localhost:3002",
@@ -60,7 +60,7 @@ async function main() {
     ...createAdsActivities({ db, llm, ads, embedder, encryptionKey: process.env.ENCRYPTION_KEY, adsMode }),
     ...createServiceActivities({ db, appUrl: process.env.APP_URL, notifier: createNotifier({ db, push: pushFromEnv(), mailer: mailerFromEnv(), appUrl: process.env.APP_URL, receiptSecret: process.env.PUSH_RECEIPT_SECRET || process.env.VAPID_PRIVATE_KEY, receiptUrl: process.env.API_PUBLIC_URL ? `${process.env.API_PUBLIC_URL}/push/receipt` : undefined }) }),
     ...createBillingActivities({ db, purgeMode: sendModeFromEnv(process.env.DATA_PURGE_MODE, "DATA_PURGE_MODE"), workflowState: async (jobId) => (await jobs()).workflowState(jobId), lago: process.env.LAGO_API_URL && process.env.LAGO_API_KEY ? new LagoClient({ baseUrl: process.env.LAGO_API_URL, apiKey: process.env.LAGO_API_KEY }) : null }),
-    ...createImageActivities({ db, comfy: new ComfyUiClient({ baseUrl: process.env.COMFYUI_URL ?? "http://localhost:8188", sharedSecret: process.env.COMFYUI_SHARED_SECRET || undefined }) }),
+    ...createImageActivities({ db, imageApi: imageApiFromEnv(), comfy: process.env.COMFYUI_URL ? new ComfyUiClient({ baseUrl: process.env.COMFYUI_URL, sharedSecret: process.env.COMFYUI_SHARED_SECRET || undefined }) : null }),
     ...createKnowledgeActivities({
       db, llm, firecrawl, embedder,
       docling: new DoclingClient({ baseUrl: process.env.DOCLING_SERVICE_URL ?? "http://localhost:5001", apiKey: process.env.DOCLING_API_KEY || undefined }),

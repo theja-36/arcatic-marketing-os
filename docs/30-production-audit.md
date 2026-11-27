@@ -129,6 +129,7 @@ Evidence keys: **J** = `docs/evidence/local-journey/20261119141435.md` (33/33, 2
 | D-16 | Open | | Your decision before pushing |
 | PB-7.11 | Added (tests, RLS smoke) | Publishing and ad spend are dry runs unless `PUBLISH_MODE` / `ADS_MODE` say `live` (migration `0024`) | Shown on Settings → Channels (fixture); never run with a real scheduler |
 | PB-X.3 (cost) | Added (tests) | Tokens and estimated provider cost recorded per call (`ai_usage`, `0025`), summary at `/admin/ai-usage` | No real model call yet. Monthly spending limits (`0027`, tests) apply once `AI_MONTHLY_SPEND_LIMIT_USD` is set; they are a backstop that concurrent calls can slightly overshoot |
+| PB-X.3 (adapters) | Added (tests), 2026-11-27 | OpenAI-compatible adapters for text, embeddings and images, chosen by environment variables; screens say when a provider is not configured; refused requests no longer leave records behind; repurposing was never checked for a text model (fixed) | No real or paid call made. Fixture responses only. Only the strategy screen's notice was looked at in a browser |
 
 **What deletion does and does not do.**
 

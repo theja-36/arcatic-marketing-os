@@ -4,7 +4,7 @@ import { createUserClient, dbConfigFromEnv, getServiceClient } from "@arcatic/da
 import { AdsSyncClient, LagoClient, embedderFromEnv, mailerFromEnv, pushFromEnv } from "@arcatic/integrations";
 import { JobStarter, connectTemporal, temporalConfigFromEnv } from "@arcatic/jobs";
 import { createJwtVerifier } from "./jwt.js";
-import { providerFlags } from "./providers.js";
+import { imageBackends, providerFlags } from "./providers.js";
 import { limitsFromEnv } from "./middleware/rate-limit.js";
 import type { ApiDeps } from "./types.js";
 
@@ -19,6 +19,7 @@ export function realDeps(env: NodeJS.ProcessEnv = process.env): ApiDeps {
 
   return {
     providers: providerFlags(env),
+    imageBackends: imageBackends(env),
     accessLog: (line) => console.log(JSON.stringify({ level: line.status >= 500 ? "error" : "info", msg: "request", ...line })),
     rateLimits: limitsFromEnv(env),
     trustedProxyHops: Number(env.TRUST_PROXY_HOPS) > 0 ? Math.floor(Number(env.TRUST_PROXY_HOPS)) : 0,
