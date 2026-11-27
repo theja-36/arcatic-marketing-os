@@ -53,6 +53,12 @@ export const CreateCampaignSchema = z.object({
   referenceMediaIds: z.array(z.uuid()).max(4).default([]),
 }).refine((c) => !c.startsOn || !c.endsOn || c.endsOn >= c.startsOn, { message: "End date must be after the start date", path: ["endsOn"] });
 
+/** What AI drafting may look at: images, and one video, which it sees as a few still frames. */
+export const REFERENCE_LIMITS = { imageBytes: 5 * 1024 * 1024, videoBytes: 100 * 1024 * 1024, videos: 1, videoFrames: 3 };
+export const canReference = (a: { brand_id: string | null; kind: string; status: string; bytes: number | null }, brandId: string) =>
+  a.status === "ready" && (!a.brand_id || a.brand_id === brandId) &&
+  ((a.kind === "image" && (a.bytes ?? 0) <= REFERENCE_LIMITS.imageBytes) || (a.kind === "video" && (a.bytes ?? 0) <= REFERENCE_LIMITS.videoBytes));
+
 export const UpdateCampaignSchema = z.object({
   revision: z.number().int().nonnegative(),
   name: z.string().trim().min(1).max(160).optional(),

@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useMemo, useState } from "react";
-import { CONTENT_TYPE_DEFS, LANGUAGES, SIZE_PRESETS, VISUAL_TEMPLATES, type ContentType } from "@arcatic/core";
+import { CONTENT_TYPE_DEFS, LANGUAGES, SIZE_PRESETS, VISUAL_TEMPLATES, canReference, type ContentType } from "@arcatic/core";
 import { Button, Card, Input, cn } from "@arcatic/ui";
 import { api, ApiError } from "@/lib/api";
 import { supabase } from "@/lib/supabase";
@@ -13,7 +13,7 @@ import { BrandTabs } from "@/components/BrandTabs";
 import { JobProgress } from "@/components/plan/JobProgress";
 import { costLabel } from "@/lib/credits";
 
-type Asset = { id: string; title: string | null; kind: string };
+type Asset = { id: string; title: string | null; kind: string; status: string; brand_id: string | null; bytes: number | null };
 const GROUPS: Array<{ label: string; types: ContentType[] }> = [
   { label: "Social", types: ["social_post", "carousel", "story", "caption", "x_thread"] },
   { label: "Long-form & ads", types: ["email", "blog", "yt_script", "short_video", "ad"] },
@@ -47,6 +47,7 @@ function Create() {
   const brand = useApi<{ languages: string[] }>(base);
   const sources = useApi<{ data: Array<{ id: string; title: string }> }>(`${base}/sources?limit=100&status=ready`);
   const images = useApi<{ data: Asset[] }>(`/workspaces/${workspaceId}/media?kind=image&limit=60`);
+  const videos = useApi<{ data: Asset[] }>(`/workspaces/${workspaceId}/media?kind=video&limit=60`);
   const [models, setModels] = useState<Array<{ key: string; display_name: string; license: string }>>([]);
   useEffect(() => {
     void supabase().from("ai_models").select("key, display_name, license").eq("kind", "image").eq("enabled", true).eq("commercial_use", true).then(({ data }) => setModels(data ?? []));
@@ -177,9 +178,9 @@ function Create() {
               )}
             </>)}
             {type === "caption" && (
-              <label className="flex flex-col gap-1 text-sm"><span className="font-medium">Image to caption</span>
+              <label className="flex flex-col gap-1 text-sm"><span className="font-medium">Image or video to caption</span>
                 <select required className="h-9 rounded-md border border-[var(--border)] bg-[var(--surface)] px-2" value={refImage} onChange={(e) => setRefImage(e.target.value)}>
-                  <option value="">Choose from media…</option>{images.data?.data.map((a) => <option key={a.id} value={a.id}>{a.title}</option>)}
+                  <option value="">Choose from media…</option>{[...(images.data?.data ?? []), ...(videos.data?.data ?? [])].filter((a) => canReference(a, brandId)).map((a) => <option key={a.id} value={a.id}>{a.title}{a.kind === "video" && " (video, seen as still frames)"}</option>)}
                 </select>
               </label>
             )}

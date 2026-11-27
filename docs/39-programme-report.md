@@ -13,8 +13,8 @@ Your original feature IDs 1-185 ([00](00-original-feature-list.md)), mapped on 2
 | Status | Count | IDs |
 |---|---|---|
 | Verified locally (V) | 104 | 1-3, 6-9, 11-27, 36-37, 39-41, 45-54, 58-67, 69-71, 73, 76-77, 80-98, 100-104, 106-107, 111, 137, 141-142, 145-147, 149-151, 157, 159, 164-171, 182-184 |
-| Implemented, unverified (U) | 13 | 43, 72, 121, 125-129, 131-132, 134-135, 144 |
-| Partial (P) | 2 | 57, 143 |
+| Implemented, unverified (U) | 14 | 43, 57, 72, 121, 125-129, 131-132, 134-135, 144 |
+| Partial (P) | 1 | 143 |
 | Scaffold or sample only (S) | 0 | — |
 | Missing (M) | 5 | 34-35, 79, 99, 130 |
 | Externally blocked (B) | 61 | 4-5, 10, 28-33, 38, 42, 44, 55-56, 68, 74-75, 78, 105, 108-110, 112-120, 122-124, 133, 136, 138-140, 148, 152-156, 158, 160-163, 172-181, 185 |
@@ -114,7 +114,6 @@ Unblocked and not built, by your IDs (building these needs no account, key or pu
 
 - Designs: upload or bundle the brand's own fonts (a missing one is replaced, with a notice); try the thumbnail, channel-art and banner sizes in a browser (154, 155)
 - Studio: images inside long-form text; video playback in the library picker; "Send to content" messages beside that button; clear unused text pictures; try footage from a phone
-- Campaigns: video references (57)
 - Mobile: a real phone and camera upload (157 is verified at phone width only, `docs/evidence/local-programme/phone-editing-20261127.md`)
 - Landing pages (182) are built without a visual builder; forms, visitor figures and a customer's own domain are not built
 - Social-account reference sources (34-35) and Google Analytics (130): adapters can be written, then need app approval
@@ -258,7 +257,11 @@ Not done: no browser look at the new notices beyond the strategy screen; no real
   - You decided (2026-11-27): hand-entered test figures do not count, so the Insights IDs (121, 125-129, 131-132) stay unverified until a platform supplies data.
   - Needs model calls: 72, 134-135, 144.
 
-Next: finish the AI items still open (guided screens, brief, document editing) once the daily limit resets, then video references (57).
+**Video references (57)**: a campaign, and a caption, can now take one video from the library; AI drafting sees three still frames from it and is told it has not heard the sound. Tested with a real FFmpeg on a generated clip; moved from Partial to Unverified. Also fixed: the drafting job took a reference file from another brand of the same workspace.
+  - Not checked: the two pickers on screen (Docker was off) and any real model (the one set up does not read pictures).
+  - Not run: the seven workflow test files. A restart removed the cached Temporal test server, and running them would download it again, which needs your approval.
+
+Next: finish the AI items still open (guided screens, brief, document editing) once the daily limit resets.
 
 ## Things you should know
 

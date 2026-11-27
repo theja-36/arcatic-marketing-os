@@ -57,7 +57,7 @@ async function main() {
   const adsMode = sendModeFromEnv(process.env.ADS_MODE, "ADS_MODE");
   console.log(JSON.stringify({ level: "info", msg: "outside writes", publishMode, adsMode }));
   const activities = {
-    ...createActivities({ db, llm, embedder }),
+    ...createActivities({ db, llm, embedder, ffmpegBin: process.env.FFMPEG_PATH, ffprobeBin: process.env.FFPROBE_PATH }),
     ...createBrandActivities({ db, llm, firecrawl }),
     ...createStrategyActivities({ db, llm, embedder }),
     ...createMediaActivities({ db, ffmpegBin: process.env.FFMPEG_PATH, ffprobeBin: process.env.FFPROBE_PATH, fontFile: process.env.RENDER_FONT_FILE, encryptionKey: process.env.ENCRYPTION_KEY }),

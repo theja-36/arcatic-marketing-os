@@ -45,12 +45,13 @@ export async function runTemplate<I extends z.ZodType, O extends z.ZodType>(
   provider: LlmProvider,
   template: PromptTemplate<I, O>,
   ctx: Omit<TemplateContext<z.input<I>>, "input"> & { input: z.input<I>; images?: Array<{ mediaType: "image/png" | "image/jpeg" | "image/gif" | "image/webp"; data: string }> },
-  meta: { workspaceId: string; jobId?: string; signal?: AbortSignal; rules?: ContentRules; tier?: "economy" | "standard" | "premium"; learnings?: string },
+  meta: { workspaceId: string; jobId?: string; signal?: AbortSignal; rules?: ContentRules; tier?: "economy" | "standard" | "premium"; learnings?: string; /** what the attached pictures are */ imageNote?: string },
 ): Promise<GenerationResult<z.infer<O>>> {
   const input = template.input.parse(ctx.input);
   const choice = resolveModel(meta.tier ?? template.tier);
   const system = renderSystem(ctx.brand);
-  const user = renderUser(template.render({ ...ctx, input }).task, ctx.knowledge, meta.learnings);
+  const task = renderUser(template.render({ ...ctx, input }).task, ctx.knowledge, meta.learnings);
+  const user = meta.imageNote ? `${task}\n\n${meta.imageNote}` : task;
 
   const res = await provider.generateStructured({
     model: choice.model,

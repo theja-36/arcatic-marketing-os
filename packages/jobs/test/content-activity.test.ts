@@ -1,3 +1,7 @@
+import { execFileSync, spawnSync } from "node:child_process";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { compileBrandContext, emptyKit, markHumanEdits, docFrom, type ContentDoc } from "@arcatic/core";
 import type { LlmProvider } from "@arcatic/ai";
 import { describe, expect, it, vi } from "vitest";
@@ -126,6 +130,33 @@ describe("generateContentActivity", () => {
     // a kind that doesn't use this template is ignored
     await generateContentActivity(db, p, null, { ...base, jobId: "j-odd", templateKey: "video.script@1", contentType: "email", input: { channel: "youtube", topic: "Breakfast" } });
     expect(tables.content_items!.map((i) => i.type)).toEqual(["short_video", "yt_script"]);
+  });
+
+  const post = { templateKey: "social.post@1", input: { channel: "instagram", topic: "Breakfast" } };
+  const answer = { variants: [{ hook: "Idli", body: "Hot by 7am", cta: "Order", hashtags: ["#idli"], alt_text: "", cited_chunk_ids: [] }] };
+
+  it.skipIf(spawnSync("ffmpeg", ["-version"]).status !== 0)("shows a video reference to the model as still frames, and says they are frames", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "ref-video-"));
+    const file = join(dir, "v.mp4");
+    execFileSync("ffmpeg", ["-v", "error", "-f", "lavfi", "-i", "testsrc=duration=3:size=320x240:rate=10", "-pix_fmt", "yuv420p", file]);
+    const bytes = new Uint8Array(readFileSync(file));
+    rmSync(dir, { recursive: true });
+    const { db } = await setup({ media_assets: [{ id: "vid", workspace_id: WS, brand_id: BRAND, kind: "video", status: "ready", storage_path: "v.mp4", bytes: bytes.byteLength }] });
+    await db.storage.from("media").upload("v.mp4", bytes);
+    const { p, fn } = llm(answer);
+    await generateContentActivity(db, p, null, { ...base, ...post, jobId: "jv", referenceMediaIds: ["vid"] });
+    const req = fn.mock.calls[0]![0] as { images: Array<{ mediaType: string; data: string }>; user: string };
+    expect(req.images.map((i) => i.mediaType)).toEqual(["image/jpeg", "image/jpeg", "image/jpeg"]);
+    expect(new Set(req.images.map((i) => i.data)).size).toBe(3);
+    expect(req.user).toContain("Pictures 1 to 3 are still frames");
+  }, 20_000);
+
+  it("never shows the model another brand's file", async () => {
+    const { db } = await setup({ media_assets: [{ id: "other", workspace_id: WS, brand_id: "b2", kind: "image", status: "ready", storage_path: "o.png", bytes: 10 }] });
+    await db.storage.from("media").upload("o.png", new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0]));
+    const { p, fn } = llm(answer);
+    await expect(generateContentActivity(db, p, null, { ...base, ...post, jobId: "jo", referenceMediaIds: ["other"] })).rejects.toThrow(/this brand's library/);
+    expect(fn).not.toHaveBeenCalled();
   });
 
   it("captions require a reference image", async () => {

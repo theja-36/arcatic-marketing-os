@@ -1,4 +1,5 @@
 import {
+  REFERENCE_LIMITS, canReference,
   AppError, CampaignDefaultsSchema, CreateCampaignSchema, WizardCampaignSchema, CreateTopicSchema, PaginationSchema, SeasonalEventSchema, UpdateCampaignSchema, UpdateTopicSchema,
   builtInMoments, canTransition, contentCost, fromDbError, mergeMoments, topicGenerationInput, type CampaignStatus, type ContentType, type SeasonalMoment,
 } from "@arcatic/core";
@@ -47,12 +48,14 @@ export const campaignRoutes = (deps: ApiDeps) => {
     }
   };
 
-  /** Reference images must be ready images of this workspace (shared or this brand), small enough for the model (5 MB). */
+  /** Reference files must be this brand's (or shared), ready and small enough: see REFERENCE_LIMITS. */
   async function checkMedia(c: Context<AppEnv>, ids: string[] | undefined) {
     if (!ids?.length) return;
     const rows = check(await c.get("db").from("media_assets").select("id, brand_id, kind, status, bytes").eq("workspace_id", c.get("workspaceId")).in("id", ids)) as Array<{ id: string; brand_id: string | null; kind: string; status: string; bytes: number | null }>;
-    const usable = new Set(rows.filter((a) => a.kind === "image" && a.status === "ready" && (a.bytes ?? 0) <= 5 * 1024 * 1024 && (!a.brand_id || a.brand_id === brandId(c))).map((a) => a.id));
-    if (ids.some((id) => !usable.has(id))) throw new AppError("validation_failed", "Reference images must be ready images from this brand's library, under 5 MB.", { details: [{ path: "referenceMediaIds", message: "not available" }] });
+    const usable = new Map(rows.filter((a) => canReference(a, brandId(c))).map((a) => [a.id, a.kind]));
+    const refuse = (message: string) => new AppError("validation_failed", message, { details: [{ path: "referenceMediaIds", message: "not available" }] });
+    if (ids.some((id) => !usable.has(id))) throw refuse("Reference files must be ready images (under 5 MB) or a video (under 100 MB) from this brand's library.");
+    if (ids.filter((id) => usable.get(id) === "video").length > REFERENCE_LIMITS.videos) throw refuse("Choose only one reference video.");
   }
 
   // ---- defaults for new campaigns -------------------------------------------

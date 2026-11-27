@@ -199,8 +199,8 @@ How a status was chosen:
 | Status | Meaning | Count | IDs |
 |---|---|---|---|
 | V | Verified | 104 | 1-3, 6-9, 11-27, 36-37, 39-41, 45-54, 58-67, 69-71, 73, 76-77, 80-98, 100-104, 106-107, 111, 137, 141-142, 145-147, 149-151, 157, 159, 164-171, 182-184 |
-| U | Implemented, unverified | 13 | 43, 72, 121, 125-129, 131-132, 134-135, 144 |
-| P | Partial | 2 | 57, 143 |
+| U | Implemented, unverified | 14 | 43, 57, 72, 121, 125-129, 131-132, 134-135, 144 |
+| P | Partial | 1 | 143 |
 | S | Scaffold or sample only | 0 | — |
 | M | Missing | 5 | 34-35, 79, 99, 130 |
 | B | Externally blocked | 61 | 4-5, 10, 28-33, 38, 42, 44, 55-56, 68, 74-75, 78, 105, 108-110, 112-120, 122-124, 133, 136, 138-140, 148, 152-156, 158, 160-163, 172-181, 185 |
@@ -221,7 +221,7 @@ The reason for each ID is in §3.3.
 | 27-29 | Source library, extra websites, product/service-page knowledge | **V** 27 · **B** 28-29 |
 | 39-43 | Media library, image/video upload, Drive media import, image URLs | **V** 39-41 · **U** 43 · **B** 42 |
 | 44-45 | AI-generated assets and reuse of brand assets | **V** 45 · **B** 44 |
-| 55-57 † | Campaign webpage/document/image/video references | **P** 57 · **B** 55-56 |
+| 55-57 † | Campaign webpage/document/image/video references | **U** 57 · **B** 55-56 |
 | 65-69 | Review windows, concurrent campaigns, future planning, timed/immediate generation | **V** 65-67, 69 · **B** 68 |
 | 71-72 | Regenerate campaign and turn generation on/off | **V** 71 · **U** 72 |
 | 73-74 † | Social posts and captions | **V** 73 · **B** 74 |
@@ -372,7 +372,7 @@ The reason for each ID is in §3.3.
 |---|---|---|---|
 | 55 | Webpage references | B | Needs a crawler to add a web page as a source |
 | 56 | Document references | B | PDF/Word need Docling; pasted text sources can be referenced today |
-| 57 | Image and video references | P | Up to 4 images can be saved as references; a video cannot, only a transcript source |
+| 57 | Image and video references | U | Images and one video (as three still frames, no sound) can be chosen; not driven on screen, and no model that reads pictures is set up |
 
 **58-64 — Topics, topic editing, frequency, content types, volume, channels, defaults**
 

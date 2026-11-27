@@ -62,7 +62,8 @@ describe("campaign reference images", () => {
 
   it.each([
     ["another brand's image", { ...image, brand_id: "99999999-9999-4999-8999-999999999999" }],
-    ["a video", { ...image, kind: "video" }],
+    ["a video over 100 MB", { ...image, kind: "video", bytes: 101 * 1024 * 1024 }],
+    ["an audio file", { ...image, kind: "audio" }],
     ["an unfinished upload", { ...image, status: "pending" }],
     ["an image over 5 MB", { ...image, bytes: 6 * 1024 * 1024 }],
   ])("refuses %s", async (_what, row) => {
@@ -70,6 +71,15 @@ describe("campaign reference images", () => {
     const res = await call("POST", "/campaigns", { name: "Spring", referenceMediaIds: [IMG] });
     expect(res.status).toBe(422);
     expect(user.ops.some((o) => o.op === "insert")).toBe(false);
+  });
+
+  it("takes one video, not two", async () => {
+    const OTHER = "77777777-7777-4777-8777-777777777777";
+    const video = { ...image, kind: "video", bytes: 20 * 1024 * 1024 };
+    const one = setup("editor", { media_assets: [video], campaigns: [campaign("draft")] });
+    expect((await one.call("POST", "/campaigns", { name: "Spring", referenceMediaIds: [IMG] })).status).toBe(201);
+    const two = setup("editor", { media_assets: [video, { ...video, id: OTHER }] });
+    expect((await two.call("POST", "/campaigns", { name: "Spring", referenceMediaIds: [IMG, OTHER] })).status).toBe(422);
   });
 
   it("refuses an id the workspace doesn't have, and stores a usable one", async () => {

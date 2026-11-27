@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { ArrowRight, CalendarRange, Plug, Sparkles, Target } from "lucide-react";
-import { CHANNELS, CONTENT_TYPES, canTransition, contentCost, mondayOf, postTime, reviewDueAt, sumEstimates, topicGenerationInput, type CampaignStatus, type ContentType } from "@arcatic/core";
+import { CHANNELS, CONTENT_TYPES, canTransition, canReference, contentCost, mondayOf, postTime, reviewDueAt, sumEstimates, topicGenerationInput, type CampaignStatus, type ContentType } from "@arcatic/core";
 import { Badge, Button, Card, EmptyState, Input, Metric, PageHeader, Skeleton, cn } from "@arcatic/ui";
 import { api, ApiError } from "@/lib/api";
 import { supabase } from "@/lib/supabase";
@@ -58,7 +58,9 @@ export default function CampaignPage() {
   const sources = useApi<{ data: Array<{ id: string; title: string; status: string }> }>(`${base}/sources`);
   const ws = useApi<{ role: string }>(W);
   const kit = useApi<{ kit: { audiences?: Array<{ status?: string; value: { name: string; description?: string } }> } }>(`${base}/kit`);
-  const images = useApi<{ data: Array<{ id: string; title: string | null; kind: string; status: string; brand_id: string | null; bytes: number | null }> }>(`${W}/media?kind=image&limit=60`);
+  type RefFile = { id: string; title: string | null; kind: string; status: string; brand_id: string | null; bytes: number | null };
+  const images = useApi<{ data: RefFile[] }>(`${W}/media?kind=image&limit=60`);
+  const videos = useApi<{ data: RefFile[] }>(`${W}/media?kind=video&limit=60`);
   const canEdit = ["owner", "admin", "editor"].includes(ws.data?.role ?? "");
   const [tab, setTab] = useState<Tab>("overview");
   const [draft, setDraft] = useState<Campaign>();
@@ -406,18 +408,19 @@ export default function CampaignPage() {
           </Card>
 
           <Card className="grid gap-3 sm:grid-cols-2">
-            <h2 className="font-display text-lg font-semibold sm:col-span-2">Reference images</h2>
-            <p className="text-sm text-[var(--text-muted)] sm:col-span-2">Up to 4 images (under 5 MB) that AI drafting looks at. They are not attached to posts.</p>
+            <h2 className="font-display text-lg font-semibold sm:col-span-2">Reference images and video</h2>
+            <p className="text-sm text-[var(--text-muted)] sm:col-span-2">Up to 4 files that AI drafting looks at: images (under 5 MB) and one video (under 100 MB), which it sees as a few still frames without the sound. They are not attached to posts.</p>
             <div className="flex flex-wrap gap-2 sm:col-span-2">
-              {(images.data?.data ?? []).filter((a) => a.status === "ready" && (a.bytes ?? 0) <= 5 * 1024 * 1024 && (!a.brand_id || a.brand_id === brandId)).map((a) => {
+              {[...(images.data?.data ?? []), ...(videos.data?.data ?? [])].filter((a) => canReference(a, brandId)).map((a) => {
                 const chosen = draft.reference_media_ids ?? [];
                 const on = chosen.includes(a.id);
+                const secondVideo = a.kind === "video" && !on && (videos.data?.data ?? []).some((v) => chosen.includes(v.id));
                 return (
                   <label key={a.id} className={cn("flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1 has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-[var(--accent)] text-sm", on ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]" : "border-[var(--border)] bg-[var(--surface)]")}>
-                    <input type="checkbox" className="sr-only" disabled={off || (!on && chosen.length >= 4)} checked={on} onChange={(e) => setDraft({ ...draft, reference_media_ids: e.target.checked ? [...chosen, a.id] : chosen.filter((x) => x !== a.id) })} />{a.title ?? "Untitled image"}</label>
+                    <input type="checkbox" className="sr-only" disabled={off || secondVideo || (!on && chosen.length >= 4)} checked={on} onChange={(e) => setDraft({ ...draft, reference_media_ids: e.target.checked ? [...chosen, a.id] : chosen.filter((x) => x !== a.id) })} />{a.title ?? "Untitled file"}{a.kind === "video" && " (video)"}</label>
                 );
               })}
-              {images.data && images.data.data.length === 0 && <p className="text-sm text-[var(--text-muted)]">No images in the library yet. <Link className="text-[var(--accent)] hover:underline" href={`/w/${workspaceId}/media`}>Add one</Link>.</p>}
+              {images.data?.data.length === 0 && videos.data?.data.length === 0 && <p className="text-sm text-[var(--text-muted)]">No images or videos in the library yet. <Link className="text-[var(--accent)] hover:underline" href={`/w/${workspaceId}/media`}>Add one</Link>.</p>}
             </div>
           </Card>
 

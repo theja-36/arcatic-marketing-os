@@ -7,6 +7,9 @@ import { generateContentActivity } from "./content-activity.js";
 import type { GenerateContentInput, GenerateContentResult } from "./contracts.js";
 
 export interface ActivityDeps {
+  /** to sample a reference video; the commands on PATH by default */
+  ffmpegBin?: string;
+  ffprobeBin?: string;
   db: Db;                 // service-role client: every query filters by workspace_id explicitly
   llm: LlmProvider;
   embedder?: Embedder | null;
@@ -24,7 +27,7 @@ async function wrap<T>(fn: () => Promise<T>): Promise<T> {
   }
 }
 
-export function createActivities({ db, llm, embedder = null }: ActivityDeps) {
+export function createActivities({ db, llm, embedder = null, ffmpegBin, ffprobeBin }: ActivityDeps) {
   return {
     async markRunning(jobId: string) {
       return wrap(() => jobsRepo.setStatus(db, jobId, "running"));
@@ -61,7 +64,7 @@ export function createActivities({ db, llm, embedder = null }: ActivityDeps) {
 
     /** Generate / regenerate / transform / translate → validate → persist a version with provenance. */
     async generateContent(input: GenerateContentInput): Promise<GenerateContentResult> {
-      return wrap(() => generateContentActivity(db, llm, embedder, input));
+      return wrap(() => generateContentActivity(db, llm, embedder, input, { ffmpegBin, ffprobeBin }));
     },
   };
 }

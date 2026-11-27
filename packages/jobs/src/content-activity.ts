@@ -3,15 +3,14 @@ import { TEMPLATES, brandRules, runRewrite, runTemplate, type LlmProvider } from
 import {
   AppError, CONTENT_TYPE_DEFS, IMAGE_KINDS, SIZE_PRESETS, fromDbError, isContentType, isSizePreset, layoutScene, designType, sniffFile, validateDoc, validateScene, writtenIn,
   type BrandContext, type ContentDoc, type ContentType, type Scene, type VisualTemplate,
-  learningsBlock, withoutMarks,
+  learningsBlock, withoutMarks, REFERENCE_LIMITS, canReference,
 } from "@arcatic/core";
 import type { Db } from "@arcatic/database";
 import type { Embedder } from "@arcatic/integrations";
 import { toPgVector } from "@arcatic/integrations";
 import type { GenerateContentInput, GenerateContentResult } from "./contracts.js";
 import { retrieveForGeneration, type RetrievedChunk } from "./retrieval.js";
-
-const MAX_VISION_BYTES = 5 * 1024 * 1024;
+import { videoFrames, type FfmpegBins } from "./video-frames.js";
 
 export async function activeBrandContext(db: Db, workspaceId: string, brandId: string): Promise<BrandContext> {
   const brand = await db.from("brands").select("id, active_kit_version_id").eq("id", brandId).eq("workspace_id", workspaceId).single();
@@ -34,22 +33,35 @@ async function knowledgeFor(db: Db, embedder: Embedder | null, input: GenerateCo
   return retrieveForGeneration(db, embedder, { brandId: input.brandId, query, requestedBy: input.requestedBy, signal });
 }
 
-async function visionImages(db: Db, workspaceId: string, ids: string[] | undefined) {
-  if (!ids?.length) return undefined;
-  const out: Array<{ mediaType: "image/png" | "image/jpeg" | "image/gif" | "image/webp"; data: string }> = [];
+/** Reference files as pictures for the model: images as they are, a video as a few still frames. */
+async function visionImages(db: Db, input: GenerateContentInput, bins: FfmpegBins, signal: AbortSignal) {
+  const ids = input.referenceMediaIds;
+  if (!ids?.length) return {};
+  const images: Array<{ mediaType: "image/png" | "image/jpeg" | "image/gif" | "image/webp"; data: string }> = [];
+  const notes: string[] = [];
+  const refuse = (message: string) => new AppError("validation_failed", message);
+  let videos = 0;
   for (const id of ids.slice(0, 4)) {
-    const a = await db.from("media_assets").select("storage_path, kind, status").eq("workspace_id", workspaceId).eq("id", id).single();
+    const a = await db.from("media_assets").select("storage_path, brand_id, kind, status, bytes").eq("workspace_id", input.workspaceId).eq("id", id).single();
     if (a.error) throw fromDbError(a.error);
-    if (a.data.kind !== "image" || a.data.status !== "ready") throw new AppError("validation_failed", "Reference files must be ready images.");
+    // checked again here: the job runs with the service key, and not every caller checked first
+    if (!canReference(a.data as never, input.brandId)) throw refuse("Reference files must be ready images or a video from this brand's library.");
     const f = await db.storage.from("media").download(a.data.storage_path as string);
-    if (f.error) throw new AppError("upstream_error", "Could not read the reference image.", { retryable: true });
+    if (f.error) throw new AppError("upstream_error", "Could not read the reference file.", { retryable: true });
     const bytes = new Uint8Array(await f.data.arrayBuffer());
-    if (bytes.byteLength > MAX_VISION_BYTES) throw new AppError("validation_failed", "Reference images must be under 5 MB.");
+    if (a.data.kind === "video") {
+      if (++videos > REFERENCE_LIMITS.videos) throw refuse("Choose only one reference video.");
+      const frames = await videoFrames(bytes, REFERENCE_LIMITS.videoFrames, bins, signal);
+      notes.push(`Pictures ${images.length + 1} to ${images.length + frames.length} are still frames, in order, from one reference video. You can't hear its sound or see what happens between them, so don't claim what is said or done there.`);
+      for (const frame of frames) images.push({ mediaType: "image/jpeg", data: Buffer.from(frame).toString("base64") });
+      continue;
+    }
+    if (bytes.byteLength > REFERENCE_LIMITS.imageBytes) throw refuse("Reference images must be under 5 MB.");
     const { kind, mime } = sniffFile(bytes, "ref");
-    if (!IMAGE_KINDS.has(kind)) throw new AppError("validation_failed", "Reference must be a PNG, JPEG, GIF or WebP image.");
-    out.push({ mediaType: mime as never, data: Buffer.from(bytes).toString("base64") });
+    if (!IMAGE_KINDS.has(kind)) throw refuse("Reference must be a PNG, JPEG, GIF or WebP image.");
+    images.push({ mediaType: mime as never, data: Buffer.from(bytes).toString("base64") });
   }
-  return out;
+  return { images, note: notes.join("\n") || undefined };
 }
 
 const docQuery = (doc: ContentDoc) => doc.blocks.slice(0, 4).map((b) => b.text).join(" ").slice(0, 400);
@@ -58,7 +70,7 @@ const docQuery = (doc: ContentDoc) => doc.blocks.slice(0, 4).map((b) => b.text).
  * All text generation: create / regenerate / transform / translate.
  * Idempotent per job: a retried activity returns the version it already wrote.
  */
-export async function generateContentActivity(db: Db, llm: LlmProvider, embedder: Embedder | null, input: GenerateContentInput): Promise<GenerateContentResult> {
+export async function generateContentActivity(db: Db, llm: LlmProvider, embedder: Embedder | null, input: GenerateContentInput, bins: FfmpegBins = {}): Promise<GenerateContentResult> {
   const existing = await db.from("content_versions").select("id, content_item_id, validation_report").eq("workspace_id", input.workspaceId).eq("generation_job_id", input.jobId).maybeSingle();
   if (existing.error) throw fromDbError(existing.error);
   if (existing.data) return { contentItemId: existing.data.content_item_id, contentVersionId: existing.data.id, validationPassed: Boolean((existing.data.validation_report as { passed?: boolean } | null)?.passed) };
@@ -91,8 +103,8 @@ export async function generateContentActivity(db: Db, llm: LlmProvider, embedder
     type = asked && CONTENT_TYPE_DEFS[asked]?.template === `${template.id}@${template.version}` ? asked : template.contentType;
     const q = input.input as { topic?: string; goal?: string; focus?: string; channel?: string; language?: string };
     knowledge = await knowledgeFor(db, embedder, input, [q.topic, q.goal, q.focus].filter(Boolean).join(". "), ac.signal);
-    const images = await visionImages(db, input.workspaceId, input.referenceMediaIds);
-    if (type === "caption" && !images?.length) throw new AppError("validation_failed", "Choose the image to write a caption for.");
+    const { images, note: imageNote } = await visionImages(db, input, bins, ac.signal);
+    if (type === "caption" && !images?.length) throw new AppError("validation_failed", "Choose the image or video to write a caption for.");
     Context.current().heartbeat();
     // performance learnings: only insights a person accepted (docs/16 §4)
     const acc = await db.from("insights").select("id, guidance, applies_to").eq("workspace_id", input.workspaceId).eq("brand_id", input.brandId).eq("status", "accepted").not("guidance", "is", null).order("decided_at", { ascending: false }).limit(20);
@@ -100,7 +112,7 @@ export async function generateContentActivity(db: Db, llm: LlmProvider, embedder
     const learned = learningsBlock((acc.data ?? []) as never, { channel: q.channel ?? null, contentType: template.contentType });
     insightIds = learned.ids;
     const r = await runTemplate(llm, template, { brand, input: input.input as never, images, knowledge: knowledge.map((k) => ({ chunkId: k.chunkId, content: k.content, url: k.url })) }, {
-      workspaceId: input.workspaceId, jobId: input.jobId, signal: ac.signal, tier: input.modelTier, learnings: learned.text || undefined,
+      workspaceId: input.workspaceId, jobId: input.jobId, signal: ac.signal, tier: input.modelTier, learnings: learned.text || undefined, imageNote,
     });
     // an answer can have the right shape and no words in it: empty strings, or "..." as a placeholder
     if (!r.doc.blocks.some((b) => b.kind !== "hashtags" && /[\p{L}\p{N}]/u.test(b.text))) throw new AppError("upstream_error", "The model sent back an empty answer, so nothing was saved or charged. Try again.", { retryable: false });
