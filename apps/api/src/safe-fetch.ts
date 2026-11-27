@@ -20,7 +20,8 @@ export async function safeFetchBytes(
   for (let hop = 0; hop <= (opts.maxRedirects ?? 3); hop++) {
     const safe = await assertSafeUrl(url, { resolve: opts.resolve });
     opts.checkUrl?.(safe.toString());
-    const res = await f(safe.toString(), { redirect: "manual", signal, headers: { "user-agent": "ArcaticBot/1.0 (+https://arcatic.app/bot)", accept: opts.accept ?? "image/*,*/*;q=0.5" } });
+    const res = await f(safe.toString(), { redirect: "manual", signal, headers: { "user-agent": "ArcaticBot/1.0 (+https://arcatic.app/bot)", accept: opts.accept ?? "image/*,*/*;q=0.5" } })
+      .catch((cause: unknown) => { throw new AppError("validation_failed", "Couldn't reach that address.", { cause }); });
     if (res.status >= 300 && res.status < 400) {
       const loc = res.headers.get("location");
       if (!loc) throw new AppError("validation_failed", "Redirect without a location.");

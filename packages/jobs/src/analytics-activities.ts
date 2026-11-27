@@ -260,10 +260,10 @@ export function createAnalyticsActivities(deps: AnalyticsDeps) {
 
   // ---------------------------------------------------------------- helpers
   async function postFacts(workspaceId: string, brandId: string | null, days: number): Promise<PostFacts[]> {
-    let sq = db.from("schedules").select("id, brand_id, content_item_id, content_version_id, published_at, account:connected_accounts(channel)").eq("workspace_id", workspaceId).eq("status", "published")
+    let sq = db.from("schedules").select("id, brand_id, content_item_id, content_version_id, published_at, timezone, account:connected_accounts(channel)").eq("workspace_id", workspaceId).eq("status", "published")
       .gte("published_at", new Date(now().getTime() - days * DAY).toISOString()).limit(2000);
     if (brandId) sq = sq.eq("brand_id", brandId);
-    const scheds = await q<Array<{ id: string; brand_id: string; content_item_id: string; content_version_id: string | null; published_at: string; account: { channel: string } | null }>>(sq);
+    const scheds = await q<Array<{ id: string; brand_id: string; content_item_id: string; content_version_id: string | null; published_at: string; timezone: string | null; account: { channel: string } | null }>>(sq);
     if (!scheds.length) return [];
     const metrics = await q<Array<Row & { schedule_id: string; metric_date: string }>>(db.from("performance_metrics").select("*").eq("workspace_id", workspaceId).eq("kind", "post").in("schedule_id", scheds.map((s) => s.id)));
     const latest = new Map<string, Row>();
@@ -286,7 +286,7 @@ export function createAnalyticsActivities(deps: AnalyticsDeps) {
       for (const k of ["impressions", "reach", "video_views", "engagements", "likes", "comments", "shares", "saves", "clicks"] as const) if (m[k] != null) values[k] = Number(m[k]);
       out.push({
         scheduleId: s.id, contentItemId: s.content_item_id, title: item?.title ?? null, channel: s.account?.channel ?? "unknown", contentType: item?.type ?? "social_post",
-        campaignId: item?.campaign_id ?? null, topicId: (m.topic_id as string | null) ?? null, publishedAt: s.published_at, textLength: [...text].length, hashtags: extractHashtags(text).length, mediaKind, metrics: values,
+        campaignId: item?.campaign_id ?? null, topicId: (m.topic_id as string | null) ?? null, publishedAt: s.published_at, timezone: s.timezone, textLength: [...text].length, hashtags: extractHashtags(text).length, mediaKind, metrics: values,
       });
     }
     return out;

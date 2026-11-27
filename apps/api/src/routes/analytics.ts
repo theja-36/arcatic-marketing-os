@@ -1,5 +1,5 @@
 import {
-  AppError, assertSafeUrl, compareWindows, dayList, fromDbError, interactions, isoDay, periodRange, rankPosts, seen,
+  AppError, assertSafeUrl, compareWindows, dayList, dayRange, fromDbError, interactions, isoDay, periodRange, rankPosts, seen,
   type MetricValues, type Period, type PostFacts,
 } from "@arcatic/core";
 import { MatomoClient } from "@arcatic/integrations";
@@ -129,8 +129,9 @@ export const analyticsRoutes = (deps: ApiDeps) => {
     return check(await c.get("db").rpc("post_performance", { p_brand: brandId(c), p_from: from.toISOString(), p_to: to.toISOString() })) as PerfRow[];
   }
   async function daily(c: Context<AppEnv>, kind: string, from: Date, to: Date) {
+    const [first, end] = dayRange(from, to);
     return check(await c.get("db").from("performance_metrics").select("metric_key, metric_date, source, channel, campaign_id, impressions, clicks, spend_minor, conversions, conversion_value_minor, visits, visitors, bounces, followers, video_views, reach, extra")
-      .eq("workspace_id", ws(c)).eq("brand_id", brandId(c)).eq("kind", kind).gte("metric_date", isoDay(from)).lt("metric_date", isoDay(to)).limit(20_000)) as Array<Record<string, number | string | null> & { metric_date: string; metric_key: string }>;
+      .eq("workspace_id", ws(c)).eq("brand_id", brandId(c)).eq("kind", kind).gte("metric_date", first).lt("metric_date", end).limit(20_000)) as Array<Record<string, number | string | null> & { metric_date: string; metric_key: string }>;
   }
 
   r.get("/brands/:brandId/analytics/overview", can("analytics.read"), async (c) => {
@@ -227,7 +228,7 @@ export const analyticsRoutes = (deps: ApiDeps) => {
     }
     const out = [...groups.entries()].map(([key, g]) => ({
       key, label: by === "channel" || by === "date" || by === "content_type" ? key : names.get(key) ?? (key === "none" ? "Not linked" : key),
-      ...socialSummary(g), ...(g.some((r) => r.kind === "email") && { email: emailSummary(g) }), ...(utm.has(key) && { website: utm.get(key) }),
+      ...socialSummary(g), ...(g.every((r) => r.kind !== "post" || r.clicks == null) && { clicks: null }), ...(g.some((r) => r.kind === "email") && { email: emailSummary(g) }), ...(utm.has(key) && { website: utm.get(key) }),
     })).sort((a, b) => (by === "date" ? a.key.localeCompare(b.key) : b.seen - a.seen));
     return c.json({ period, by, data: out });
   });
@@ -242,8 +243,9 @@ export const analyticsRoutes = (deps: ApiDeps) => {
   });
 
   r.post("/brands/:brandId/insights/refresh", can("analytics.read"), async (c) => {
-    const hour = new Date().toISOString().slice(0, 13).replace(/\D/g, "");
-    return c.json({ workflowId: await (await deps.jobs()).analyticsSync({ workspaceId: ws(c), brandId: brandId(c), insightsOnly: true }, `insights-${brandId(c)}-${hour}`) }, 202);
+    // only our own figures are read, so once a minute is enough protection against repeat presses
+    const minute = new Date().toISOString().slice(0, 16).replace(/\D/g, "");
+    return c.json({ workflowId: await (await deps.jobs()).analyticsSync({ workspaceId: ws(c), brandId: brandId(c), insightsOnly: true }, `insights-${brandId(c)}-${minute}`) }, 202);
   });
 
   async function decide(c: Context<AppEnv>, status: "accepted" | "dismissed" | "applied", from: string[]) {

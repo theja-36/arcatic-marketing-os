@@ -11,6 +11,7 @@ import { useAiPrice } from "@/lib/ai";
 import { ProviderNotice } from "@/components/ProviderNotice";
 import { BrandTabs } from "@/components/BrandTabs";
 import { JobProgress } from "@/components/plan/JobProgress";
+import { costLabel } from "@/lib/credits";
 
 type Asset = { id: string; title: string | null; kind: string };
 const GROUPS: Array<{ label: string; types: ContentType[] }> = [
@@ -201,7 +202,7 @@ function Create() {
           </>)}
           <div className="flex flex-wrap items-center gap-3 sm:col-span-2">
             <Button type="submit" disabled={!!job}>Generate</Button>
-            {shown && <span className="text-sm text-[var(--text-muted)]">≈ {shown.estimate} credits · up to {shown.max} held until it finishes</span>}
+            {shown && <span className="text-sm text-[var(--text-muted)]">{costLabel(shown)} until it finishes</span>}
           </div>
           {err && <p className="text-sm text-[var(--danger)] sm:col-span-2">{err}</p>}
         </form>

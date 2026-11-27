@@ -23,6 +23,14 @@ describe("assertSafeUrl", () => {
   });
 });
 
+describe("assertSafeUrl: a name that can't be looked up", () => {
+  it("says so, and stays retryable for jobs", async () => {
+    const resolve = async () => { throw Object.assign(new Error("getaddrinfo ENOTFOUND no-such-host.invalid"), { code: "ENOTFOUND" }); };
+    await expect(assertSafeUrl("http://no-such-host.invalid/a.png", { resolve }))
+      .rejects.toMatchObject({ code: "validation_failed", retryable: true, message: "That address couldn't be found. Check the spelling, or try again." });
+  });
+});
+
 describe("isPrivateAddress", () => {
   it.each(["10.1.2.3", "172.16.0.1", "192.168.0.1", "127.0.0.1", "100.64.0.1", "::1", "fd00::1", "fe80::1"])("%s is private", (a) =>
     expect(isPrivateAddress(a)).toBe(true));

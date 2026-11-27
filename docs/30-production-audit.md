@@ -198,8 +198,8 @@ How a status was chosen:
 
 | Status | Meaning | Count | IDs |
 |---|---|---|---|
-| V | Verified | 101 | 1-3, 6-9, 11-27, 36-37, 39-41, 45-54, 58-67, 69-71, 73, 76-77, 80-98, 100-104, 106-107, 111, 137, 141-142, 145-147, 149-151, 157, 159, 164-167, 170, 182-184 |
-| U | Implemented, unverified | 16 | 43, 72, 121, 125-129, 131-132, 134-135, 144, 168-169, 171 |
+| V | Verified | 104 | 1-3, 6-9, 11-27, 36-37, 39-41, 45-54, 58-67, 69-71, 73, 76-77, 80-98, 100-104, 106-107, 111, 137, 141-142, 145-147, 149-151, 157, 159, 164-171, 182-184 |
+| U | Implemented, unverified | 13 | 43, 72, 121, 125-129, 131-132, 134-135, 144 |
 | P | Partial | 2 | 57, 143 |
 | S | Scaffold or sample only | 0 | — |
 | M | Missing | 5 | 34-35, 79, 99, 130 |
@@ -233,7 +233,7 @@ The reason for each ID is in §3.3.
 | 141-147 | Newsletters, press releases, case studies, briefs, landing copy, sales sheets, product copy | **V** 141-142, 145-147 · **U** 144 · **P** 143 |
 | 158-159 | Video-to-content and one-to-many generation | **V** 159 · **B** 158 |
 | 163-164 | AI document editing and projects | **V** 164 · **B** 163 |
-| 170-172 | Credits, different generation costs, top-ups | **V** 170 · **U** 171 · **B** 172 |
+| 170-172 | Credits, different generation costs, top-ups | **V** 170-171 · **B** 172 |
 
 ### 3.3 Every ID
 
@@ -338,7 +338,7 @@ The reason for each ID is in §3.3.
 | 40 | Image upload | V | Uploaded and attached on the real stack |
 | 41 | Video upload | V | Uploaded through real storage and processed with FFmpeg |
 | 42 | Drive media import | B | Needs a Google OAuth client |
-| 43 | Image by URL | U | Built with address checks; not driven on the real stack |
+| 43 | Image by URL | U | Refusals and one import driven with an in-memory picture host; no real public address yet |
 
 **44-45 — AI-generated assets and reuse of brand assets**
 
@@ -407,7 +407,7 @@ The reason for each ID is in §3.3.
 | ID | Read as | St | Why |
 |---|---|---|---|
 | 71 | Regenerate campaign | V | Campaign Content tab rewrites all its unapproved drafts after a preview. Run on the local stack with a real free model (2026-11-27, `docs/evidence/local-ai-real/20261127.md`); clicked in the browser |
-| 72 | Turn generation on/off | U | Manual/scheduled setting and pause/resume; never run with real generation |
+| 72 | Turn generation on/off | U | Manual, immediate, pause and resume driven; no generation has completed with a real model |
 
 **73-74 † — Social posts and captions**
 
@@ -566,7 +566,7 @@ The reason for each ID is in §3.3.
 
 | ID | Read as | St | Why |
 |---|---|---|---|
-| 121 | Unified Insights dashboard | U | Renders from the real database, but only labelled sample data has ever been in it |
+| 121 | Unified Insights dashboard | U | Totals matched hand counts on hand-entered test rows; no platform has supplied data |
 
 **122 — Social performance**
 
@@ -590,11 +590,11 @@ The reason for each ID is in §3.3.
 
 | ID | Read as | St | Why |
 |---|---|---|---|
-| 125 | Platform summaries | U | Sample data only |
-| 126 | Drill-down | U | Sample data only |
-| 127 | 7-day filter | U | Sample data only |
-| 128 | 30-day filter | U | Sample data only |
-| 129 | Year filter | U | Sample data only |
+| 125 | Platform summaries | U | Checked on hand-entered test rows only |
+| 126 | Drill-down | U | Checked on hand-entered test rows only |
+| 127 | 7-day filter | U | Matched hand counts on hand-entered test rows only |
+| 128 | 30-day filter | U | Matched hand counts on hand-entered test rows only |
+| 129 | Year filter | U | Matched hand counts on hand-entered test rows only |
 
 **130 — Google Analytics connection**
 
@@ -606,16 +606,16 @@ The reason for each ID is in §3.3.
 
 | ID | Read as | St | Why |
 |---|---|---|---|
-| 131 | Performance trends | U | Sample data and tests only |
-| 132 | Recommendations | U | Same |
+| 131 | Performance trends | U | Checked on hand-entered test rows only |
+| 132 | Recommendations | U | A planted pattern was found; accept and dismiss work. No platform data |
 
 **133-136 — Engagement learning, edit learning, voice refinement, future adaptation**
 
 | ID | Read as | St | Why |
 |---|---|---|---|
 | 133 | Engagement learning | B | Needs real performance data |
-| 134 | Edit learning | U | Edits are recorded as signals; not driven as a loop |
-| 135 | Voice refinement | U | Proposes Brand Kit changes for approval; tests only |
+| 134 | Edit learning | U | Loop driven with hand-written stand-in drafts; no real AI drafts |
+| 135 | Voice refinement | U | A proposed change was approved on screen; not seen in a real generation |
 | 136 | Future adaptation | B | Accepted guidance goes into prompts; seeing it needs a model |
 
 **137-140 † — Brainstorming and guided text/visual creation**
@@ -634,7 +634,7 @@ The reason for each ID is in §3.3.
 | 141 | Newsletters | V | One newsletter. Real free model through the API, local stack (2026-11-27, `docs/evidence/local-ai-real/20261127.md`) |
 | 142 | Press releases | V | Quote and contact placeholders kept. Real free model through the API, local stack (2026-11-27, `docs/evidence/local-ai-real/20261127.md`) |
 | 143 | Case studies | P | Written and charged, but "The challenge" section held only the disclaimer. Real free model through the API, local stack (2026-11-27, `docs/evidence/local-ai-real/20261127.md`) |
-| 144 | Briefs | U | A brief was written, then flagged for listing the banned words; the prompt was changed and not re-run |
+| 144 | Briefs | U | A brief was written, then flagged for listing the banned words; the prompt was changed and not re-run (model calls were off in the later check) |
 | 145 | Landing-page copy | V | Written, with a warning that the button text is too long. Real free model through the API, local stack (2026-11-27, `docs/evidence/local-ai-real/20261127.md`) |
 | 146 | Sales sheets | V | One sheet. Real free model through the API, local stack (2026-11-27, `docs/evidence/local-ai-real/20261127.md`) |
 | 147 | Product copy | V | One product description. Real free model through the API, local stack (2026-11-27, `docs/evidence/local-ai-real/20261127.md`) |
@@ -703,15 +703,15 @@ The reason for each ID is in §3.3.
 
 | ID | Read as | St | Why |
 |---|---|---|---|
-| 168 | Team user allowance | U | Seat limit tested, not driven |
-| 169 | Connected-account allowance | U | Limit tested, not driven |
+| 168 | Team user allowance | V | Refused past the limit when inviting and, after migration 0033 (test stack only), when accepting |
+| 169 | Connected-account allowance | V | A fourth account refused on a three-account plan; accounts were made up, none connected |
 
 **170-172 — Credits, different generation costs, top-ups**
 
 | ID | Read as | St | Why |
 |---|---|---|---|
 | 170 | Credits | V | Ledger, reserve and refund at database level; no real generation has used them |
-| 171 | Different generation costs | U | Cost table and estimates; tests only |
+| 171 | Different generation costs | V | Quotes match the cost table and earlier real reservations; premium and economy never charged |
 | 172 | Top-ups | B | Needs Lago and Stripe test keys |
 
 **173-175 † — Plan changes, billing, cancellation/reactivation**

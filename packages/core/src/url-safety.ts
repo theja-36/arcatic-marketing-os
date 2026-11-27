@@ -31,7 +31,10 @@ export async function assertSafeUrl(raw: string, opts: UrlSafetyOptions): Promis
   if (/^(localhost|.*\.localhost|.*\.local|.*\.internal|.*\.home\.arpa)$/i.test(host)) {
     throw new AppError("validation_failed", "Internal hostnames are not allowed.");
   }
-  const addresses = isIpLiteral(host) ? [host] : await opts.resolve(host);
+  const addresses = isIpLiteral(host) ? [host] : await opts.resolve(host).catch((cause: unknown) => {
+    // an unknown name or a DNS hiccup: say so, and let jobs retry as before
+    throw new AppError("validation_failed", "That address couldn't be found. Check the spelling, or try again.", { retryable: true, cause });
+  });
   if (addresses.length === 0) throw new AppError("validation_failed", "Hostname did not resolve.");
   for (const a of addresses) {
     if (isPrivateAddress(a)) throw new AppError("validation_failed", "URL resolves to a private or reserved address.");

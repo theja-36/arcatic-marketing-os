@@ -13,6 +13,8 @@ export interface PostFacts {
   campaignId: string | null;
   topicId: string | null;
   publishedAt: string;
+  /** IANA zone the post was scheduled in; weekday and time of day are read there */
+  timezone?: string | null;
   textLength: number;
   hashtags: number;
   mediaKind: "video" | "image" | "text";
@@ -83,11 +85,20 @@ function spearman(xs: number[], ys: number[]): number | null {
 }
 
 const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-function slot(iso: string, tzOffsetMinutes: number) {
+function wallClock(iso: string, timeZone: string) {
+  try {
+    const f = new Intl.DateTimeFormat("en-US", { timeZone, weekday: "long", hour: "numeric", hourCycle: "h23" }).formatToParts(new Date(iso));
+    return { day: f.find((p) => p.type === "weekday")!.value, hour: Number(f.find((p) => p.type === "hour")!.value) };
+  } catch {
+    return null;   // not a zone name we know
+  }
+}
+function slot(iso: string, tzOffsetMinutes: number, timeZone?: string | null) {
   const d = new Date(Date.parse(iso) + tzOffsetMinutes * 60_000);
-  const h = d.getUTCHours();
+  const at = (timeZone ? wallClock(iso, timeZone) : null) ?? { day: DAYS[d.getUTCDay()]!, hour: d.getUTCHours() };
+  const h = at.hour;
   const part = h < 6 ? "night" : h < 12 ? "morning" : h < 17 ? "afternoon" : h < 21 ? "evening" : "night";
-  return { day: DAYS[d.getUTCDay()]!, part };
+  return { day: at.day, part };
 }
 
 /** Recommendations with their evidence. Each needs enough posts; none are produced from thin data. */
@@ -103,7 +114,7 @@ export function recommend(ranked: RankedPost[], o: { tzOffsetMinutes?: number } 
 
     // when
     const slots = new Map<string, RankedPost[]>();
-    for (const p of list) { const s = slot(p.publishedAt, o.tzOffsetMinutes ?? 330); const k = `${s.day} ${s.part}`; slots.set(k, [...(slots.get(k) ?? []), p]); }
+    for (const p of list) { const s = slot(p.publishedAt, o.tzOffsetMinutes ?? 330, p.timezone); const k = `${s.day} ${s.part}`; slots.set(k, [...(slots.get(k) ?? []), p]); }
     const best = [...slots.entries()].filter(([, ps]) => ps.length >= 3).map(([k, ps]) => ({ k, ps, r: median(ps.map((p) => p.er)) / base })).sort((a, b) => b.r - a.r)[0];
     if (best && best.r >= 1.3) {
       out.push({

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  analyzeEdits, compareWindows, dayList, engagementRate, learningsBlock, normalizePostiz, normalizePostizDaily, periodRange, rankPosts, rankingInsights, recommend,
+  analyzeEdits, compareWindows, dayList, dayRange, engagementRate, learningsBlock, normalizePostiz, normalizePostizDaily, periodRange, rankPosts, rankingInsights, recommend,
   slope, summarizeQuality, withUtm, utmCampaign, type PostFacts,
 } from "../src/index.js";
 
@@ -31,6 +31,11 @@ describe("periods and trends", () => {
     expect(p.prevFrom.toISOString()).toBe("2026-11-04T00:00:00.000Z");
     expect(dayList(p.from, p.to)).toHaveLength(7);
     expect(dayList(p.prevFrom, p.prevTo)).toHaveLength(7);
+  });
+  it("daily figures cover the same days as the window: today included, the previous window ending the day before", () => {
+    const p = periodRange("7d", new Date("2026-11-17T15:30:00Z"));
+    expect(dayRange(p.from, p.to)).toEqual(["2026-11-11", "2026-11-18"]);   // first day, day after the last
+    expect(dayRange(p.prevFrom, p.prevTo)).toEqual(["2026-11-04", "2026-11-11"]);
   });
   it("flags a real change and ignores noise / thin data", () => {
     const up = compareWindows("seen", [120, 130, 125, 140, 135, 150, 145], [100, 98, 102, 99, 101, 100, 97]);
@@ -78,6 +83,14 @@ describe("recommendations", () => {
     expect(fps).toContain("hashtags:instagram:fewer");
     expect(recs.find((r) => r.fingerprint === "length:instagram:short")!.guidance).toMatch(/Keep Instagram text around \d+ characters/);
     expect(recommend(rankedAll(rankPosts(posts.slice(0, 4), { now }), posts.slice(0, 4)))).toEqual([]);
+  });
+  it("names the weekday and time of day in the zone each post was scheduled in", () => {
+    const at = (i: number, iso: string, er: number) => ({ ...post(i, { er, mediaKind: "image", textLength: 100, hashtags: 1 }), publishedAt: iso, timezone: "America/New_York" });
+    // 13:00 UTC on a Monday is 08:00 in New York (and 18:30 in India)
+    const posts = [at(0, "2026-11-02T13:00:00Z", 0.12), at(1, "2026-11-09T13:00:00Z", 0.12), at(2, "2026-10-26T13:00:00Z", 0.12),
+      ...[3, 4, 5, 6, 7].map((i) => at(i, `2026-11-0${i}T20:00:00Z`, 0.04))];
+    const time = recommend(rankedAll(rankPosts(posts, { now }), posts)).find((r) => r.fingerprint.startsWith("time:"));
+    expect(time?.title).toBe("Post on Instagram on Monday mornings");
   });
 });
 // rankPosts returns only top/bottom; recommendations use every eligible post

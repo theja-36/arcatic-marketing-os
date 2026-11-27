@@ -116,9 +116,9 @@ const steps = proxyActivities<Pick<Activities, "selfTestStep">>({
 });
 
 function toJobError(err: unknown) {
-  const cause = (err as ActivityFailure)?.cause ?? err;
-  if (cause instanceof ApplicationFailure) {
-    return { code: cause.type ?? "internal", message: cause.message, retryable: !cause.nonRetryable };
+  // the reason can sit under several wrappers (a child workflow wraps the activity that failed)
+  for (let e = err; e; e = (e as ActivityFailure).cause) {
+    if (e instanceof ApplicationFailure) return { code: e.type ?? "internal", message: e.message, retryable: !e.nonRetryable };
   }
   return { code: "internal", message: err instanceof Error ? err.message : String(err), retryable: false };
 }

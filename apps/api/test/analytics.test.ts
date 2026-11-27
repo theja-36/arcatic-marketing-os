@@ -45,10 +45,12 @@ describe("analytics API", () => {
   });
 
   it("breakdown by channel and rejects unknown dimensions", async () => {
-    const rows = [perf(1, "instagram", 0.03), perf(2, "x", 0.01)];
+    const rows = [perf(1, "instagram", 0.03), { ...perf(2, "x", 0.01), clicks: null }];
     const { call } = setup("viewer", {}, { post_performance: rows });
     const j = await (await call("GET", `/brands/${BRAND}/analytics/breakdown?period=7d&by=channel`)).json();
     expect(j.data.map((d: { key: string; seen: number }) => [d.key, d.seen])).toEqual([["instagram", 1000], ["x", 1000]]);
+    // clicks nobody reported are unknown, not zero
+    expect(j.data.map((d: { clicks: number | null }) => d.clicks)).toEqual([3, null]);
     expect((await call("GET", `/brands/${BRAND}/analytics/breakdown?by=weather`)).status).toBe(422);
   });
 
@@ -91,5 +93,8 @@ describe("analytics API", () => {
     expect(svc.ops.find((o) => o.table === "learning_signals")!.payload).toMatchObject({ signal: "rating", value: 2, prompt_template: "social.post@1" });
     expect((await call("POST", "/analytics/sync")).status).toBe(202);
     expect(analyticsSync).toHaveBeenCalledWith({ workspaceId: WS }, expect.stringMatching(/^\d{10}$/));
+    // recalculating is cheap: it may run again a minute later, not an hour later
+    expect((await call("POST", `/brands/${BRAND}/insights/refresh`)).status).toBe(202);
+    expect(analyticsSync).toHaveBeenLastCalledWith({ workspaceId: WS, brandId: BRAND, insightsOnly: true }, expect.stringMatching(new RegExp(`^insights-${BRAND}-\\d{12}$`)));
   });
 });

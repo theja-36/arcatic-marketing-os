@@ -1275,4 +1275,29 @@ do $$ begin assert (select not live from public.landing_pages where slug = 'page
 delete from public.content_items where id = (select content_item_id from public.landing_pages where slug = 'page-0123456789');
 do $$ begin assert (select count(*) from public.landing_pages where slug = 'page-0123456789') = 0, 'deleting the draft removes its page'; end $$;
 
+-- seats: sending invitations can outnumber free seats; accepting one cannot pass the plan's limit
+insert into auth.users (id, email) values
+  ('44444444-0000-0000-0000-000000000001','seat1@example.test'), ('44444444-0000-0000-0000-000000000002','seat2@example.test');
+do $$
+declare ws uuid := (select v from ctx where k='wsB'); who uuid; n int;
+begin
+  -- wsB has its owner only; its trial plan allows 2
+  insert into public.workspace_invites (workspace_id, email, role, token_hash, invited_by)
+  select ws, e, 'viewer', encode(extensions.digest(tok, 'sha256'), 'hex'), '22222222-2222-2222-2222-222222222222'
+    from (values ('seat1@example.test','seat-token-1'), ('seat2@example.test','seat-token-2')) v(e, tok);
+  perform set_config('request.jwt.claim.sub', '44444444-0000-0000-0000-000000000001', true);
+  perform public.accept_invite('seat-token-1');
+  perform set_config('request.jwt.claim.sub', '44444444-0000-0000-0000-000000000002', true);
+  begin
+    perform public.accept_invite('seat-token-2');
+    raise exception 'a third member joined a two-seat plan';
+  exception when raise_exception then
+    if sqlerrm not like 'plan_limit:%' then raise; end if;
+  end;
+  select count(*) into n from public.workspace_members where workspace_id = ws;
+  assert n = 2, 'two seats, two members';
+  assert (select accepted_at is null from public.workspace_invites where email = 'seat2@example.test'), 'the refused invitation can still be used later';
+end $$;
+select set_config('request.jwt.claim.sub', '', false);
+
 select 'RLS SMOKE: ALL PASSED' as result;

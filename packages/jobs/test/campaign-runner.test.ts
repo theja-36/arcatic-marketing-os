@@ -18,7 +18,7 @@ run("phase 4 workflows", () => {
 
   type Tick = { stop?: boolean; paused?: boolean; finished?: boolean; due?: string[]; nextDueAt?: string | null };
 
-  function fakes(ticks: Tick[], opts: { blockGeneration?: boolean; unsupported?: string[] } = {}) {
+  function fakes(ticks: Tick[], opts: { blockGeneration?: boolean; failGeneration?: string; unsupported?: string[] } = {}) {
     const calls: string[] = [];
     let n = 0;
     const acts = {
@@ -37,6 +37,10 @@ run("phase 4 workflows", () => {
             Context.current().heartbeat();
             await Context.current().sleep(100);
           }
+        }
+        if (opts.failGeneration) {
+          const { ApplicationFailure } = await import("@temporalio/common");
+          throw ApplicationFailure.create({ type: "not_configured", message: opts.failGeneration, nonRetryable: true });
         }
         calls.push(`generated:${i.topicId}`);
         return { contentItemId: "ci", contentVersionId: "cv", validationPassed: true };
@@ -121,6 +125,13 @@ run("phase 4 workflows", () => {
     expect(f.calls).toContain("settle:res-t1:1");
     expect(f.calls.at(-1)).toBe("campaign-completed");
   });
+
+  it("runner: a failed topic keeps the reason, not Temporal's wrapper message", async () => {
+    const f = fakes([{ due: ["t4"] }, { stop: true }], { failGeneration: "No AI model is configured, so nothing was generated." });
+    await withWorker("q-run0", f.acts, () => env.client.workflow.execute("campaignRunnerWorkflow", { taskQueue: "q-run0", workflowId: "runner-0", args: runnerArgs }));
+    expect(f.calls).toContain("topic-failed:t4:No AI model is configured, so nothing was generated.");
+    expect(f.calls).toContain("release:res-t4:failed");
+  }, 30_000);
 
   it("runner: pause and resume take effect immediately (signal → query)", async () => {
     const f = fakes([{ due: [], nextDueAt: null }]);

@@ -24,7 +24,7 @@ type Overview = {
   series: Array<{ date: string; posts: number; seen: number; interactions: number; visits: number; adSpendMinor: number }>;
   trends: Trend[]; top: Post[]; bottom: Post[]; ranked: number; notes: string[];
 };
-type Row = { key: string; label: string; posts: number; seen: number; interactions: number; clicks: number; engagementRate: number | null; website?: { visits: number; conversions: number } };
+type Row = { key: string; label: string; posts: number; seen: number; interactions: number; clicks: number | null; engagementRate: number | null; email?: Email; website?: { visits: number; conversions: number } };
 const BY = [["channel", "Channel"], ["campaign", "Campaign"], ["topic", "Topic"], ["content", "Content item"], ["content_type", "Content type"], ["date", "Publish date"]] as const;
 
 export default function AnalyticsPage() {
@@ -43,6 +43,10 @@ export default function AnalyticsPage() {
   const accounts = accts.data?.data ?? [];
   const realAccounts = accounts.filter((a) => !a.settings?.demo && a.enabled);
   const lastRun = runs.data?.data[0];
+  // figures collected earlier stay after a channel is disconnected
+  const collected = !!d && (d.social.current.posts + d.email.current.emails > 0 || !!d.website || d.ads.length > 0 || d.followers.length > 0);
+  const counted = d?.followers.filter((f) => f.end != null) ?? [];
+  const gained = counted.reduce((s, f) => s + (f.change ?? 0), 0);
 
   return (
     <div className="flex flex-col gap-5">
@@ -52,6 +56,8 @@ export default function AnalyticsPage() {
         <p>
           {demo ? <><strong>Sample data.</strong> These figures come from a demo fixture attached to a disabled sample account. They are not from a real channel and are not attributed to any real campaign.</>
             : realAccounts.length ? <><strong>{realAccounts.length} connected channel{realAccounts.length > 1 ? "s" : ""}.</strong> Figures come from the last sync{lastRun ? ` (${new Date(lastRun.started_at).toLocaleString()})` : ", which hasn't run yet"}.</>
+            : !accts.data ? <>Checking which channels are connected…</>
+            : collected ? <><strong>No channel is connected now.</strong> Figures below were collected earlier or come from other sources; nothing new arrives from a social or email channel until one is connected.</>
             : <><strong>No channel is connected.</strong> There is nothing to measure yet, so empty figures below mean “not connected”, not zero.</>}{" "}
           <Link className="font-medium text-[var(--accent)] hover:underline" href={`/w/${workspaceId}/b/${brandId}/community`}>What each channel can report</Link>
         </p>
@@ -63,7 +69,7 @@ export default function AnalyticsPage() {
           ))}
         </div>
         <span className="ml-auto text-xs text-[var(--text-muted)]">{lastRun ? `Last sync ${new Date(lastRun.started_at).toLocaleString()}` : "Not synced yet"}</span>
-        <Button variant="secondary" className="h-8 px-3 text-xs" onClick={() => api(`/workspaces/${workspaceId}/analytics/sync`, { method: "POST" }).then(() => setMsg("Syncing in the background; refresh in a minute.")).catch((e) => setMsg((e as Error).message))}>Sync now</Button>
+        <Button variant="secondary" className="h-8 px-3 text-xs" onClick={() => api(`/workspaces/${workspaceId}/analytics/sync`, { method: "POST" }).then(() => setMsg("Sync requested. It runs at most once an hour; refresh in a minute.")).catch((e) => setMsg((e as Error).message))}>Sync now</Button>
       </div>
       {msg && <p className="text-sm" role="status">{msg}</p>}
       {o.error && <p className="text-sm text-[var(--danger)]">{o.error}</p>}
@@ -75,6 +81,7 @@ export default function AnalyticsPage() {
             <Stat label="Seen (impressions / views)" value={d.social.current.seen} previous={d.social.previous.seen} />
             <Stat label="Interactions" value={d.social.current.interactions} previous={d.social.previous.interactions} />
             <Stat label="Engagement rate" value={d.social.current.engagementRate} previous={d.social.previous.engagementRate} format={pctFmt} />
+            {counted.length > 0 && <Stat label="Followers" value={counted.reduce((s, f) => s + f.end!, 0)} hint={`${gained > 0 ? "+" : ""}${gained.toLocaleString("en-IN")} in this period`} />}
             {d.website && <>
               <Stat label="Website visits" value={d.website.current.visits} previous={d.website.previous.visits} />
               <Stat label="Website conversions" value={d.website.current.conversions} previous={d.website.previous.conversions} />
@@ -134,15 +141,20 @@ export default function AnalyticsPage() {
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[560px] text-sm">
                   <thead><tr className="text-left text-xs text-[var(--text-muted)]"><th className="py-1">{BY.find((x) => x[0] === by)![1]}</th><th className="py-1 text-right">Posts</th><th className="py-1 text-right">Seen</th><th className="py-1 text-right">Interactions</th><th className="py-1 text-right">Engagement</th><th className="py-1 text-right">Clicks</th>{by === "campaign" && <th className="py-1 text-right">Site visits / conv.</th>}</tr></thead>
-                  <tbody>{b.data?.data.map((r) => (
+                  <tbody>{b.data?.data.map((r) => {
+                    // a row of emails only has no post figures: dashes, never zeros
+                    const none = !r.posts && !!r.email;
+                    return (
                     <tr key={r.key} className="border-t border-[var(--border)]">
-                      <td className="max-w-64 truncate py-1.5">{by === "content" && r.key !== "none" ? <Link className="hover:underline" href={`/w/${workspaceId}/b/${brandId}/content/${r.key}`}>{r.label}</Link> : r.label}</td>
-                      <td className="py-1.5 text-right tabular-nums">{r.posts}</td><td className="py-1.5 text-right tabular-nums">{r.seen.toLocaleString("en-IN")}</td>
-                      <td className="py-1.5 text-right tabular-nums">{r.interactions.toLocaleString("en-IN")}</td><td className="py-1.5 text-right tabular-nums">{r.engagementRate == null ? "—" : pctFmt(r.engagementRate)}</td>
-                      <td className="py-1.5 text-right">{by === "channel" ? <StateCell s={colState(r.key, { key: "clicks", label: "", metrics: ["clicks"] }, r.clicks, accounts.map((a) => ({ ...a, channel: a.channel })), demo)} /> : <span className="tabular-nums">{r.clicks.toLocaleString("en-IN")}</span>}</td>
+                      <td className="max-w-64 truncate py-1.5">{by === "content" && r.key !== "none" ? <Link className="hover:underline" href={`/w/${workspaceId}/b/${brandId}/content/${r.key}`}>{r.label}</Link> : r.label}
+                        {r.email && <span className="block whitespace-normal text-xs text-[var(--text-muted)]">{r.email.emails} email{r.email.emails === 1 ? "" : "s"}: {r.email.delivered.toLocaleString("en-IN")} delivered, {r.email.openRate == null ? "—" : pctFmt(r.email.openRate)} opened, {r.email.clickRate == null ? "—" : pctFmt(r.email.clickRate)} clicked</span>}</td>
+                      <td className="py-1.5 text-right tabular-nums">{none ? "—" : r.posts}</td><td className="py-1.5 text-right tabular-nums">{none ? "—" : r.seen.toLocaleString("en-IN")}</td>
+                      <td className="py-1.5 text-right tabular-nums">{none ? "—" : r.interactions.toLocaleString("en-IN")}</td><td className="py-1.5 text-right tabular-nums">{r.engagementRate == null ? "—" : pctFmt(r.engagementRate)}</td>
+                      <td className="py-1.5 text-right">{none ? "—" : by === "channel" ? <StateCell s={colState(r.key, { key: "clicks", label: "", metrics: ["clicks"] }, r.clicks, accounts.map((a) => ({ ...a, channel: a.channel })), demo)} /> : <span className="tabular-nums" title={r.clicks == null ? "No link clicks were reported for these posts" : undefined}>{r.clicks == null ? "—" : r.clicks.toLocaleString("en-IN")}</span>}</td>
                       {by === "campaign" && <td className="py-1.5 text-right tabular-nums">{r.website ? `${r.website.visits} / ${r.website.conversions}` : "—"}</td>}
                     </tr>
-                  ))}</tbody>
+                    );
+                  })}</tbody>
                 </table>
               </div>
             )}
