@@ -95,6 +95,20 @@ describe("generateContentActivity", () => {
     expect(tables.content_versions!.find((v) => v.id === r.contentVersionId)).toMatchObject({ version: 1, origin: "ai", base_version: null, media_asset_ids: ["photo"] });
   });
 
+  it("saves nothing when the model hands the text back unchanged or in the wrong language", async () => {
+    const start = () => setup({
+      content_items: [{ id: "ci1", workspace_id: WS, brand_id: BRAND, type: "social_post", channel: "instagram", language: "en", current_version_id: "v1", status: "draft" }],
+      content_versions: [{ id: "v1", workspace_id: WS, content_item_id: "ci1", version: 1, body: { format: 1, doc: docFrom([["hook", "Fresh idli"]]) }, media_asset_ids: [] }],
+    });
+    for (const [text, expected] of [["Fresh idli", /unchanged/], ["Hot idli", /language you asked for/]] as const) {
+      const { db, tables } = await start();
+      const { p } = llm({ blocks: [{ id: "b1", text }] });
+      await expect(generateContentActivity(db, p, null, { ...base, jobId: "j4", templateKey: "social.post@1", input: {}, mode: "translate", targetLanguage: "te", contentItemId: "ci1" })).rejects.toThrow(expected);
+      expect(tables.content_items).toHaveLength(1);
+      expect(tables.content_versions).toHaveLength(1);
+    }
+  });
+
   it("captions require a reference image", async () => {
     const { db } = await setup();
     const { p } = llm({});

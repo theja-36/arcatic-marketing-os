@@ -2,7 +2,7 @@
 
 2026-11-26. Branch `production-completion`, local commits only, nothing pushed or deployed.
 
-**Status: not launch ready. Not hosted-staging verified.** "Local verified" covers only the 58 of your 185 features marked V below. The current code was run against a real local database, API and worker on 2026-11-26; that run did not cover every V row (some rest on runs of 2026-11-18/19).
+**Status: not launch ready. Not hosted-staging verified.** "Local verified" covers only the 68 of your 185 features marked V below. The current code was run against a real local database, API and worker on 2026-11-26; that run did not cover every V row (some rest on runs of 2026-11-18/19).
 
 **The programme is not finished.** Phases 1, 2 and 4 are done as documents and checks. Phase 3 is partly done: §5 lists unblocked work that is still unbuilt.
 
@@ -12,12 +12,12 @@ Your original feature IDs 1-185 ([00](00-original-feature-list.md)), mapped on 2
 
 | Status | Count | IDs |
 |---|---|---|
-| Verified locally (V) | 58 | 6-9, 11-17, 19-25, 36, 40-41, 45, 48, 50-54, 58, 60-65, 67, 70, 81-82, 86, 90-92, 95-98, 100-103, 106-107, 164-166, 170, 183 |
+| Verified locally (V) | 68 | 6-9, 11-17, 19-26, 36, 40-41, 45, 48, 50-54, 58, 60-65, 67, 70-71, 73, 80-92, 95-98, 100-103, 106-107, 164-166, 170, 183 |
 | Implemented, unverified (U) | 30 | 1-3, 18, 27, 39, 43, 49, 59, 66, 72, 93-94, 104, 111, 121, 125-129, 131-132, 134-135, 167-169, 171, 184 |
 | Partial (P) | 3 | 57, 157, 182 |
 | Scaffold or sample only (S) | 0 | — |
 | Missing (M) | 5 | 34-35, 79, 99, 130 |
-| Externally blocked (B) | 89 | 4-5, 10, 26, 28-33, 37-38, 42, 44, 46-47, 55-56, 68-69, 71, 73-78, 80, 83-85, 87-89, 105, 108-110, 112-120, 122-124, 133, 136-156, 158-163, 172-181, 185 |
+| Externally blocked (B) | 79 | 4-5, 10, 28-33, 37-38, 42, 44, 46-47, 55-56, 68-69, 74-78, 105, 108-110, 112-120, 122-124, 133, 136-156, 158-163, 172-181, 185 |
 | **Total** | **185** | |
 
 Competitive gaps, separate from the 185: G1–G13 are V 1 · U 2 · P 8 · M 1 · B 1.
@@ -26,7 +26,7 @@ How to read this:
 
 * **V is local only.** Nothing is hosted-staging verified or launch ready.
 * **No S rows** does not mean no sample data: the Insights screens (121, 125-129, 131-132) have only ever shown labelled sample figures, so they are U, not V.
-* **89 blocked** is mostly one thing: no AI model has ever been called.
+* **79 blocked.** A working free model key exists since 2026-11-27, so the AI items still marked B are waiting to be re-checked, or need something else besides.
 * These numbers replace the earlier provisional matrix (117 rows with `PB-` IDs). They are not comparable with it: your list is finer, and where the old matrix counted writing by hand separately, your list asks about generation.
 
 ## 2. What works end to end locally
@@ -48,7 +48,9 @@ Driven through the real app against a real local database. **Re-run on 2026-11-2
 
 From 2026-11-18/19 and not repeated: install and offline in desktop Chrome, the full billing loop.
 
-**No AI output has ever been produced, and nothing has been published, emailed or charged.**
+- AI writing with a real free model (2026-11-27): drafts in English and Telugu, strategy, rewrites and bulk rewrites ([evidence](evidence/local-ai-real/20261127.md))
+
+**Nothing has been published, emailed or paid for.**
 
 | Check on 2026-11-26 | Result |
 |---|---|
@@ -72,7 +74,7 @@ Feature IDs from your list. An ID in two rows needs both.
 
 | Waiting for | Blocks |
 |---|---|
-| AI model key (a free OpenRouter key covers testing, [40](40-ai-integration.md)) | 4-5, 10, 26, 37, 46-47, 68-69, 71, 73-77, 80, 83-85, 87-89, 136-147, 149-156, 159, 162-163, 176-177 |
+| Re-checking now that a free model works ([40](40-ai-integration.md)); some need more as the rows below say | 4-5, 10, 37, 46-47, 68-69, 74-77, 136-147, 149-156, 159, 162-163, 176-177 |
 | Crawler | 4-5, 28-29, 55, 160 |
 | Document and transcription services | 30-33, 56, 158, 161 |
 | Image generation provider or GPU | 44, 78, 148 |
@@ -94,9 +96,9 @@ Full list with evidence each reviewer wants: [32](32-external-approvals-checklis
 
 **First, because other things depend on them:** legal entity; product domain and business email; public website with privacy policy, terms and a data-deletion page.
 
-**Decisions:** payment provider; hosting; whether to offer X; image provider; default AI model (at today's settings some plans lose money, [33](33-production-cost-model.md)); how long invoices and audit records are kept (blocks real deletion); whether to push while the GitHub repository is public (audit D-16).
+**Decisions:** payment provider; hosting; whether to offer X; image provider; which AI model customers get, since testing used one free preview model (at today's settings some plans lose money, [33](33-production-cost-model.md)); how long invoices and audit records are kept (blocks real deletion); whether to push while the GitHub repository is public (audit D-16).
 
-**Accounts:** AI text key; Supabase Pro; hosting and DNS; Temporal; email sending; payment KYC; then Meta, LinkedIn, TikTok, Google reviews for the channels you launch with.
+**Accounts:** a paid AI account before real customers; Supabase Pro; hosting and DNS; Temporal; email sending; payment KYC; then Meta, LinkedIn, TikTok, Google reviews for the channels you launch with.
 
 ## 5. Remaining engineering effort
 
@@ -184,7 +186,7 @@ In order. Gates and pass marks: [38](38-launch-gates.md).
 2. Hosted staging from a commit, migrations `0021`–`0030` after an approved dry run.
 3. Paid database with backups; stored files copied elsewhere; restore and rollback rehearsed.
 4. Monitoring that alerts a person; Temporal schedules proven on a real Temporal service.
-5. One AI provider live with spend limits; output quality evaluated; cost measured; prices revised.
+5. One AI provider live with spend limits (tried locally with free models only); output quality evaluated by people, Telugu included; cost measured; prices revised.
 6. Email delivering sign-up and reset messages.
 7. Publishing routes approved and used once from test accounts, or sell without publishing.
 8. Payment provider live after one reconciled test cycle.
@@ -233,7 +235,11 @@ Not done: no browser look at the new notices beyond the strategy screen; no real
   - Waiting for you: put your OpenRouter key in (`bash scripts/ai/set-openrouter-key.sh`), run `pnpm eval:ai`, have someone who reads Telugu check the outputs, then choose models. Decide `AI_DATA_COLLECTION` (deny by default; many free models need allow, which must not be used with real customer data) and any platform fee for customers' own accounts (none by default).
   - Not built: direct provider adapters, customers' own provider keys, an operator screen for the installation's model table.
 
-Next: the unblocked list in §5: video references (57), the review-window reminder, editing existing drafts on a phone (157) and landing pages (182).
+- AI with a real model ([40](40-ai-integration.md), [evidence](evidence/local-ai-real/20261127.md)). Free models only, $0 charged. Four candidates compared (two never answered); extraction, strategy, drafting and rewrite routed to one free preview model at low effort, on the local test stack. Real use found and fixed: the prompt never mentioned the disclaimer; language was passed as a code; a runaway answer had no retry; an unchanged "translation" was saved and charged. 26, 71, 73, 80, 83-85 and 87-89 are now V (local).
+  - For you to decide: whether to allow prompt-keeping model companies for testing (it would open Particle, which did better; never with real customer data); a Telugu reader for the outputs; lowering the key's spend limit if you like.
+  - Not verified: customers' own accounts against the real service, paid models, embeddings, hosting.
+
+Next: re-check the other AI items with the model, then the unblocked list in §5: video references (57), the review-window reminder, editing existing drafts on a phone (157) and landing pages (182).
 
 ## Things you should know
 

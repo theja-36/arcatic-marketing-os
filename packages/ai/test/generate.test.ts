@@ -55,6 +55,14 @@ describe("runTemplate", () => {
     expect(a).toBe(b);
   });
 
+  it("tells the model to copy required disclaimers word for word, only when the brand has some", async () => {
+    const brand = await compileBrandContext(kit);
+    const withOne = { ...brand, data: { ...brand.data, compliance: { ...brand.data.compliance, disclaimers: ["Teas are food, not medicine."] } } };
+    const without = { ...brand, data: { ...brand.data, compliance: { ...brand.data.compliance, disclaimers: [] } } };
+    expect(renderSystem(withOne)).toMatch(/copied character for character.*never translate/);
+    expect(renderSystem(without)).not.toContain("compliance.disclaimers once");
+  });
+
   it("rejects invalid input before calling the model", async () => {
     const provider = fake({});
     const brand = await compileBrandContext(kit);

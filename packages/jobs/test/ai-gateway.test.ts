@@ -67,6 +67,28 @@ describe("AI gateway", () => {
     expect(s.claimed).toEqual([{ p_bucket: "managed", p_per_minute: 20, p_per_day: 50, p_job: JOB, p_per_job: 8 }]);
   });
 
+  it("sends the route's reasoning effort in place of the task's, and records it", async () => {
+    const reasoning = { ...route("v/thinker:free"), spec: { ...spec("v/thinker:free"), reasoning: true, effort: "low" as const } };
+    const s = setup({ routes: [reasoning] });
+    const res = await s.llm.generateStructured({ ...req, effort: "high" });
+    expect(s.call().body.reasoning).toEqual({ effort: "low" });
+    expect(res.served).toMatchObject({ effort: "low" });
+  });
+
+  it("asks a free model once more when its answer is cut off, then stops", async () => {
+    const long = () => new Response(JSON.stringify({ model: "m", choices: [{ message: { content: "{" }, finish_reason: "length" }], usage: { prompt_tokens: 1, completion_tokens: 12_000, cost: 0 } }));
+    const once = setup({ responses: [long, reply] });
+    await once.llm.generateStructured(req);
+    expect(once.fetchImpl).toHaveBeenCalledTimes(2);
+    expect(once.claimed).toHaveLength(2);
+    const always = setup({ responses: [long] });
+    await expect(always.llm.generateStructured(req)).rejects.toThrow(/cut off/);
+    expect(always.fetchImpl).toHaveBeenCalledTimes(2);
+    const paid = setup({ env: { AI_ALLOW_PAID: "true" }, routes: [route("v/paid")], responses: [long, reply] });
+    await expect(paid.llm.generateStructured(req)).rejects.toThrow(/cut off/);
+    expect(paid.fetchImpl).toHaveBeenCalledTimes(1);
+  });
+
   it("passes other services straight through", async () => {
     const s = setup({ env: { AI_PROVIDER: "anthropic" } });
     await s.llm.generateStructured(req);

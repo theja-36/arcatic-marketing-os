@@ -36,6 +36,8 @@ export interface Served {
   requestedModel: string;
   /** the company that ran the model, as the gateway reports it */
   upstream?: string;
+  /** reasoning effort actually sent, where the model's setting replaced the app's choice */
+  effort?: string;
 }
 
 export interface StructuredResult<T> {

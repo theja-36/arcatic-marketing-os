@@ -189,7 +189,7 @@ Source: `docs/00-original-feature-list.md`, saved as pasted and not renumbered. 
 How a status was chosen:
 
 * One status per ID, for the whole of that ID.
-* **B** when the code is there and an outside service, credential, approval or download is what stops it. AI writing stays B even where writing the same thing by hand is verified.
+* **B** when the code is there and an outside service, credential, approval or download is what stops it. AI writing stays B until a real model has produced that thing through the app, even where writing it by hand is verified. Items run with a real model are V for the local test stack and one free model only.
 * **P** when a meaningful part is not built, whether or not something else is also blocked.
 * Tests with fakes, and screens run over a stand-in, never raise a status to V.
 * Your table gives one description per group. Where the wording does not give one phrase per ID, the group is marked † and the “Read as” column is my reading: correct it if you meant something else.
@@ -198,15 +198,17 @@ How a status was chosen:
 
 | Status | Meaning | Count | IDs |
 |---|---|---|---|
-| V | Verified | 58 | 6-9, 11-17, 19-25, 36, 40-41, 45, 48, 50-54, 58, 60-65, 67, 70, 81-82, 86, 90-92, 95-98, 100-103, 106-107, 164-166, 170, 183 |
+| V | Verified | 68 | 6-9, 11-17, 19-26, 36, 40-41, 45, 48, 50-54, 58, 60-65, 67, 70-71, 73, 80-92, 95-98, 100-103, 106-107, 164-166, 170, 183 |
 | U | Implemented, unverified | 30 | 1-3, 18, 27, 39, 43, 49, 59, 66, 72, 93-94, 104, 111, 121, 125-129, 131-132, 134-135, 167-169, 171, 184 |
 | P | Partial | 3 | 57, 157, 182 |
 | S | Scaffold or sample only | 0 | — |
 | M | Missing | 5 | 34-35, 79, 99, 130 |
-| B | Externally blocked | 89 | 4-5, 10, 26, 28-33, 37-38, 42, 44, 46-47, 55-56, 68-69, 71, 73-78, 80, 83-85, 87-89, 105, 108-110, 112-120, 122-124, 133, 136-156, 158-163, 172-181, 185 |
+| B | Externally blocked | 79 | 4-5, 10, 28-33, 37-38, 42, 44, 46-47, 55-56, 68-69, 74-78, 105, 108-110, 112-120, 122-124, 133, 136-156, 158-163, 172-181, 185 |
 | | **Total** | **185** | |
 
 Counts of IDs, not a percentage of completeness: IDs differ greatly in size.
+
+Since 2026-11-27 a working model key is no longer what stops the other AI items marked B; they have not been re-checked one by one.
 
 ### 3.2 Groups with mixed status (21 of 69; the other 48 share one status)
 
@@ -225,9 +227,9 @@ The reason for each ID is in §3.3.
 | 55-57 † | Campaign webpage/document/image/video references | **P** 57 · **B** 55-56 |
 | 58-64 | Topics, topic editing, frequency, content types, volume, channels, defaults | **V** 58, 60-64 · **U** 59 |
 | 65-69 | Review windows, concurrent campaigns, future planning, timed/immediate generation | **V** 65, 67 · **U** 66 · **B** 68-69 |
-| 71-72 | Regenerate campaign and turn generation on/off | **U** 72 · **B** 71 |
+| 71-72 | Regenerate campaign and turn generation on/off | **V** 71 · **U** 72 |
+| 73-74 † | Social posts and captions | **V** 73 · **B** 74 |
 | 78-79 | AI images and videos | **M** 79 · **B** 78 |
-| 83-86 | Improve, change tone, simplify, avoid words | **V** 86 · **B** 83-85 |
 | 91-96 | Add/replace/edit/remove/trim/align audio | **V** 91-92, 95-96 · **U** 93-94 |
 | 104-106 | Calendar, scheduled publishing, campaign scheduling | **V** 106 · **U** 104 · **B** 105 |
 | 108-111 | Multiple accounts, crossposting, short-video distribution, target toggles | **U** 111 · **B** 108-110 |
@@ -256,7 +258,7 @@ The reason for each ID is in §3.3.
 | 7 | Profile | V | Same editor and save path |
 | 8 | Positioning editing | V | Same |
 | 9 | Name editing | V | Brand Kit › Rename on the real stack: the brand, the top menu and a new kit draft; approving it put the name in the generation context |
-| 10 | Brand-aware generation | B | Brand context is compiled into prompts (tests); no real model call has been made |
+| 10 | Brand-aware generation | B | Brand context is compiled into prompts and real drafts followed the disclaimer and banned words; not yet checked as an item of its own |
 
 **11-19 — Voice, purpose, audience, tone, emotions, character, syntax, language, editable traits**
 
@@ -287,7 +289,7 @@ The reason for each ID is in §3.3.
 
 | ID | Read as | St | Why |
 |---|---|---|---|
-| 26 | Regenerate drafts after brand changes | B | Built: Brand Kit lists AI drafts written with details that have since changed, with cost and a rewrite button. Run on the local stack with an offline stand-in (2026-11-27); no real model has answered |
+| 26 | Regenerate drafts after brand changes | V | Brand Kit lists AI drafts written with details that have since changed, with cost and a rewrite button. Run on the local stack with a real free model (2026-11-27, `docs/evidence/local-ai-real/20261127.md`); clicked in the browser |
 
 **27-29 — Source library, extra websites, product/service-page knowledge**
 
@@ -407,14 +409,14 @@ The reason for each ID is in §3.3.
 
 | ID | Read as | St | Why |
 |---|---|---|---|
-| 71 | Regenerate campaign | B | Built: campaign Content tab rewrites all its unapproved drafts after a preview. Run on the local stack with an offline stand-in (2026-11-27); no real model has answered |
+| 71 | Regenerate campaign | V | Campaign Content tab rewrites all its unapproved drafts after a preview. Run on the local stack with a real free model (2026-11-27, `docs/evidence/local-ai-real/20261127.md`); clicked in the browser |
 | 72 | Turn generation on/off | U | Manual/scheduled setting and pause/resume; never run with real generation |
 
 **73-74 † — Social posts and captions**
 
 | ID | Read as | St | Why |
 |---|---|---|---|
-| 73 | Social posts | B | AI writing needs a model. Writing by hand is verified |
+| 73 | Social posts | V | A Telugu social post written from Create → quick form passed the brand checks; English and Telugu drafts through the API. Run on the local stack with a real free model (2026-11-27, `docs/evidence/local-ai-real/20261127.md`) |
 | 74 | Captions | B | Same |
 
 **75 — Static visual posts**
@@ -441,7 +443,7 @@ The reason for each ID is in §3.3.
 
 | ID | Read as | St | Why |
 |---|---|---|---|
-| 80 | Multilingual generation | B | Needs a model. Languages can be written by hand |
+| 80 | Multilingual generation | V | English and Telugu only: drafting and translation. Run on the local stack with a real free model (2026-11-27, `docs/evidence/local-ai-real/20261127.md`). No native reader has checked the Telugu |
 
 **81-82 — Review and manual personalization**
 
@@ -454,18 +456,18 @@ The reason for each ID is in §3.3.
 
 | ID | Read as | St | Why |
 |---|---|---|---|
-| 83 | Improve | B | Built. Run on the local stack with an offline stand-in (2026-11-27); no real model has answered (API only) |
-| 84 | Change tone | B | Built. Run on the local stack with an offline stand-in (2026-11-27); no real model has answered (API only) |
-| 85 | Simplify | B | Built. Run on the local stack with an offline stand-in (2026-11-27); no real model has answered |
+| 83 | Improve | V | Run on the local stack with a real free model (2026-11-27, `docs/evidence/local-ai-real/20261127.md`); clicked in the editor |
+| 84 | Change tone | V | Run on the local stack with a real free model (2026-11-27, `docs/evidence/local-ai-real/20261127.md`); clicked in the editor |
+| 85 | Simplify | V | Run on the local stack with a real free model (2026-11-27, `docs/evidence/local-ai-real/20261127.md`); clicked in the editor |
 | 86 | Avoid words | V | Banned words block submission |
 
 **87-89 — Regeneration, bulk edits and regeneration focus**
 
 | ID | Read as | St | Why |
 |---|---|---|---|
-| 87 | Regeneration | B | Button and workflow exist. Run on the local stack with an offline stand-in (2026-11-27); no real model has answered (API only) |
-| 88 | Bulk edits | B | Built: tick drafts in the content list, preview, one direction for all. Run on the local stack with an offline stand-in (2026-11-27); no real model has answered |
-| 89 | Regeneration focus | B | The focus reaches the stored prompt. Run on the local stack with an offline stand-in (2026-11-27); no real model has answered (API only) |
+| 87 | Regeneration | V | Run on the local stack with a real free model (2026-11-27, `docs/evidence/local-ai-real/20261127.md`); clicked in the editor. One answer came back unchanged and was refused without charge |
+| 88 | Bulk edits | V | Tick drafts in the content list, preview, one direction for all. Run on the local stack with a real free model (2026-11-27, `docs/evidence/local-ai-real/20261127.md`); clicked in the browser |
+| 89 | Regeneration focus | V | The direction reaches the stored prompt. Run on the local stack with a real free model (2026-11-27, `docs/evidence/local-ai-real/20261127.md`); clicked in the editor |
 
 **90 — Regeneration credit preview**
 

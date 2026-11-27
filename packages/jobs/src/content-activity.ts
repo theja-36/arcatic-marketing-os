@@ -1,7 +1,7 @@
 import { Context } from "@temporalio/activity";
 import { TEMPLATES, brandRules, runRewrite, runTemplate, type LlmProvider } from "@arcatic/ai";
 import {
-  AppError, CONTENT_TYPE_DEFS, IMAGE_KINDS, SIZE_PRESETS, fromDbError, isContentType, isSizePreset, layoutScene, designType, sniffFile, validateDoc, validateScene,
+  AppError, CONTENT_TYPE_DEFS, IMAGE_KINDS, SIZE_PRESETS, fromDbError, isContentType, isSizePreset, layoutScene, designType, sniffFile, validateDoc, validateScene, writtenIn,
   type BrandContext, type ContentDoc, type ContentType, type Scene, type VisualTemplate,
   learningsBlock, withoutMarks,
 } from "@arcatic/core";
@@ -141,9 +141,12 @@ export async function generateContentActivity(db: Db, llm: LlmProvider, embedder
         : mode === "translate" ? { kind: "translate", targetLanguage: input.targetLanguage! }
         : { kind: "transform", transform: input.transform ?? "improve", tone: input.tone, instruction: input.instruction },
     }, { workspaceId: input.workspaceId, jobId: input.jobId, signal: ac.signal });
+    // an answer can have the right shape and still not do the job: nothing is saved or charged then
+    if (rw.allowed.length && !rw.rewritten.length) throw new AppError("upstream_error", "The model sent the text back unchanged, so nothing was saved or charged. Try again.", { retryable: false });
+    if (mode === "translate" && !writtenIn(rw.doc, rw.rewritten, input.targetLanguage!)) throw new AppError("upstream_error", "The model didn't answer in the language you asked for, so nothing was saved or charged. Try again.", { retryable: false });
     doc = rw.doc;
     regenerated = rw.rewritten;
-    transformLabel = rw.template.replace(/^content\./, "").replace("@1", "");
+    transformLabel = rw.template.replace(/^content\./, "").replace(/@\d+/, "");
     if (body.scene) {
       // keep the canvas in step with edited copy
       const t = (k: string) => doc.blocks.find((b) => b.kind === k)?.text;

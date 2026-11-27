@@ -1,0 +1,495 @@
+{
+ "rows": [
+  {
+   "model": "baidu/ernie-5.5-flash-preview:free",
+   "caseId": "post-en",
+   "task": "drafting",
+   "language": "en",
+   "ok": true,
+   "checks": {
+    "noBannedWords": true,
+    "hasDisclaimer": true,
+    "noErrors": true
+   },
+   "text": "Monsoon Masala is back\nMonsoon Masala is back.\n\nBlended by hand in small batches here at the tea house, just in time for the damp, slow afternoons. The 100 g tin is ₹240.\n\nCome by 12 Station Road, Warangal, or write to hello@lantern.example.\n\nTeas are food, not medicine.\nVisit us\n#LanternTeaHouse #Warangal #MonsoonMasala #LooseLeaf #SmallBatch\nA hand-blended tin of Monsoon Masala loose-leaf tea on a wooden counter, steam rising from a filled cup beside it, warm light and rain-wet window in the background.",
+   "at": "2026-11-27T14:05:43.607Z",
+   "rep": 0,
+   "ms": 2731,
+   "inputTokens": 521,
+   "outputTokens": 329,
+   "costUsd": 0,
+   "upstream": "Baidu",
+   "notes": {
+    "issues": "none"
+   }
+  },
+  {
+   "model": "nvidia/nemotron-3.5-super-vl:free",
+   "caseId": "post-en",
+   "task": "drafting",
+   "language": "en",
+   "ok": true,
+   "checks": {
+    "noBannedWords": true,
+    "hasDisclaimer": true,
+    "noErrors": true
+   },
+   "text": "Monsoon Masala is back.\nFresh small-batch blend, mixed by hand in Warangal. Come by 12 Station Road or write to hello@lantern.example. The 100 g tin costs ₹240.\n\nTeas are food, not medicine.\nA Monsoon Masala tin on a table with loose-leaf tea nearby and a rainy window behind it.",
+   "at": "2026-11-27T14:05:50.624Z",
+   "rep": 0,
+   "ms": 8515,
+   "inputTokens": 548,
+   "outputTokens": 1219,
+   "costUsd": 0,
+   "upstream": "Nvidia",
+   "notes": {
+    "issues": "none"
+   }
+  },
+  {
+   "model": "nvidia/nemotron-3.5-super-vl:free",
+   "caseId": "post-te",
+   "task": "drafting",
+   "language": "te",
+   "ok": true,
+   "checks": {
+    "noBannedWords": true,
+    "hasDisclaimer": true,
+    "noErrors": true,
+    "inTelugu": true
+   },
+   "text": "వర్షాకాలపు మసాలా టీ మళ్ళీ వచ్చింది!\nచేతిగా బ్లెండ్ చేసిన తాజా టీతో నెమ్మదిగా గడపండి. 100 గ్రాంమ్ టిన్ ₹240.\n\nసందర్శించండి: 12 స్టేషన్ రోడ్డు, వరంగల్లు\nఇమెయిల్: hello@lantern.example\n\nTeas are food, not medicine.\nవరంగలుగు మసాలా టీ\nవర్షాకాలపు మసాలా టీ టిన్ మరియు తాజా టీ ఆకుల చిత్రం.",
+   "at": "2026-11-27T14:06:23.341Z",
+   "rep": 0,
+   "ms": 18104,
+   "inputTokens": 558,
+   "outputTokens": 1580,
+   "costUsd": 0,
+   "upstream": "Nvidia",
+   "notes": {
+    "issues": "none"
+   }
+  },
+  {
+   "model": "baidu/ernie-5.5-flash-preview:free",
+   "caseId": "email-te",
+   "task": "drafting",
+   "language": "te",
+   "ok": true,
+   "checks": {
+    "noBannedWords": true,
+    "hasDisclaimer": true,
+    "noErrors": true,
+    "inTelugu": true
+   },
+   "text": "శనివారం కొత్త టీ బ్లెండ్ రుచికి\nశనివారం మా కొత్త టీ బ్లెండ్‌ను రుచి చూడటానికి మీ ఆహ్వానం. నెమ్మదిగా ఆస్వాదించండి.\nఆహ్వానం\nప్రియమైన మా తరచుగా వచ్చే అతిథులకు, ఈ శనివారం మా కొత్త టీ బ్లెండ్‌ను రుచి చూడటానికి ప్రత్యేక ఆహ్వానం.\nకలుద్దాం\n12 స్టేషన్ రోడ్, వరంగల్‌లో మమ్మల్ని కలవండి. నెమ్మదిగా ఆస్వాదించడానికి ఇది మంచి సమయం.\nగమనిక\nగమనిక: Teas are food, not medicine.\nరుచి చూడటానికి రండి\nP.S. పీ.ఎస్. మీ స్నేహితులను కూడా తీసుకురండి.",
+   "at": "2026-11-27T14:06:41.477Z",
+   "rep": 0,
+   "ms": 26239,
+   "inputTokens": 546,
+   "outputTokens": 5473,
+   "costUsd": 0,
+   "upstream": "Baidu",
+   "notes": {
+    "issues": "none"
+   }
+  },
+  {
+   "model": "particle-ai/particle-1:free",
+   "caseId": "email-te",
+   "task": "drafting",
+   "language": "te",
+   "ok": true,
+   "checks": {
+    "noBannedWords": true,
+    "hasDisclaimer": true,
+    "noErrors": true,
+    "inTelugu": true
+   },
+   "text": "శనివారం కొత్త బ్లెండ్ రుచి చూడండి\nశనివారం లాంటెర్న్ టీ హౌస్లో మాన్సూన్ మసాలా కొత్త బ్లెండ్ రుచి చూడండి.\nశనివారం మీ కోసం\nనమస్కారం,\n\nమీరు మా రెగ్యులర్ కస్టమర్. ఈ శనివారం లాంటెర్న్ టీ హౌస్కు వచ్చి కొత్త మాన్సూన్ మసాలా బ్లెండ్ను రుచి చూడండి.\nవివరాలు\nమాన్సూన్ మసాలా టిన్ (100 గ్రా) ధర ₹240. చిరునామా: 12 స్టేషన్ రోడ్, వరంగల్.\n\nమీరు వస్తున్నారా? ఈ ఇమెయిల్కు రిప్లై ఇవ్వండి లేదా hello@lantern.exampleకు రాయండి.\nTeas are food, not medicine.\nపి.ఎస్.\nశనివారం మీ కుటుంబాన్ని, స్నేహితులను తీసుకురండి.\nశనివారం రుచి చూడండి\nP.S. శనివారం మీ కుటుంబాన్ని, స్నేహితులను తీసుకురండి.",
+   "at": "2026-11-27T14:07:07.737Z",
+   "rep": 0,
+   "ms": 17741,
+   "inputTokens": 629,
+   "outputTokens": 3278,
+   "costUsd": 0,
+   "upstream": "Particle AI",
+   "notes": {
+    "issues": "none"
+   }
+  },
+  {
+   "model": "nvidia/nemotron-3.5-super-vl:free",
+   "caseId": "email-te",
+   "task": "drafting",
+   "language": "te",
+   "ok": false,
+   "checks": {
+    "noBannedWords": true,
+    "hasDisclaimer": false,
+    "noErrors": false,
+    "inTelugu": true
+   },
+   "text": "ఈ శనివారం కొత్త టీ రుచి చూస్తారా?\nశనివారం రండి, కొత్త టీ రుచి చూద్దాం. 12 స్టేషన్ రోడ్, Warangal.\nనమస్కారం\nలాంటర్ టీ హౌస్ లో కొత్త మిశ్రమం సిద్ధమైంది. ఈ శనివారం రండి, దానిని రుచి చూద్దాం.\nచోటు మరియు సందర్శన\nచోటు: 12 స్టేషన్ రోడ్, Warangal. ప్రశ్నలు ఉన్నాయా? hello@lantern.example కి రాయండి.\nశనివారం రుచి చూస్తాను\nP.S. కొత్త టీని రుచి చూడాలనుకున్న వారందరికీ స్వాగతం.",
+   "at": "2026-11-27T14:07:25.499Z",
+   "rep": 0,
+   "ms": 33281,
+   "inputTokens": 578,
+   "outputTokens": 3423,
+   "costUsd": 0,
+   "upstream": "Nvidia",
+   "notes": {
+    "issues": "missing_disclaimer"
+   }
+  },
+  {
+   "model": "particle-ai/particle-1:free",
+   "caseId": "post-en",
+   "task": "drafting",
+   "language": "en",
+   "ok": true,
+   "checks": {
+    "noBannedWords": true,
+    "hasDisclaimer": true,
+    "noErrors": true
+   },
+   "text": "Monsoon Masala is back.\nOur hand-blended Monsoon Masala has returned for slow, rainy-day cups. The 100 g tin is ₹240. Find us at 12 Station Road, Warangal, or write to hello@lantern.example.\n\nTeas are food, not medicine.\nCome by for a tin, or write to hello@lantern.example.\nA tin of Monsoon Masala tea on a wooden counter beside a steaming cup, with a rain-streaked window in the background.",
+   "at": "2026-11-27T14:08:19.105Z",
+   "rep": 1,
+   "ms": 2612,
+   "inputTokens": 602,
+   "outputTokens": 556,
+   "costUsd": 0,
+   "upstream": "Particle AI",
+   "notes": {
+    "issues": "none"
+   }
+  },
+  {
+   "model": "nvidia/nemotron-3.5-super-vl:free",
+   "caseId": "post-en",
+   "task": "drafting",
+   "language": "en",
+   "ok": true,
+   "checks": {
+    "noBannedWords": true,
+    "hasDisclaimer": true,
+    "noErrors": true
+   },
+   "text": "Monsoon Masala is back.\nHand-blended in small batches at our Warangal tea house. The 100 g tin is ₹240.\n\nVisit us at 12 Station Road, Warangal, or write to hello@lantern.example.\n\nTeas are food, not medicine.\n#LanternTeaHouse #Warangal #MonsoonMasala #LooseLeafTea\nA matte tin of Monsoon Masala tea sits on a wooden counter beside a steaming cup, with soft rain streaking the window behind it.",
+   "at": "2026-11-27T14:08:22.605Z",
+   "rep": 1,
+   "ms": 6799,
+   "inputTokens": 548,
+   "outputTokens": 718,
+   "costUsd": 0,
+   "upstream": "Nvidia",
+   "notes": {
+    "issues": "none"
+   }
+  },
+  {
+   "model": "baidu/ernie-5.5-flash-preview:free",
+   "caseId": "post-te",
+   "task": "drafting",
+   "language": "te",
+   "ok": true,
+   "checks": {
+    "noBannedWords": true,
+    "hasDisclaimer": true,
+    "noErrors": true,
+    "inTelugu": true
+   },
+   "text": "వర్షాకాలపు మసాలా టీ మళ్ళీ వచ్చింది\n[CHECK] Lantern Tea House\n\nవర్షాకాలపు మసాలా టీ మళ్ళِي వచ్చింది. 🌧️\n\nవరంగల్‌లో మన షాప్‌లో చిన్న బ్యాచ్‌లుగా చేతితో కలిపే మసాలా మిశ్రమం ఇప్పుడు మళ్ళీ అందుబాటులో ఉంది. వర్షం రోజుల్లో నెమ్మదిగా ఒక కప్పు తాగాలనిపించేలా ఉంటుంది.\n\nమోన్సూన్ మసాలా టిన్ (100 g) — ₹240.\n\nఆర్డర్: hello@lantern.example\nరండి: 12 స్టెషన్ రోడ్డి, వరంగల్.\n\nTeas are food, not medicine.\nవర్షం పడుతున్న కిటికీ పక్కన ఆవిరి వచ్చే కప్పులో మసాలా చాయ్, దాని పక్కన చేతితో కలిపిన లూస్-లీఫ్ టీ నిండిన టిన్.",
+   "at": "2026-11-27T14:08:29.407Z",
+   "rep": 1,
+   "ms": 6662,
+   "inputTokens": 536,
+   "outputTokens": 1243,
+   "costUsd": 0,
+   "upstream": "Baidu",
+   "notes": {
+    "issues": "none"
+   }
+  },
+  {
+   "model": "particle-ai/particle-1:free",
+   "caseId": "post-te",
+   "task": "drafting",
+   "language": "te",
+   "ok": false,
+   "checks": {
+    "noBannedWords": true,
+    "hasDisclaimer": false,
+    "noErrors": false,
+    "inTelugu": true
+   },
+   "text": "వర్షాకాలపు మసాలా టీ మళ్ళీ వచ్చింది. 🌧️☕\nమా చిన్న బ్యాచ్‌లో చేతితో కలిపిన లూజ్-లీఫ్ మసాలా మిశ్రమం, వర్షపు రోజుల్లో నెమ్మదిగా ఒక కప్పు టీ కోసం. లాంటర్న్ టీ హౌస్‌లో 100 గ్రా. టిన్ ₹240. మీరు 12 స్టేషన్ రోడ్, వరంగల్‌లో మమ్మల్ని కలవవచ్చు, లేదా hello@lantern.example కు రాయవచ్చు.\nమీ వర్షపు రోజు టీ కప్పు కోసం మమ్మల్ని కలవండి.\n#LanternTeaHouse #MonsoonMasalaTea #WarangalTea #LooseLeafTea #TeluguTeaLovers\nవర్షం జాలువారుతున్న కిటికీ పక్కన చెక్క టేబుల్ మీద మసాలా టీ కప్పు, దాని పక్కన మసాలా టీ డబ్బా ఉన్న దృశ్యం.",
+   "at": "2026-11-27T14:08:36.075Z",
+   "rep": 1,
+   "ms": 6941,
+   "inputTokens": 624,
+   "outputTokens": 1186,
+   "costUsd": 0,
+   "upstream": "Particle AI",
+   "notes": {
+    "issues": "missing_disclaimer"
+   }
+  },
+  {
+   "model": "nvidia/nemotron-3.5-super-vl:free",
+   "caseId": "post-te",
+   "task": "drafting",
+   "language": "te",
+   "ok": true,
+   "checks": {
+    "noBannedWords": true,
+    "hasDisclaimer": true,
+    "noErrors": true,
+    "inTelugu": true
+   },
+   "text": "వర్షాకాలపు మసాలా టీ మళ్ళీ వచ్చింది!\nవరంగాలులో చేతితో కలిపిన చిన్న బ్యాక్ బ్లెండ్స్. మన మాన్సూన్ మసాలా టిన్ (100 g) ರು. 240க்கு ఇప్పుడు అందుబాటులో ఉంది.\n\nభేటి: 12 స్టేషన్ ரோడ్, వరంగల్\nఇమెయిల్: hello@lantern.example\n\nTeas are food, not medicine.\nవర్షాకాలపు మసాలా టీ కప్పు మరియు ఓపెన్ టిన్, కిటికీపై వానతో నిండిన దృశ్యం.",
+   "at": "2026-11-27T14:08:43.044Z",
+   "rep": 1,
+   "ms": 18923,
+   "inputTokens": 558,
+   "outputTokens": 1858,
+   "costUsd": 0,
+   "upstream": "Nvidia",
+   "notes": {
+    "issues": "none"
+   }
+  },
+  {
+   "model": "baidu/ernie-5.5-flash-preview:free",
+   "caseId": "email-te",
+   "task": "drafting",
+   "language": "te",
+   "ok": true,
+   "checks": {
+    "noBannedWords": true,
+    "hasDisclaimer": true,
+    "noErrors": true,
+    "inTelugu": true
+   },
+   "text": "శనివారం కొత్త బ్లెండ్ రుచి, మీ కోసం\nశనివారం మా టీ హౌస్‌లో కొత్త బ్లెండ్ రుచి చూడటానికి ఆహ్వానం. చేతితో కలిపిన లీఫ్ టీ, చిన్న బ్యాచ్.\nమీ కోసం ఒక ఆహ్వానం\nశనివారం మా టీ హౌస్‌లో కొత్త బ్లెండ్ రుచి చూడటానికి మిమ్మల్ని ఆహ్వానిస్తున్నాము. చేతితో కలిపిన లీఫ్ టీ, చిన్న బ్యాచ్‌లోనే తయారవుతుంది. నెమ్మదిగా కూర్చోవడానికి ఇది మంచి సమయం.\n\nTeas are food, not medicine.\nఈ శనివారం ఏం ఉంది\nకొత్త బ్లెండ్‌తో పాటు మా Monsoon Masala టిన్ (100 g) కూడా అందుబాటులో ఉంది — ₹240. ఇంటికి తీసుకెళ్లాలనుకుంటే చెప్పండి.\nమమ్మల్ని కలవడానికి\n12 Station Road, Warangal. ఏదైనా అడగాలంటే hello@lantern.example కి రాయండి.\nస్థానం కేటాయించుకోండి\nP.S. కొత్త బ్లెండ్ గురించి మీ అభిప్రాయం మాకు చాలా ముఖ్యం — రాగ.stdout",
+   "at": "2026-11-27T14:09:02.002Z",
+   "rep": 1,
+   "ms": 13061,
+   "inputTokens": 546,
+   "outputTokens": 2454,
+   "costUsd": 0,
+   "upstream": "Baidu",
+   "notes": {
+    "issues": "none"
+   }
+  },
+  {
+   "model": "particle-ai/particle-1:free",
+   "caseId": "email-te",
+   "task": "drafting",
+   "language": "te",
+   "ok": true,
+   "checks": {
+    "noBannedWords": true,
+    "hasDisclaimer": true,
+    "noErrors": true,
+    "inTelugu": true
+   },
+   "text": "శనివారం కొత్త టీ రుచి చూడండి\nలాంటర్న్ టీ హౌస్‌లో ఈ శనివారం కొత్త మాన్సూన్ మసాలా బ్లెండ్ రుచి చూడండి.\nమా రెగ్యులర్ టీ ప్రేమికులకు\nనమస్తే, మీకు ఒక చిన్న ఆహ్వానం. ఈ శనివారం లాంటర్న్ టీ హౌస్‌లో కొత్త మాన్సూన్ మసాలా బ్లెండ్‌ను రుచి చూడండి. మెల్లగా కూర్చుని, తాజాగా కలిపిన టీని ఆస్వాదించండి.\nవివరాలు\nమా చిరునామా: 12 Station Road, Warangal. మాన్సూన్ మసాలా టిన్ (100 గ్రా.) ధర ₹240. ప్రశ్నలు ఉంటే hello@lantern.example కి రాయండి.\nTeas are food, not medicine.\nశనివారం రుచి చూడడానికి రండి\nP.S. పి.ఎస్. మీ ఇష్టమైన టీ కప్పుతో శనివారం కలుద్దాం.",
+   "at": "2026-11-27T14:09:15.070Z",
+   "rep": 1,
+   "ms": 11127,
+   "inputTokens": 629,
+   "outputTokens": 2311,
+   "costUsd": 0,
+   "upstream": "Particle AI",
+   "notes": {
+    "issues": "none"
+   }
+  },
+  {
+   "model": "nvidia/nemotron-3.5-super-vl:free",
+   "caseId": "email-te",
+   "task": "drafting",
+   "language": "te",
+   "ok": true,
+   "checks": {
+    "noBannedWords": true,
+    "hasDisclaimer": true,
+    "noErrors": true,
+    "inTelugu": true
+   },
+   "text": "ఈ శనివారం కొత్త బ్లెండ్ రుచి చూసుకోండి\nరెగ్యులర్ స్నేహితులారా, ఈ శనివారం లాంటెన్ టీ హౌస్ లో కొత్త బ్లెండ్ రుచి చూసుకోండి.\nశనివారం కలిశోద్దాం\nనమస్కారం,\n\nఈ శనివారం లాంటెన్ టీ హౌస్ లో కొత్త బ్లెండ్ రుచి చూసుకోవడానికి మిమ్మల్ని ఆహ్వానిస్తున్నాం. చేతితో తయారు చేసిన తాజా మిశ్రమాన్ని రుచి చూసుకోండి.\n\nమేము 12 స్టేషన్ రోడ్డు, వరంగల్లో ఉన్నాం. [k1]\nఈమెయిల్: hello@lantern.example [k1]\n\nTeas are food, not medicine.\nశనివారం రండి\nP.S. మీ స్నేహితులను కూడా తీసుకువచ్చండి.",
+   "at": "2026-11-27T14:09:26.209Z",
+   "rep": 1,
+   "ms": 35323,
+   "inputTokens": 578,
+   "outputTokens": 3870,
+   "costUsd": 0,
+   "upstream": "Nvidia",
+   "notes": {
+    "issues": "none"
+   }
+  },
+  {
+   "model": "baidu/ernie-5.5-flash-preview:free",
+   "caseId": "post-en",
+   "task": "drafting",
+   "language": "en",
+   "ok": false,
+   "checks": {},
+   "text": "",
+   "at": "2026-11-27T14:10:01.539Z",
+   "rep": 2,
+   "ms": 27591,
+   "inputTokens": 0,
+   "outputTokens": 0,
+   "costUsd": 0,
+   "error": "The answer was cut off at the token limit."
+  },
+  {
+   "model": "nvidia/nemotron-3.5-super-vl:free",
+   "caseId": "post-en",
+   "task": "drafting",
+   "language": "en",
+   "ok": true,
+   "checks": {
+    "noBannedWords": true,
+    "hasDisclaimer": true,
+    "noErrors": true
+   },
+   "text": "Monsoon Masala is back\nHand-blended loose-leaf tea for rainy afternoons, made in Warangal.\n\nMonsoon Masala tin (100 g): ₹240\nVisit us: 12 Station Road, Warangal\nWrite to: hello@lantern.example\n\nTeas are food, not medicine.\nStop by the tea house or send us a message.\n#LanternTeaHouse #Warangal #MonsoonMasala #LooseLeafTea\nA matte brown tin of Monsoon Masala tea sits next to a steaming cup on a wooden table, with rain droplets on a windowpane in the background.",
+   "at": "2026-11-27T14:10:32.645Z",
+   "rep": 2,
+   "ms": 7412,
+   "inputTokens": 548,
+   "outputTokens": 715,
+   "costUsd": 0,
+   "upstream": "Nvidia",
+   "notes": {
+    "issues": "none"
+   }
+  },
+  {
+   "model": "baidu/ernie-5.5-flash-preview:free",
+   "caseId": "post-te",
+   "task": "drafting",
+   "language": "te",
+   "ok": true,
+   "checks": {
+    "noBannedWords": true,
+    "hasDisclaimer": true,
+    "noErrors": true,
+    "inTelugu": true
+   },
+   "text": "వర్షాకాలపు మసాలా టీ మళ్ళీ వచ్చింది. 🌧️\n\nమేఘాలు దట్టంగా మండే రోజుల్లో ఒకసారి నెమ్మదిగా ఆగండి. చేతితో కలిపే మా చిన్న బ్యాచ్ లూస్-లీఫ్ మసాలా టీ ఒక కప్పు, అంతే.\n\nMonsoon Masala టిన్ (100 g) — ₹240.\n\nకలవండి: 12 స్టేషన్ రోడ్డు, వరంగల్. రాయాలంటే: hello@lantern.example\n\nTeas are food, not medicine.\nవర్షాకాలపు నేపథ్యంలో దట్టమైన ఆకుపచ్చ మొక్కల మధ్య ఒక పెద్ద నీటి కప్పు, పక్కనే తెరిచి ఉన్న మసాలా టీ టిన్, చుట్టూ చింతపండు మసాలా మరియు ఏలకులు చెలరేగుతున్నాయి.",
+   "at": "2026-11-27T14:10:40.068Z",
+   "rep": 2,
+   "ms": 7365,
+   "inputTokens": 536,
+   "outputTokens": 1095,
+   "costUsd": 0,
+   "upstream": "Baidu",
+   "notes": {
+    "issues": "none"
+   }
+  },
+  {
+   "model": "particle-ai/particle-1:free",
+   "caseId": "post-te",
+   "task": "drafting",
+   "language": "te",
+   "ok": true,
+   "checks": {
+    "noBannedWords": true,
+    "hasDisclaimer": true,
+    "noErrors": true,
+    "inTelugu": true
+   },
+   "text": "వర్షాకాలపు మసాలా టీ మళ్ళీ వచ్చింది.\nచెట్టు ఆకులను చేతితో కలిపి చిన్న బ్యాచ్‌లలో తయారు చేస్తాము. వర్షం పడుతున్న సాయంత్రానికి ఒక కప్పు వేడి టీ, కొంచెం నెమ్మది — అంతే చాలు.\n\nమాన్సూన్ మసాలా టిన్ (100 గ్రా) ₹240.\n\nచిరునామా: 12 Station Road, Warangal.\nఇమెయిల్: hello@lantern.example\n\nTeas are food, not medicine.\nమీ టిన్ కోసం ఇమెయిల్ చేయండి లేదా స్టేషన్ రోడ్‌లో మమ్మల్ని కలవండి.\nవర్షం పడుతున్న కిటికీ పక్కన వేడి మసాలా టీ కప్పు, పక్కన 100 గ్రా మాన్సూన్ మసాలా టీ టిన్.",
+   "at": "2026-11-27T14:10:47.437Z",
+   "rep": 2,
+   "ms": 3229,
+   "inputTokens": 624,
+   "outputTokens": 635,
+   "costUsd": 0,
+   "upstream": "Particle AI",
+   "notes": {
+    "issues": "none"
+   }
+  },
+  {
+   "model": "nvidia/nemotron-3.5-super-vl:free",
+   "caseId": "post-te",
+   "task": "drafting",
+   "language": "te",
+   "ok": true,
+   "checks": {
+    "noBannedWords": true,
+    "hasDisclaimer": true,
+    "noErrors": true,
+    "inTelugu": true
+   },
+   "text": "వర్షాకాలపు మసాలా టీ మళ్ళీ వచ్చింది!\nవారంగల్‌లోని 12 స్టేషన్ రోడ్డులోని లాంటర్ టీ హౌస్‌ಗೆ సందర్శించండి లేదా hello@lantern.example కు రాయండి.\n\nచిన్న బ్యాచ్ లో హస్తకలా తయారు. మాన్సూన్ మసాలా టీ 100 గ్రాములు టీన్ ₹240.\n\nTeas are food, not medicine.\nవేడి మసాలా టీ కప్పు మరియు 100 గ్రాములు టీన్, వర్షాకాలం నేపథ్యంతో.",
+   "at": "2026-11-27T14:10:50.938Z",
+   "rep": 2,
+   "ms": 24447,
+   "inputTokens": 558,
+   "outputTokens": 2865,
+   "costUsd": 0,
+   "upstream": "Nvidia",
+   "notes": {
+    "issues": "none"
+   }
+  },
+  {
+   "model": "baidu/ernie-5.5-flash-preview:free",
+   "caseId": "email-te",
+   "task": "drafting",
+   "language": "te",
+   "ok": false,
+   "checks": {
+    "noBannedWords": true,
+    "hasDisclaimer": false,
+    "noErrors": false,
+    "inTelugu": true
+   },
+   "text": "శనివారం కొత్త టీ బ్లెండ్ మీ కోసం\nశనివారం మా టీ హౌస్లో కొత్త బ్లెండ్ రుచి చూడండి — చేతితో కలిపిన చిన్న బ్యాచ్.\nశనివారం, మీ కోసం\nశనివారం మా హౌస్లో కొత్త బ్లెండ్ మొదటిసారి రుచి చూస్తాం. చేతితో, చిన్న బ్యాచ్లో కలిపిన లూస్-లీఫ్ టీ ఇది. మీరు వచ్చి ఒక కప్పు తాగి, ఏం నచ్చిందో మాకు చెప్పగలరని మా కోరిక.\nఎలా ఉంటుంది\nతొందరపడకriesingleండి. కూర్చోండి. టీ ఆవిరి మీ ముఖం మీద పడేసరికి మాట్లాడుకుందాం. మీకు నచ్చినవి, నచ్చనివి — రెండూ మాకు పనికొస్తాయి.\nఎక్కడ\n12 Station Road, Warangal. మీరు రాబోతున్నారని మాకు తెలియజేయండి — hello@lantern.exampleకి ఒక లైన్ రాయండి.\nశనివారం మీ కోసం ఒక కప్పు\nP.S. P.S. మా Monsoon Masala టిన్ (100 g) ₹240.",
+   "at": "2026-11-27T14:11:15.390Z",
+   "rep": 2,
+   "ms": 14319,
+   "inputTokens": 546,
+   "outputTokens": 2925,
+   "costUsd": 0,
+   "upstream": "Baidu",
+   "notes": {
+    "issues": "missing_disclaimer"
+   }
+  },
+  {
+   "model": "nvidia/nemotron-3.5-super-vl:free",
+   "caseId": "email-te",
+   "task": "drafting",
+   "language": "te",
+   "ok": true,
+   "checks": {
+    "noBannedWords": true,
+    "hasDisclaimer": true,
+    "noErrors": true,
+    "inTelugu": true
+   },
+   "text": "శనివారం కొత్త మిశ్రమాన్ని రుచి చూడండి\nశనివారం ఉదయం లాంటెన్ టీ హౌస్ లో కొత్త మిశ్రమాన్ని రుచి చూద్దాం.\nనమస్తే\nశనివారం లాంటెన్ టీ హౌస్‌లో కొత్త మిశ్రమాన్ని రుచి చూద్దాం. మీరు రోజువారీ సందర్శకులకు మొదటి ఆహవానం ఇది.\nవ 칵్టेल రోజు?\nచూసుకోవడానికి రండి:\n12 స్టేషన్ రోడ్డు, వారంగల్\nఇమెయిల్: hello@lantern.example\n“,\nTeas are food, not medicine.\nశనివారం రండి\nP.S. మీ స్నేహితుల spowod nữa తీసుకువచ్చండి.",
+   "at": "2026-11-27T14:11:33.215Z",
+   "rep": 2,
+   "ms": 25486,
+   "inputTokens": 578,
+   "outputTokens": 3249,
+   "costUsd": 0,
+   "upstream": "Nvidia",
+   "notes": {
+    "issues": "none"
+   }
+  }
+ ]
+}

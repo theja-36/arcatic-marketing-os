@@ -151,16 +151,26 @@ export function createAiGateway(o: GatewayOptions): LlmProvider {
       };
 
       try {
-        for (let attempt = 0; ; attempt++) {
+        let ranLong = false;
+        for (let attempt = 0; ; ) {
           await claim();
           try {
-            return await provider.generateStructured({ ...req, model: spec.id, maxTokens, signal, responseMode: spec.structured ? "json_schema" : "json_object", reasoning: spec.reasoning });
+            const res = await provider.generateStructured({ ...req, ...(spec.effort && { effort: spec.effort }), model: spec.id, maxTokens, signal, responseMode: spec.structured ? "json_schema" : "json_object", reasoning: spec.reasoning });
+            // the draft records what was really sent
+            return spec.effort && res.served ? { ...res, served: { ...res.served, effort: spec.effort } } : res;
           } catch (err) {
+            // a free model sometimes loops until it runs out of room, and answers properly when asked again; a paid one would be charged twice
+            if (!ranLong && isFreeModelId(spec.id) && err instanceof AppError && (err.details as { reason?: string } | undefined)?.reason === "length") {
+              ranLong = true;
+              await hooks.waiting(jobId, "The answer ran too long; asking once more");
+              continue;
+            }
             if (!(err instanceof AppError) || err.code !== "rate_limited") throw err;
             const ms = (err.details as { retryAfterMs?: number } | undefined)?.retryAfterMs ?? 5000 * 2 ** attempt;
             const giveUp = `The model service is limiting requests. Try again in about ${Math.max(1, Math.ceil(ms / 60_000))} minute(s).`;
             if (attempt >= 3) throw new AppError("rate_limited", giveUp, { retryable: false });
             await wait(ms, "The model service asked us to slow down", giveUp);
+            attempt++;
           }
         }
       } finally {

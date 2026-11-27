@@ -108,7 +108,7 @@ export class OpenRouterProvider implements LlmProvider {
       const choice = reply.choices?.[0];
       if (choice?.error || choice?.finish_reason === "error") throw new AppError("upstream_error", "The model stopped with an error.", { retryable: true });
       if (choice?.message?.refusal || choice?.finish_reason === "content_filter") throw new AppError("upstream_error", "The model declined this request.", { retryable: false });
-      if (choice?.finish_reason === "length") throw new AppError("upstream_error", "The answer was cut off at the token limit.", { retryable: false });
+      if (choice?.finish_reason === "length") throw new AppError("upstream_error", "The answer was cut off at the token limit.", { retryable: false, details: { reason: "length" } });
       let parsed: unknown;
       try { parsed = JSON.parse(req.responseMode === "json_object" ? unfence(choice?.message?.content ?? "") : choice?.message?.content ?? ""); }
       catch { throw new AppError("upstream_error", "Model returned invalid JSON.", { retryable: true }); }
@@ -147,8 +147,7 @@ export async function openRouterRequest(path: string, opts: { apiKey?: string; b
       redirect: "error",   // never forward the key somewhere else
       headers: {
         ...(opts.body !== undefined && { "content-type": "application/json" }),
-        ...(opts.apiKey && { authorization: `Bearer ${opts.apiKey}` }),
-        "x-title": "Arcatic Marketing OS",
+        ...(opts.apiKey && { authorization: `Bearer ${opts.apiKey}` }),   // nothing that names the app or its user
       },
       ...(opts.body !== undefined && { body: JSON.stringify(opts.body) }),
       signal: opts.signal ? AbortSignal.any([opts.signal, timeout]) : timeout,
@@ -180,12 +179,12 @@ export async function openRouterModels(fetchImpl?: typeof fetch): Promise<ModelS
     .filter((m) => Number.isFinite(m.priceIn) && Number.isFinite(m.priceOut) && m.priceIn >= 0 && m.priceOut >= 0);
 }
 
-export interface OpenRouterKeyInfo { label: string; limitUsd: number | null; usageUsd: number; freeTier: boolean; freeRequests?: { used: number; limit: number; remaining: number } }
+export interface OpenRouterKeyInfo { label: string; limitUsd: number | null; usageUsd: number; expiresAt: string | null; freeTier: boolean; freeRequests?: { used: number; limit: number; remaining: number } }
 
 export async function openRouterKeyInfo(apiKey: string, fetchImpl?: typeof fetch): Promise<OpenRouterKeyInfo> {
-  const r = await openRouterRequest("/key", { apiKey, fetchImpl, timeoutMs: 20_000 }) as { data?: { label?: string; limit?: number | null; usage?: number; is_free_tier?: boolean; free_model_daily_requests?: OpenRouterKeyInfo["freeRequests"] } };
+  const r = await openRouterRequest("/key", { apiKey, fetchImpl, timeoutMs: 20_000 }) as { data?: { label?: string; limit?: number | null; usage?: number; expires_at?: string | null; is_free_tier?: boolean; free_model_daily_requests?: OpenRouterKeyInfo["freeRequests"] } };
   const d = r.data ?? {};
-  return { label: String(d.label ?? "").slice(0, 80), limitUsd: d.limit ?? null, usageUsd: d.usage ?? 0, freeTier: !!d.is_free_tier, freeRequests: d.free_model_daily_requests };
+  return { label: String(d.label ?? "").slice(0, 80), limitUsd: d.limit ?? null, usageUsd: d.usage ?? 0, expiresAt: d.expires_at ?? null, freeTier: !!d.is_free_tier, freeRequests: d.free_model_daily_requests };
 }
 
 const b64url = (b: Buffer) => b.toString("base64url");

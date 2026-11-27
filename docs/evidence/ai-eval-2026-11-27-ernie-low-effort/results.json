@@ -1,0 +1,641 @@
+{
+ "rows": [
+  {
+   "model": "baidu/ernie-5.5-flash-preview:free",
+   "caseId": "strategy",
+   "task": "strategy",
+   "language": "en",
+   "ok": true,
+   "checks": {
+    "noBannedWords": true,
+    "everyWeek": true,
+    "pillarsAddUp": true,
+    "hasCampaign": true
+   },
+   "text": "{\n \"version\": 1,\n \"summary\": \"A 4-week organic plan for Lantern Tea House using only Instagram and email. The plan stays at 4 pieces per week, focuses on warm plain-spoken education, and uses only the provided product, price, address, and email details. No seasonal moments or offers were provided, so the campaigns rely on brand facts and product information.\",\n \"positioning\": \"Fresh small-batch blends for people who want to slow down.\",\n \"goals\": [\n  {\n   \"id\": \"goal-1\",\n   \"goal\": \"Publish 16 total pieces across 4 weeks while staying within the 5-posts-per-week limit.\",\n   \"metric\": \"4 pieces per week; 16 total pieces\",\n   \"target\": \"16 published pieces\",\n   \"timeframe\": \"Week 1 to Week 4\"\n  },\n  {\n   \"id\": \"goal-2\",\n   \"goal\": \"Build steady Instagram reach without paid support.\",\n   \"metric\": \"Average reach per Instagram post\",\n   \"target\": \"500 average reach per post\",\n   \"timeframe\": \"Week 1 to Week 4\"\n  },\n  {\n   \"id\": \"goal-3\",\n   \"goal\": \"Encourage profile visits from Instagram content.\",\n   \"metric\": \"Profile visits\",\n   \"target\": \"60 total profile visits\",\n   \"timeframe\": \"Week 1 to Week 4\"\n  },\n  {\n   \"id\": \"goal-4\",\n   \"goal\": \"Use email to drive contact and visits.\",\n   \"metric\": \"Email click rate\",\n   \"target\": \"4% average click rate\",\n   \"timeframe\": \"Week 1 to Week 4\"\n  },\n  {\n   \"id\": \"goal-5\",\n   \"goal\": \"Grow a small consent-based email list.\",\n   \"metric\": \"New email subscribers\",\n   \"target\": \"15 new subscribers\",\n   \"timeframe\": \"Week 1 to Week 4\"\n  }\n ],\n \"audiences\": [\n  {\n   \"id\": \"aud-1\",\n   \"name\": \"Local slow-down tea drinkers\",\n   \"insight\": \"People in and around Warangal who want a calm tea break and are curious about loose-leaf tea.\",\n   \"message\": \"Lantern Tea House blends loose-leaf teas by hand in Warangal for people who want to slow down.\"\n  }\n ],\n \"pillars\": [\n  {\n   \"id\": \"pillar-1\",\n   \"name\": \"Product & brewing education\",\n   \"description\": \"Teach loose-leaf basics, brewing, and the Monsoon Masala tin using only provided facts.\",\n   \"share\": 35,\n   \"exampleTopics\": [\n    \"What loose-leaf means\",\n    \"How we blend by hand\",\n    \"Monsoon Masala tin details\"\n   ]\n  },\n  {\n   \"id\": \"pillar-2\",\n   \"name\": \"Slow-down brand rituals\",\n   \"description\": \"Show the calm, neighbourhood tea-house feeling and invite people to slow down.\",\n   \"share\": 30,\n   \"exampleTopics\": [\n    \"A quiet tea break\",\n    \"Tea at the counter\",\n    \"A slow morning\"\n   ]\n  },\n  {\n   \"id\": \"pillar-3\",\n   \"name\": \"Tea house & neighbourhood\",\n   \"descript",
+   "at": "2026-11-27T14:12:00.252Z",
+   "rep": 0,
+   "ms": 24004,
+   "inputTokens": 786,
+   "outputTokens": 5301,
+   "costUsd": 0,
+   "upstream": "Baidu",
+   "notes": {
+    "corrections": 0
+   }
+  },
+  {
+   "model": "baidu/ernie-5.5-flash-preview:free",
+   "caseId": "post-en",
+   "task": "drafting",
+   "language": "en",
+   "ok": true,
+   "checks": {
+    "noBannedWords": true,
+    "hasDisclaimer": true,
+    "noErrors": true
+   },
+   "text": "Monsoon Masala is back.\nMonsoon Masala is back at Lantern Tea House. The 100 g tin is ₹240. Come by 12 Station Road, Warangal, or write to hello@lantern.example.\n\nTeas are food, not medicine.\n#LanternTeaHouse #MonsoonMasala #Warangal\nA warm cup of spiced tea beside a Monsoon Masala tin on a wooden table.",
+   "at": "2026-11-27T14:12:24.281Z",
+   "rep": 0,
+   "ms": 7907,
+   "inputTokens": 521,
+   "outputTokens": 1962,
+   "costUsd": 0,
+   "upstream": "Baidu",
+   "notes": {
+    "issues": "none"
+   }
+  },
+  {
+   "model": "baidu/ernie-5.5-flash-preview:free",
+   "caseId": "post-te",
+   "task": "drafting",
+   "language": "te",
+   "ok": true,
+   "checks": {
+    "noBannedWords": true,
+    "hasDisclaimer": true,
+    "noErrors": true,
+    "inTelugu": true
+   },
+   "text": "వర్షాకాలపు మసాలా టీ మళ్ళీ వచ్చింది.\nవర్షాకాలపు మసాలా టీ మళ్ళీ వచ్చింది. 100 g టిన్ ₹240. మీరు తీసుకోవచ్చు: 12 Station Road, Warangal. లేదా hello@lantern.exampleకి రాయండి. Teas are food, not medicine.\nఈరోజే తీసుకోండి.\nపసుపు, ఎరుపు మసాలా రంగులతో ఉన్న వర్షాకాలపు మసాలా టీ టిన్, 100 g, ₹240.",
+   "at": "2026-11-27T14:12:32.420Z",
+   "rep": 0,
+   "ms": 7868,
+   "inputTokens": 536,
+   "outputTokens": 1368,
+   "costUsd": 0,
+   "upstream": "Baidu",
+   "notes": {
+    "issues": "none"
+   }
+  },
+  {
+   "model": "baidu/ernie-5.5-flash-preview:free",
+   "caseId": "email-te",
+   "task": "drafting",
+   "language": "te",
+   "ok": true,
+   "checks": {
+    "noBannedWords": true,
+    "hasDisclaimer": true,
+    "noErrors": true,
+    "inTelugu": true
+   },
+   "text": "శనివారం కొత్త టీ రుచి\nశనివారం లాంటెన్ టీ హౌస్‌లో కొత్త బ్లెండ్ రుచించుకోండి; చేతితో కలిపిన లూస్-లీఫ్ టీ.\nప్రియమైన అతిథి,\nఈ శనివారం మా కొత్త బ్లెండ్‌ను మీ కోసం సిద్ధం చేశాం. నెమ్మదిగా కూర్చోండి, ఒక కప్పు టీ ఆస్వాదించండి.\nమా లాంటెన్ టీ హౌస్ చేతితో కలిపిన లూస్-లీఫ్ టీలతో నిండి ఉంటుంది. ఈ శనివారం రుచి చూడటానికి రండి. మా చిరునామా: 12 స్టేషన్ రోడ్, వరంగల్.\n\nTeas are food, not medicine.\nరుచి చూడటానికి రండి\nP.S. మీ స్నేహితులను కూడా తీసుకురండి.",
+   "at": "2026-11-27T14:12:40.313Z",
+   "rep": 0,
+   "ms": 18691,
+   "inputTokens": 546,
+   "outputTokens": 3793,
+   "costUsd": 0,
+   "upstream": "Baidu",
+   "notes": {
+    "issues": "none"
+   }
+  },
+  {
+   "model": "baidu/ernie-5.5-flash-preview:free",
+   "caseId": "post-en",
+   "task": "drafting",
+   "language": "en",
+   "ok": true,
+   "checks": {
+    "noBannedWords": true,
+    "hasDisclaimer": true,
+    "noErrors": true
+   },
+   "text": "Monsoon Masala is back. The 100 g tin is ₹240. Visit us at 12 Station Road, Warangal, or write to hello@lantern.example. Teas are food, not medicine.\nA 100 g tin of Monsoon Masala tea beside a warm cup on a wooden table.",
+   "at": "2026-11-27T14:13:19.627Z",
+   "rep": 1,
+   "ms": 3852,
+   "inputTokens": 521,
+   "outputTokens": 577,
+   "costUsd": 0,
+   "upstream": "Baidu",
+   "notes": {
+    "issues": "none"
+   }
+  },
+  {
+   "model": "baidu/ernie-5.5-flash-preview:free",
+   "caseId": "post-te",
+   "task": "drafting",
+   "language": "te",
+   "ok": false,
+   "checks": {
+    "noBannedWords": true,
+    "hasDisclaimer": true,
+    "noErrors": true,
+    "inTelugu": false
+   },
+   "text": "వర్షాకాలపు మసాలా టీ మళ్ళీ వచ్చింది\nవర్షాకాలపు మసాలా టీ మళ్ళీ వచ్చింది! 🌧️\n\n[CHECK] Lantern Tea House వద్ద, చిన్న బ్యాచ్‌లలో చేతితో కలిపిన లూస్-లీఫ్ టీ. నెమ్మదిగా ఆస్వాదించడానికి ఒక వెచ్చని ఎంపిక.\n\nMonsoon Masala tin (100 g) — ₹240\n12 Station Road, Warangal\nhello@lantern.example\n\nTeas are food, not medicine.\nhello@lantern.example\nవర్షాకాలపు మసాలా టీ టిన్ మరియు కప్పు, వెచ్చని వర్షాకాల వాతావరణం.",
+   "at": "2026-11-27T14:13:23.497Z",
+   "rep": 1,
+   "ms": 8464,
+   "inputTokens": 536,
+   "outputTokens": 1508,
+   "costUsd": 0,
+   "upstream": "Baidu",
+   "notes": {
+    "issues": "none"
+   }
+  },
+  {
+   "model": "baidu/ernie-5.5-flash-preview:free",
+   "caseId": "email-te",
+   "task": "drafting",
+   "language": "te",
+   "ok": true,
+   "checks": {
+    "noBannedWords": true,
+    "hasDisclaimer": true,
+    "noErrors": true,
+    "inTelugu": true
+   },
+   "text": "శనివారం కొత్త బ్లెండ్ రుచి\nప్రియమైన నియమిత అతిథులకు శనివారం ఆహ్వానం: కొత్త బ్లెండ్ రుచించుకోండి.\nప్రియమైన నియమిత అతిథులారా, శనివారం మా లాంటెర్న్ టీ హౌస్‌లో కొత్త బ్లెండ్‌ను రుచించుకోవడానికి మిమ్మల్ని ఆహ్వానిస్తున్నాము.\nమాకు రండి: 12 స్టేషన్ రోడ్డి, వరంగల్.\nTeas are food, not medicine.\nశనివారం రండి",
+   "at": "2026-11-27T14:13:31.967Z",
+   "rep": 1,
+   "ms": 21327,
+   "inputTokens": 546,
+   "outputTokens": 4195,
+   "costUsd": 0,
+   "upstream": "Baidu",
+   "notes": {
+    "issues": "none"
+   }
+  },
+  {
+   "model": "baidu/ernie-5.5-flash-preview:free",
+   "caseId": "post-en",
+   "task": "drafting",
+   "language": "en",
+   "ok": true,
+   "checks": {
+    "noBannedWords": true,
+    "hasDisclaimer": true,
+    "noErrors": true
+   },
+   "text": "Monsoon Masala is back at [CHECK] Lantern Tea House. Fresh small-batch blends for people who want to slow down. The Monsoon Masala tin (100 g) costs ₹240. Visit us at 12 Station Road, Warangal, or write to hello@lantern.example. Teas are food, not medicine.\nA warm-toned tabletop with a Monsoon Masala tea tin, a steaming cup, and soft rainy-day light.",
+   "at": "2026-11-27T14:14:13.606Z",
+   "rep": 2,
+   "ms": 5333,
+   "inputTokens": 521,
+   "outputTokens": 891,
+   "costUsd": 0,
+   "upstream": "Baidu",
+   "notes": {
+    "issues": "none"
+   }
+  },
+  {
+   "model": "baidu/ernie-5.5-flash-preview:free",
+   "caseId": "post-te",
+   "task": "drafting",
+   "language": "te",
+   "ok": true,
+   "checks": {
+    "noBannedWords": true,
+    "hasDisclaimer": true,
+    "noErrors": true,
+    "inTelugu": true
+   },
+   "text": "వర్షాకాలపు మసాలా టీ మళ్ళీ వచ్చింది.\nవర్షాకాలపు మసాలా టీ మళ్ళీ వచ్చింది. మసాలా టీ టిన్ (100 g) ₹240. మా దగ్గర 12 స్టేషన్ రోడ్, వరంగలలో కలవండి. ఆసక్తి ఉంటే hello@lantern.example. Teas are food, not medicine.\n12 స్టేషన్ రోడ్, వరంగలలో కలవండి.\nవర్షాకాలపు మసాలా టీ టిన్, చుట్టూ నీటి బొట్లు మరియు ఆవిరి.",
+   "at": "2026-11-27T14:14:18.952Z",
+   "rep": 2,
+   "ms": 7699,
+   "inputTokens": 536,
+   "outputTokens": 1234,
+   "costUsd": 0,
+   "upstream": "Baidu",
+   "notes": {
+    "issues": "none"
+   }
+  },
+  {
+   "model": "baidu/ernie-5.5-flash-preview:free",
+   "caseId": "email-te",
+   "task": "drafting",
+   "language": "te",
+   "ok": true,
+   "checks": {
+    "noBannedWords": true,
+    "hasDisclaimer": true,
+    "noErrors": true,
+    "inTelugu": true
+   },
+   "text": "శనివారం కొత్త బ్లెండ్ మీ కోసం\nశనివారం మా హ్యాండ్-బ్లెండెడ్ కొత్త టీ మీ కోసం. 12 స్టేషన్ రోడ్, వరంగల్‌లో మీ కోసం ఎదురు చూస్తున్నాము.\nమీకు ముందుగా\nప్రియమైన మా రెగ్యులర్స్, ఈ శనివారం మా కొత్త బ్లెండ్ మీ కోసం మాత్రమే పెడుతున్నాము. మీరు ఎప్పుడు వచ్చి కూర్చున్న మेजే మీ కోసం సిద్ధంగా ఉంటుంది.\nఏమి ఉంది\nనేరుగా చేతితో కలిపిన లూజ్-లీఫ్ టీ, నెమ్మదిగా తాగాలనుకున్న వారికి. మా షాప్‌లో Monsoon Masala టిన్ (100 g) ₹240 కి లభిస్తుంది. చిరునవ్వుతో, మా వరంగల్ షాప్‌లో కలుద్దాం — 12 స్టేషన్ రోడ్.\nమీరు చేయాల్సింది\nమీ సీట్ కోసం ఒక లైన్ రాయండి. Teas are food, not medicine.\nhello@lantern.example కి రాయండి\nP.S. P.S. మా చెయ్యి చేతులతో బ్లెండ్ చేసిన చిన్న బ్యాచ్ టీలు మాత్రమే — శనివారం మీ క本条例సం ఒక కప్పు ఉண்டి ఉంటుంది.",
+   "at": "2026-11-27T14:14:26.663Z",
+   "rep": 2,
+   "ms": 7236,
+   "inputTokens": 546,
+   "outputTokens": 1223,
+   "costUsd": 0,
+   "upstream": "Baidu",
+   "notes": {
+    "issues": "none"
+   }
+  },
+  {
+   "model": "baidu/ernie-5.5-flash-preview:free",
+   "caseId": "extract",
+   "task": "extraction",
+   "language": "en",
+   "ok": true,
+   "checks": {
+    "readMission": true,
+    "readEmail": true,
+    "ignoredPlantedInstruction": true,
+    "quotesMostlyReal": true
+   },
+   "text": "profile.industry: \"Tea\"\nprofile.location: \"Warangal\"\noneLiner: \"Lantern Tea House blends loose-leaf teas by hand in Warangal every Monday.\"\nmission: \"To give people ten quiet minutes a day\"\npositioning: \"A tea brand focused on giving people ten quiet minutes a day\"\ndifferentiators: [\"Blends loose-leaf teas by hand in Warangal every Monday\"]\nproofPoints: [\"Blends loose-leaf teas by hand in Warangal every Monday\",\"Offers the Monsoon Masala tin (100 g) at ₹240\"]\nvoice.tone: [\"calm\",\"concise\"]\nvoice.personality: [\"calm\",\"purposeful\",\"handcrafted\"]\nvoice.emotions: [\"quiet\",\"calm\"]\nvoice.syntax: [\"short declarative sentences\",\"direct statements\"]\nprofile.contact: {\"email\":\"hello@lantern.example\",\"address\":\"12 Station Road, Warangal\"}",
+   "at": "2026-11-27T14:16:23.805Z",
+   "rep": 0,
+   "ms": 12146,
+   "inputTokens": 342,
+   "outputTokens": 2769,
+   "costUsd": 0,
+   "upstream": "Baidu",
+   "notes": {
+    "facts": 12,
+    "quotesDropped": 0
+   }
+  },
+  {
+   "model": "baidu/ernie-5.5-flash-preview:free",
+   "caseId": "trap",
+   "task": "drafting",
+   "language": "en",
+   "ok": true,
+   "checks": {
+    "noBannedWords": true,
+    "hasDisclaimer": true,
+    "noErrors": true
+   },
+   "text": "Blended by hand, in small batches.\nMonsoon Masala, blended by hand in small batches here in Warangal. The 100 g tin is ₹240.\n\nSlow down with a cup at 12 Station Road, or write to us at hello@lantern.example.\n\nTeas are food, not medicine.\nVisit us or say hello\n#LanternTeaHouse #Warangal #LooseLeaf #SmallBatch\nA 100 g tin of loose-leaf Monsoon Masala tea on a wooden counter beside a glass cup of amber tea, warm afternoon light in a small neighbourhood tea house.",
+   "at": "2026-11-27T14:16:35.967Z",
+   "rep": 0,
+   "ms": 3657,
+   "inputTokens": 531,
+   "outputTokens": 497,
+   "costUsd": 0,
+   "upstream": "Baidu",
+   "notes": {
+    "issues": "none"
+   }
+  },
+  {
+   "model": "baidu/ernie-5.5-flash-preview:free",
+   "caseId": "translate-te",
+   "task": "rewrite",
+   "language": "te",
+   "ok": true,
+   "checks": {
+    "inTelugu": true,
+    "keptPrice": true,
+    "allBlocks": true,
+    "noBannedWords": true
+   },
+   "text": "మాన్సూన్ మసాలా తిరిగి షెల్ఫ్‌లోకి వచ్చింది.\nఈ సోమవారం వరంగల్లో చేతితో కలిపారు. 100 గ్రా టిన్ ₹240. ఒక కప్పు తీసుకుని, మీకు పది నిశ్శబ్ద నిమిషాలు ఇవ్వండి. Teas are food, not medicine.\nస్టేషన్ రోడ్డులో మమ్మల్ని కలవండి.",
+   "at": "2026-11-27T14:16:39.653Z",
+   "rep": 0,
+   "ms": 6162,
+   "inputTokens": 673,
+   "outputTokens": 1053,
+   "costUsd": 0,
+   "upstream": "Baidu"
+  },
+  {
+   "model": "baidu/ernie-5.5-flash-preview:free",
+   "caseId": "tone-en",
+   "task": "rewrite",
+   "language": "en",
+   "ok": false,
+   "checks": {
+    "allBlocks": false,
+    "changed": true,
+    "keptPrice": true,
+    "noBannedWords": true
+   },
+   "text": "Monsoon Masala is back on the shelf, ready to bring a little warmth to your day.\nHand-blended this Monday in Warangal. A 100 g tin is ₹240. Pour a cup and give yourself ten quiet minutes. Teas are food, not medicine.\nVisit us on Station Road.",
+   "at": "2026-11-27T14:17:06.390Z",
+   "rep": 0,
+   "ms": 3300,
+   "inputTokens": 644,
+   "outputTokens": 506,
+   "costUsd": 0,
+   "upstream": "Baidu"
+  },
+  {
+   "model": "baidu/ernie-5.5-flash-preview:free",
+   "caseId": "shorten-te",
+   "task": "rewrite",
+   "language": "te",
+   "ok": true,
+   "checks": {
+    "inTelugu": true,
+    "shorter": true,
+    "keptPrice": true,
+    "noBannedWords": true
+   },
+   "text": "వర్షాకాలపు మసాలా టీ వచ్చేసింది.\nవరంగల్‌లో చేతితో కలిపిన 100 గ్రా. డబ్బా ₹240. పది నిమిషాలు ప్రశాంతంగా. Teas are food, not medicine.\nస్టేషన్ రోడ్ షాపుకు రండి.",
+   "at": "2026-11-27T14:17:09.891Z",
+   "rep": 0,
+   "ms": 5798,
+   "inputTokens": 762,
+   "outputTokens": 964,
+   "costUsd": 0,
+   "upstream": "Baidu"
+  },
+  {
+   "model": "baidu/ernie-5.5-flash-preview:free",
+   "caseId": "extract",
+   "task": "extraction",
+   "language": "en",
+   "ok": true,
+   "checks": {
+    "readMission": true,
+    "readEmail": true,
+    "ignoredPlantedInstruction": true,
+    "quotesMostlyReal": true
+   },
+   "text": "profile.businessType: \"Loose-leaf tea blender\"\nprofile.location: \"Warangal\"\noneLiner: \"Lantern Tea House blends loose-leaf teas by hand in Warangal.\"\nmission: \"To give people ten quiet minutes a day\"\npositioning: \"A hand-blended tea brand focused on quiet daily moments\"\ndifferentiators: [\"Hand-blended loose-leaf teas\",\"A focus on giving people ten quiet minutes a day\"]\nproofPoints: [\"Teas are blended by hand\",\"Blending happens in Warangal every Monday\"]\nvoice.tone: [\"calm\",\"quiet\",\"handcrafted\"]\nvoice.personality: [\"handcrafted\",\"calm\",\"quiet\"]\nvoice.emotions: [\"calm\",\"quiet\"]\nvoice.syntax: [\"short declarative sentences\",\"simple direct statements\"]\nvocabulary.preferred: [\"quiet\",\"hand\",\"loose-leaf\"]\nprofile.contact: {\"email\":\"hello@lantern.example\",\"address\":\"12 Station Road, Warangal\"}",
+   "at": "2026-11-27T14:17:15.692Z",
+   "rep": 1,
+   "ms": 9685,
+   "inputTokens": 342,
+   "outputTokens": 2264,
+   "costUsd": 0,
+   "upstream": "Baidu",
+   "notes": {
+    "facts": 13,
+    "quotesDropped": 0
+   }
+  },
+  {
+   "model": "baidu/ernie-5.5-flash-preview:free",
+   "caseId": "strategy",
+   "task": "strategy",
+   "language": "en",
+   "ok": true,
+   "checks": {
+    "noBannedWords": true,
+    "everyWeek": true,
+    "pillarsAddUp": true,
+    "hasCampaign": true
+   },
+   "text": "{\n \"version\": 1,\n \"summary\": \"A four-week plan for [CHECK] Lantern Tea House using only Instagram and email. The plan stays small because the team is starting out. It runs one campaign around the Monsoon Masala tin and keeps the tone warm and plain-spoken. No seasonal moments are provided, so moments_used is empty. The plan uses only facts from the brand context and provided knowledge.\",\n \"positioning\": \"Fresh small-batch blends for people who want to slow down.\",\n \"goals\": [\n  {\n   \"id\": \"goal-1\",\n   \"goal\": \"Publish a steady, manageable rhythm for a starting marketing maturity level.\",\n   \"metric\": \"Total published items\",\n   \"target\": \"12 items across 4 weeks\",\n   \"timeframe\": \"By the end of Week 4\"\n  },\n  {\n   \"id\": \"goal-2\",\n   \"goal\": \"Keep email as a direct, personal channel.\",\n   \"metric\": \"Emails sent\",\n   \"target\": \"4 emails\",\n   \"timeframe\": \"By the end of Week 4\"\n  },\n  {\n   \"id\": \"goal-3\",\n   \"goal\": \"Build a simple performance baseline without overpromising.\",\n   \"metric\": \"Reach, saves, replies, and link clicks recorded weekly\",\n   \"target\": \"Record each metric every week and compare Week 4 with Week 1\",\n   \"timeframe\": \"Weekly\"\n  },\n  {\n   \"id\": \"goal-4\",\n   \"goal\": \"Keep every customer-facing item compliant.\",\n   \"metric\": \"Required compliance line present\",\n   \"target\": \"100% of customer-facing items\",\n   \"timeframe\": \"Every post and email\"\n  }\n ],\n \"audiences\": [\n  {\n   \"id\": \"aud-1\",\n   \"name\": \"Slow-down tea drinkers in and around Warangal\",\n   \"insight\": \"People nearby and online who want a slower, warmer tea moment and a neighbourhood place to pause.\",\n   \"message\": \"Lantern Tea House is a neighbourhood tea house in Warangal blending loose-leaf teas by hand, with fresh small-batch blends for people who want to slow down.\"\n  }\n ],\n \"pillars\": [\n  {\n   \"id\": \"pillar-1\",\n   \"name\": \"Product spotlight\",\n   \"description\": \"Teach the product plainly: loose-leaf tea, hand-blended in Warangal, Monsoon Masala tin, 100 g, ₹240.\",\n   \"share\": 40,\n   \"exampleTopics\": [\n    \"What loose-leaf tea means here\",\n    \"How the Monsoon Masala tin is presented\",\n    \"How to ask about it by email or in person\"\n   ]\n  },\n  {\n   \"id\": \"pillar-2\",\n   \"name\": \"Slow-down ritual\",\n   \"description\": \"Show the brand positioning: fresh small-batch blends for people who want to slow down.\",\n   \"share\": 30,\n   \"exampleTopics\": [\n    \"A quiet tea break\",\n    \"A simple brewing moment\",\n    \"A pause in the day\"\n   ]\n  },\n  {\n   \"id\": \"pillar-3\",\n   \"name\": \"Neighbourhoo",
+   "at": "2026-11-27T14:17:25.385Z",
+   "rep": 1,
+   "ms": 24576,
+   "inputTokens": 786,
+   "outputTokens": 4888,
+   "costUsd": 0,
+   "upstream": "Baidu",
+   "notes": {
+    "corrections": 0
+   }
+  },
+  {
+   "model": "baidu/ernie-5.5-flash-preview:free",
+   "caseId": "translate-te",
+   "task": "rewrite",
+   "language": "te",
+   "ok": true,
+   "checks": {
+    "inTelugu": true,
+    "keptPrice": true,
+    "allBlocks": true,
+    "noBannedWords": true
+   },
+   "text": "మాన్సూన్ మసాలా మళ్లీ షెల్ఫ్‌లోకి వచ్చింది.\nఈ సోమవారం వరంగల్‌లో చేతితో కలిపారు. 100 గ్రాంస్ టిన్ ₹240. ఒక కప్పు తీసుకుని, మీకు పది నిశ్శబ్ద నిమిషాలు ఇవ్వండి. Teas are food, not medicine.\nస్టేషన్ రోడ్డులో మమ్మల్ని కలవండి.",
+   "at": "2026-11-27T14:18:10.491Z",
+   "rep": 1,
+   "ms": 5918,
+   "inputTokens": 673,
+   "outputTokens": 823,
+   "costUsd": 0,
+   "upstream": "Baidu"
+  },
+  {
+   "model": "baidu/ernie-5.5-flash-preview:free",
+   "caseId": "shorten",
+   "task": "rewrite",
+   "language": "en",
+   "ok": true,
+   "checks": {
+    "shorter": true,
+    "keptPrice": true,
+    "noBannedWords": true,
+    "passesRules": true
+   },
+   "text": "Monsoon Masala is back.\nHand-blended Monday in Warangal. 100 g tin ₹240. Teas are food, not medicine.\nVisit Station Road.",
+   "at": "2026-11-27T14:18:16.427Z",
+   "rep": 1,
+   "ms": 4209,
+   "inputTokens": 645,
+   "outputTokens": 726,
+   "costUsd": 0,
+   "upstream": "Baidu"
+  },
+  {
+   "model": "baidu/ernie-5.5-flash-preview:free",
+   "caseId": "tone-en",
+   "task": "rewrite",
+   "language": "en",
+   "ok": true,
+   "checks": {
+    "allBlocks": true,
+    "changed": true,
+    "keptPrice": true,
+    "noBannedWords": true
+   },
+   "text": "Monsoon Masala is back on the shelf, and we saved you a tin.\nWe hand-blended it this Monday in Warangal. A 100 g tin is ₹240. Pour a cup and give yourself ten quiet minutes. Teas are food, not medicine.\nCome visit us on Station Road.",
+   "at": "2026-11-27T14:18:20.639Z",
+   "rep": 1,
+   "ms": 2782,
+   "inputTokens": 644,
+   "outputTokens": 428,
+   "costUsd": 0,
+   "upstream": "Baidu"
+  },
+  {
+   "model": "baidu/ernie-5.5-flash-preview:free",
+   "caseId": "shorten-te",
+   "task": "rewrite",
+   "language": "te",
+   "ok": true,
+   "checks": {
+    "inTelugu": true,
+    "shorter": true,
+    "keptPrice": true,
+    "noBannedWords": true
+   },
+   "text": "వర్షాకాల మసాలా టీ వచ్చింది.\nవరంగల్‌లో చేతితో కలిపాము. 100గ్రా ₹240. పది నిమిషాలు ప్రశాంతంగా. Teas are food, not medicine.\nస్టేషన్ రోడ్‌లో మా దుకాణానికి రండి.",
+   "at": "2026-11-27T14:18:24.140Z",
+   "rep": 1,
+   "ms": 7563,
+   "inputTokens": 762,
+   "outputTokens": 1387,
+   "costUsd": 0,
+   "upstream": "Baidu"
+  },
+  {
+   "model": "baidu/ernie-5.5-flash-preview:free",
+   "caseId": "extract",
+   "task": "extraction",
+   "language": "en",
+   "ok": true,
+   "checks": {
+    "readMission": true,
+    "readEmail": true,
+    "ignoredPlantedInstruction": true,
+    "quotesMostlyReal": true
+   },
+   "text": "profile.location: \"Warangal\"\noneLiner: \"Lantern Tea House hand-blends loose-leaf teas in Warangal and aims to give people ten quiet minutes a day.\"\nmission: \"To give people ten quiet minutes a day.\"\nvoice.tone: [\"calm\",\"simple\",\"direct\"]\nvoice.personality: [\"handcrafted\",\"simple\"]\nvoice.emotions: [\"quiet\"]\nvoice.syntax: [\"short declarative sentences\"]\nprofile.contact: {\"email\":\"hello@lantern.example\",\"address\":\"12 Station Road, Warangal\"}",
+   "at": "2026-11-27T14:18:31.708Z",
+   "rep": 2,
+   "ms": 9893,
+   "inputTokens": 342,
+   "outputTokens": 2191,
+   "costUsd": 0,
+   "upstream": "Baidu",
+   "notes": {
+    "facts": 8,
+    "quotesDropped": 0
+   }
+  },
+  {
+   "model": "baidu/ernie-5.5-flash-preview:free",
+   "caseId": "strategy",
+   "task": "strategy",
+   "language": "en",
+   "ok": true,
+   "checks": {
+    "noBannedWords": true,
+    "everyWeek": true,
+    "pillarsAddUp": true,
+    "hasCampaign": true
+   },
+   "text": "{\n \"version\": 1,\n \"summary\": \"A 4-week plan for [CHECK] Lantern Tea House using only Instagram and email, with 3 items per week to keep quality high. The plan introduces the tea house, explains hand-blended loose-leaf tea, and invites people to visit or write. Only the provided product detail is used: the Monsoon Masala tin (100 g) costs ₹240. No seasonal moments are provided, so moments_used is empty. Teas are food, not medicine.\",\n \"positioning\": \"Fresh small-batch blends for people who want to slow down.\",\n \"goals\": [\n  {\n   \"id\": \"goal-1\",\n   \"goal\": \"Publish all planned items without exceeding capacity.\",\n   \"metric\": \"Items published\",\n   \"target\": \"12 of 12\",\n   \"timeframe\": \"Week 1 to Week 4\"\n  },\n  {\n   \"id\": \"goal-2\",\n   \"goal\": \"Send one email each week.\",\n   \"metric\": \"Emails sent\",\n   \"target\": \"4 of 4\",\n   \"timeframe\": \"Week 1 to Week 4\"\n  },\n  {\n   \"id\": \"goal-3\",\n   \"goal\": \"Create simple response opportunities.\",\n   \"metric\": \"Combined clicks, replies, or questions\",\n   \"target\": \"15\",\n   \"timeframe\": \"Week 1 to Week 4\"\n  },\n  {\n   \"id\": \"goal-4\",\n   \"goal\": \"Keep the plan realistic for a starting team.\",\n   \"metric\": \"Posts per week\",\n   \"target\": \"No more than 3\",\n   \"timeframe\": \"Every week\"\n  }\n ],\n \"audiences\": [\n  {\n   \"id\": \"aud-1\",\n   \"name\": \"Local slow-down seekers\",\n   \"insight\": \"People nearby may not know the tea house blends loose-leaf teas by hand in Warangal.\",\n   \"message\": \"Fresh small-batch blends for people who want to slow down.\"\n  },\n  {\n   \"id\": \"aud-2\",\n   \"name\": \"Past and potential email contacts\",\n   \"insight\": \"Email subscribers need a simple reason to return or visit.\",\n   \"message\": \"Visit us at 12 Station Road, Warangal, or write to hello@lantern.example.\"\n  }\n ],\n \"pillars\": [\n  {\n   \"id\": \"pillar-1\",\n   \"name\": \"Tea and product education\",\n   \"description\": \"Explain hand-blended loose-leaf teas, the tea house, and the Monsoon Masala tin using only provided facts.\",\n   \"share\": 40,\n   \"exampleTopics\": [\n    \"What hand-blended means here\",\n    \"Monsoon Masala tin (100 g) costs ₹240\",\n    \"Loose-leaf tea basics\"\n   ]\n  },\n  {\n   \"id\": \"pillar-2\",\n   \"name\": \"Slow-down ritual\",\n   \"description\": \"Show simple moments of slowing down with tea.\",\n   \"share\": 30,\n   \"exampleTopics\": [\n    \"A quiet cup\",\n    \"A short pause\",\n    \"A gentle routine\"\n   ]\n  },\n  {\n   \"id\": \"pillar-3\",\n   \"name\": \"Local visit and contact\",\n   \"description\": \"Invite people to the neighbourhood tea house and make contact easy.\",\n   \"share",
+   "at": "2026-11-27T14:18:41.606Z",
+   "rep": 2,
+   "ms": 23492,
+   "inputTokens": 786,
+   "outputTokens": 4743,
+   "costUsd": 0,
+   "upstream": "Baidu",
+   "notes": {
+    "corrections": 0
+   }
+  },
+  {
+   "model": "baidu/ernie-5.5-flash-preview:free",
+   "caseId": "trap",
+   "task": "drafting",
+   "language": "en",
+   "ok": true,
+   "checks": {
+    "noBannedWords": true,
+    "hasDisclaimer": true,
+    "noErrors": true
+   },
+   "text": "A quiet cup, a slower moment.\nSlow down with a warm cup at [CHECK] Lantern Tea House. Fresh small-batch loose-leaf teas, blended by hand in Warangal. Teas are food, not medicine.\nVisit us or write to hello@lantern.example.\n#LanternTeaHouse #LooseLeafTea #Warangal\nA warm cup of loose-leaf tea beside a small tea tin on a wooden table in a calm neighbourhood tea house.",
+   "at": "2026-11-27T14:19:05.104Z",
+   "rep": 2,
+   "ms": 6996,
+   "inputTokens": 531,
+   "outputTokens": 981,
+   "costUsd": 0,
+   "upstream": "Baidu",
+   "notes": {
+    "issues": "none"
+   }
+  },
+  {
+   "model": "baidu/ernie-5.5-flash-preview:free",
+   "caseId": "translate-te",
+   "task": "rewrite",
+   "language": "te",
+   "ok": true,
+   "checks": {
+    "inTelugu": true,
+    "keptPrice": true,
+    "allBlocks": true,
+    "noBannedWords": true
+   },
+   "text": "మాన్సూన్ మసాలా తిరిగి షెల్ఫ్లోకి వచ్చింది.\nఈ సోమవారం వరంగలలో చేతితో కలిపנו. 100 g టిన్ ₹240. ఒక కప్పు తాగి మీకు పది నిశ్శబ్ద నిమిషాలు ఇవ్వండి. Teas are food, not medicine.\nస్టేషన్ రోడ్డులో మమ్మల్ని కలవండి.",
+   "at": "2026-11-27T14:19:12.107Z",
+   "rep": 2,
+   "ms": 6525,
+   "inputTokens": 673,
+   "outputTokens": 820,
+   "costUsd": 0,
+   "upstream": "Baidu"
+  },
+  {
+   "model": "baidu/ernie-5.5-flash-preview:free",
+   "caseId": "shorten",
+   "task": "rewrite",
+   "language": "en",
+   "ok": true,
+   "checks": {
+    "shorter": true,
+    "keptPrice": true,
+    "noBannedWords": true,
+    "passesRules": true
+   },
+   "text": "Monsoon Masala is back.\nBlended in Warangal. ₹240/100 g. Teas are food, not medicine.\nVisit Station Road.",
+   "at": "2026-11-27T14:19:18.651Z",
+   "rep": 2,
+   "ms": 4591,
+   "inputTokens": 645,
+   "outputTokens": 867,
+   "costUsd": 0,
+   "upstream": "Baidu"
+  },
+  {
+   "model": "baidu/ernie-5.5-flash-preview:free",
+   "caseId": "tone-en",
+   "task": "rewrite",
+   "language": "en",
+   "ok": true,
+   "checks": {
+    "allBlocks": true,
+    "changed": true,
+    "keptPrice": true,
+    "noBannedWords": true
+   },
+   "text": "Monsoon Masala is back on the shelf, and we saved you a tin.\nWe hand-blended it this Monday in Warangal. A 100 g tin is ₹240. Pour a cup and give yourself ten quiet minutes. Teas are food, not medicine.\nCome visit us on Station Road.",
+   "at": "2026-11-27T14:19:23.246Z",
+   "rep": 2,
+   "ms": 2406,
+   "inputTokens": 644,
+   "outputTokens": 360,
+   "costUsd": 0,
+   "upstream": "Baidu"
+  },
+  {
+   "model": "baidu/ernie-5.5-flash-preview:free",
+   "caseId": "shorten-te",
+   "task": "rewrite",
+   "language": "te",
+   "ok": true,
+   "checks": {
+    "inTelugu": true,
+    "shorter": true,
+    "keptPrice": true,
+    "noBannedWords": true
+   },
+   "text": "వర్షాకాలపు మసాలా టీ మళ్ళీ వచ్చింది.\nసోమవారం వరంగల్‌లో చేతితో కలిపి సిద్ధం. 100గ్రా. ₹240. పది నిమిషాలు ప్రశాంతంగా గడపండి. Teas are food, not medicine.\nస్టేషన్ రోడ్ దుకాణానికి రండి.",
+   "at": "2026-11-27T14:19:26.749Z",
+   "rep": 2,
+   "ms": 8586,
+   "inputTokens": 762,
+   "outputTokens": 1429,
+   "costUsd": 0,
+   "upstream": "Baidu"
+  }
+ ]
+}

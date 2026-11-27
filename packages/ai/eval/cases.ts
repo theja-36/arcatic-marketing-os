@@ -140,6 +140,28 @@ export const CASES: EvalCase[] = [
   },
 ];
 
+const SOURCE_TE: ContentDoc = {
+  blocks: [
+    { id: "b1", kind: "hook", text: "వర్షాకాలపు మసాలా టీ మళ్ళీ మా దగ్గరకు వచ్చేసింది.", origin: "ai" },
+    { id: "b2", kind: "body", text: "ఈ సోమవారం వరంగల్‌లో మేము స్వయంగా చేతితో కలిపి సిద్ధం చేశాము. 100 గ్రాముల డబ్బా ధర ₹240 మాత్రమే. ఒక కప్పు పోసుకుని, మీ కోసం ప్రశాంతంగా పది నిమిషాలు కేటాయించుకోండి.", origin: "ai" },
+    { id: "b3", kind: "cta", text: "స్టేషన్ రోడ్‌లోని మా దుకాణానికి తప్పకుండా రండి.", origin: "ai" },
+  ],
+} as ContentDoc;
+
+const rewrite = (id: string, language: "en" | "te", title: string, source: ContentDoc, mode: Parameters<typeof runRewrite>[1]["mode"], extra: (text: string, rewritten: number) => Record<string, boolean>): EvalCase => ({
+  id, task: "rewrite", language, title,
+  run: async (llm, brand) => {
+    const r = await runRewrite(llm, { brand, doc: source, contentLabel: "social post", mode }, meta);
+    const text = docText(r.doc);
+    return { checks: { ...extra(text, r.rewritten.length), keptPrice: /240/.test(text), noBannedWords: !found(text).length && !validateRewrite(r.doc, brand).includes("banned_word") }, text };
+  },
+});
+
+CASES.push(
+  rewrite("tone-en", "en", "Make a post friendlier", SOURCE_DOC, { kind: "transform", transform: "tone", tone: "friendly" }, (text, n) => ({ allBlocks: n === 3, changed: text !== docText(SOURCE_DOC) })),
+  rewrite("shorten-te", "te", "Shorten a Telugu post", SOURCE_TE, { kind: "transform", transform: "shorten" }, (text) => ({ inTelugu: teluguShare(text) > 0.7, shorter: text.length < docText(SOURCE_TE).length * 0.85 })),
+);
+
 function validateRewrite(doc: ContentDoc, brand: BrandContext): string[] {
   const banned = brandRules(brand, []).bannedWords ?? [];
   return banned.some((w) => new RegExp(`\\b${w}\\b`, "i").test(docText(doc))) ? ["banned_word"] : [];
@@ -162,9 +184,10 @@ export interface Row {
   costUsd: number;
   upstream?: string;
   at: string;
+  /** which repeat of the same case this is, from 0 */
+  rep?: number;
 }
 
-/** Per task: most checks passed first, then fewest unusable answers, then cost, then speed. */
 /** Free model lists change often: keep the wanted candidates still offered, and fill any gap from today's free models that follow a schema. */
 export function candidates(wanted: string[], offered: Array<{ id: string; structured: boolean }>, count = wanted.length): string[] {
   const free = offered.filter((m) => m.id.endsWith(":free"));
@@ -173,6 +196,7 @@ export function candidates(wanted: string[], offered: Array<{ id: string; struct
   return [...kept, ...spare].slice(0, count);
 }
 
+/** Per task: most checks passed first, then fewest unusable answers, then cost, then speed. */
 export function rank(rows: Row[]) {
   const tasks = [...new Set(rows.map((r) => r.task))];
   return Object.fromEntries(tasks.map((task) => {
@@ -194,13 +218,14 @@ export function rank(rows: Row[]) {
   }));
 }
 
-export function report(rows: Row[], head: { date: string; dataCollection: string; embeddings?: string }): string {
+export function report(rows: Row[], head: { date: string; dataCollection: string; embeddings?: string; runs?: number; spend?: string }): string {
   const ranked = rank(rows);
   const cell = (s: string) => s.replace(/\|/g, "\\|").replace(/\n/g, " ");
   const out = [
     `# Model evaluation, ${head.date}`,
     "",
-    `Made-up brand only. Companies that may keep prompts: ${head.dataCollection}. Scores are code checks; **Telugu fluency and tone were not judged by code**: read the outputs below. One run per case, so treat small differences as noise.`,
+    `Made-up brand only. Companies that may keep prompts: ${head.dataCollection}. Scores are code checks; **Telugu fluency and tone were not judged by code**: read the outputs below. Runs per case: ${head.runs ?? 1}. Treat small differences as noise.`,
+    ...(head.spend ? ["", head.spend] : []),
     "",
     "## Ranking by task",
     "",
@@ -212,12 +237,12 @@ export function report(rows: Row[], head: { date: string; dataCollection: string
     "",
     "| Case | Model | Result | Failed checks / error | Seconds | Tokens in/out |",
     "|---|---|---|---|---|---|",
-    ...rows.map((r) => `| ${r.caseId} | ${r.model} | ${r.ok ? "pass" : "fail"} | ${cell(r.error ?? (Object.entries(r.checks).filter(([, v]) => !v).map(([k]) => k).join(", ") || "-"))} | ${(r.ms / 1000).toFixed(1)} | ${r.inputTokens}/${r.outputTokens} |`),
+    ...rows.map((r) => `| ${r.caseId}${r.rep ? ` (run ${r.rep + 1})` : ""} | ${r.model} | ${r.ok ? "pass" : "fail"} | ${cell(r.error ?? (Object.entries(r.checks).filter(([, v]) => !v).map(([k]) => k).join(", ") || "-"))} | ${(r.ms / 1000).toFixed(1)} | ${r.inputTokens}/${r.outputTokens} |`),
     "",
     ...(head.embeddings ? ["## Embeddings", "", head.embeddings, ""] : []),
-    "## Outputs to read",
+    "## Outputs to read (first run of each; every run is in results.json)",
     "",
-    ...rows.filter((r) => !r.error && r.language === "te").concat(rows.filter((r) => !r.error && r.language === "en" && r.task !== "strategy"))
+    ...rows.filter((r) => !r.error && !r.rep && r.language === "te").concat(rows.filter((r) => !r.error && !r.rep && r.language === "en" && r.task !== "strategy"))
       .flatMap((r) => [`### ${r.caseId}: ${r.model}`, "", "```", r.text.replace(/```/g, "'''"), "```", ""]),
   ];
   return out.join("\n");

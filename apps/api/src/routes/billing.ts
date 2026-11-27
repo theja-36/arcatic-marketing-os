@@ -267,7 +267,7 @@ export const adminRoutes = (deps: ApiDeps) => {
   /** This installation's model for each task (workspaces without their own choice use these). */
   r.get("/ai/routes", async (c) => c.json({ data: check(await deps.serviceDb().from("ai_model_routes").select("task, model, spec, updated_at").is("workspace_id", null)) }));
   r.put("/ai/routes", async (c) => {
-    const i = await body(c, z.object({ task: z.enum(AI_TASKS), model: z.string().trim().min(3).max(200).nullable() }));
+    const i = await body(c, z.object({ task: z.enum(AI_TASKS), model: z.string().trim().min(3).max(200).nullable(), effort: z.enum(["low", "medium", "high"]).optional() }));
     const svc = deps.serviceDb();
     if (i.model === null) { ok(await svc.from("ai_model_routes").delete().is("workspace_id", null).eq("task", i.task)); return c.json({ task: i.task, model: null }); }
     let spec: ModelSpec | undefined;
@@ -278,6 +278,10 @@ export const adminRoutes = (deps: ApiDeps) => {
     else spec = (await modelCatalogue(deps)).find((m) => m.id === i.model);
     if (!spec) throw new AppError("validation_failed", "That model isn't offered by OpenRouter with JSON answers.");
     if (!isFreeModelId(spec.id) && !aiLimitsFromEnv(process.env).allowPaid) throw new AppError("validation_failed", "Paid AI calls are switched off here.");
+    if (i.effort) {
+      if (!spec.reasoning) throw new AppError("validation_failed", "That model has no reasoning effort to set.");
+      spec = { ...spec, effort: i.effort };
+    }
     ok(await svc.from("ai_model_routes").upsert({ workspace_id: null, task: i.task, model: i.model, spec, updated_at: new Date().toISOString() }, { onConflict: "workspace_id,task" }));
     return c.json({ task: i.task, model: i.model, ...(i.task === "embeddings" && { next: "Restart the API and worker, then refresh each knowledge source so it is indexed with this model." }) });
   });

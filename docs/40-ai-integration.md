@@ -1,6 +1,6 @@
 # 40 — AI integration (OpenRouter)
 
-Built 2026-11-27. **State: local verified with an offline stand-in for OpenRouter. No real model has been called yet** (no key). Hosted staging: not verified. Launch ready: no.
+Built 2026-11-27. **State: local verified with a real free model** on the local test stack ([evidence](evidence/local-ai-real/20261127.md)); mode B and paid models are not verified. Hosted staging: not verified. Launch ready: no.
 
 ## 1. How it fits
 
@@ -38,17 +38,29 @@ All model work goes through the `LlmProvider` interface. OpenRouter is one imple
 | `AI_DAILY_REQUEST_LIMIT` | 50 | Per UTC day; matches OpenRouter's free allowance with under $10 ever bought |
 | `AI_MAX_WAIT_SECONDS` | 90 | Longest queueing and backoff before giving up |
 
-The counters live in the database, so several workers share them. A 429 is retried up to three times (using `Retry-After` when given), and the job's progress says why it is waiting. Spend limits use recorded cost and a worst-case estimate for the next request. Jobs running at the same moment can pass a spend limit by the requests already in flight; set a credit limit on the key at OpenRouter as the hard stop.
+The counters live in the database, so several workers share them. A 429 is retried up to three times (using `Retry-After` when given), and the job's progress says why it is waiting. A free model whose answer is cut off at the token limit is asked once more, which counts as a request; a paid one is not asked again. Spend limits use recorded cost and a worst-case estimate for the next request. Jobs running at the same moment can pass a spend limit by the requests already in flight; set a credit limit on the key at OpenRouter as the hard stop.
 
 ## 4. Which model does what
 
 Task types: reading and extraction, strategy and planning, drafting, rewriting and translation, search embeddings.
 
-Order of choice for a text task: the workspace's own choice (Settings → AI; on Arcatic's account only free models count), then the installation's table (`PUT /v1/admin/ai/routes` with `ADMIN_API_TOKEN`, body `{"task":"drafting","model":"…"}`), then `OPENROUTER_MODEL`. With none, the job says no model is chosen. There is no operator screen for the installation table yet, only the endpoint.
+Order of choice for a text task: the workspace's own choice (Settings → AI; on Arcatic's account only free models count), then the installation's table (`PUT /admin/ai/routes` on the API, with `ADMIN_API_TOKEN`; no `/v1`; body `{"task":"drafting","model":"…","effort":"low"}`; `effort` is optional and only accepted for a reasoning model), then `OPENROUTER_MODEL`. With none, the job says no model is chosen. There is no operator screen for the installation table yet, only the endpoint.
 
 Embeddings: the installation table (`task: "embeddings"`, free models only) takes over from `EMBEDDINGS_*`. Read at start-up. After changing it, restart the API and worker and refresh each knowledge source. The library stores 1024 numbers per passage; a model that returns another size is refused and search stays on keywords. Embedding calls use the installation's key in both modes and count toward the daily request limit.
 
-**No models are chosen yet.** Choose after the evaluation below.
+**Chosen on 2026-11-27, on the local test stack only:**
+
+| Task | Model | Effort | Why |
+|---|---|---|---|
+| extraction, strategy, drafting, rewrite | `baidu/ernie-5.5-flash-preview:free` | low | The only candidate that answers when companies that keep prompts are refused (the app's default) |
+| embeddings | none (keyword search) | — | The one free model that answered found the right passage 4 times in 6 |
+
+The table lives in the database, so staging and the demo need the same `PUT` calls once they have migration `0031`. A workspace's own model choice can't set the effort; only this table can. Risks: a "preview" model can be withdrawn without notice; it sometimes returns a rewrite unchanged or runs past the token cap.
+
+Two things the app now does because real models showed they were needed:
+
+- The prompt names the language in words and asks for it in every field a person reads, and, when the brand has a required disclaimer, says to copy it exactly and never translate it.
+- A rewrite that comes back unchanged, or a translation with no text in the target script, fails with a message. Nothing is saved or charged.
 
 ## 5. Evaluating models
 
@@ -56,11 +68,29 @@ Embeddings: the installation table (`task: "embeddings"`, free models only) take
 pnpm eval:ai
 ```
 
-Runs the app's own prompts on a made-up `[CHECK]` brand against four free candidates: brand extraction (with an instruction planted in a web page), a four-week strategy, English and Telugu drafts, an email in Telugu, a request to use banned words, translation to Telugu and shortening. Code checks structured output, banned words, the required disclaimer, Telugu script, kept price, latency, tokens and cost, plus a small English/Telugu retrieval test for embeddings. Results and every output land in `docs/evidence/ai-eval-<date>/`. About 32 text requests plus 2 for embeddings, inside the 50-a-day allowance; it resumes where it stopped.
+Runs the app's own prompts on a made-up `[CHECK]` brand: brand extraction (with an instruction planted in a web page), a four-week strategy, English and Telugu posts, an email in Telugu, a request to use banned words, translation to Telugu, a change of tone, and shortening in both languages. Code checks structured output, banned words, the required disclaimer, Telugu script, kept price, latency, tokens and cost, plus a small English/Telugu retrieval test for embeddings. Every output is saved with the report; a run resumes where it stopped.
 
-What code cannot judge: whether the Telugu reads naturally and whether the tone is right. A Telugu reader needs to read the outputs in the report before a model is chosen for Telugu work. One run per case is a small sample.
+Options: `--models a,b`, `--cases x,y`, `--repeat n` (up to 5), `--max-requests n` (default 40), `--effort low|medium|high`, `--deny-data-collection`, `--out folder`, `--list`. It takes free models only, has a spend cap of $0 and stops at the first charge, and will not start unless the key has a spend limit and an expiry.
 
-The harness allows companies that may keep prompts, because everything it sends is made up. `--deny-data-collection` shows which models are usable under the app's default.
+### Results, 2026-11-27
+
+All runs cost $0. Pass = every code check passed. Original prompts, three runs per case, companies that may keep prompts allowed ([report](evidence/ai-eval-2026-11-27/report.md)):
+
+| Model | Passed | Unusable | Median seconds | Extract | Strategy | English posts | Telugu drafting | Rewrite |
+|---|---|---|---|---|---|---|---|---|
+| ERNIE 5.5 Flash preview | 20/30 | 3 | 7.9 | 2/3 | 1/3 | 5/6 | 0/6 | 12/12 |
+| Nemotron 3.5 Super VL | 17/30 | 0 | 15.4 | 3/3 | 1/3 | 3/6 | 0/6 | 10/12 |
+| Particle-1 | 19/26 | 0 | 3.7 | 3/3 | 3/3 | 3/5 | 0/4 | 10/11 |
+
+Gemma 4 31B and 26B never answered (429). Cost per task was $0 for all, so "cost" separates nothing yet.
+
+Telugu drafting failed everywhere mainly because the prompt never mentioned the disclaimer. After the two prompt fixes (reports: [disclaimer](evidence/ai-eval-2026-11-27-after-prompt-fix/report.md), [language names](evidence/ai-eval-2026-11-27-language-names/report.md)) the posts and Telugu email re-run passed: Nemotron 8/9, Particle 4/5, ERNIE 5/7 (one cut off).
+
+The setting now wired, ERNIE at low effort with prompt-keeping companies refused ([report](evidence/ai-eval-2026-11-27-ernie-low-effort/report.md)): **26/28**; extract 3/3, strategy 3/3, English posts 5/5, Telugu 5/6, rewrite 10/11; disclaimer present 11/11; no banned word 25/25; median 4–24 s by task.
+
+**Data collection.** With `AI_DATA_COLLECTION=deny` only ERNIE answers; Particle and Nemotron are refused ([report](evidence/ai-eval-2026-11-27-no-data-collection/report.md)). Particle did better on strategy, speed and, in an AI's reading, Telugu, but using it means `allow`, which must not be used with real customer data.
+
+**Telugu quality is not verified.** Code checks script and required words, not language. An AI's reading, not a native speaker's: Particle read most naturally; ERNIE was mostly good with some misspellings and possibly a wrong verb (కలుస్తాము for "we blend"); Nemotron was poor (mixed scripts, invented opening hours, citation ids left in the text). ERNIE sometimes copies the brand's tone words into the copy. A Telugu reader should read the reports before Telugu is offered to customers. The samples are small.
 
 ## 6. Setting up your key
 
@@ -79,6 +109,6 @@ Add `.env.staging` as the argument for staging. Then restart the API and worker.
 
 ## 8. Verified, and not
 
-Verified on the local real stack (database, API, worker, Temporal) with a test double answering in place of OpenRouter: generate, translate, tone, shorten; credits charged on success; rejected key → clear failure, nothing charged; 429 → wait message then success; cancel → nothing charged; every request carried the zero price cap, `data_collection: deny` and the token cap; connect (PKCE), encrypted storage, no read access for users, no credits on the own account, disconnect. In the browser: not-connected and both connected states, model choice, disconnect, a phone width, and the three bulk-rewrite screens (IDs 26, 71, 88). Details: [evidence](evidence/local-ai-offline/20261127.md).
+Verified on the local real stack with the real free model ([evidence](evidence/local-ai-real/20261127.md)): drafts in English and Telugu, strategy, bulk rewrite (IDs 26, 71, 88), improve, tone, simplify, shorten, translate and regenerate with a direction; credits held and charged on success, released on failure and cancel; 429 backoff; the audit log; model and prompt version stored on every version. Earlier, with a test double ([evidence](evidence/local-ai-offline/20261127.md)): rejected key, the price cap and data setting on every request, connect (PKCE), encrypted storage, disconnect.
 
-Not verified: any real OpenRouter call, including the real OAuth return, structured output from real models, real rate-limit headers, real embeddings, and Telugu quality. Items 26, 71 and 88 and the rewrite, translate and tone tools run through this path but stay unverified until a real model has answered.
+Not verified: the real OAuth return (mode B), paid models and the spend limits against real prices, real embeddings in the library (not wired), brand extraction through the crawler job (the model step is covered by the evaluation only), the daily request limit being reached, Telugu quality by a native reader, and anything hosted.

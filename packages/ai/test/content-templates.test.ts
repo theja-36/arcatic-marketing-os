@@ -71,13 +71,13 @@ describe("rewrite", () => {
     expect(r.allowed).toEqual(["b1", "b3"]);
     expect(r.doc.blocks.map((b) => b.text)).toEqual(["Breakfast, sorted", "Grandma's recipe.", "Message us"]);
     expect(calls[0]!.user).toContain('"editable": false');
-    expect(calls[0]!.metadata.template).toBe("content.regenerate@1");
+    expect(calls[0]!.metadata.template).toBe("content.regenerate@2");
   });
   it("transforms the user's selection and records the template", async () => {
     const { p, calls } = fake({ blocks: [{ id: "b2", text: "Soft, hot, ready." }] });
     const r = await runRewrite(p, { brand: await brand(), doc: base(), mode: { kind: "transform", transform: "tone", tone: "playful" }, contentLabel: "post", blockIds: ["b2"] }, { workspaceId: "w" });
     expect(r.rewritten).toEqual(["b2"]);
-    expect(r.template).toBe("content.transform@1:tone:playful");
+    expect(r.template).toBe("content.transform@2:tone:playful");
     expect(calls[0]!.user).toContain("playful tone");
   });
   it("translation keeps structure; validation still runs on the result", async () => {

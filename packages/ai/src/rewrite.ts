@@ -2,7 +2,7 @@ import { mergeRewrites, regenerableIds, type BrandContext, type ContentDoc } fro
 import { z } from "zod";
 import { resolveModel } from "./models.js";
 import type { GenerateUsage, LlmProvider, Served } from "./provider.js";
-import { renderSystem, renderUser, type KnowledgeSnippet } from "./templates.js";
+import { LANG_NAMES, renderSystem, renderUser, type KnowledgeSnippet } from "./templates.js";
 
 /**
  * One rewrite path for regenerate / transform / translate. The model returns text per block id;
@@ -15,7 +15,6 @@ export type RewriteMode =
   | { kind: "transform"; transform: "improve" | "simplify" | "shorten" | "expand" | "rewrite" | "fix_grammar" | "tone"; tone?: string; instruction?: string }
   | { kind: "translate"; targetLanguage: string };
 
-const LANG_NAMES: Record<string, string> = { en: "English", te: "Telugu", hi: "Hindi", ta: "Tamil", kn: "Kannada", ml: "Malayalam", mr: "Marathi", bn: "Bengali" };
 const TRANSFORM_TEXT: Record<string, string> = {
   improve: "Make it clearer, more specific and more engaging while keeping the meaning and facts.",
   simplify: "Use simpler words and shorter sentences (reading age ~12) without losing meaning.",
@@ -26,7 +25,7 @@ const TRANSFORM_TEXT: Record<string, string> = {
 };
 
 export const rewriteTemplateKey = (m: RewriteMode) =>
-  m.kind === "regenerate" ? "content.regenerate@1" : m.kind === "translate" ? `content.translate@1:${m.targetLanguage}` : `content.transform@1:${m.transform}${m.tone ? `:${m.tone}` : ""}`;
+  m.kind === "regenerate" ? "content.regenerate@2" : m.kind === "translate" ? `content.translate@2:${m.targetLanguage}` : `content.transform@2:${m.transform}${m.tone ? `:${m.tone}` : ""}`;
 
 export function renderRewriteTask(doc: ContentDoc, allowed: readonly string[], mode: RewriteMode, contentLabel: string): string {
   const ok = new Set(allowed);
@@ -39,6 +38,7 @@ export function renderRewriteTask(doc: ContentDoc, allowed: readonly string[], m
   return [
     what,
     mode.kind === "transform" && mode.instruction ? `Extra instruction: ${mode.instruction}` : "",
+    "A required disclaimer (compliance.disclaimers) that is already in an editable block stays in that block exactly as written: do not translate, reword or shorten it.",
     "Return one entry per editable block id, in the same order. Do not add or remove blocks. Respect each block's kind (a subject line stays a subject line, a hashtag block stays hashtags).",
     "",
     "<content>",

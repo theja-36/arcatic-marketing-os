@@ -90,6 +90,18 @@ export function mergeRewrites(doc: ContentDoc, rewrites: ReadonlyArray<{ id: str
   return { doc: { format: 1, blocks }, rewritten };
 }
 
+const SCRIPTS: Record<string, RegExp> = {
+  te: /\p{Script=Telugu}/u, hi: /\p{Script=Devanagari}/u, mr: /\p{Script=Devanagari}/u, ta: /\p{Script=Tamil}/u,
+  kn: /\p{Script=Kannada}/u, ml: /\p{Script=Malayalam}/u, bn: /\p{Script=Bengali}/u,
+};
+
+/** False only when none of these blocks has a single letter of the language's own script. */
+export function writtenIn(doc: ContentDoc, ids: readonly string[], language: string): boolean {
+  const script = SCRIPTS[language];
+  const text = doc.blocks.filter((b) => ids.includes(b.id) && b.kind !== "hashtags").map((b) => b.text).join(" ");
+  return !script || !text || script.test(text);
+}
+
 /** Coarse classification of a human edit, recorded as a learning signal. */
 export function classifyEdit(prev: ContentDoc, next: ContentDoc): string[] {
   const classes = new Set<string>();
