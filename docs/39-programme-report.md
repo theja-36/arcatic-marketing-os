@@ -236,11 +236,12 @@ Not done: no browser look at the new notices beyond the strategy screen; no real
   - Not built: direct provider adapters, customers' own provider keys, an operator screen for the installation's model table.
 
 - AI with a real model ([40](40-ai-integration.md), [evidence](evidence/local-ai-real/20261127.md)). Free models only, $0 charged. Four candidates compared (two never answered); extraction, strategy, drafting and rewrite routed to one free preview model at low effort, on the local test stack. Real use found and fixed: the prompt never mentioned the disclaimer; language was passed as a code; a runaway answer had no retry; an unchanged "translation" was saved and charged. 26, 71, 73, 80, 83-85 and 87-89 are now V (local).
-  - For you to decide: whether to allow prompt-keeping model companies for testing (it would open Particle, which did better; never with real customer data); a Telugu reader for the outputs; lowering the key's spend limit if you like.
+  - Decided 2026-11-27: companies that keep prompts stay refused, test data included.
+  - For you to decide: a Telugu reader for the outputs; lowering the key's spend limit if you like.
   - Not verified: customers' own accounts against the real service, paid models, embeddings, hosting.
 
 - Second real-model pass ([evidence](evidence/local-ai-real/20261127.md#second-pass-later-the-same-day-api-unless-stated)): strategy, weekly plan, knowledge summary, repurposing and most writing formats through the API; 84 IDs are now V (local). Nine faults found and fixed, among them a charge for an empty answer and a guided form that showed nothing when its job failed. The 50-a-day limit was reached and held.
-  - Weak with this free model: case studies, over-long ad and button text. Captions need a model that reads pictures, which means either allowing prompt-keeping companies (test data only) or a paid model: your call.
+  - Weak with this free model: case studies, over-long ad and button text. Captions need a model that reads pictures. On 2026-11-27 you chose to keep refusing companies that keep prompts, even for test data, so captions wait for a suitable model (a paid one needs your approval first).
   - Not re-run after their fix: the brief's banned words, hashtags, short-video chapters.
 
 - Review-window reminder ([evidence](evidence/local-programme/review-reminder-20261127.md)): approvers are notified when a window starts; checked on the real database and on screen, not yet by the 15-minute timer.

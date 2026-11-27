@@ -88,7 +88,7 @@ Telugu drafting failed everywhere mainly because the prompt never mentioned the 
 
 The setting now wired, ERNIE at low effort with prompt-keeping companies refused ([report](evidence/ai-eval-2026-11-27-ernie-low-effort/report.md)): **26/28**; extract 3/3, strategy 3/3, English posts 5/5, Telugu 5/6, rewrite 10/11; disclaimer present 11/11; no banned word 25/25; median 4–24 s by task.
 
-**Data collection.** With `AI_DATA_COLLECTION=deny` only ERNIE answers; Particle and Nemotron are refused ([report](evidence/ai-eval-2026-11-27-no-data-collection/report.md)). Particle did better on strategy, speed and, in an AI's reading, Telugu, but using it means `allow`, which must not be used with real customer data.
+**Data collection.** With `AI_DATA_COLLECTION=deny` only ERNIE answers; Particle and Nemotron are refused ([report](evidence/ai-eval-2026-11-27-no-data-collection/report.md)). Particle did better on strategy, speed and, in an AI's reading, Telugu, but using it means `allow`, which must not be used with real customer data. **Decided 2026-11-27: keep refusing, for test data too.**
 
 **Telugu quality is not verified.** Code checks script and required words, not language. An AI's reading, not a native speaker's: Particle read most naturally; ERNIE was mostly good with some misspellings and possibly a wrong verb (కలుస్తాము for "we blend"); Nemotron was poor (mixed scripts, invented opening hours, citation ids left in the text). ERNIE sometimes copies the brand's tone words into the copy. A Telugu reader should read the reports before Telugu is offered to customers. The samples are small.
 
