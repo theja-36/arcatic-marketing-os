@@ -12,6 +12,7 @@ import { MediaThumb } from "@/components/media/MediaThumb";
 import { NotificationsBell } from "@/components/mobile/Notifications";
 import { InstallButton } from "@/components/mobile/RegisterSW";
 import { Composer } from "@/components/mobile/Composer";
+import { DraftEditor, DraftList } from "@/components/mobile/Drafts";
 import { ProviderNotice } from "@/components/ProviderNotice";
 
 type Tab = "inbox" | "create" | "calendar" | "media" | "status";
@@ -127,13 +128,22 @@ function QuickCreate({ ws }: { ws: string }) {
 }
 
 function Create({ ws }: { ws: string }) {
-  const [mode, setMode] = useState<"write" | "generate">("write");
+  const params = useSearchParams();
+  const router = useRouter();
+  // the open draft is in the address, so a reload or the back button keeps its place
+  const draft = params.get("draft"), draftBrand = params.get("brand");
+  const opened = draft && draftBrand && UUID.test(draft) && UUID.test(draftBrand) ? { id: draft, brandId: draftBrand } : null;
+  const [mode, setMode] = useState<"write" | "drafts" | "generate">(opened ? "drafts" : "write");
+  const [listBrand, setListBrand] = useState(opened?.brandId ?? "");
   return (
     <>
       <div role="group" aria-label="How to create" className="flex gap-2 px-4 pt-4 text-sm">
-        {([["write", "Write it yourself"], ["generate", "Generate with AI"]] as const).map(([k, l]) => <button key={k} type="button" aria-pressed={mode === k} className={cn("min-h-9 rounded-full border px-3", mode === k ? "border-[var(--accent)] bg-[var(--surface-2)]" : "border-[var(--border)]")} onClick={() => setMode(k)}>{l}</button>)}
+        {([["write", "Write it yourself"], ["drafts", "My drafts"], ["generate", "Generate with AI"]] as const).map(([k, l]) => <button key={k} type="button" aria-pressed={mode === k} className={cn("min-h-9 rounded-full border px-3", mode === k ? "border-[var(--accent)] bg-[var(--surface-2)]" : "border-[var(--border)]")} onClick={() => setMode(k)}>{l}</button>)}
       </div>
       <div hidden={mode !== "write"}><Composer ws={ws} /></div>
+      {mode === "drafts" && (opened
+        ? <DraftEditor key={opened.id} ws={ws} brandId={opened.brandId} contentId={opened.id} onBack={() => router.replace(`/m/${ws}?tab=create`)} />
+        : <DraftList ws={ws} brand={listBrand} onBrand={setListBrand} onOpen={(brandId, id) => { setListBrand(brandId); router.push(`/m/${ws}?tab=create&brand=${brandId}&draft=${id}`); }} />)}
       {mode === "generate" && <><div className="px-4 pt-3"><ProviderNotice workspaceId={ws} need="ai" what="Generating here" /></div><QuickCreate ws={ws} /></>}
     </>
   );

@@ -115,7 +115,7 @@ Unblocked and not built, by your IDs (building these needs no account, key or pu
 - Designs: upload or bundle the brand's own fonts (a missing one is replaced, with a notice); try the thumbnail, channel-art and banner sizes in a browser (154, 155)
 - Studio: images inside long-form text; video playback in the library picker; "Send to content" messages beside that button; clear unused text pictures; try footage from a phone
 - Campaigns: video references (57)
-- Mobile: editing existing drafts, more than one channel per draft (157)
+- Mobile: more than one channel per draft; a real phone (157). Editing existing drafts done 2026-11-27 (`docs/evidence/local-programme/phone-editing-20261127.md`)
 - Landing pages a visitor can open (182; publishing one needs hosting)
 - Social-account reference sources (34-35) and Google Analytics (130): adapters can be written, then need app approval
 - Not possible without a purchase or provider choice: AI video (79), stock video (99)
@@ -246,7 +246,7 @@ Not done: no browser look at the new notices beyond the strategy screen; no real
 
 - Review-window reminder ([evidence](evidence/local-programme/review-reminder-20261127.md)): approvers are notified when a window starts; checked on the real database and on screen, not yet by the 15-minute timer.
 
-Next: finish the AI items still open (guided screens, brief, document editing) once the daily limit resets, then the unblocked list in §5: video references (57), editing existing drafts on a phone (157) and landing pages (182).
+Next: finish the AI items still open (guided screens, brief, document editing) once the daily limit resets, then the unblocked list in §5: video references (57) and landing pages (182).
 
 ## Things you should know
 

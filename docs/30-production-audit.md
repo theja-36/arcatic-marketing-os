@@ -672,7 +672,7 @@ The reason for each ID is in §3.3.
 
 | ID | Read as | St | Why |
 |---|---|---|---|
-| 157 | Mobile creation workflows | P | Phone composer verified for one new post; no editing of existing drafts, one channel at a time |
+| 157 | Mobile creation workflows | P | One new post, and changing existing drafts (words, pictures, send for approval), checked locally at 375 px; one channel at a time, not tried on a real phone |
 
 **158-159 — Video-to-content and one-to-many generation**
 
@@ -809,7 +809,7 @@ Not part of the 185 and not counted with them. 13 gaps: V 1 · U 2 · P 8 · M 1
 | G9 | Home with performance and generated content | U | Command centre built; sample data only |
 | G10 | Analytics learning loop | P | Human-approved insights only |
 | G11 | Paid ads management | B | |
-| G12 | Mobile composing | P | 2026-11-27: **/m → Create → Write it yourself**: text, language, pictures or video, save, send for approval, schedule or queue. Checked locally at 375 px with a stub account in dry-run (library picture; phone camera upload and a real phone not tried). One channel per draft; no AI; no editing of an existing draft |
+| G12 | Mobile composing | P | 2026-11-27: **/m → Create → Write it yourself**: text, language, pictures or video, save, send for approval, schedule or queue. **My drafts** opens an existing draft: change words and attachments, reviewer's note shown, checks listed, typed words kept if the save is refused. Checked locally at 375 px with a stub account in dry-run (library picture; phone camera upload and a real phone not tried). One channel per draft; no AI; designs and videos are changed in the full app |
 | G13 | Channel groups, suggested times | M | |
 
 ## 5. Dependency and licence risks
