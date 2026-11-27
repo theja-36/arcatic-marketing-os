@@ -2,35 +2,32 @@
 
 2026-11-26. Branch `production-completion`, local commits only, nothing pushed or deployed.
 
-**Status: not launch ready. Not hosted-staging verified.** "Local verified" covers only the 24 capabilities marked V below. The current code was run against a real local database, API and worker on 2026-11-26; that run did not cover every V row (some rest on runs of 2026-11-18/19).
+**Status: not launch ready. Not hosted-staging verified.** "Local verified" covers only the 49 of your 185 features marked V below. The current code was run against a real local database, API and worker on 2026-11-26; that run did not cover every V row (some rest on runs of 2026-11-18/19).
 
 **The programme is not finished.** Phases 1, 2 and 4 are done as documents and checks. Phase 3 is partly done: §5 lists unblocked work that is still unbuilt.
 
 ## 1. Completion matrix
 
-**Your original feature numbers are not in it.** The table you meant to paste never arrived, so `docs/00-original-feature-list.md` does not exist. The IDs are provisional (`PB-phase.n`, from the first project brief). Reasons for every row: [30 §3](30-production-audit.md).
+Your original feature IDs 1-185 ([00](00-original-feature-list.md)), mapped on 2026-11-27. One status per ID, with the reason for every one and the groups that had to be split: [30 §3](30-production-audit.md).
 
-| Status | Count | At audit |
+| Status | Count | IDs |
 |---|---|---|
-| Verified end to end (V) | 29 | 21 |
-| Built, unverified (U) | 34 | 31 |
-| Partial (P) | 20 | 28 |
-| Scaffold or sample only (S) | 0 | 0 |
-| Missing (M) | 3 | 5 |
-| Externally blocked (B) | 31 | 32 |
-| **Total** | 117 | 117 |
+| Verified locally (V) | 49 | 6-8, 11, 13-17, 19-20, 23-25, 36, 40-41, 45, 48, 50-54, 58, 60-63, 67, 81-82, 86, 91-92, 95-98, 100-103, 107, 164-166, 170, 183 |
+| Implemented, unverified (U) | 30 | 1-3, 18, 27, 39, 43, 49, 59, 66, 72, 93-94, 104, 111, 121, 125-129, 131-132, 134-135, 167-169, 171, 184 |
+| Partial (P) | 14 | 9, 12, 22, 26, 57, 64-65, 70-71, 88, 90, 106, 157, 182 |
+| Scaffold or sample only (S) | 0 | — |
+| Missing (M) | 6 | 21, 34-35, 79, 99, 130 |
+| Externally blocked (B) | 86 | 4-5, 10, 28-33, 37-38, 42, 44, 46-47, 55-56, 68-69, 73-78, 80, 83-85, 87, 89, 105, 108-110, 112-120, 122-124, 133, 136-156, 158-163, 172-181, 185 |
+| **Total** | **185** | |
 
-Competitive gaps G1–G13: V 1 · U 2 · P 7 · M 2 · B 1.
+Competitive gaps, separate from the 185: G1–G13 are V 1 · U 2 · P 8 · M 1 · B 1.
 
-New in V: 1.4 (roles and brand access), 1.5 (audit log), 7.11 (publishing dry run), 6.4–6.8 (video editor and render, on this Mac only). Counts are rows of very different size, not a percentage done.
+How to read this:
 
-| | IDs (without the `PB-` prefix) |
-|---|---|
-| V | 0.3, 1.1, 1.2, 1.4, 1.5, 1.8, 1.12, 2.3, 2.4, 3.1, 4.4, 4.7, 5.2, 5.11, 5.13, 5.14, 5.17, 6.4–6.8, 7.4, 7.11, 8.1, 8.11, 10.3, 12.1, 12.3 |
-| U | 0.1, 0.2, 0.5, 1.3, 1.6, 1.7, 1.10, 1.11, 2.1, 2.6, 2.7, 3.4, 3.9, 3.11, 4.3, 4.6, 4.9, 5.3, 5.8, 5.16, 7.3, 7.5, 7.6, 8.7, 8.8, 10.1, 10.2, 10.5, 11.3, 11.5, 12.2, 12.6, X.1, X.4 |
-| P | 0.4, 1.9, 3.8, 4.5, 5.9, 5.15, 5.18, 6.1, 6.2, 7.1, 7.10, 7.12, 8.9, 8.10, 9.3, 10.6, 12.4, 12.5, X.2, X.3 |
-| M | 3.7 social-account reference sources · 5.5 AI video · 8.4 Google Analytics and Search Console |
-| B | 2.2, 2.5, 3.2, 3.3, 3.5, 3.6, 3.10, 4.1, 4.2, 4.8, 5.1, 5.4, 5.6, 5.7, 5.10, 5.12, 6.3, 7.2, 7.7–7.9, 8.2, 8.3, 8.5, 8.6, 9.1, 9.2, 10.4, 11.1, 11.2, 11.4 |
+* **V is local only.** Nothing is hosted-staging verified or launch ready.
+* **No S rows** does not mean no sample data: the Insights screens (121, 125-129, 131-132) have only ever shown labelled sample figures, so they are U, not V.
+* **86 blocked** is mostly one thing: no AI model has ever been called.
+* These numbers replace the earlier provisional matrix (117 rows with `PB-` IDs). They are not comparable with it: your list is finer, and where the old matrix counted writing by hand separately, your list asks about generation.
 
 ## 2. What works end to end locally
 
@@ -69,19 +66,24 @@ From 2026-11-18/19 and not repeated: install and offline in desktop Chrome, the 
 
 ## 3. What is blocked, and why
 
+Feature IDs from your list. An ID in two rows needs both.
+
 | Waiting for | Blocks |
 |---|---|
-| AI model key with a spend limit | 2.5, 4.1, 4.2, 4.8, 5.1, 5.6, 5.7, 5.10, 5.12, 6.3, 9.1, 9.2, 11.1, 11.2 |
-| Crawler | 2.2, 3.2 |
-| Document and transcription services | 3.3, 3.5 |
-| Embedding provider | 3.10 |
-| Google OAuth client | 3.6 |
-| Image generation provider or GPU | 5.4 |
-| Postiz, platform developer apps and reviews | 7.2, 7.7, 7.8, 8.2 |
-| WordPress test site | 7.9 |
-| Matomo, Mautic, ad accounts | 8.3, 8.5, 8.6, 11.4 |
-| Payment provider | 10.4 |
-| Hosting, domain, email domain, Temporal (paused by you) | All hosted verification; Temporal schedules |
+| AI text model key with a spend limit | 4-5, 10, 37, 46-47, 68-69, 73-77, 80, 83-85, 87, 89, 136-147, 149-156, 159, 162-163, 176-177 |
+| Crawler | 4-5, 28-29, 55, 160 |
+| Document and transcription services | 30-33, 56, 158, 161 |
+| Image generation provider or GPU | 44, 78, 148 |
+| Google OAuth client | 38, 42 |
+| Postiz, platform developer apps and reviews | 105, 108-110, 112-118, 122, 133 |
+| WordPress test site | 119 |
+| Mautic or another email server and sender | 120, 124 |
+| Matomo site | 123 |
+| Ad accounts and developer approval | 178-181 |
+| Payment provider | 172-175 |
+| Several of the above together | 185 |
+| A real Temporal service (paused by you) | 68, and every scheduled maintenance run |
+| Hosting, domain, email domain (paused by you) | All hosted verification |
 | Your approval to apply `0022`–`0030` | Using your original demo data with the current code |
 
 ## 4. What you must apply for or configure
@@ -104,15 +106,20 @@ Judgement, not measurement. One engineer; platform review waiting time is not in
 | **After access arrives:** verify and fix against providers, platforms, billing and hosting | 40–80 |
 | **Total** | **95–165** |
 
-Unblocked and not built:
+Unblocked and not built, by your IDs (building these needs no account, key or purchase):
 
-- Studio: images inside long-form text; video playback in the library picker; video editor: show "Send to content" messages next to that button, clear out unused text pictures; try footage from a phone
-- Publishing: queue reordering and shuffling, recurring posts and other scheduling modes; channel groups and suggested times; Mailchimp; Instagram data-deletion callback and comment webhooks; TikTok's required posting screen; JPEG conversion at publish time (Instagram drafts have a button that makes a JPEG copy instead)
-- Onboarding: guided confirm step; social-account reference sources; persona records
-- Mobile: editing existing drafts, more than one channel per draft (a phone composer was built on 2026-11-27; see the checkpoint)
-- Insights and billing: Google Analytics and Search Console adapter; ledger-against-invoice report; removing the Google Ads developer-token requirement
+- Studio: start a graphic by hand (75, 152-156 are blocked today only because AI is the one way to start a design); images inside long-form text; video playback in the library picker; "Send to content" messages beside that button; clear unused text pictures; try footage from a phone
+- Brand: rename a brand (9); purpose (12); visual keywords (21); choose the logo from the library (22)
+- Campaigns: your own defaults (64); make the review window do something (65); schedule a whole campaign (106); video references (57)
+- Regeneration screens, which will then wait on AI: after a brand change (26), whole campaign (71), in bulk (88); cost shown before generating (70, 90)
+- Mobile: editing existing drafts, more than one channel per draft (157)
+- Landing pages a visitor can open (182; publishing one needs hosting)
+- Social-account reference sources (34-35) and Google Analytics (130): adapters can be written, then need app approval
+- Not possible without a purchase or provider choice: AI video (79), stock video (99)
+- Competitive gaps: queue reordering and recurring posts, channel groups, suggested times, guided onboarding confirm step
+- Other: Mailchimp; Instagram data-deletion callback and comment webhooks; TikTok's required posting screen; JPEG conversion at publish; persona records; ledger-against-invoice report; removing the Google Ads developer-token requirement
 - Operations: job retry and dead-letter screen; metrics, error tracking and alerting; copy of stored files; shared rate limiter
-- Quality: linter, Playwright in CI (these need download approval); `@hono/node-server` 2.x (the one moderate advisory); AI evaluation set; the development-console warning (D-22)
+- Quality: linter, Playwright in CI (these need download approval); `@hono/node-server` 2.x; AI evaluation set; the development-console warning (D-22)
 
 ## 6. Local preview
 
@@ -191,7 +198,7 @@ Still unverified from before, with no further manual tests requested: push click
 Done, committed locally:
 
 - Video editor pass: Telugu text, image and logo overlays, trim, split, reorder and audio replace checked in the browser against real renders; render errors now show beside the Render button ([evidence](evidence/local-ffmpeg/20261126-editor.md)). Word wrapping for long words and the "Send to content" message position are covered by code and a test only.
-- [00](00-original-feature-list.md) created. **Your feature table has not arrived**, so nothing is mapped to your numbers.
+- Your feature table arrived and is saved unchanged as [00](00-original-feature-list.md) (185 IDs). Every ID is mapped in [30 §3](30-production-audit.md); counts in §1 above. Mapping found things the earlier matrix missed: no screen renames a brand (9), the logo cannot be chosen from the library (22), nothing acts on the campaign review window (65), and drafts cannot be regenerated after a brand change or in bulk from any screen (26, 88).
 - AI adapters (tests only, **no real or paid call made**): text, embeddings and images can use Anthropic or an OpenAI-compatible service; without one the screens say so and the work is refused before anything is saved or any credit held.
 
 - Website details without AI: **Brand Kit → Read details from your website**. Browser-checked with a made-up site served from memory; one real read of `example.com`. Not tried on real business websites, and saving the ticked items was not clicked through. Finishing the set-up wizard with a website now opens this reader, and found contact details are added to the website you typed instead of being offered as a replacement. That hand-over was browser-checked with the wizard's saves answered in the browser, so the demo's stored answers and Brand Kit stayed as they were. The AI analysis still needs a crawler plus a model.
@@ -205,7 +212,7 @@ Not done: no browser look at the new notices beyond the strategy screen; no real
 
 - Phone composer: **/m → Create → Write it yourself** (for example `http://localhost:3000/m/<workspace id>?tab=create`). Browser-checked at phone width against the local database, API and worker with the stub LinkedIn account, dry-run: write (Telugu kept), attach from the library, save, the brand's required-disclaimer rule blocked sending until fixed, send for approval, schedule. The test post was removed. Not tried: camera/file upload from this screen, the queue option, a real phone.
 
-Next: remaining original-scope gaps. These wait on your feature table for numbering.
+Next: the unblocked list in §5, starting with graphics by hand (75, 152-156) and the brand fields (9, 12, 21, 22).
 
 ## Things you should know
 

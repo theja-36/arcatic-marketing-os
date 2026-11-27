@@ -4,7 +4,7 @@ Audit date: 2026-11-26. Branch: `production-completion` (local, not pushed). Bas
 
 ## 0. Read this first
 
-1. **The original feature table has not been received.** `docs/00-original-feature-list.md` does not exist and the programme message did not contain the table. Nothing has been invented. §3 uses **provisional IDs `PB-<phase>.<n>`** taken line by line from the original project brief (the first message of 2026-11-17). These are *not* your feature numbers. When the table is pasted into `docs/00-original-feature-list.md`, each of your numbers will be mapped to these rows and any item with no row will be added.
+1. **Feature numbers are your original IDs 1-185** (`docs/00-original-feature-list.md`, received 2026-11-27). §3 maps every ID. Competitive gaps stay separate as G1+ (§4).
 2. **A page, route, table or passing unit test is not counted as a verified feature.**
 3. **The local database stack could not be started during Phase 1.** The Supabase containers and images are no longer present in Docker (the data volumes `supabase_db_arcatic-os` and `supabase_storage_arcatic-os` still exist). Re-downloading them needs approval. So no database, RLS, journey, API-with-database or browser check was re-run on this date. Statuses marked **V** rely on recorded runs from 2026-11-18/19 and say so.
 
@@ -127,11 +127,11 @@ Evidence keys: **J** = `docs/evidence/local-journey/20261119141435.md` (33/33, 2
 | D-14 | Fixed (tests) | Request ids restricted to safe characters, 100 max | |
 | D-15 | Built (tests) | The invitation is emailed through the guarded mailer; the inviter still gets the link and is told whether an email went | No email has been delivered; needs a provider and domain |
 | D-16 | Open | | Your decision before pushing |
-| PB-7.11 | Added (tests, RLS smoke) | Publishing and ad spend are dry runs unless `PUBLISH_MODE` / `ADS_MODE` say `live` (migration `0024`) | Shown on Settings → Channels (fixture); never run with a real scheduler |
-| PB-X.3 (cost) | Added (tests) | Tokens and estimated provider cost recorded per call (`ai_usage`, `0025`), summary at `/admin/ai-usage` | No real model call yet. Monthly spending limits (`0027`, tests) apply once `AI_MONTHLY_SPEND_LIMIT_USD` is set; they are a backstop that concurrent calls can slightly overshoot |
-| PB-X.3 (adapters) | Added (tests), 2026-11-27 | OpenAI-compatible adapters for text, embeddings and images, chosen by environment variables; screens say when a provider is not configured; refused requests no longer leave records behind; repurposing was never checked for a text model (fixed) | No real or paid call made. Fixture responses only. Only the strategy screen's notice was looked at in a browser |
-| PB-2.2 (no-AI read) | Added, 2026-11-27 | A built-in reader lists what a website states about the business (description, type, location, contacts, channels, logo, colours, fonts) with the page for each; the person ticks what goes into the Brand Kit. No crawler, model or credits | Browser check against the real database with a **made-up site served from memory**, plus one real read of `example.com` (nothing to find there). Not tried on real business sites; saving the ticked items was not clicked through (adding and discarding was). Pages built by JavaScript will show little. Does not replace the AI analysis, which still needs a crawler and a model |
-| PB-4 (campaign builder) | Added, 2026-11-27 | Four steps (basics, message, channels, calendar) create one campaign with dated topics, by hand or filled in from a strategy brief. No AI or credits. Formats are matched to each channel; a brief that already has a campaign is not offered again and a second one is refused | Browser and local database check with hand-written data (removed afterwards). Local only. The topics' link to the strategy was added after that check and is covered by a test only. Building from a brief then activating the same strategy was read in code, not run |
+| ID 98 and publishing safety | Added (tests, RLS smoke) | Publishing and ad spend are dry runs unless `PUBLISH_MODE` / `ADS_MODE` say `live` (migration `0024`) | Shown on Settings → Channels (fixture); never run with a real scheduler |
+| AI cost record | Added (tests) | Tokens and estimated provider cost recorded per call (`ai_usage`, `0025`), summary at `/admin/ai-usage` | No real model call yet. Monthly spending limits (`0027`, tests) apply once `AI_MONTHLY_SPEND_LIMIT_USD` is set; they are a backstop that concurrent calls can slightly overshoot |
+| AI adapters | Added (tests), 2026-11-27 | OpenAI-compatible adapters for text, embeddings and images, chosen by environment variables; screens say when a provider is not configured; refused requests no longer leave records behind; repurposing was never checked for a text model (fixed) | No real or paid call made. Fixture responses only. Only the strategy screen's notice was looked at in a browser |
+| ID 4 (no-AI read) | Added, 2026-11-27 | A built-in reader lists what a website states about the business (description, type, location, contacts, channels, logo, colours, fonts) with the page for each; the person ticks what goes into the Brand Kit. No crawler, model or credits | Browser check against the real database with a **made-up site served from memory**, plus one real read of `example.com` (nothing to find there). Not tried on real business sites; saving the ticked items was not clicked through (adding and discarding was). Pages built by JavaScript will show little. Does not replace the AI analysis, which still needs a crawler and a model |
+| IDs 48-54, 58 (campaign builder) | Added, 2026-11-27 | Four steps (basics, message, channels, calendar) create one campaign with dated topics, by hand or filled in from a strategy brief. No AI or credits. Formats are matched to each channel; a brief that already has a campaign is not offered again and a second one is refused | Browser and local database check with hand-written data (removed afterwards). Local only. The topics' link to the strategy was added after that check and is covered by a test only. Building from a brief then activating the same strategy was read in code, not run |
 
 **What deletion does and does not do.**
 
@@ -166,194 +166,624 @@ Not covered: Temporal schedules (the test server refused both, so billing, analy
 
 Observed once and not explained: on first visits to the development web server some screens waited about 20 seconds before requesting data; repeat visits took about 2 seconds. A production build against this stack was not measured.
 
-## 3. Capability matrix (provisional IDs)
+## 3. Capability matrix (your original IDs 1-185)
 
-**Totals now (117 provisional rows):** V 29 · U 34 · P 20 · S 0 · M 3 · B 31. At audit time: V 21 · U 31 · P 28 · S 0 · M 5 · B 32. Three rows moved to **V** on the real-stack run of §2.3: PB-1.4, 1.5 and 7.11; the FFmpeg runs added PB-6.4 to 6.8 to **V**. These are counts of rows, not a percentage of completeness; rows differ greatly in size. Competitive gaps (13): V 1 · U 2 · P 7 · M 2 · B 1.
+Source: `docs/00-original-feature-list.md`, saved as pasted and not renumbered. Mapped 2026-11-27 from this audit, the evidence files and code reading. **V means verified locally**: nothing here is verified on hosting or launch ready.
 
-### Phase 0 — Audit and architecture
-| ID | Capability | St | Evidence / reason |
+How a status was chosen:
+
+* One status per ID, for the whole of that ID.
+* **B** when the code is there and an outside service, credential, approval or download is what stops it. AI writing stays B even where writing the same thing by hand is verified.
+* **P** when a meaningful part is not built, whether or not something else is also blocked.
+* Tests with fakes, and screens run over a stand-in, never raise a status to V.
+* Your table gives one description per group. Where the wording does not give one phrase per ID, the group is marked † and the “Read as” column is my reading: correct it if you meant something else.
+
+### 3.1 Counts
+
+| Status | Meaning | Count | IDs |
 |---|---|---|---|
-| PB-0.1 | Repository inventory and per-repo record | U | `docs/00-repo-audit.md` (document, from 2026-11-17) |
-| PB-0.2 | Architecture diagram and job/queue design | U | `docs/01-architecture.md` |
-| PB-0.3 | Monorepo structure | V | Builds and typechecks today |
-| PB-0.4 | Env vars, local Compose, staging/production strategy | P | `.env*.example`, compose files, `docs/08`, `25`; production strategy not exercised |
-| PB-0.5 | Risk register | U | `docs/06` |
+| V | Verified | 49 | 6-8, 11, 13-17, 19-20, 23-25, 36, 40-41, 45, 48, 50-54, 58, 60-63, 67, 81-82, 86, 91-92, 95-98, 100-103, 107, 164-166, 170, 183 |
+| U | Implemented, unverified | 30 | 1-3, 18, 27, 39, 43, 49, 59, 66, 72, 93-94, 104, 111, 121, 125-129, 131-132, 134-135, 167-169, 171, 184 |
+| P | Partial | 14 | 9, 12, 22, 26, 57, 64-65, 70-71, 88, 90, 106, 157, 182 |
+| S | Scaffold or sample only | 0 | — |
+| M | Missing | 6 | 21, 34-35, 79, 99, 130 |
+| B | Externally blocked | 86 | 4-5, 10, 28-33, 37-38, 42, 44, 46-47, 55-56, 68-69, 73-78, 80, 83-85, 87, 89, 105, 108-110, 112-120, 122-124, 133, 136-156, 158-163, 172-181, 185 |
+| | **Total** | **185** | |
 
-### Phase 1 — Platform foundation
-| ID | Capability | St | Evidence / reason |
+Counts of IDs, not a percentage of completeness: IDs differ greatly in size.
+
+### 3.2 Groups with mixed status (23 of 69; the other 46 share one status)
+
+The reason for each ID is in §3.3.
+
+| Group | Capability (your wording) | Split |
+|---|---|---|
+| 1-5 † | Website onboarding, business goals/audience, website analysis, initial identity | **U** 1-3 · **B** 4-5 |
+| 6-10 † | Brand Kit, profile, positioning/name editing, brand-aware generation | **V** 6-8 · **P** 9 · **B** 10 |
+| 11-19 | Voice, purpose, audience, tone, emotions, character, syntax, language, editable traits | **V** 11, 13-17, 19 · **U** 18 · **P** 12 |
+| 20-25 | Visual description, keywords, logos, colors, fonts, kit updates | **V** 20, 23-25 · **P** 22 · **M** 21 |
+| 27-29 | Source library, extra websites, product/service-page knowledge | **U** 27 · **B** 28-29 |
+| 36-37 | Paste text, analyze and save named knowledge | **V** 36 · **B** 37 |
+| 39-43 | Media library, image/video upload, Drive media import, image URLs | **V** 40-41 · **U** 39, 43 · **B** 42 |
+| 44-45 | AI-generated assets and reuse of brand assets | **V** 45 · **B** 44 |
+| 46-49 | Strategy, weekly plans, campaigns, timeline | **V** 48 · **U** 49 · **B** 46-47 |
+| 55-57 † | Campaign webpage/document/image/video references | **P** 57 · **B** 55-56 |
+| 58-64 | Topics, topic editing, frequency, content types, volume, channels, defaults | **V** 58, 60-63 · **U** 59 · **P** 64 |
+| 65-69 | Review windows, concurrent campaigns, future planning, timed/immediate generation | **V** 67 · **U** 66 · **P** 65 · **B** 68-69 |
+| 71-72 | Regenerate campaign and turn generation on/off | **U** 72 · **P** 71 |
+| 78-79 | AI images and videos | **M** 79 · **B** 78 |
+| 83-86 | Improve, change tone, simplify, avoid words | **V** 86 · **B** 83-85 |
+| 87-89 | Regeneration, bulk edits and regeneration focus | **P** 88 · **B** 87, 89 |
+| 91-96 | Add/replace/edit/remove/trim/align audio | **V** 91-92, 95-96 · **U** 93-94 |
+| 104-106 | Calendar, scheduled publishing, campaign scheduling | **U** 104 · **P** 106 · **B** 105 |
+| 108-111 | Multiple accounts, crossposting, short-video distribution, target toggles | **U** 111 · **B** 108-110 |
+| 133-136 | Engagement learning, edit learning, voice refinement, future adaptation | **U** 134-135 · **B** 133, 136 |
+| 163-164 | AI document editing and projects | **V** 164 · **B** 163 |
+| 165-167 | Brand workspaces, isolated kits, multi-brand operation | **V** 165-166 · **U** 167 |
+| 170-172 | Credits, different generation costs, top-ups | **V** 170 · **U** 171 · **B** 172 |
+
+### 3.3 Every ID
+
+**1-5 † — Website onboarding, business goals/audience, website analysis, initial identity**
+
+| ID | Read as | St | Why |
 |---|---|---|---|
-| PB-1.1 | Authentication (email link, session) | V | E2E, J sign real users in (password grant). Magic-link/reset on hosted: B |
-| PB-1.2 | Organisations, workspaces, brands | V | RLS-1…6, J (existing data); organisation creation UI not re-driven |
-| PB-1.3 | Users, invitations, member management | U | Invite (emailed when a provider exists), accept, roles, brand limits; D-02 fixed. No email ever delivered; screens driven on the fixture only |
-| PB-1.4 | Roles and permissions, brand members | V | RLS-1…6, 29 and PR 2a–2i on a real database: owner limits a member to a brand, API and database both refuse the other brand. Per-brand role override has no screen |
-| PB-1.5 | Audit logs | V | PR 5, 5b, 6b: entries listed and paged through the API, refused to an editor; screen seen in the browser |
-| PB-1.6 | Settings | U | Workspace settings pages |
-| PB-1.7 | API keys | U | UT; request limits added (D-04); never used by an external client |
-| PB-1.8 | File storage (private, per-workspace) | V | E2E uploads deliverables to real local Storage; D-10 open |
-| PB-1.9 | Background-job infrastructure | P | Idempotent start, progress, cancel; stuck generation jobs are now closed (D-09). Topic and repurpose rows are not repaired; no retry or dead-letter screen |
-| PB-1.10 | Error handling | U | API envelope; web error, not-found and loading boundaries and failed-load notices added. Error boundary never triggered in a browser |
-| PB-1.11 | Base design system | U | `docs/29`; 46 routes reviewed light/dark, desktop/mobile on the fixture. Not reviewed with real content on all screens |
-| PB-1.12 | Database schema + RLS + pgvector | V | 29 migrations and RLS 1–29 on a real Supabase database, 2026-11-26; `0030` applied there afterwards and covered by `db-check.sh` |
+| 1 | Website onboarding | U | Questionnaire takes the address and opens the website reader; clicked through with saves held back, never end to end on screen |
+| 2 | Business goals | U | Questionnaire answers seed the Brand Kit through the real API (demo seed); screen not driven end to end |
+| 3 | Audience (onboarding) | U | Same |
+| 4 | Website analysis | B | Needs an AI model and a crawler. A separate no-AI reader lists what a site states; checked on a made-up site only |
+| 5 | Initial identity | B | Drafting an identity from a website needs AI. Answers and ticked reader items can fill the kit by hand |
 
-### Phase 2 — Onboarding and brand intelligence
-| ID | Capability | St | Evidence / reason |
+**6-10 † — Brand Kit, profile, positioning/name editing, brand-aware generation**
+
+| ID | Read as | St | Why |
 |---|---|---|---|
-| PB-2.1 | Onboarding questionnaire | U | Wizard page + API; not driven end to end |
-| PB-2.2 | Website analysis (home/about/pricing/…) | B | Code + UT; needs AI model and Firecrawl |
-| PB-2.3 | Brand Kit model (profile, ICP, offers, voice, visual, channel rules, languages) | V | RLS-10, seeded kit rendered; UT |
-| PB-2.4 | Manual editing, versions, approval | V | RLS-10; approval atomicity |
-| PB-2.5 | AI suggestions, confidence, source citations | B | Data model + UI fields; needs AI to produce them |
-| PB-2.6 | Versioned Brand Context in every generation | U | Compiler + UT; no real model call ever made |
-| PB-2.7 | Selective regeneration after brand change, preserving human edits | U | Lookup by fact dependency (RLS-15); never run with real generation |
+| 6 | Brand Kit | V | Saved, versioned and approved through the real API and database |
+| 7 | Profile | V | Same editor and save path |
+| 8 | Positioning editing | V | Same |
+| 9 | Name editing | P | No screen renames a brand. The questionnaire changes the name inside the Brand Kit only |
+| 10 | Brand-aware generation | B | Brand context is compiled into prompts (tests); no real model call has been made |
 
-### Phase 3 — Knowledge
-| ID | Capability | St | Evidence / reason |
+**11-19 — Voice, purpose, audience, tone, emotions, character, syntax, language, editable traits**
+
+| ID | Read as | St | Why |
 |---|---|---|---|
-| PB-3.1 | Pasted text / notes | V | Demo seed ingests text through the worker; RLS-12 |
-| PB-3.2 | URL and full-site crawl | B | Code + UT; Firecrawl |
-| PB-3.3 | PDF/DOCX/HTML upload and parsing | B | Code + UT; Docling service not run (could run locally) |
-| PB-3.4 | TXT/CSV ingestion | U | Native parsing code; not driven |
-| PB-3.5 | Audio/video transcription | B | Code + UT; Whisper absent (FFmpeg is installed on this Mac) |
-| PB-3.6 | Google Drive import | B | Code + UI; needs Google OAuth client and review |
-| PB-3.7 | Social-account reference sources | M | Not built |
-| PB-3.8 | Media library | P | Folders, upload, picker; tagging/search/replace not verified |
-| PB-3.9 | External image URL import with security checks | U | Built; D-01 fixed (tests). DNS rebinding between check and fetch remains |
-| PB-3.10 | Embeddings and semantic retrieval | B | Vector and hybrid search checked with real pgvector and made-up vectors; no embedding model run; keyword search works |
-| PB-3.11 | Source metadata, permissions, freshness, tags, summary | U | Columns and UI; summaries need AI |
+| 11 | Voice | V | Brand Kit › Voice, saved and approved. Whether writing follows it is ID 10 |
+| 12 | Purpose | P | No field of its own; the nearest is Mission |
+| 13 | Audience (voice) | V | Brand Kit › Audience |
+| 14 | Tone | V | Brand Kit field |
+| 15 | Emotions | V | Brand Kit field |
+| 16 | Character | V | Brand Kit field “Personality” |
+| 17 | Syntax | V | Brand Kit field “Sentence style” |
+| 18 | Language | U | Chosen in the questionnaire or when adding a brand; changing it later was not driven |
+| 19 | Editable traits | V | Every trait above can be edited and re-approved |
 
-### Phase 4 — Strategy and campaigns
-| ID | Capability | St | Evidence / reason |
+**20-25 — Visual description, keywords, logos, colors, fonts, kit updates**
+
+| ID | Read as | St | Why |
 |---|---|---|---|
-| PB-4.1 | 90-day strategy generation | B | Code + UT with fake model |
-| PB-4.2 | Weekly plans, themes, pillars, topics, channel mix, metrics generation | B | Same |
-| PB-4.3 | Edit every generated field, revisions | U | RLS-13; editor not fully driven |
-| PB-4.4 | Campaign records (dates, goals, audience, channels, frequency, types, volume, review window) | V | J cadence/references round-trip |
-| PB-4.5 | Audience model (reusable personas) | P | Campaigns pick Brand Kit audiences or free text, and the text now reaches drafting (D-17). No separate persona records |
-| PB-4.6 | Campaign media references | U | Up to 4 reference images per campaign: saving and refusal of foreign images driven (PR 3, 3b). Passing them to drafting is tested with fakes only; no real model |
-| PB-4.7 | Topic planning and manual drafting | V | J |
-| PB-4.8 | Scheduled/automatic and immediate generation | B | Runner workflow + UT; needs AI and a real Temporal server |
-| PB-4.9 | Concurrent campaigns, pause/resume/cancel | U | RLS-14, in-process Temporal tests |
+| 20 | Visual description | V | “Imagery style” field, saved on the real stack |
+| 21 | Visual keywords | M | No such field |
+| 22 | Logos | P | Only a web address can be typed; a library file cannot be chosen as the logo |
+| 23 | Colors | V | Saved on the real stack |
+| 24 | Fonts | V | Saved on the real stack |
+| 25 | Kit updates | V | New versions, approval and history |
 
-### Phase 5 — Content engine
-| ID | Capability | St | Evidence / reason |
+**26 — Regenerate existing drafts after brand changes**
+
+| ID | Read as | St | Why |
 |---|---|---|---|
-| PB-5.1 | Social posts, captions, carousels, stories, threads, scripts, ads, email, blog generation | B | 24 content types defined; UT with fake model |
-| PB-5.2 | Hand-written drafting for text types | V | J. Needs an approved Brand Kit version (the Create screen says so) |
-| PB-5.3 | Static visual posts (Fabric.js canvas, templates, export) | U | `VisualEditor`; layers were mispositioned (D-23, fixed); drawn read-only in the review inbox on the real stack; editing and export not driven |
-| PB-5.4 | AI images, product photos, profile/banner/thumbnail assets | B | ComfyUI client + UT; needs GPU and licensed model |
-| PB-5.5 | AI video | M | Only timeline editing of uploaded media; no generative video |
-| PB-5.6 | Multilingual (incl. Telugu) generation and translation | B | 8 languages configured; never run against a model |
-| PB-5.7 | Brand context + knowledge retrieval injection | B | Code + UT |
-| PB-5.8 | Model selection, prompt templates, structured output | U | Tiers/templates + UT; no real call |
-| PB-5.9 | Human editing | P | Block editor; bold, italic and links in long-form running text (blog, email, newsletter, press release, case study, landing page, document), browser-checked locally. Lists and headings are separate blocks. No images inside text |
-| PB-5.10 | AI improve / tone / simplify / rewrite / expand | B | 7 transforms in code |
-| PB-5.11 | Banned-word and platform-limit enforcement (deterministic) | V | J |
-| PB-5.12 | Regeneration with focus, bulk regeneration | B | Code + UT |
-| PB-5.13 | Version history | V | RLS-8,11; J |
-| PB-5.14 | Approval workflow | V | J submit, send back, resubmit, compare, approve, role 403; RLS; review inbox seen in the browser |
-| PB-5.15 | Credit cost preview, reservation, settlement | P | Ledger V at database level (RLS-7); never exercised by a real generation |
-| PB-5.16 | Full provenance (prompt, model, inputs, brand snapshot, sources, cost, feedback) | U | Stored by code; no real run |
-| PB-5.17 | Platform previews and export | V | J export; previews seen in browser 2026-11-19 |
-| PB-5.18 | Per-channel variants in one composer | P | A linked copy per channel, checked and approved on its own (J-level: PR 1–1d, one click in the browser). No side-by-side composer |
+| 26 | Regenerate drafts after brand changes | P | The service exists and the kit screen counts affected drafts, but no screen starts it |
 
-### Phase 6 — Media and video
-| ID | Capability | St | Evidence / reason |
+**27-29 — Source library, extra websites, product/service-page knowledge**
+
+| ID | Read as | St | Why |
 |---|---|---|---|
-| PB-6.1 | Upload, collections, tags, search, preview, replace, reuse | P | Upload/collections/picker; replace and reuse not verified |
-| PB-6.2 | Drive and URL import | P | URL import built (D-01); Drive B |
-| PB-6.3 | Save generated assets to library | B | Needs generation |
-| PB-6.4 | Timeline: trim, split, reorder | V | Driven in the editor and checked in the rendered file (`docs/evidence/local-ffmpeg/20261126-editor.md`) |
-| PB-6.5 | Text/image/logo overlays | V | Text (including Telugu), image, logo and shape rendered from the editor and checked. Overlays can be reordered |
-| PB-6.6 | Audio add/replace/trim/align | V | Add, trim, place and replace driven in the editor; volume and fades by the render check |
-| PB-6.7 | Preview and FFmpeg render | V | Preview and final square render on the real local stack (`docs/evidence/local-ffmpeg/20261126.md`); render test passes with the installed FFmpeg. Worker image and hosting not run |
-| PB-6.8 | Platform export presets; send to scheduling | V | All nine sizes rendered by the render check; two from the editor. A video was reviewed and scheduled in dry run only |
+| 27 | Source library | U | List, detail and pasted sources exist; edit, refresh and delete not driven |
+| 28 | Extra websites | B | Needs a crawler |
+| 29 | Product/service page knowledge | B | Needs a crawler |
 
-### Phase 7 — Publishing and calendar
-| ID | Capability | St | Evidence / reason |
+**30-31 † — Document upload and business-document ingestion**
+
+| ID | Read as | St | Why |
 |---|---|---|---|
-| PB-7.1 | Unified calendar (campaigns, drafts, approvals, scheduled, published, failed) | P | Month/agenda/queue, move by drag or date field; the queue was driven on the real stack (programme check 4k–4p); real-pointer drag unverified |
-| PB-7.2 | Connected accounts, OAuth flows, account permissions | B | Via Postiz; code + UT |
-| PB-7.3 | Channel selection, crossposting, target toggles | U | `PublishPanel`; one target scheduled through the real API (PR 4e). Crossposting to several accounts not driven; delivery blocked |
-| PB-7.4 | Scheduling and approval gate before publishing | V | RLS-18; PR 4e–4i through the real API and worker; delivery not possible |
-| PB-7.5 | Retry and failure handling | U | In-process Temporal tests |
-| PB-7.6 | Platform-specific validation | U | `publishing/validate.ts` UT, incl. JPEG-only images for Instagram; channel table on Settings → Channels. No platform has accepted or refused anything |
-| PB-7.7 | Instagram, Facebook, LinkedIn, X, TikTok, YouTube delivery | B | Postiz instance, platform apps and reviews |
-| PB-7.8 | Google Business Profile adapter | B | Via Postiz only; no separate direct adapter |
-| PB-7.9 | WordPress adapter | B | Own adapter + UT; needs a test site |
-| PB-7.10 | Email (Mautic) and Mailchimp | P | Mautic client B; Mailchimp M |
-| PB-7.11 | Dry-run mode for publishing | V | PR 4a–4j: real scheduler and worker end the job as a dry run, nothing sent to the stand-in service, content not marked published |
-| PB-7.12 | Permission, rate-limit awareness, reversibility | P | Permissions yes; no per-platform rate limiter; no unpublish |
+| 30 | Document upload | B | PDF/Word need the Docling service (a download). TXT/CSV are read natively but were never driven |
+| 31 | Business-document ingestion | B | Same |
 
-### Phase 8 — Analytics and learning
-| ID | Capability | St | Evidence / reason |
+**32-33 — Video knowledge ingestion and transcription**
+
+| ID | Read as | St | Why |
 |---|---|---|---|
-| PB-8.1 | Normalised warehouse and dashboard | V | RLS-19; rendered with labelled sample data |
-| PB-8.2 | Social metrics sync | B | Via Postiz; never run |
-| PB-8.3 | Matomo web analytics | B | Client + UT |
-| PB-8.4 | Google Analytics / Search Console | M | No code |
-| PB-8.5 | Email metrics | B | Mautic |
-| PB-8.6 | Google Ads / Meta metrics | B | Sidecar; SDK tests offline only |
-| PB-8.7 | Drill-down and 7/30/365-day filters | U | Page + UT |
-| PB-8.8 | Trends, top/bottom content, recommendations | U | UT; only sample data |
-| PB-8.9 | Engagement/edit/voice learning | P | Signals and approval-gated proposals; no evidence of improvement |
-| PB-8.10 | Langfuse tracing and evaluations | P | Tracer client; no eval suite |
-| PB-8.11 | Availability states (zero vs missing vs unsupported) | V | UT + browser 2026-11-19 |
+| 32 | Video knowledge ingestion | B | Needs a transcription service |
+| 33 | Transcription | B | Needs Whisper or another speech-to-text service |
 
-### Phase 9 — Growth suite
-| ID | Capability | St | Evidence / reason |
+**34-35 † — Social-account reference sources**
+
+| ID | Read as | St | Why |
 |---|---|---|---|
-| PB-9.1 | Wizards (brainstorm, social, visual, newsletter, press, case study, brief, landing, sales sheet, product copy/photo, ads, YouTube, X, profile) | B | 18 wizards defined; produce output only with AI |
-| PB-9.2 | Repurposing video/document/blog/URL → many assets with attribution | B | Workflow + UT |
-| PB-9.3 | AI document editing and projects | P | Projects V (RLS-20); AI editing B |
+| 34 | Social account as reference source | M | Not built |
+| 35 | Social posts as reference material | M | Not built |
 
-### Phase 10 — Commercial
-| ID | Capability | St | Evidence / reason |
+**36-37 — Paste text, analyze and save named knowledge**
+
+| ID | Read as | St | Why |
 |---|---|---|---|
-| PB-10.1 | Multi-brand workspaces, invites, roles | U | See PB-1.3/1.4 |
-| PB-10.2 | Plan limits and entitlements | U | UT, RLS-21 |
-| PB-10.3 | Credit wallet, ledger, reserve/refund | V | RLS-7, E2E billing loop (database level) |
-| PB-10.4 | Top-ups, invoices, upgrade/downgrade/cancel/reactivate | B | Lago + Stripe test mode; code + UT |
-| PB-10.5 | Usage metering and cost estimation | U | UT |
-| PB-10.6 | Reconciliation | P | Top-up reconcile + stale-hold expiry; no ledger-vs-invoice report |
+| 36 | Paste text | V | Ingested by the real worker; keyword search works |
+| 37 | Analyze and save named knowledge | B | Naming and saving work; analysis (summary) needs AI |
 
-### Phase 11 — SEO and ads
-| ID | Capability | St | Evidence / reason |
+**38 — Google Drive knowledge import**
+
+| ID | Read as | St | Why |
 |---|---|---|---|
-| PB-11.1 | SEO/AEO content, scoring, internal links, claims | B | Deterministic scoring UT; drafting needs AI |
-| PB-11.2 | Competitor and keyword research | B | Needs AI + crawler |
-| PB-11.3 | Ads brief, audiences, creative, compliance, approval, budgets | U | RLS-22, UT; approval/budget guards at database level |
-| PB-11.4 | Ad campaign creation and reporting | B | Developer token, app review, sandbox |
-| PB-11.5 | Organic-to-paid reuse | U | `ads/promote.ts` UT |
+| 38 | Google Drive knowledge import | B | Needs a Google OAuth client |
 
-### Phase 12 — Services and mobile
-| ID | Capability | St | Evidence / reason |
+**39-43 — Media library, image/video upload, Drive media import, image URLs**
+
+| ID | Read as | St | Why |
 |---|---|---|---|
-| PB-12.1 | Service request → delivery → approval → billing | V | E2E 98/98; RLS-23,24 |
-| PB-12.2 | Scheduled service maintenance | U | Activity tests. The local test server cannot create Temporal schedules, so none has run |
-| PB-12.3 | PWA: install, offline | V | Desktop Chrome, local; Android B |
-| PB-12.4 | Mobile approvals, quick create, calendar, assets, status | P | `/m` hub; day-to-day use never walked through |
-| PB-12.5 | Push notifications | P | Desktop display observed once; closed-app and Android UNVERIFIED |
-| PB-12.6 | Mobile-ready API | U | Same REST API |
+| 39 | Media library | U | Folders, name and #tag search, replace, delete are built; not all driven |
+| 40 | Image upload | V | Uploaded and attached on the real stack |
+| 41 | Video upload | V | Uploaded through real storage and processed with FFmpeg |
+| 42 | Drive media import | B | Needs a Google OAuth client |
+| 43 | Image by URL | U | Built with address checks; not driven on the real stack |
 
-### Cross-cutting engineering principles
-| ID | Capability | St | Evidence / reason |
+**44-45 — AI-generated assets and reuse of brand assets**
+
+| ID | Read as | St | Why |
 |---|---|---|---|
-| PB-X.1 | Tenant isolation | U | Composite foreign keys and RLS 1–29 on a real database; non-member and limited-member refusals through the API (J2, PR 2). No route-by-route test with a second tenant |
-| PB-X.2 | Idempotent, retryable, observable, cancellable jobs with history | P | D-09 and D-11 partly fixed: stuck-job closing, queue health, worker health. No metrics, alerting or retry action |
-| PB-X.3 | Swappable providers behind adapters | P | Adapters per service, provider setup states, AI cost record and spend limits. No single shared adapter contract; costs of other providers not recorded |
-| PB-X.4 | Connected-account secret encryption | U | Encrypted secrets, unreadable to a signed-in owner, loaded by the real worker (PR 4d, 4f). Stored value not inspected; key rotation not designed |
+| 44 | AI-generated assets | B | Needs an image model |
+| 45 | Reuse of brand assets | V | Library files attached to drafts and used in video projects |
 
-### Deliverables requested in the brief
-Documents 01–09 exist (PRD, IA, schema, API, AI workflows, integration matrix, jobs, credits, security, testing, deployment, build plan). They are design documents, not capabilities, and are not counted above.
+**46-49 — Strategy, weekly plans, campaigns, timeline**
+
+| ID | Read as | St | Why |
+|---|---|---|---|
+| 46 | Strategy | B | Needs AI |
+| 47 | Weekly plans | B | Plan generation needs AI. Dated topics can be laid out by hand (IDs 48, 58) |
+| 48 | Campaigns | V | Created and read on the real stack, including the four-step builder |
+| 49 | Timeline | U | Weeks on the campaign page and the calendar; not driven as a timeline |
+
+**50-54 — Dates, goals, themes, audiences, campaign-specific context**
+
+| ID | Read as | St | Why |
+|---|---|---|---|
+| 50 | Dates | V | Saved and read back |
+| 51 | Goals | V | Saved and read back |
+| 52 | Themes | V | Saved through the builder |
+| 53 | Audiences | V | Saved and read back |
+| 54 | Campaign-specific context | V | Saved and read back. Its effect on AI drafting is tested with a fake model only |
+
+**55-57 † — Campaign webpage/document/image/video references**
+
+| ID | Read as | St | Why |
+|---|---|---|---|
+| 55 | Webpage references | B | Needs a crawler to add a web page as a source |
+| 56 | Document references | B | PDF/Word need Docling; pasted text sources can be referenced today |
+| 57 | Image and video references | P | Up to 4 images can be saved as references; a video cannot, only a transcript source |
+
+**58-64 — Topics, topic editing, frequency, content types, volume, channels, defaults**
+
+| ID | Read as | St | Why |
+|---|---|---|---|
+| 58 | Topics | V | Created on the real stack |
+| 59 | Topic editing | U | Built; not driven |
+| 60 | Frequency | V | Saved and read back |
+| 61 | Content types | V | Saved and read back |
+| 62 | Volume | V | Saved and read back |
+| 63 | Channels | V | Saved and read back |
+| 64 | Defaults | P | Built-in starting values only; nobody can set their own |
+
+**65-69 — Review windows, concurrent campaigns, future planning, timed/immediate generation**
+
+| ID | Read as | St | Why |
+|---|---|---|---|
+| 65 | Review windows | P | The number is saved and editable, but nothing acts on it |
+| 66 | Concurrent campaigns | U | Several can be active; pause and resume tested in process only |
+| 67 | Future planning | V | Campaigns and dated topics ahead of time |
+| 68 | Timed generation | B | Needs AI and a real Temporal server |
+| 69 | Immediate generation | B | Needs AI |
+
+**70 — Generation credit preview**
+
+| ID | Read as | St | Why |
+|---|---|---|---|
+| 70 | Generation credit preview | P | Shown on the AI create screens; not on campaign topics or strategy |
+
+**71-72 — Regenerate campaign and turn generation on/off**
+
+| ID | Read as | St | Why |
+|---|---|---|---|
+| 71 | Regenerate campaign | P | One topic at a time only; no whole-campaign action |
+| 72 | Turn generation on/off | U | Manual/scheduled setting and pause/resume; never run with real generation |
+
+**73-74 † — Social posts and captions**
+
+| ID | Read as | St | Why |
+|---|---|---|---|
+| 73 | Social posts | B | AI writing needs a model. Writing by hand is verified |
+| 74 | Captions | B | Same |
+
+**75 — Static visual posts**
+
+| ID | Read as | St | Why |
+|---|---|---|---|
+| 75 | Static visual posts | B | A design can only be started by AI; the editor then changes it |
+
+**76-77 — Emails and blogs**
+
+| ID | Read as | St | Why |
+|---|---|---|---|
+| 76 | Emails | B | AI writing needs a model; writing by hand is verified |
+| 77 | Blogs | B | Same |
+
+**78-79 — AI images and videos**
+
+| ID | Read as | St | Why |
+|---|---|---|---|
+| 78 | AI images | B | Needs an image model |
+| 79 | AI videos | M | No generative video |
+
+**80 — Multilingual generation**
+
+| ID | Read as | St | Why |
+|---|---|---|---|
+| 80 | Multilingual generation | B | Needs a model. Languages can be written by hand |
+
+**81-82 — Review and manual personalization**
+
+| ID | Read as | St | Why |
+|---|---|---|---|
+| 81 | Review | V | Review inbox: compare, comment, approve or send back |
+| 82 | Manual personalization | V | Hand editing with checks and versions |
+
+**83-86 — Improve, change tone, simplify, avoid words**
+
+| ID | Read as | St | Why |
+|---|---|---|---|
+| 83 | Improve | B | Needs AI |
+| 84 | Change tone | B | Needs AI |
+| 85 | Simplify | B | Needs AI |
+| 86 | Avoid words | V | Banned words block submission |
+
+**87-89 — Regeneration, bulk edits and regeneration focus**
+
+| ID | Read as | St | Why |
+|---|---|---|---|
+| 87 | Regeneration | B | Button and workflow exist; needs AI |
+| 88 | Bulk edits | P | The service exists; no screen offers it |
+| 89 | Regeneration focus | B | Field exists; needs AI |
+
+**90 — Regeneration credit preview**
+
+| ID | Read as | St | Why |
+|---|---|---|---|
+| 90 | Regeneration credit preview | P | The cost can be calculated, but the editor does not show it |
+
+**91-96 — Add/replace/edit/remove/trim/align audio**
+
+| ID | Read as | St | Why |
+|---|---|---|---|
+| 91 | Add audio | V | Driven in the editor and checked in the render |
+| 92 | Replace audio | V | Same |
+| 93 | Edit audio (volume, fades) | U | Checked by a render script, not through the editor |
+| 94 | Remove audio | U | Button exists; removing an added track is not in the recorded run |
+| 95 | Trim audio | V | Driven in the editor |
+| 96 | Align audio | V | Placed on the timeline in the editor |
+
+**97 — Edited-video preview**
+
+| ID | Read as | St | Why |
+|---|---|---|---|
+| 97 | Edited-video preview | V | Preview rendered and played |
+
+**98 — Schedule edited video**
+
+| ID | Read as | St | Why |
+|---|---|---|---|
+| 98 | Schedule edited video | V | Reviewed and scheduled in dry run; delivery is IDs 112-117 |
+
+**99 — Stock-video library**
+
+| ID | Read as | St | Why |
+|---|---|---|---|
+| 99 | Stock-video library | M | Not built; needs a licensed provider |
+
+**100-103 — Own-video design, text/image/graphic overlays**
+
+| ID | Read as | St | Why |
+|---|---|---|---|
+| 100 | Own-video design | V | Timeline editor with the brand's own clips |
+| 101 | Text overlays | V | Including Telugu, checked in the render |
+| 102 | Image overlays | V | Checked in the render |
+| 103 | Graphic overlays | V | Shapes and logo checked in the render |
+
+**104-106 — Calendar, scheduled publishing, campaign scheduling**
+
+| ID | Read as | St | Why |
+|---|---|---|---|
+| 104 | Calendar | U | Month, agenda and queue; the queue is verified, moving items on the month view is not |
+| 105 | Scheduled publishing | B | Scheduling and dry run are verified; publishing needs connected accounts |
+| 106 | Campaign scheduling | P | Posts are scheduled one by one; no schedule-the-campaign action |
+
+**107 — Approval before publishing**
+
+| ID | Read as | St | Why |
+|---|---|---|---|
+| 107 | Approval before publishing | V | Unapproved content cannot be scheduled |
+
+**108-111 — Multiple accounts, crossposting, short-video distribution, target toggles**
+
+| ID | Read as | St | Why |
+|---|---|---|---|
+| 108 | Multiple accounts | B | Needs real connected accounts |
+| 109 | Crossposting | B | Linked copies are verified; posting to several accounts is not |
+| 110 | Short-video distribution | B | Export set for short-video channels; delivery needs accounts |
+| 111 | Target toggles | U | One target scheduled; several toggles not driven |
+
+**112-117 — Instagram, Facebook, LinkedIn, X, TikTok, YouTube**
+
+| ID | Read as | St | Why |
+|---|---|---|---|
+| 112 | Instagram | B | Needs Postiz and Meta app review |
+| 113 | Facebook | B | Same |
+| 114 | LinkedIn | B | Needs Postiz and a LinkedIn app |
+| 115 | X | B | Needs Postiz and paid X API access |
+| 116 | TikTok | B | Needs Postiz and TikTok app audit |
+| 117 | YouTube | B | Needs Postiz and Google verification |
+
+**118 — Google Business Profile publishing**
+
+| ID | Read as | St | Why |
+|---|---|---|---|
+| 118 | Google Business Profile | B | Through Postiz only; needs API access approval |
+
+**119 — WordPress publishing**
+
+| ID | Read as | St | Why |
+|---|---|---|---|
+| 119 | WordPress publishing | B | Own adapter with tests; needs a test site |
+
+**120 — Email distribution / Mailchimp equivalent**
+
+| ID | Read as | St | Why |
+|---|---|---|---|
+| 120 | Email distribution | B | Mautic connector with tests; needs a server and sender. Mailchimp and listmonk are not built |
+
+**121 — Unified Insights dashboard**
+
+| ID | Read as | St | Why |
+|---|---|---|---|
+| 121 | Unified Insights dashboard | U | Renders from the real database, but only labelled sample data has ever been in it |
+
+**122 — Social performance**
+
+| ID | Read as | St | Why |
+|---|---|---|---|
+| 122 | Social performance | B | Needs connected accounts |
+
+**123 — Website analytics**
+
+| ID | Read as | St | Why |
+|---|---|---|---|
+| 123 | Website analytics | B | Needs a Matomo site |
+
+**124 — Email performance**
+
+| ID | Read as | St | Why |
+|---|---|---|---|
+| 124 | Email performance | B | Needs a Mautic server |
+
+**125-129 — Platform summaries, drill-down, 7/30-day/year filters**
+
+| ID | Read as | St | Why |
+|---|---|---|---|
+| 125 | Platform summaries | U | Sample data only |
+| 126 | Drill-down | U | Sample data only |
+| 127 | 7-day filter | U | Sample data only |
+| 128 | 30-day filter | U | Sample data only |
+| 129 | Year filter | U | Sample data only |
+
+**130 — Google Analytics connection**
+
+| ID | Read as | St | Why |
+|---|---|---|---|
+| 130 | Google Analytics connection | M | No code |
+
+**131-132 — Performance trends and recommendations**
+
+| ID | Read as | St | Why |
+|---|---|---|---|
+| 131 | Performance trends | U | Sample data and tests only |
+| 132 | Recommendations | U | Same |
+
+**133-136 — Engagement learning, edit learning, voice refinement, future adaptation**
+
+| ID | Read as | St | Why |
+|---|---|---|---|
+| 133 | Engagement learning | B | Needs real performance data |
+| 134 | Edit learning | U | Edits are recorded as signals; not driven as a loop |
+| 135 | Voice refinement | U | Proposes Brand Kit changes for approval; tests only |
+| 136 | Future adaptation | B | Accepted guidance goes into prompts; seeing it needs a model |
+
+**137-140 † — Brainstorming and guided text/visual creation**
+
+| ID | Read as | St | Why |
+|---|---|---|---|
+| 137 | Brainstorming | B | Needs AI |
+| 138 | Guided creation | B | Wizards need AI |
+| 139 | Guided text creation | B | Needs AI |
+| 140 | Guided visual creation | B | Needs AI |
+
+**141-147 — Newsletters, press releases, case studies, briefs, landing copy, sales sheets, product copy**
+
+| ID | Read as | St | Why |
+|---|---|---|---|
+| 141 | Newsletters | B | AI writing needs a model; writing by hand works |
+| 142 | Press releases | B | Same |
+| 143 | Case studies | B | Same |
+| 144 | Briefs | B | Same |
+| 145 | Landing-page copy | B | Same |
+| 146 | Sales sheets | B | Same |
+| 147 | Product copy | B | Same |
+
+**148 — Product photos**
+
+| ID | Read as | St | Why |
+|---|---|---|---|
+| 148 | Product photos | B | Needs an image model |
+
+**149-151 — Facebook ad copy, YouTube scripts, X threads**
+
+| ID | Read as | St | Why |
+|---|---|---|---|
+| 149 | Facebook ad copy | B | Needs AI |
+| 150 | YouTube scripts | B | Needs AI |
+| 151 | X threads | B | Needs AI; writing by hand works |
+
+**152-156 † — Profile pictures, covers, banners, channel art, thumbnails, stickers**
+
+| ID | Read as | St | Why |
+|---|---|---|---|
+| 152 | Profile pictures | B | Exact size and template exist; only AI can start one |
+| 153 | Covers | B | Same |
+| 154 | Banners and channel art | B | Same |
+| 155 | Thumbnails | B | Same |
+| 156 | Stickers | B | Same |
+
+**157 — Mobile creation workflows**
+
+| ID | Read as | St | Why |
+|---|---|---|---|
+| 157 | Mobile creation workflows | P | Phone composer verified for one new post; no editing of existing drafts, one channel at a time |
+
+**158-159 — Video-to-content and one-to-many generation**
+
+| ID | Read as | St | Why |
+|---|---|---|---|
+| 158 | Video to content | B | Needs transcription and AI |
+| 159 | One-to-many generation | B | Needs AI |
+
+**160-162 — Website/document/blog repurposing**
+
+| ID | Read as | St | Why |
+|---|---|---|---|
+| 160 | Website repurposing | B | Needs a crawler and AI |
+| 161 | Document repurposing | B | Needs Docling and AI |
+| 162 | Blog repurposing | B | Needs AI |
+
+**163-164 — AI document editing and projects**
+
+| ID | Read as | St | Why |
+|---|---|---|---|
+| 163 | AI document editing | B | Needs AI |
+| 164 | Projects | V | Created and filled on the real database |
+
+**165-167 — Brand workspaces, isolated kits, multi-brand operation**
+
+| ID | Read as | St | Why |
+|---|---|---|---|
+| 165 | Brand workspaces | V | Used by every journey |
+| 166 | Isolated Brand Kits | V | Row-level security and API refusals on a real database |
+| 167 | Multi-brand operation | U | The demo plan allows one brand; adding and switching brands checked on a stand-in only |
+
+**168-169 — Team users and connected-account allowances**
+
+| ID | Read as | St | Why |
+|---|---|---|---|
+| 168 | Team user allowance | U | Seat limit tested, not driven |
+| 169 | Connected-account allowance | U | Limit tested, not driven |
+
+**170-172 — Credits, different generation costs, top-ups**
+
+| ID | Read as | St | Why |
+|---|---|---|---|
+| 170 | Credits | V | Ledger, reserve and refund at database level; no real generation has used them |
+| 171 | Different generation costs | U | Cost table and estimates; tests only |
+| 172 | Top-ups | B | Needs Lago and Stripe test keys |
+
+**173-175 † — Plan changes, billing, cancellation/reactivation**
+
+| ID | Read as | St | Why |
+|---|---|---|---|
+| 173 | Plan changes | B | Same |
+| 174 | Billing | B | Same |
+| 175 | Cancellation and reactivation | B | Same |
+
+**176-177 † — SEO/AEO-oriented content**
+
+| ID | Read as | St | Why |
+|---|---|---|---|
+| 176 | SEO-oriented content | B | Scoring is tested; drafting needs AI |
+| 177 | AEO-oriented content | B | Same |
+
+**178-180 † — Automated Google/Meta ad campaigns**
+
+| ID | Read as | St | Why |
+|---|---|---|---|
+| 178 | Automated Google ad campaigns | B | Needs a developer token and sandbox |
+| 179 | Automated Meta ad campaigns | B | Needs Meta app review and sandbox |
+| 180 | Ad campaign automation | B | Brief, approval and budget guards exist; creation needs 178/179 |
+
+**181 — Winning organic content to paid creative**
+
+| ID | Read as | St | Why |
+|---|---|---|---|
+| 181 | Winning organic content to paid creative | B | A post can become an ad draft once an ad account is connected |
+
+**182 — Campaign landing pages**
+
+| ID | Read as | St | Why |
+|---|---|---|---|
+| 182 | Campaign landing pages | P | Copy only; there is no page a visitor can open |
+
+**183 — Human-finished content**
+
+| ID | Read as | St | Why |
+|---|---|---|---|
+| 183 | Human-finished content | V | Service request to delivery, approval and billing, 98 checks |
+
+**184 — Guided discovery/onboarding**
+
+| ID | Read as | St | Why |
+|---|---|---|---|
+| 184 | Guided discovery/onboarding | U | Questionnaire; not driven end to end on screen |
+
+**185 — Cross-channel growth reporting**
+
+| ID | Read as | St | Why |
+|---|---|---|---|
+| 185 | Cross-channel growth reporting | B | Needs connected channels, web analytics and email |
+
+### 3.4 Built but not in your list (no IDs, not counted above)
+
+| Capability | St | Evidence / reason |
+|---|---|---|
+| Sign-in (email, session) | V | Real users signed in. Hosted magic link and reset: blocked |
+| Roles, brand limits, audit log | V | Refused by API and database on a real stack. No per-brand role override screen |
+| Invitations | U | No email has ever been delivered |
+| Private file storage; database, row-level security, pgvector | V | Real Supabase database |
+| Hand-written drafting, version history, platform previews and export | V | Journeys on the real stack |
+| Publishing dry-run switch | V | Nothing sent to the stand-in service |
+| Retry, rate limits, unpublish | P | In-process tests; no per-platform limiter, no unpublish |
+| Background jobs | P | No retry or dead-letter screen |
+| Tenant isolation; connected-account secret encryption | U | No route-by-route second-tenant test; key rotation not designed |
+| API keys, privacy export and deletion | U | Never used against real storage or an outside client |
+| PWA install and offline | V | Desktop Chrome. Android blocked |
+| Push notifications | P | Closed-app and Android unverified |
+| Tracing and AI evaluations | P | Tracer client; no evaluation set |
+| Competitor and keyword research | B | Needs AI and a crawler |
+| Metering and reconciliation | P | No ledger-versus-invoice report |
 
 ## 4. Competitive gaps (G1+, kept separate; definitions in `docs/28` §3)
+
+Not part of the 185 and not counted with them. 13 gaps: V 1 · U 2 · P 8 · M 1 · B 1.
 
 | ID | Gap | St | Reason |
 |---|---|---|---|
 | G1 | Website → brand onboarding with confirm step and voice chips | P | Identity preview added; guided confirm flow missing; extraction B |
 | G2 | Content plan with scheduled generation | P | Campaign workspace V for manual path; generation B |
 | G3 | Community inbox | P | Inbox, saved replies, manual import V (J); provider comment sync M/B |
-| G4 | Per-channel customisation in composer | P | = PB-5.18 |
+| G4 | Per-channel customisation in composer | P | A linked copy per channel, checked and approved on its own; no side-by-side composer |
 | G5 | Queue and scheduling modes, list view | P | List view built and driven on the real stack: upcoming, needs attention and done, with reschedule, turn off, retry and cancel. Posting times per account (weekly, in the account's time zone) and “Add to queue”, which takes the next free one; the database stops two queued posts sharing a time (programme check 4q–4z2). No reordering or shuffling of the queue, recurring posts or suggested times. A role that cannot read channels (reviewer) sees posts without the account or channel name |
 | G6 | Drag to reschedule | U | Built; real-pointer drag not verified |
 | G7 | Approvals inbox presentation | V | Review inbox: list, differences since the last decision, preview, checklist, decide; designs shown before and after with the changes in words; the files each version would publish. `docs/evidence/local-journey/20261126191227.md` (41/41); one approval clicked on the real stack. Video plays in the inbox on the fixture, and on the real stack with a video rendered by the app, which was then approved (`docs/evidence/local-ffmpeg/20261126.md`) |
