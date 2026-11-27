@@ -1,6 +1,6 @@
 # 30 — Production audit
 
-Audit date: 2026-11-26. Branch: `production-completion` (local, not pushed). Baseline commit: `00f13e1`.
+Audit date: 2026-11-26. Branch: `production-completion` (local, not pushed). Baseline commit: `42ff71a`.
 
 ## 0. Read this first
 
