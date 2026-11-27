@@ -113,6 +113,8 @@ Evidence keys: **J** = `docs/evidence/local-journey/20261119141435.md` (33/33, 2
 | D-41 | Medium | The sticker size gave an opaque square, or three white letters on nothing. **Fixed**: a round shape with all the words | Exported file read back: transparent corners; core test |
 | D-42 | High | Changing part of a record filled in defaults for the rest: moving a topic on the calendar or approving it made it a social post, renaming a brand through the API reset its languages to English, and renaming an ad draft emptied its brief, audience and special ad categories. **Fixed** (already-changed records are not repaired) | Found by reading code; core tests. Not reproduced in the browser |
 | D-43 | Medium | Nothing ever set a brand's logo record, so the video editor's “+ Logo” always answered “Add a logo to the Brand Kit first”. **Fixed**: approving a Brand Kit version sets it from the chosen library picture | Found by reading code; API test; seen working in the browser after the fix |
+| D-44 | Medium | A campaign's “Scheduled” count never moved: a queued draft keeps the status “approved”, so scheduled posts were shown as merely approved. **Fixed**: the campaign page reads the queue | Seen in the browser, before and after |
+| D-45 | Medium | Archiving a draft that was waiting for review left the request in the Review inbox, and approving it there brought the draft back from the archive. **Fixed**: archiving cancels the request (requests stranded before this are not cleared) | Found while removing test data, by reading the database functions; API test. Not repeated in the browser |
 
 ### 2.1 Fixes made after the audit (2026-11-26)
 
@@ -193,9 +195,9 @@ How a status was chosen:
 
 | Status | Meaning | Count | IDs |
 |---|---|---|---|
-| V | Verified | 53 | 6-9, 11-17, 19-25, 36, 40-41, 45, 48, 50-54, 58, 60-63, 67, 81-82, 86, 91-92, 95-98, 100-103, 107, 164-166, 170, 183 |
+| V | Verified | 56 | 6-9, 11-17, 19-25, 36, 40-41, 45, 48, 50-54, 58, 60-65, 67, 81-82, 86, 91-92, 95-98, 100-103, 106-107, 164-166, 170, 183 |
 | U | Implemented, unverified | 30 | 1-3, 18, 27, 39, 43, 49, 59, 66, 72, 93-94, 104, 111, 121, 125-129, 131-132, 134-135, 167-169, 171, 184 |
-| P | Partial | 11 | 26, 57, 64-65, 70-71, 88, 90, 106, 157, 182 |
+| P | Partial | 8 | 26, 57, 70-71, 88, 90, 157, 182 |
 | S | Scaffold or sample only | 0 | — |
 | M | Missing | 5 | 34-35, 79, 99, 130 |
 | B | Externally blocked | 86 | 4-5, 10, 28-33, 37-38, 42, 44, 46-47, 55-56, 68-69, 73-78, 80, 83-85, 87, 89, 105, 108-110, 112-120, 122-124, 133, 136-156, 158-163, 172-181, 185 |
@@ -218,14 +220,14 @@ The reason for each ID is in §3.3.
 | 44-45 | AI-generated assets and reuse of brand assets | **V** 45 · **B** 44 |
 | 46-49 | Strategy, weekly plans, campaigns, timeline | **V** 48 · **U** 49 · **B** 46-47 |
 | 55-57 † | Campaign webpage/document/image/video references | **P** 57 · **B** 55-56 |
-| 58-64 | Topics, topic editing, frequency, content types, volume, channels, defaults | **V** 58, 60-63 · **U** 59 · **P** 64 |
-| 65-69 | Review windows, concurrent campaigns, future planning, timed/immediate generation | **V** 67 · **U** 66 · **P** 65 · **B** 68-69 |
+| 58-64 | Topics, topic editing, frequency, content types, volume, channels, defaults | **V** 58, 60-64 · **U** 59 |
+| 65-69 | Review windows, concurrent campaigns, future planning, timed/immediate generation | **V** 65, 67 · **U** 66 · **B** 68-69 |
 | 71-72 | Regenerate campaign and turn generation on/off | **U** 72 · **P** 71 |
 | 78-79 | AI images and videos | **M** 79 · **B** 78 |
 | 83-86 | Improve, change tone, simplify, avoid words | **V** 86 · **B** 83-85 |
 | 87-89 | Regeneration, bulk edits and regeneration focus | **P** 88 · **B** 87, 89 |
 | 91-96 | Add/replace/edit/remove/trim/align audio | **V** 91-92, 95-96 · **U** 93-94 |
-| 104-106 | Calendar, scheduled publishing, campaign scheduling | **U** 104 · **P** 106 · **B** 105 |
+| 104-106 | Calendar, scheduled publishing, campaign scheduling | **V** 106 · **U** 104 · **B** 105 |
 | 108-111 | Multiple accounts, crossposting, short-video distribution, target toggles | **U** 111 · **B** 108-110 |
 | 133-136 | Engagement learning, edit learning, voice refinement, future adaptation | **U** 134-135 · **B** 133, 136 |
 | 163-164 | AI document editing and projects | **V** 164 · **B** 163 |
@@ -381,13 +383,13 @@ The reason for each ID is in §3.3.
 | 61 | Content types | V | Saved and read back |
 | 62 | Volume | V | Saved and read back |
 | 63 | Channels | V | Saved and read back |
-| 64 | Defaults | P | Built-in starting values only; nobody can set their own |
+| 64 | Defaults | V | A brand saves a campaign's channels, formats, rhythm, length, review window and drafting settings; new campaigns start from them (starting from a strategy brief: not tried) |
 
 **65-69 — Review windows, concurrent campaigns, future planning, timed/immediate generation**
 
 | ID | Read as | St | Why |
 |---|---|---|---|
-| 65 | Review windows | P | The number is saved and editable, but nothing acts on it |
+| 65 | Review windows | V | Approve-by dates, a warning once the window starts, and unapproved posts held back from campaign scheduling; drafting early enough needs AI, and there is no reminder message |
 | 66 | Concurrent campaigns | U | Several can be active; pause and resume tested in process only |
 | 67 | Future planning | V | Campaigns and dated topics ahead of time |
 | 68 | Timed generation | B | Needs AI and a real Temporal server |
@@ -513,7 +515,7 @@ The reason for each ID is in §3.3.
 |---|---|---|---|
 | 104 | Calendar | U | Month, agenda and queue; the queue is verified, moving items on the month view is not |
 | 105 | Scheduled publishing | B | Scheduling and dry run are verified; publishing needs connected accounts |
-| 106 | Campaign scheduling | P | Posts are scheduled one by one; no schedule-the-campaign action |
+| 106 | Campaign scheduling | V | The whole campaign previewed and scheduled in dry run; delivery is IDs 112-117 |
 
 **107 — Approval before publishing**
 

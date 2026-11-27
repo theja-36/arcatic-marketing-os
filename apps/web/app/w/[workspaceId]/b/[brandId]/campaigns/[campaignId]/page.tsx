@@ -3,13 +3,14 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { ArrowRight, CalendarRange, Plug, Sparkles, Target } from "lucide-react";
-import { CHANNELS, CONTENT_TYPES, canTransition, mondayOf, type CampaignStatus } from "@arcatic/core";
+import { CHANNELS, CONTENT_TYPES, canTransition, mondayOf, postTime, reviewDueAt, type CampaignStatus } from "@arcatic/core";
 import { Badge, Button, Card, EmptyState, Input, Metric, PageHeader, Skeleton, cn } from "@arcatic/ui";
 import { api, ApiError } from "@/lib/api";
 import { supabase } from "@/lib/supabase";
 import { useApi } from "@/lib/use-api";
 import { CadenceGrid, Pipeline, STAGES, stageOf, type ItemLite } from "@/components/campaign/parts";
 import { LoadFailed } from "@/components/LoadFailed";
+import { ScheduleCampaign } from "@/components/campaign/ScheduleCampaign";
 
 type Topic = { id: string; title: string; angle: string | null; pillar: string | null; channel: string | null; content_type: string; planned_for: string | null; cta: string | null; notes: string | null; status: string; status_note: string | null; origin: string; content_item_id: string | null };
 type Campaign = {
@@ -71,7 +72,12 @@ export default function CampaignPage() {
     return () => void supabase().removeChannel(ch);
   }, [campaignId, reload]);  // eslint-disable-line react-hooks/exhaustive-deps
 
-  const items = useMemo(() => new Map((itemsRes.data?.data ?? []).map((i) => [i.id, i as ItemLite])), [itemsRes.data]);
+  // a draft's own status stays "approved" once it is queued; the queue is what says it is scheduled
+  const queued = useApi<{ data: Array<{ content_item_id: string }> }>(`${base}/schedules?status=scheduled`);
+  const items = useMemo(() => {
+    const waiting = new Set((queued.data?.data ?? []).map((s) => s.content_item_id));
+    return new Map((itemsRes.data?.data ?? []).map((i) => [i.id, (i.status === "approved" && waiting.has(i.id) ? { ...i, status: "scheduled" } : i) as ItemLite]));
+  }, [itemsRes.data, queued.data]);
   const live = (data?.topics ?? []).filter((t) => t.status !== "dropped");
   const counts = useMemo(() => {
     const c: Record<string, number> = {};
@@ -110,6 +116,26 @@ export default function CampaignPage() {
       referenceSourceIds: draft!.reference_source_ids ?? [], referenceMediaIds: draft!.reference_media_ids ?? [], reviewWindowHours: draft!.review_window_hours, generationSchedule: draft!.generation_schedule, brief: { ...draft!.brief, kpis },
     }) }), "Saved.");
   }
+  /** When a topic's post still needs approval, the moment the campaign's review window starts (assuming a 10:00 post). */
+  const approveBy = (t: Topic) => {
+    if (closed || !data.review_window_hours || !t.planned_for || t.status === "dropped") return null;
+    const status = t.content_item_id ? items.get(t.content_item_id)?.status : undefined;
+    if (status === "approved" || status === "scheduled" || status === "published") return null;
+    return reviewDueAt(postTime(t.planned_for, "10:00"), data.review_window_hours);
+  };
+  const late = live.filter((t) => { const due = approveBy(t); return due && due <= new Date() && t.planned_for! >= new Date().toISOString().slice(0, 10); }).length;
+
+  /** The saved settings, as the starting point of this brand's next campaigns. */
+  async function useAsDefaults() {
+    const channels = data!.channels.filter((c) => c !== "website");
+    await run(() => api(`${base}/campaign-defaults`, { method: "PUT", body: JSON.stringify({
+      weeks: Math.min(26, Math.max(1, Math.ceil((days ?? 28) / 7))), channels,
+      contentTypes: data!.content_types.length ? data!.content_types : ["social_post"],
+      frequency: Object.fromEntries(channels.map((c) => [c, { perWeek: Math.min(14, Math.max(1, data!.frequency?.[c]?.perWeek ?? 1)) }])),
+      reviewWindowHours: data!.review_window_hours, generationSchedule: data!.generation_schedule,
+    }) }), "New campaigns for this brand now start with these channels, formats, rhythm, length, review window and drafting settings.");
+  }
+
   const setBrief = (k: keyof Campaign["brief"], v: string) => setDraft({ ...draft, brief: { ...draft.brief, [k]: v } });
   const off = !canEdit || closed;
 
@@ -117,6 +143,7 @@ export default function CampaignPage() {
   if (noDraft) blockers.push({ icon: <Target size={16} />, title: `${noDraft} topic${noDraft > 1 ? "s have" : " has"} no draft`, body: aiOff ? "Write them by hand from the Topics tab; AI drafting needs a configured model." : "Generate or write drafts from the Topics tab.", href: undefined });
   if (aiOff) blockers.push({ icon: <Sparkles size={16} />, title: "AI drafting is not set up", body: "The scheduler can't generate drafts for this campaign until a model is configured.", href: `/w/${workspaceId}/settings/integrations`, cta: "See set-up" });
   if (noChannel) blockers.push({ icon: <Plug size={16} />, title: "No social channel is connected", body: "Drafts can be planned, approved and exported; delivery to a network needs a connected channel.", href: `/w/${workspaceId}/settings/channels`, cta: "Channel settings" });
+  if (late) blockers.push({ icon: <CalendarRange size={16} />, title: `${late} post${late > 1 ? "s are" : " is"} inside the review window without approval`, body: `This campaign asks for approval ${data.review_window_hours} hours before a post goes out.`, href: `${bb}/review`, cta: "Open review" });
   if (inReview) blockers.push({ icon: <ArrowRight size={16} />, title: `${inReview} draft${inReview > 1 ? "s" : ""} waiting for review`, body: "Reviewers can approve from the Review inbox.", href: `${bb}/review`, cta: "Open review" });
 
   return (
@@ -185,6 +212,13 @@ export default function CampaignPage() {
             )}
           </Card>
 
+          {canEdit && !closed && (
+            <div className="min-w-0 lg:col-span-3">
+              <ScheduleCampaign workspaceId={workspaceId} brandId={brandId} reviewWindowHours={data.review_window_hours} topics={data.topics}
+                items={itemsRes.data?.data ?? []} onScheduled={() => { void reload(); void itemsRes.reload(); void queued.reload(); }} />
+            </div>
+          )}
+
           <Card className="min-w-0 lg:col-span-2">
             <div className="mb-3 flex items-center gap-2"><CalendarRange size={18} aria-hidden className="text-[var(--text-muted)]" /><h2 className="font-display text-lg font-semibold">Cadence</h2></div>
             <CadenceGrid channels={data.channels} frequency={data.frequency ?? {}} topics={data.topics} startsOn={data.starts_on} endsOn={data.ends_on} />
@@ -236,6 +270,13 @@ export default function CampaignPage() {
                           <span className="text-xs capitalize text-[var(--text-muted)]">{t.channel} · {t.content_type.replace("_", " ")}{t.planned_for ? ` · ${fmt(t.planned_for)}` : ""}</span>
                         </div>
                         {t.angle && <p className="text-sm text-[var(--text-muted)]">{t.angle}</p>}
+                        {(() => {
+                          const due = approveBy(t);
+                          if (!due) return null;
+                          return due <= new Date()
+                            ? <p className="text-xs text-[var(--warning)]">Not approved, and its {data.review_window_hours}-hour review window has started.</p>
+                            : <p className="text-xs text-[var(--text-muted)]">Approve by {due.toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" })}</p>;
+                        })()}
                         {t.status_note && <p className={cn("text-xs", t.status === "blocked" || t.status === "failed" ? "text-[var(--danger)]" : "text-[var(--warning)]")}>{t.status_note}</p>}
                       </div>
                       {canEdit && !closed && (
@@ -269,7 +310,7 @@ export default function CampaignPage() {
                 <li key={i.id} className="flex flex-wrap items-center gap-2 px-4 py-3">
                   <Link href={`${bb}/content/${i.id}`} className="min-w-0 flex-1 truncate font-medium hover:underline">{i.title ?? "Untitled"}</Link>
                   <span className="text-xs capitalize text-[var(--text-muted)]">{i.type.replace("_", " ")} · {i.channel ?? "no channel"}</span>
-                  <Badge tone={itemTone(i.status)}>{i.status.replace("_", " ")}</Badge>
+                  <Badge tone={itemTone(items.get(i.id)?.status ?? i.status)}>{(items.get(i.id)?.status ?? i.status).replace("_", " ")}</Badge>
                   {i.current?.validation_report && <Badge tone={i.current.validation_report.passed ? "success" : "warning"}>{i.current.validation_report.passed ? "checklist passed" : "needs fixes"}</Badge>}
                 </li>
               ))}
@@ -364,8 +405,14 @@ export default function CampaignPage() {
                 <Input type="number" min={1} max={50} disabled={off} value={draft.generation_schedule.maxPerDay} onChange={(e) => setDraft({ ...draft, generation_schedule: { ...draft.generation_schedule, maxPerDay: Number(e.target.value) } })} aria-label="Max per day" />
               </div>
             </label>
-            <label className="flex flex-col gap-1 text-sm">Review window (hours)<Input type="number" min={0} disabled={off} value={draft.review_window_hours} onChange={(e) => setDraft({ ...draft, review_window_hours: Number(e.target.value) })} /></label>
+            <label className="flex flex-col gap-1 text-sm">Review window (hours)<Input type="number" min={0} max={336} disabled={off} value={draft.review_window_hours} onChange={(e) => setDraft({ ...draft, review_window_hours: Number(e.target.value) })} /><span className="text-xs text-[var(--text-subtle)]">How long before a post goes out it should be approved. 0 turns this off.</span></label>
           </Card>
+          {canEdit && (
+            <div className="flex flex-wrap items-center gap-2 text-sm">
+              <Button variant="secondary" disabled={dirty} title={dirty ? "Save your changes first" : undefined} onClick={useAsDefaults}>Use these settings for new campaigns</Button>
+              <span className="text-[var(--text-muted)]">Channels, formats, rhythm, length, review window and drafting.</span>
+            </div>
+          )}
           {canEdit && !closed && dirty && (
             <div className="sticky bottom-4 z-10 flex items-center justify-end gap-2 rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] p-3 shadow-[var(--shadow-2)]">
               <span className="mr-auto text-sm">Unsaved changes</span>

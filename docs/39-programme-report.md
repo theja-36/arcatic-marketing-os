@@ -12,9 +12,9 @@ Your original feature IDs 1-185 ([00](00-original-feature-list.md)), mapped on 2
 
 | Status | Count | IDs |
 |---|---|---|
-| Verified locally (V) | 53 | 6-9, 11-17, 19-25, 36, 40-41, 45, 48, 50-54, 58, 60-63, 67, 81-82, 86, 91-92, 95-98, 100-103, 107, 164-166, 170, 183 |
+| Verified locally (V) | 56 | 6-9, 11-17, 19-25, 36, 40-41, 45, 48, 50-54, 58, 60-65, 67, 81-82, 86, 91-92, 95-98, 100-103, 106-107, 164-166, 170, 183 |
 | Implemented, unverified (U) | 30 | 1-3, 18, 27, 39, 43, 49, 59, 66, 72, 93-94, 104, 111, 121, 125-129, 131-132, 134-135, 167-169, 171, 184 |
-| Partial (P) | 11 | 26, 57, 64-65, 70-71, 88, 90, 106, 157, 182 |
+| Partial (P) | 8 | 26, 57, 70-71, 88, 90, 157, 182 |
 | Scaffold or sample only (S) | 0 | — |
 | Missing (M) | 5 | 34-35, 79, 99, 130 |
 | Externally blocked (B) | 86 | 4-5, 10, 28-33, 37-38, 42, 44, 46-47, 55-56, 68-69, 73-78, 80, 83-85, 87, 89, 105, 108-110, 112-120, 122-124, 133, 136-156, 158-163, 172-181, 185 |
@@ -38,6 +38,7 @@ Driven through the real app against a real local database. **Re-run on 2026-11-2
 - Banned-word and platform-limit checks, versions, approval, previews, export, a linked copy per channel
 - Graphics by hand, no AI (2026-11-27): **Create → Design it yourself**. Words, colours and a layout; text moved and edited on the canvas; brand checks; image export; approval
 - A review inbox: what was submitted, what changed since the last decision (text, design and files), its checklist, and the decision
+- Campaigns (2026-11-27): schedule all approved drafts on their planned days after seeing the full list; approve-by dates from the review window; your own starting values for new campaigns
 - Scheduling with the approval gate, and a **publishing dry run through the real worker** (against a stand-in for Postiz; nothing sent)
 - A publishing queue: upcoming, needs attention and done, with reschedule, turn off, retry and cancel (retry clicked only on the fixture)
 - Community: manual import, reply drafts, saved replies
@@ -111,7 +112,7 @@ Unblocked and not built, by your IDs (building these needs no account, key or pu
 
 - Designs: upload or bundle the brand's own fonts (a missing one is replaced, with a notice); try the thumbnail, channel-art and banner sizes in a browser (154, 155)
 - Studio: images inside long-form text; video playback in the library picker; "Send to content" messages beside that button; clear unused text pictures; try footage from a phone
-- Campaigns: your own defaults (64); make the review window do something (65); schedule a whole campaign (106); video references (57)
+- Campaigns: video references (57); a reminder when a review window starts (65 shows it on screen only)
 - Regeneration screens, which will then wait on AI: after a brand change (26), whole campaign (71), in bulk (88); cost shown before generating (70, 90)
 - Mobile: editing existing drafts, more than one channel per draft (157)
 - Landing pages a visitor can open (182; publishing one needs hosting)
@@ -221,7 +222,11 @@ Not done: no browser look at the new notices beyond the strategy screen; no real
   - Not tried: an export or render containing the logo; uploading a new file from the logo picker (upload in the media library first); another brand's picture in the browser (refused in API tests).
   - Note: drafts written under the old name are not listed as affected by a rename.
 
-Next: the unblocked list in §5, starting with campaign scheduling and defaults (106, 64, 65).
+- Campaigns (106, 64, 65), now V: **campaign → Overview → Schedule this campaign** shows every topic with when and where it will go, or why not, then schedules one at a time. **Brief & settings → Use these settings for new campaigns**; the builder starts from them and can forget them. The review window now shows an approve-by date per topic, warns once it starts, keeps unapproved posts out of campaign scheduling, and makes drafting start early enough. No database change. Browser-checked against the local database with the stub LinkedIn account in dry run: two hand-written posts (one approved, one waiting) scheduled for their days, a second look offered nothing twice, defaults saved, a campaign created from them carried them, forgotten again, phone width. Test campaigns removed, their schedules cancelled and drafts archived. The check found two older faults, both fixed (D-44, D-45).
+  - Not tried: starting from a strategy brief with defaults saved; two accounts on one channel (the account choice); a refused post in the list; earlier drafting under the review window (needs AI; the rule has a unit test). There is no reminder message when a window starts, and single-post scheduling is unchanged.
+  - Full page loads in the test browser took up to 140 seconds before the page asked for data, while moving between screens stayed quick. The test pane was hidden and the Mac was using over 9 GB of swap; not measured in a visible browser or a production build.
+
+Next: the unblocked list in §5, starting with regeneration screens (26, 71, 88) and cost shown before generating (70, 90).
 
 ## Things you should know
 

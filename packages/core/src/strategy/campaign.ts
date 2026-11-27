@@ -72,6 +72,18 @@ export const UpdateCampaignSchema = z.object({
   referenceMediaIds: z.array(z.uuid()).max(4).optional(),
 });
 
+/** What a person wants every new campaign of a brand to start with. */
+export const CampaignDefaultsSchema = z.object({
+  /** how long a new campaign runs */
+  weeks: z.number().int().min(1).max(26),
+  channels: z.array(z.string().max(40)).max(13),
+  contentTypes: z.array(z.enum(CONTENT_TYPES)).min(1).max(8),
+  frequency: z.record(z.string(), z.object({ perWeek: z.number().int().min(1).max(14) })),
+  reviewWindowHours: z.number().int().min(0).max(24 * 14),
+  generationSchedule: GenerationScheduleSchema,
+});
+export type CampaignDefaults = z.infer<typeof CampaignDefaultsSchema>;
+
 export const TOPIC_STATUSES = ["idea", "approved", "in_production", "done", "failed", "blocked", "dropped"] as const;
 export const CreateTopicSchema = z.object({
   title: z.string().trim().min(1).max(300),

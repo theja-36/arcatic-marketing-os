@@ -3,7 +3,7 @@ import { generateStrategy, generateWeeklyTopics, type LlmProvider } from "@arcat
 import {
   AppError, OnboardingAnswersSchema, StrategyPlanSchema, allocateWeekSlots, builtInMoments, estimateCredits, fromDbError, maturityFromLabel,
   mergeMoments, regionsForLocation, topicGenerationInput, addDays, type BrandContext, type SeasonalMoment, type SlotCampaign, type StrategyPlan,
-  GenerationScheduleSchema,
+  GenerationScheduleSchema, generationLeadDays,
 } from "@arcatic/core";
 import { ledger, type Db } from "@arcatic/database";
 import type { Embedder } from "@arcatic/integrations";
@@ -168,7 +168,7 @@ export function createStrategyActivities({ db, llm, embedder, now = () => new Da
     /** What should the runner do now? Reads the DB as the source of truth for status. */
     async runnerTick(input: CampaignRunnerInput): Promise<{ stop: boolean; paused: boolean; finished: boolean; due: string[]; nextDueAt: string | null }> {
       return wrap(async () => {
-        const c = await db.from("campaigns").select("id, status, starts_on, ends_on, generation_schedule").eq("workspace_id", input.workspaceId).eq("id", input.campaignId).single();
+        const c = await db.from("campaigns").select("id, status, starts_on, ends_on, generation_schedule, review_window_hours").eq("workspace_id", input.workspaceId).eq("id", input.campaignId).single();
         if (c.error) throw fromDbError(c.error);
         const status = c.data.status as string;
         if (status === "cancelled" || status === "completed") return { stop: true, paused: false, finished: false, due: [], nextDueAt: null };
@@ -184,7 +184,9 @@ export function createStrategyActivities({ db, llm, embedder, now = () => new Da
         if (ended && (pending.data ?? []).length === 0) return { stop: false, paused: false, finished: true, due: [], nextDueAt: null };
         if (sched.mode === "manual") return { stop: false, paused: false, finished: false, due: [], nextDueAt: null };
 
-        const dueDate = (planned: string | null) => (planned ? addDays(planned, -sched.leadDays) : todayISO);
+        // draft early enough to leave the campaign's review window, even if the lead time says later
+        const lead = generationLeadDays(sched.leadDays, Number(c.data.review_window_hours ?? 0));
+        const dueDate = (planned: string | null) => (planned ? addDays(planned, -lead) : todayISO);
         const isDue = (x: { planned_for: string | null }) => sched.mode === "immediate" || dueDate(x.planned_for) <= todayISO;
         const doneToday = await db.from("generation_jobs").select("id", { count: "exact", head: true }).eq("workspace_id", input.workspaceId)
           .contains("input", { campaignId: input.campaignId }).gte("created_at", `${todayISO}T00:00:00Z`);

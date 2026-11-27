@@ -424,6 +424,8 @@ export const contentRoutes = (deps: ApiDeps) => {
     const to = c.req.param("op") === "archive" ? "archived" : "draft";
     if (to === "archived" && it.status === "generating") throw new AppError("conflict", "Wait for generation to finish.");
     ok(await deps.serviceDb().from("content_items").update({ status: to }).eq("id", it.id));
+    // an archived draft leaves the Review inbox too; left there, approving it would bring it back
+    if (to === "archived") ok(await deps.serviceDb().from("approvals").update({ status: "cancelled", decided_at: new Date().toISOString() }).eq("content_item_id", it.id).eq("status", "pending"));
     return c.json({ status: to });
   });
 

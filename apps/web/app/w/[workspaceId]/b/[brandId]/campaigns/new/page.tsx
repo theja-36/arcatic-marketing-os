@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { CHANNELS, CONTENT_TYPES, MAX_WIZARD_TOPICS, addDays, campaignSlots, defaultTopicTitle, nextMonday, type AnyFact, type StrategyPlan } from "@arcatic/core";
+import { CHANNELS, CONTENT_TYPES, MAX_WIZARD_TOPICS, addDays, campaignSlots, defaultTopicTitle, nextMonday, type AnyFact, type CampaignDefaults, type StrategyPlan } from "@arcatic/core";
 import { Button, Card, Input, PageHeader, cn } from "@arcatic/ui";
 import { api, ApiError } from "@/lib/api";
 import { useApi } from "@/lib/use-api";
@@ -31,6 +31,8 @@ export default function NewCampaign() {
   const planKey = search.get("key");
   const strategy = useApi<{ title: string; plan: StrategyPlan | null }>(strategyId && planKey ? `${base}/strategies/${strategyId}` : null);
   const kit = useApi<Kit>(`${base}/kit`);
+  const saved = useApi<{ defaults: CampaignDefaults | null }>(`${base}/campaign-defaults`);
+  const defaults = saved.data?.defaults ?? null;
   const brief = strategy.data?.plan?.campaigns.find((c) => c.key === planKey);
 
   const today = new Date().toISOString().slice(0, 10);
@@ -55,6 +57,27 @@ export default function NewCampaign() {
     setRhythm(Object.fromEntries(brief.channels.map((c) => [c, String(Math.max(1, mix.get(c) ?? 1))])));
     if (brief.contentTypes.length) setTypes(brief.contentTypes);
   }, [brief, strategy.data]);
+
+  // the brand's own starting values; a strategy brief says its own channels and dates
+  const started = useRef(false);
+  useEffect(() => {
+    if (!defaults || started.current || strategyId) return;
+    started.current = true;
+    setF((x) => ({ ...x, endsOn: addDays(x.startsOn, defaults.weeks * 7 - 1) }));
+    setRhythm(Object.fromEntries(defaults.channels.map((c) => [c, String(defaults.frequency[c]?.perWeek ?? 1)])));
+    setTypes(defaults.contentTypes);
+  }, [defaults, strategyId]);
+  async function forget() {
+    try {
+      await api(`${base}/campaign-defaults`, { method: "DELETE" });
+      await saved.reload();
+      setF((x) => ({ ...x, endsOn: addDays(x.startsOn, 27) }));
+      setRhythm({});
+      setTypes(["social_post"]);
+    } catch (e) {
+      setErr((e as Error).message);
+    }
+  }
 
   const channels = Object.keys(rhythm);
   const perWeek = (c: string) => Math.min(14, Math.max(0, Math.floor(Number(rhythm[c]) || 0)));
@@ -85,6 +108,7 @@ export default function NewCampaign() {
             frequency: Object.fromEntries(channels.map((c) => [c, { perWeek: perWeek(c) }])),
             brief: { theme: f.theme, keyMessage: f.keyMessage, offer: f.offer, cta: f.cta, audience: f.audience, kpis: brief?.kpis ?? [] },
             pillar: brief?.pillar || undefined,
+            ...(defaults && { reviewWindowHours: defaults.reviewWindowHours, generationSchedule: defaults.generationSchedule }),
           },
           ...(brief && { strategyId, planKey }),
           topics: kept.map((s) => ({ title: titles[s.slotKey]?.trim() || defaultTopicTitle(s), channel: s.channel, contentType: s.contentType, plannedFor: s.date, slotKey: s.slotKey })),
@@ -97,12 +121,18 @@ export default function NewCampaign() {
     }
   }
 
-  const waiting = Boolean(strategyId && planKey) && !strategy.data && !strategy.error;
+  const waiting = (Boolean(strategyId && planKey) && !strategy.data && !strategy.error) || (!saved.data && !saved.error);
   if (waiting) return <p className="text-sm text-[var(--text-muted)]">Loading…</p>;
 
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-col gap-4">
       <PageHeader eyebrow="Campaigns" title="New campaign" description={brief ? `Filled in from “${strategy.data!.title}”. Change anything.` : "Four short steps. No AI or credits needed."} />
+      {defaults && (
+        <p className="text-sm text-[var(--text-muted)]">
+          {strategyId ? "Review window and drafting settings come" : "Channels, formats, length, review window and drafting settings start"} from this brand&apos;s defaults.{" "}
+          <button type="button" className="text-[var(--accent)] hover:underline" onClick={forget}>Forget these defaults</button>
+        </p>
+      )}
       {strategyId && !brief && <p className="text-sm text-[var(--warning)]">That strategy brief couldn&apos;t be found, so this starts blank.</p>}
       <ol className="flex gap-1 text-xs" aria-label="Steps">
         {STEPS.map((s, i) => (

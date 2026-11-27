@@ -1,5 +1,5 @@
 import {
-  AppError, CreateCampaignSchema, WizardCampaignSchema, CreateTopicSchema, PaginationSchema, SeasonalEventSchema, UpdateCampaignSchema, UpdateTopicSchema,
+  AppError, CampaignDefaultsSchema, CreateCampaignSchema, WizardCampaignSchema, CreateTopicSchema, PaginationSchema, SeasonalEventSchema, UpdateCampaignSchema, UpdateTopicSchema,
   builtInMoments, canTransition, estimateCredits, fromDbError, mergeMoments, topicGenerationInput, type CampaignStatus, type SeasonalMoment,
 } from "@arcatic/core";
 import { Hono, type Context } from "hono";
@@ -54,6 +54,29 @@ export const campaignRoutes = (deps: ApiDeps) => {
     const usable = new Set(rows.filter((a) => a.kind === "image" && a.status === "ready" && (a.bytes ?? 0) <= 5 * 1024 * 1024 && (!a.brand_id || a.brand_id === brandId(c))).map((a) => a.id));
     if (ids.some((id) => !usable.has(id))) throw new AppError("validation_failed", "Reference images must be ready images from this brand's library, under 5 MB.", { details: [{ path: "referenceMediaIds", message: "not available" }] });
   }
+
+  // ---- defaults for new campaigns -------------------------------------------
+  async function brandProfile(c: Context<AppEnv>) {
+    const row = check(await c.get("db").from("brands").select("profile").eq("workspace_id", c.get("workspaceId")).eq("id", brandId(c)).single()) as { profile: Record<string, unknown> | null };
+    return row.profile ?? {};
+  }
+  const saveProfile = async (c: Context<AppEnv>, profile: Record<string, unknown>) =>
+    check(await c.get("db").from("brands").update({ profile }).eq("workspace_id", c.get("workspaceId")).eq("id", brandId(c)).select("id").single());
+
+  r.get("/brands/:brandId/campaign-defaults", can("campaign.read"), async (c) => {
+    const saved = CampaignDefaultsSchema.safeParse((await brandProfile(c)).campaignDefaults);
+    return c.json({ defaults: saved.success ? saved.data : null });
+  });
+  r.put("/brands/:brandId/campaign-defaults", can("brand.update"), async (c) => {
+    const input = await body(c, CampaignDefaultsSchema);
+    await saveProfile(c, { ...(await brandProfile(c)), campaignDefaults: input });
+    return c.json({ defaults: input });
+  });
+  r.delete("/brands/:brandId/campaign-defaults", can("brand.update"), async (c) => {
+    const { campaignDefaults: _gone, ...rest } = await brandProfile(c);
+    await saveProfile(c, rest);
+    return c.body(null, 204);
+  });
 
   // ---- campaigns ----------------------------------------------------------
   r.get("/brands/:brandId/campaigns", can("campaign.read"), async (c) => {

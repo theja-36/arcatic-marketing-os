@@ -195,3 +195,17 @@ describe("a graphic started by hand", () => {
     expect((await res.json()).validation.passed).toBe(false);
   });
 });
+
+describe("archiving a draft", () => {
+  const item = { id: ITEM, brand_id: BRAND, type: "social_post", channel: "linkedin", status: "in_review", current_version_id: "v1", language: "en" };
+
+  it("takes its pending approval out of the Review inbox; unarchiving does not touch approvals", async () => {
+    const archived = setup("editor", { content_items: [item] });
+    expect((await archived.call("POST", `/content/${ITEM}/archive`)).status).toBe(200);
+    expect(archived.svc.ops.filter((o) => o.table === "approvals")).toEqual([{ table: "approvals", op: "update", payload: expect.objectContaining({ status: "cancelled" }) }]);
+
+    const restored = setup("editor", { content_items: [{ ...item, status: "archived" }] });
+    expect((await restored.call("POST", `/content/${ITEM}/unarchive`)).status).toBe(200);
+    expect(restored.svc.ops.filter((o) => o.table === "approvals")).toEqual([]);
+  });
+});
