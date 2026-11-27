@@ -254,7 +254,8 @@ Not done: no browser look at the new notices beyond the strategy screen; no real
 **Five unverified areas driven on screen** ([evidence](evidence/local-programme/drive-through-20261127.md)): questionnaire (1-3, 184), media library (39), campaign timeline (49), audio volume, fades and removal (93-94), several brands (167). No AI or paid call. Six faults found and fixed, among them a brand switcher that showed the wrong brand name and a replaced picture that kept showing the old one. The website step used a made-up site, and the several-brands run used the 3-brand plan on the test stack.
 
 **The 16 built, unverified features** ([evidence](evidence/local-programme/unverified-batch-20261127.md)): 168, 169 and 171 are now V (local); 13 stay U. No model or paid call. Found and fixed: accepting an invitation ignored the seat limit (migration `0033`, test stack only), a failed topic hid its reason, Insights left out today's website and follower figures and used India time for every brand, and an unfindable address showed "Something went wrong."
-  - Needs you: approval to import one small public image (43); whether hand-entered figures are enough for the Insights IDs; approval before `0033` goes to demo or staging.
+  - Needs you: approval to import one small public image (43); approval before `0033` goes to demo or staging.
+  - You decided (2026-11-27): hand-entered test figures do not count, so the Insights IDs (121, 125-129, 131-132) stay unverified until a platform supplies data.
   - Needs model calls: 72, 134-135, 144.
 
 Next: finish the AI items still open (guided screens, brief, document editing) once the daily limit resets, then video references (57).

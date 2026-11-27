@@ -16,7 +16,7 @@ Local real stack (`arcatic-verify`: database, API, worker, Temporal test server,
 |---|---|---|
 | 43 | Media page against an in-memory picture host: private, local, `file:`, redirect to private, non-image, SVG, missing, over 20 MB, unknown name and dropped connection all refused with a reason; one PNG imported, listed as "from URL", shown, then deleted | One import from a real public address |
 | 72 | Manual: nothing generated. Immediate: one job started. Paused: nothing. Resumed: the next job. Holds released, credits unchanged | One scheduled generation completing with a real model |
-| 121, 125-129, 131-132 | Totals and breakdowns for 7 days, 30 days and a year matched hand counts (after fixes); a planted posting-time pattern was found; accept and dismiss worked | Figures a platform supplied. Only hand-entered test rows were used |
+| 121, 125-129, 131-132 | Totals and breakdowns for 7 days, 30 days and a year matched hand counts (after fixes); a planted posting-time pattern was found; accept and dismiss worked | Figures a platform supplied. Only hand-entered test rows were used, which you decided do not count |
 | 134-135 | Five edits of stand-in drafts, approved; proposals shown; accepted guidance listed; a Brand Kit change approved as a new version | Guidance reaching a real generation |
 | 144 | Not run | Re-run a brief with a real model; today's model calls were switched off |
 
