@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { CONTENT_TYPE_DEFS, LANGUAGES, TONE_OPTIONS, channelName, channelsForContentType, docText, type ContentDoc, type Scene } from "@arcatic/core";
+import { CONTENT_TYPE_DEFS, LANGUAGES, TONE_OPTIONS, channelName, channelsForContentType, contentCost, docText, regenerableIds, type ContentDoc, type ContentType, type Scene } from "@arcatic/core";
 import { Badge, Button, Card, Input, cn } from "@arcatic/ui";
 import { api, ApiError } from "@/lib/api";
 import { supabase } from "@/lib/supabase";
@@ -24,6 +24,7 @@ import type { AttachedFile, Item, Version } from "@/components/content/types";
 import { Attachments } from "@/components/content/Attachments";
 import { VideoPlayer } from "@/components/media/VideoPlayer";
 import { LoadFailed } from "@/components/LoadFailed";
+import { costLabel, shortCost } from "@/lib/credits";
 
 const statusTone = (s: string) => (s === "approved" ? "success" : s === "in_review" ? "accent" : s === "changes_requested" || s === "failed" ? "danger" : "neutral");
 
@@ -141,6 +142,7 @@ export default function Editor() {
     }
   };
   const blockIds = selected.size ? [...selected] : undefined;
+  const rewritable = doc ? regenerableIds(doc, blockIds).length : 0;   // regenerating only touches the AI's own unlocked blocks
 
   return (
     <div className="flex flex-col gap-5">
@@ -240,8 +242,12 @@ export default function Editor() {
               <ProviderNotice workspaceId={workspaceId} need="ai" what="Regenerating or editing with AI" />
               <div className="flex gap-2">
                 <Input placeholder="Direction, e.g. more festive" value={focus} onChange={(e) => setFocus(e.target.value)} aria-label="Regeneration focus" />
-                <Button variant="secondary" disabled={!!job || dirty} onClick={() => startJob("regenerate", { focus: focus || undefined, blockIds }, "Regenerating")}>Regenerate</Button>
+                <Button variant="secondary" disabled={!!job || dirty || !rewritable} onClick={() => startJob("regenerate", { focus: focus || undefined, blockIds }, "Regenerating")}>Regenerate</Button>
               </div>
+              <p className="text-xs text-[var(--text-muted)]">
+                {rewritable ? `Regenerating ${rewritable} block${rewritable === 1 ? "" : "s"} uses ${costLabel(contentCost(data.type as ContentType, { mode: "regenerate" }))}.` : `Nothing to regenerate: ${selected.size ? "the selected blocks are" : "every block is"} hand-written or locked.`}
+                {" "}Each edit below uses {shortCost(contentCost(data.type as ContentType, { mode: "transform" }))} (fixing grammar half that); a translation {shortCost(contentCost(data.type as ContentType, { mode: "translate" }))}.
+              </p>
               <div className="flex flex-wrap gap-1">
                 {(["improve", "simplify", "shorten", "expand", "fix_grammar"] as const).map((t) => (
                   <Button key={t} variant="ghost" className="h-8 px-2 text-xs" disabled={!!job || dirty} onClick={() => startJob("transform", { transform: t, blockIds }, t.replace("_", " "))}>{t.replace("_", " ")}</Button>

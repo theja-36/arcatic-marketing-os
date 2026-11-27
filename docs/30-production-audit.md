@@ -115,6 +115,9 @@ Evidence keys: **J** = `docs/evidence/local-journey/20261119141435.md` (33/33, 2
 | D-43 | Medium | Nothing ever set a brand's logo record, so the video editor's “+ Logo” always answered “Add a logo to the Brand Kit first”. **Fixed**: approving a Brand Kit version sets it from the chosen library picture | Found by reading code; API test; seen working in the browser after the fix |
 | D-44 | Medium | A campaign's “Scheduled” count never moved: a queued draft keeps the status “approved”, so scheduled posts were shown as merely approved. **Fixed**: the campaign page reads the queue | Seen in the browser, before and after |
 | D-45 | Medium | Archiving a draft that was waiting for review left the request in the Review inbox, and approving it there brought the draft back from the archive. **Fixed**: archiving cancels the request (requests stranded before this are not cleared) | Found while removing test data, by reading the database functions; API test. Not repeated in the browser |
+| D-46 | High | Drafting a campaign topic with AI was always reserved and charged at the social-post rate (1 credit), whatever the format; a blog article costs 8. Both the button and the scheduler did this. **Fixed**: the topic's own format is priced | Found while adding the cost preview; API test. No real charge has ever been made |
+| D-47 | Medium | Regenerating a draft with no block the AI may change (all hand-written or locked) would still start a paid job, save an identical version and withdraw any approval. The bulk service would also have rewritten approved and archived drafts. **Fixed**: refused or skipped before anything is reserved | Found by reading the rewrite and job code; API tests |
+| D-48 | Medium | “Regenerate” on a campaign topic drafted from scratch, replacing hand edits (kept only in history), and on an approved draft it withdrew the approval, so a queued post would be missed. **Fixed**: finished topics are rewritten block by block keeping hand edits; approved and sent drafts are refused | Found by reading the code and database trigger; API test |
 
 ### 2.1 Fixes made after the audit (2026-11-26)
 
@@ -195,17 +198,17 @@ How a status was chosen:
 
 | Status | Meaning | Count | IDs |
 |---|---|---|---|
-| V | Verified | 56 | 6-9, 11-17, 19-25, 36, 40-41, 45, 48, 50-54, 58, 60-65, 67, 81-82, 86, 91-92, 95-98, 100-103, 106-107, 164-166, 170, 183 |
+| V | Verified | 58 | 6-9, 11-17, 19-25, 36, 40-41, 45, 48, 50-54, 58, 60-65, 67, 70, 81-82, 86, 90-92, 95-98, 100-103, 106-107, 164-166, 170, 183 |
 | U | Implemented, unverified | 30 | 1-3, 18, 27, 39, 43, 49, 59, 66, 72, 93-94, 104, 111, 121, 125-129, 131-132, 134-135, 167-169, 171, 184 |
-| P | Partial | 8 | 26, 57, 70-71, 88, 90, 157, 182 |
+| P | Partial | 3 | 57, 157, 182 |
 | S | Scaffold or sample only | 0 | — |
 | M | Missing | 5 | 34-35, 79, 99, 130 |
-| B | Externally blocked | 86 | 4-5, 10, 28-33, 37-38, 42, 44, 46-47, 55-56, 68-69, 73-78, 80, 83-85, 87, 89, 105, 108-110, 112-120, 122-124, 133, 136-156, 158-163, 172-181, 185 |
+| B | Externally blocked | 89 | 4-5, 10, 26, 28-33, 37-38, 42, 44, 46-47, 55-56, 68-69, 71, 73-78, 80, 83-85, 87-89, 105, 108-110, 112-120, 122-124, 133, 136-156, 158-163, 172-181, 185 |
 | | **Total** | **185** | |
 
 Counts of IDs, not a percentage of completeness: IDs differ greatly in size.
 
-### 3.2 Groups with mixed status (22 of 69; the other 47 share one status)
+### 3.2 Groups with mixed status (21 of 69; the other 48 share one status)
 
 The reason for each ID is in §3.3.
 
@@ -222,10 +225,9 @@ The reason for each ID is in §3.3.
 | 55-57 † | Campaign webpage/document/image/video references | **P** 57 · **B** 55-56 |
 | 58-64 | Topics, topic editing, frequency, content types, volume, channels, defaults | **V** 58, 60-64 · **U** 59 |
 | 65-69 | Review windows, concurrent campaigns, future planning, timed/immediate generation | **V** 65, 67 · **U** 66 · **B** 68-69 |
-| 71-72 | Regenerate campaign and turn generation on/off | **U** 72 · **P** 71 |
+| 71-72 | Regenerate campaign and turn generation on/off | **U** 72 · **B** 71 |
 | 78-79 | AI images and videos | **M** 79 · **B** 78 |
 | 83-86 | Improve, change tone, simplify, avoid words | **V** 86 · **B** 83-85 |
-| 87-89 | Regeneration, bulk edits and regeneration focus | **P** 88 · **B** 87, 89 |
 | 91-96 | Add/replace/edit/remove/trim/align audio | **V** 91-92, 95-96 · **U** 93-94 |
 | 104-106 | Calendar, scheduled publishing, campaign scheduling | **V** 106 · **U** 104 · **B** 105 |
 | 108-111 | Multiple accounts, crossposting, short-video distribution, target toggles | **U** 111 · **B** 108-110 |
@@ -285,7 +287,7 @@ The reason for each ID is in §3.3.
 
 | ID | Read as | St | Why |
 |---|---|---|---|
-| 26 | Regenerate drafts after brand changes | P | The service exists and the kit screen counts affected drafts, but no screen starts it |
+| 26 | Regenerate drafts after brand changes | B | Built: Brand Kit lists AI drafts written with details that have since changed, with cost and a rewrite button; the rewrite needs AI |
 
 **27-29 — Source library, extra websites, product/service-page knowledge**
 
@@ -399,13 +401,13 @@ The reason for each ID is in §3.3.
 
 | ID | Read as | St | Why |
 |---|---|---|---|
-| 70 | Generation credit preview | P | Shown on the AI create screens; not on campaign topics or strategy |
+| 70 | Generation credit preview | V | Seen in the browser on campaign topics, the topic buttons and the rewrite panel, besides the create and strategy screens; no real charge has been made |
 
 **71-72 — Regenerate campaign and turn generation on/off**
 
 | ID | Read as | St | Why |
 |---|---|---|---|
-| 71 | Regenerate campaign | P | One topic at a time only; no whole-campaign action |
+| 71 | Regenerate campaign | B | Built: campaign Content tab rewrites all its unapproved drafts after a preview; needs AI |
 | 72 | Turn generation on/off | U | Manual/scheduled setting and pause/resume; never run with real generation |
 
 **73-74 † — Social posts and captions**
@@ -462,14 +464,14 @@ The reason for each ID is in §3.3.
 | ID | Read as | St | Why |
 |---|---|---|---|
 | 87 | Regeneration | B | Button and workflow exist; needs AI |
-| 88 | Bulk edits | P | The service exists; no screen offers it |
+| 88 | Bulk edits | B | Built: tick drafts in the content list, preview, one direction for all; needs AI |
 | 89 | Regeneration focus | B | Field exists; needs AI |
 
 **90 — Regeneration credit preview**
 
 | ID | Read as | St | Why |
 |---|---|---|---|
-| 90 | Regeneration credit preview | P | The cost can be calculated, but the editor does not show it |
+| 90 | Regeneration credit preview | V | Seen in the browser in the editor and the rewrite panel; no real charge has been made |
 
 **91-96 — Add/replace/edit/remove/trim/align audio**
 

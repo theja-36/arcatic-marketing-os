@@ -1,7 +1,7 @@
 import { TEMPLATES, brandRules, checkImagePrompt } from "@arcatic/ai";
 import {
   AppError, CONTENT_TYPE_DEFS, ContentDocSchema, LANGUAGES, PaginationSchema, SIZE_PRESETS, SceneSchema, TEMPLATE_FIELDS, TONE_OPTIONS, TRANSFORMS, VISUAL_TEMPLATES,
-  apiKeyCan, canEditContent, classifyEdit, contentCost, diffDocs, diffScenes, fromDbError, isContentType, isHandWritable, designType, layoutScene, layoutsFor, markHumanEdits, pictureWordIssues, roleCan, starterDoc, validateDoc, validateScene,
+  BrandKitSchema, apiKeyCan, bulkRegenerationCheck, canEditContent, classifyEdit, contentCost, diffKits, regenerableIds, sumEstimates, diffDocs, diffScenes, fromDbError, isContentType, isHandWritable, designType, layoutScene, layoutsFor, markHumanEdits, pictureWordIssues, roleCan, starterDoc, validateDoc, validateScene,
   type BrandContext, type ContentDoc, type ContentType, type Estimate, type ModelTier, type Scene, type SizePreset, type VisualTemplate, withoutMarks,
 } from "@arcatic/core";
 import type { GenerateContentInput } from "@arcatic/jobs";
@@ -155,6 +155,41 @@ export const contentRoutes = (deps: ApiDeps) => {
     const rows = check(await query) as Array<Record<string, unknown>>;
     const page = rows.slice(0, q.limit);
     return c.json({ data: page, next_cursor: rows.length > q.limit ? (page.at(-1)?.updated_at as string) : null });
+  });
+
+  /**
+   * Drafts whose AI-written words used brand details that the approved kit has since changed.
+   * Read from the last AI version: a person fixing a typo afterwards doesn't make the facts current.
+   * Registered before "/content/:contentId" so "outdated" isn't read as an id.
+   */
+  r.get("/brands/:brandId/content/outdated", can("content.read"), async (c) => {
+    const db = c.get("db");
+    const ws = c.get("workspaceId");
+    const brand = check(await db.from("brands").select("active_kit_version_id").eq("id", brandId(c)).single()) as { active_kit_version_id: string | null };
+    if (!brand.active_kit_version_id) return c.json({ data: [] });
+    const items = check(await db.from("content_items").select("id, title, type, status").eq("workspace_id", ws).eq("brand_id", brandId(c))
+      .in("status", ["draft", "in_review", "changes_requested", "approved"]).order("updated_at", { ascending: false }).limit(100)) as Array<{ id: string; title: string | null; type: string; status: string }>;
+    if (!items.length) return c.json({ data: [] });
+    const written = check(await db.from("content_versions").select("content_item_id, version, brand_context_version, depends_on_facts").eq("workspace_id", ws)
+      .in("content_item_id", items.map((i) => i.id)).in("origin", ["ai", "ai_edit"]).order("version", { ascending: false })) as Array<{ content_item_id: string; version: number; brand_context_version: number | null; depends_on_facts: string[] | null }>;
+    const last = new Map<string, { kit: number; facts: string[] }>();
+    for (const v of written) {
+      if (!last.has(v.content_item_id) && v.brand_context_version && v.depends_on_facts?.length) last.set(v.content_item_id, { kit: v.brand_context_version, facts: v.depends_on_facts });
+    }
+    if (!last.size) return c.json({ data: [] });
+    const active = check(await db.from("brand_kit_versions").select("version, kit").eq("id", brand.active_kit_version_id).single()) as { version: number; kit: unknown };
+    const older = [...new Set([...last.values()].map((v) => v.kit))].filter((v) => v !== active.version);
+    if (!older.length) return c.json({ data: [] });
+    const kits = check(await db.from("brand_kit_versions").select("version, kit").eq("brand_id", brandId(c)).in("version", older)) as Array<{ version: number; kit: unknown }>;
+    const now = BrandKitSchema.parse(active.kit);
+    const changed = new Map(kits.map((k) => [k.version, new Set(diffKits(BrandKitSchema.parse(k.kit), now))]));
+    return c.json({
+      data: items.flatMap((i) => {
+        const w = last.get(i.id);
+        const facts = w ? w.facts.filter((f) => changed.get(w.kit)?.has(f)) : [];
+        return facts.length ? [{ ...i, writtenWith: w!.kit, changed: facts }] : [];
+      }),
+    });
   });
 
   r.get("/brands/:brandId/content/:contentId", can("content.read"), async (c) => {
@@ -364,17 +399,23 @@ export const contentRoutes = (deps: ApiDeps) => {
       const it = await item(c);
       if (!isContentType(it.type) || !["text", "visual"].includes(CONTENT_TYPE_DEFS[it.type].category)) throw new AppError("validation_failed", "Only text content can be rewritten.");
       if (action !== "translate" && !canEditContent(it.status as never)) throw new AppError("conflict", `Content is ${it.status}.`);
-      await currentVersion(c, it.current_version_id);
+      const doc = (await currentVersion(c, it.current_version_id)).body.doc;
       const type = it.type as ContentType;
       const template = CONTENT_TYPE_DEFS[type].template!;
+      /** A job with no block to change would still charge and still make a new version. */
+      const refuseNoop = (ids: string[] | undefined) => {
+        if (doc && ids && !ids.length) throw new AppError("validation_failed", "Nothing to rewrite: those blocks are hand-written or locked.");
+      };
       if (action === "regenerate") {
         const i = await body(c, RegenerateSchema);
+        refuseNoop(doc && regenerableIds(doc, i.blockIds));
         const res = await startText(c, key, type, contentCost(type, { modelTier: i.modelTier, mode: "regenerate" }), { templateKey: template, input: {}, mode: "regenerate", focus: i.focus, blockIds: i.blockIds, modelTier: i.modelTier }, it.id);
         return c.json({ job: res.job, credits: res.credits }, 202);
       }
       if (action === "transform") {
         const i = await body(c, TransformSchema);
         if (i.transform === "tone" && !i.tone) throw new AppError("validation_failed", "Choose a tone.");
+        refuseNoop(doc?.blocks.filter((b) => !b.locked && (!i.blockIds?.length || i.blockIds.includes(b.id))).map((b) => b.id));
         const res = await startText(c, key, type, contentCost(type, { mode: "transform", modelTier: i.transform === "fix_grammar" ? "economy" : "standard" }), { templateKey: template, input: {}, mode: "transform", transform: i.transform, tone: i.tone, instruction: i.instruction, blockIds: i.blockIds }, it.id);
         return c.json({ job: res.job, credits: res.credits }, 202);
       }
@@ -385,25 +426,43 @@ export const contentRoutes = (deps: ApiDeps) => {
     });
   }
 
+  /** What a bulk rewrite would do with each draft, and why any is left alone. */
+  async function planBulk(c: Context<AppEnv>, ids: string[]) {
+    const rows = check(await c.get("db").from("content_items").select("id, title, type, status, current_version_id").eq("workspace_id", c.get("workspaceId")).eq("brand_id", brandId(c)).in("id", ids)) as Array<{ id: string; title: string | null; type: string; status: string; current_version_id: string | null }>;
+    const versionIds = rows.flatMap((r) => (r.current_version_id ? [r.current_version_id] : []));
+    const versions = versionIds.length
+      ? (check(await c.get("db").from("content_versions").select("id, body").eq("workspace_id", c.get("workspaceId")).in("id", versionIds)) as Array<{ id: string; body: { doc?: ContentDoc } }>)
+      : [];
+    const docs = new Map(versions.map((v) => [v.id, v.body.doc]));
+    return rows.map((row) => ({ id: row.id, title: row.title, type: row.type, status: row.status, ...bulkRegenerationCheck(row, docs.get(row.current_version_id ?? "")) }));
+  }
+
   /** Regenerate many drafts (e.g. after a Brand Kit change). Human edits are kept in each. */
   async function bulk(c: Context<AppEnv>, key: string, ids: string[], focus?: string) {
-    const rows = check(await c.get("db").from("content_items").select("id, type, status, current_version_id").eq("workspace_id", c.get("workspaceId")).eq("brand_id", brandId(c)).in("id", ids)) as Array<{ id: string; type: string; status: string; current_version_id: string | null }>;
     const results = [];
-    for (const row of rows) {
-      if (!isContentType(row.type) || !["text", "visual"].includes(CONTENT_TYPE_DEFS[row.type].category) || !row.current_version_id || !canEditContent(row.status as never)) {
-        results.push({ id: row.id, skipped: "not regenerable" });
+    for (const row of await planBulk(c, ids)) {
+      if (row.skipped !== undefined) {
+        results.push({ id: row.id, skipped: row.skipped });
         continue;
       }
+      const type = row.type as ContentType;
       try {
-        const res = await startText(c, `${key}:${row.id}`, row.type, contentCost(row.type, { mode: "regenerate" }), { templateKey: CONTENT_TYPE_DEFS[row.type].template!, input: {}, mode: "regenerate", focus }, row.id);
+        const res = await startText(c, `${key}:${row.id}`, type, row.cost, { templateKey: CONTENT_TYPE_DEFS[type].template!, input: {}, mode: "regenerate", focus }, row.id);
         results.push({ id: row.id, job: res.job });
       } catch (e) {
         results.push({ id: row.id, error: e instanceof AppError ? { code: e.code, message: e.message } : { code: "internal", message: "failed to start" } });
-        if (e instanceof AppError && e.code === "insufficient_credits") break;
+        // these would refuse every draft after this one too
+        if (e instanceof AppError && ["insufficient_credits", "not_configured", "rate_limited"].includes(e.code)) break;
       }
     }
     return results;
   }
+
+  r.post("/brands/:brandId/content/bulk-regenerate/preview", can("content.update"), async (c) => {
+    const i = await body(c, BulkSchema);
+    const rows = await planBulk(c, i.ids);
+    return c.json({ data: rows, total: sumEstimates(rows.flatMap((row) => (row.cost ? [row.cost] : []))) });
+  });
 
   r.post("/brands/:brandId/content/bulk-regenerate", can("content.update"), async (c) => {
     const key = idempotencyKey(c);

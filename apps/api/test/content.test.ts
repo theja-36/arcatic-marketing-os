@@ -11,7 +11,7 @@ const ITEM = "88888888-8888-4888-8888-888888888888";
 
 function setup(role: Membership["role"], tables: Record<string, unknown[]> = {}, starter: Record<string, unknown> = {}) {
   const user = fakeDb(tables);
-  const svc = fakeDb(tables);
+  const svc = fakeDb(tables, { reserve_credits: { id: "res1", status: "held" } });
   const generateContent = vi.fn(async () => undefined);
   const generateImage = vi.fn(async () => undefined);
   const deps: ApiDeps = {
@@ -207,5 +207,71 @@ describe("archiving a draft", () => {
     const restored = setup("editor", { content_items: [{ ...item, status: "archived" }] });
     expect((await restored.call("POST", `/content/${ITEM}/unarchive`)).status).toBe(200);
     expect(restored.svc.ops.filter((o) => o.table === "approvals")).toEqual([]);
+  });
+});
+
+describe("rewriting several drafts", () => {
+  const A = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+  const H = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
+  const P = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
+  const tables = () => ({
+    content_items: [
+      { id: A, title: "AI post", type: "social_post", status: "in_review", current_version_id: "va" },
+      { id: H, title: "Hand post", type: "social_post", status: "draft", current_version_id: "vh" },
+      { id: P, title: "Approved post", type: "blog", status: "approved", current_version_id: "va" },
+    ],
+    content_versions: [
+      { id: "va", body: { doc: docFrom([["hook", "Fresh idli"]]) } },
+      { id: "vh", body: { doc: docFrom([["hook", "By hand"]], "human") } },
+    ],
+    generation_jobs: [],
+  });
+
+  it("previews who is rewritten, who is left alone and the total, without spending", async () => {
+    const { call, svc, generateContent } = setup("editor", tables());
+    const res = await call("POST", "/content/bulk-regenerate/preview", { ids: [A, H, P] });
+    expect(res.status).toBe(200);
+    const out = await res.json();
+    expect(out.total).toEqual({ estimate: 1, max: 1.5 });
+    expect(out.data.map((r: { skipped?: string; cost?: unknown }) => !!r.cost)).toEqual([true, false, false]);
+    expect(out.data[1].skipped).toMatch(/hand-written/);
+    expect(out.data[2].skipped).toMatch(/Approved/);
+    expect(svc.ops).toEqual([]);
+    expect(generateContent).not.toHaveBeenCalled();
+  });
+
+  it("starts only what the preview priced", async () => {
+    const { call, generateContent } = setup("editor", tables());
+    const res = await call("POST", "/content/bulk-regenerate", { ids: [A, H, P] }, idem);
+    expect(res.status).toBe(202);
+    expect(generateContent).toHaveBeenCalledTimes(1);
+    expect((await res.json()).data.filter((r: { skipped?: string }) => r.skipped)).toHaveLength(2);
+  });
+
+  it("refuses a single rewrite that would change nothing", async () => {
+    const { call, svc } = setup("editor", {
+      content_items: [{ id: ITEM, type: "social_post", status: "draft", current_version_id: "vh", language: "en" }],
+      content_versions: [{ id: "vh", version: 1, body: { doc: docFrom([["hook", "By hand"]], "human") } }],
+    });
+    const res = await call("POST", `/content/${ITEM}/regenerate`, {}, idem);
+    expect(res.status).toBe(422);
+    expect((await res.json()).error.message).toMatch(/Nothing to rewrite/);
+    expect(svc.ops).toEqual([]);
+  });
+
+  it("lists drafts written with brand details that have since changed", async () => {
+    const fact = (word: string) => ({ ...emptyKit(BRAND, "A"), facts: { "vocabulary.banned": { id: "vocabulary.banned", value: [word], status: "approved", origin: "human", sources: [] } } });
+    const { call } = setup("viewer", {
+      brands: [{ active_kit_version_id: "kv2" }],
+      content_items: [{ id: A, title: "Old price", type: "social_post", status: "draft" }, { id: H, title: "Current", type: "social_post", status: "draft" }],
+      content_versions: [
+        { content_item_id: A, version: 1, brand_context_version: 1, depends_on_facts: ["vocabulary.banned"] },
+        { content_item_id: H, version: 1, brand_context_version: 2, depends_on_facts: ["vocabulary.banned"] },
+      ],
+      brand_kit_versions: [{ id: "kv2", version: 2, kit: fact("cheap") }, { version: 1, kit: fact("budget") }],
+    });
+    const res = await call("GET", "/content/outdated");
+    expect(res.status).toBe(200);
+    expect((await res.json()).data).toEqual([{ id: A, title: "Old price", type: "social_post", status: "draft", writtenWith: 1, changed: ["vocabulary.banned"] }]);
   });
 });

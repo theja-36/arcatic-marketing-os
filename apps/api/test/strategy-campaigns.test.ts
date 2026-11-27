@@ -11,7 +11,7 @@ const TOPIC = "77777777-7777-4777-8777-777777777777";
 
 function setup(role: Membership["role"], tables: Record<string, unknown[]>, starter: Partial<Record<string, unknown>> | null = {}, updates: Record<string, unknown[]> = {}) {
   const user = fakeDb(tables, {}, updates);
-  const svc = fakeDb(tables);
+  const svc = fakeDb(tables, { reserve_credits: { id: "res1", status: "held" } });
   const jobs = starter === null
     ? vi.fn(async () => { throw new Error("temporal down"); })
     : vi.fn(async () => ({ signalRunner: vi.fn(async () => true), ensureRunner: vi.fn(async () => undefined), runnerState: vi.fn(async () => null), ...starter }));
@@ -137,6 +137,23 @@ describe("topics", () => {
     const res = await call("POST", `/topics/${TOPIC}/generate`, undefined, { "idempotency-key": "topic-gen-1" });
     expect(res.status).toBe(422);
     expect((await res.json()).error.message).toMatch(/can't be generated for whatsapp/);
+  });
+
+  const topicRow = (content_type: string, content_item_id: string | null = null) => ({ id: TOPIC, campaign_id: CAMP, status: "done", title: "Weekly menu", channel: "blog", content_type, generation_count: 0, content_item_id });
+
+  it("reserves what the topic's own format costs", async () => {
+    const generateContent = vi.fn(async () => undefined);
+    const { call, svc } = setup("editor", { campaign_topics: [topicRow("blog")], campaigns: [campaign("active")], brands: [{ languages: ["en"] }], generation_jobs: [] }, { generateContent });
+    await call("POST", `/topics/${TOPIC}/generate`, undefined, { "idempotency-key": "topic-gen-2" });
+    expect(svc.ops.find((o) => o.op === "rpc" && o.table === "reserve_credits")?.payload).toMatchObject({ p_amount: 12 });   // blog: 8, plus headroom
+  });
+
+  it("won't draft over an approved draft", async () => {
+    const { call, svc } = setup("editor", { campaign_topics: [topicRow("blog", "item-1")], campaigns: [campaign("active")], brands: [{ languages: ["en"] }], content_items: [{ id: "item-1", status: "approved" }] });
+    const res = await call("POST", `/topics/${TOPIC}/generate`, undefined, { "idempotency-key": "topic-gen-3" });
+    expect(res.status).toBe(409);
+    expect((await res.json()).error.message).toMatch(/draft is approved/);
+    expect(svc.ops.some((o) => o.op === "rpc")).toBe(false);
   });
 
   it("won't edit a topic that is being generated", async () => {

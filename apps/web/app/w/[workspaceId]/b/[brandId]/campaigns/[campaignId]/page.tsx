@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { ArrowRight, CalendarRange, Plug, Sparkles, Target } from "lucide-react";
-import { CHANNELS, CONTENT_TYPES, canTransition, mondayOf, postTime, reviewDueAt, type CampaignStatus } from "@arcatic/core";
+import { CHANNELS, CONTENT_TYPES, canTransition, contentCost, mondayOf, postTime, reviewDueAt, sumEstimates, topicGenerationInput, type CampaignStatus, type ContentType } from "@arcatic/core";
 import { Badge, Button, Card, EmptyState, Input, Metric, PageHeader, Skeleton, cn } from "@arcatic/ui";
 import { api, ApiError } from "@/lib/api";
 import { supabase } from "@/lib/supabase";
@@ -11,6 +11,8 @@ import { useApi } from "@/lib/use-api";
 import { CadenceGrid, Pipeline, STAGES, stageOf, type ItemLite } from "@/components/campaign/parts";
 import { LoadFailed } from "@/components/LoadFailed";
 import { ScheduleCampaign } from "@/components/campaign/ScheduleCampaign";
+import { BulkRewrite } from "@/components/content/BulkRewrite";
+import { costLabel, shortCost } from "@/lib/credits";
 
 type Topic = { id: string; title: string; angle: string | null; pillar: string | null; channel: string | null; content_type: string; planned_for: string | null; cta: string | null; notes: string | null; status: string; status_note: string | null; origin: string; content_item_id: string | null };
 type Campaign = {
@@ -62,6 +64,7 @@ export default function CampaignPage() {
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [editing, setEditing] = useState<string>();
   const [adding, setAdding] = useState(false);
+  const [rewriting, setRewriting] = useState<string[]>();
 
   useEffect(() => { if (data) { setDraft(data); setKpiText((data.brief.kpis ?? []).join(", ")); } }, [data]);
   useEffect(() => {
@@ -124,6 +127,11 @@ export default function CampaignPage() {
     return reviewDueAt(postTime(t.planned_for, "10:00"), data.review_window_hours);
   };
   const late = live.filter((t) => { const due = approveBy(t); return due && due <= new Date() && t.planned_for! >= new Date().toISOString().slice(0, 10); }).length;
+
+  // only topics a model can draft are priced; the others say why when tried
+  const whyNot = (t: Topic) => { const g = topicGenerationInput(t, {}, "en"); return "unsupported" in g ? g.unsupported : null; };
+  const priceOf = (t: Topic) => contentCost(t.content_type as ContentType);
+  const undrafted = live.filter((t) => !t.content_item_id && ["idea", "approved", "failed", "blocked"].includes(t.status) && !whyNot(t));
 
   /** The saved settings, as the starting point of this brand's next campaigns. */
   async function useAsDefaults() {
@@ -250,6 +258,7 @@ export default function CampaignPage() {
             </div>
           )}
           {adding && <Card><TopicForm channels={data.channels.length ? data.channels : [...CHANNELS]} onSubmit={(t) => run(() => api(`${base}/campaigns/${campaignId}/topics`, { method: "POST", body: JSON.stringify(t) }).then(() => setAdding(false)), "Topic added.")} /></Card>}
+          {!closed && undrafted.length > 0 && <p className="text-sm text-[var(--text-muted)]">Drafting the {undrafted.length} topic{undrafted.length === 1 ? "" : "s"} without a draft with AI would use {costLabel(sumEstimates(undrafted.map(priceOf)))}. Writing them by hand uses none.</p>}
           {weeks.length === 0 && <EmptyState title="No topics yet" body="Topics are the individual posts, emails and articles in this campaign. Plan weeks from Strategy or add one here." action={canEdit && !closed ? <Button onClick={() => setAdding(true)}>Add topic</Button> : undefined} />}
           {weeks.map(([week, topics]) => (
             <section key={week} className="flex flex-col gap-2">
@@ -286,9 +295,20 @@ export default function CampaignPage() {
                           {!t.content_item_id && ["idea", "approved", "failed", "blocked"].includes(t.status) && HAND_TYPES.includes(t.content_type) && (
                             <Button variant="secondary" className="h-8 px-2 text-xs" onClick={() => run(async () => { const r = await api<{ id: string }>(`${base}/content/draft`, { method: "POST", body: JSON.stringify({ type: t.content_type, channel: t.channel ?? undefined, title: t.title, topicId: t.id }) }); router.push(`${bb}/content/${r.id}`); }, "Draft created.")}>Write by hand</Button>
                           )}
-                          {["approved", "done", "failed"].includes(t.status) && (
-                            <Button variant="ghost" className="h-8 px-2 text-xs" disabled={aiOff} title={aiOff ? "Needs an AI model (Settings → Integrations)" : undefined} onClick={() => run(() => api(`${base}/topics/${t.id}/generate`, { method: "POST", idempotencyKey: crypto.randomUUID() }), "Generating a draft…")}>{t.content_item_id ? "Regenerate" : "Generate now"}</Button>
-                          )}
+                          {["approved", "done", "failed"].includes(t.status) && (() => {
+                            // a finished draft is rewritten block by block, keeping what a person wrote
+                            const rewrite = !!t.content_item_id && t.status === "done";
+                            const locked = !!it && ["approved", "scheduled", "published", "archived"].includes(it.status);
+                            const unsupported = rewrite ? null : whyNot(t);
+                            const price = unsupported ? null : contentCost(t.content_type as ContentType, { mode: rewrite ? "regenerate" : "create" });
+                            return (
+                              <Button variant="ghost" className="h-8 px-2 text-xs" disabled={aiOff || locked || !!unsupported}
+                                title={unsupported ?? (locked ? `The draft is ${it!.status}. Open it if you want to change it.` : aiOff ? "Needs an AI model (Settings → Integrations)" : `Uses ${costLabel(price!)}`)}
+                                onClick={() => run(() => api(rewrite ? `${base}/content/${t.content_item_id}/regenerate` : `${base}/topics/${t.id}/generate`, { method: "POST", idempotencyKey: crypto.randomUUID(), ...(rewrite && { body: "{}" }) }), rewrite ? "Rewriting the draft…" : "Generating a draft…")}>
+                                {t.content_item_id ? "Regenerate" : "Generate now"}{price && ` · ${shortCost(price)}`}
+                              </Button>
+                            );
+                          })()}
                         </div>
                       )}
                     </div>
@@ -301,6 +321,11 @@ export default function CampaignPage() {
       )}
 
       {tab === "content" && (
+        <div className="flex flex-col gap-4">
+        {canEdit && !closed && !rewriting && (itemsRes.data?.data.length ?? 0) > 0 && (
+          <div className="flex justify-end"><Button variant="secondary" onClick={() => setRewriting(itemsRes.data!.data.map((i) => i.id))}>Rewrite campaign drafts…</Button></div>
+        )}
+        {rewriting && <BulkRewrite workspaceId={workspaceId} brandId={brandId} ids={rewriting} title="Rewrite campaign drafts" onClose={() => { setRewriting(undefined); void itemsRes.reload(); }} />}
         <Card className="p-0">
           {itemsRes.loading ? <div className="flex flex-col gap-2 p-4"><Skeleton className="h-10" /><Skeleton className="h-10" /></div> : (itemsRes.data?.data ?? []).length === 0 ? (
             <div className="p-6"><EmptyState title="No drafts yet" body="Drafts made from this campaign's topics show up here with their review status and checklist result." /></div>
@@ -317,6 +342,7 @@ export default function CampaignPage() {
             </ul>
           )}
         </Card>
+        </div>
       )}
 
       {tab === "settings" && (

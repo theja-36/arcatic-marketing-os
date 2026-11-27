@@ -2,7 +2,7 @@
 
 2026-11-26. Branch `production-completion`, local commits only, nothing pushed or deployed.
 
-**Status: not launch ready. Not hosted-staging verified.** "Local verified" covers only the 53 of your 185 features marked V below. The current code was run against a real local database, API and worker on 2026-11-26; that run did not cover every V row (some rest on runs of 2026-11-18/19).
+**Status: not launch ready. Not hosted-staging verified.** "Local verified" covers only the 58 of your 185 features marked V below. The current code was run against a real local database, API and worker on 2026-11-26; that run did not cover every V row (some rest on runs of 2026-11-18/19).
 
 **The programme is not finished.** Phases 1, 2 and 4 are done as documents and checks. Phase 3 is partly done: §5 lists unblocked work that is still unbuilt.
 
@@ -12,12 +12,12 @@ Your original feature IDs 1-185 ([00](00-original-feature-list.md)), mapped on 2
 
 | Status | Count | IDs |
 |---|---|---|
-| Verified locally (V) | 56 | 6-9, 11-17, 19-25, 36, 40-41, 45, 48, 50-54, 58, 60-65, 67, 81-82, 86, 91-92, 95-98, 100-103, 106-107, 164-166, 170, 183 |
+| Verified locally (V) | 58 | 6-9, 11-17, 19-25, 36, 40-41, 45, 48, 50-54, 58, 60-65, 67, 70, 81-82, 86, 90-92, 95-98, 100-103, 106-107, 164-166, 170, 183 |
 | Implemented, unverified (U) | 30 | 1-3, 18, 27, 39, 43, 49, 59, 66, 72, 93-94, 104, 111, 121, 125-129, 131-132, 134-135, 167-169, 171, 184 |
-| Partial (P) | 8 | 26, 57, 70-71, 88, 90, 157, 182 |
+| Partial (P) | 3 | 57, 157, 182 |
 | Scaffold or sample only (S) | 0 | — |
 | Missing (M) | 5 | 34-35, 79, 99, 130 |
-| Externally blocked (B) | 86 | 4-5, 10, 28-33, 37-38, 42, 44, 46-47, 55-56, 68-69, 73-78, 80, 83-85, 87, 89, 105, 108-110, 112-120, 122-124, 133, 136-156, 158-163, 172-181, 185 |
+| Externally blocked (B) | 89 | 4-5, 10, 26, 28-33, 37-38, 42, 44, 46-47, 55-56, 68-69, 71, 73-78, 80, 83-85, 87-89, 105, 108-110, 112-120, 122-124, 133, 136-156, 158-163, 172-181, 185 |
 | **Total** | **185** | |
 
 Competitive gaps, separate from the 185: G1–G13 are V 1 · U 2 · P 8 · M 1 · B 1.
@@ -26,7 +26,7 @@ How to read this:
 
 * **V is local only.** Nothing is hosted-staging verified or launch ready.
 * **No S rows** does not mean no sample data: the Insights screens (121, 125-129, 131-132) have only ever shown labelled sample figures, so they are U, not V.
-* **86 blocked** is mostly one thing: no AI model has ever been called.
+* **89 blocked** is mostly one thing: no AI model has ever been called.
 * These numbers replace the earlier provisional matrix (117 rows with `PB-` IDs). They are not comparable with it: your list is finer, and where the old matrix counted writing by hand separately, your list asks about generation.
 
 ## 2. What works end to end locally
@@ -113,7 +113,6 @@ Unblocked and not built, by your IDs (building these needs no account, key or pu
 - Designs: upload or bundle the brand's own fonts (a missing one is replaced, with a notice); try the thumbnail, channel-art and banner sizes in a browser (154, 155)
 - Studio: images inside long-form text; video playback in the library picker; "Send to content" messages beside that button; clear unused text pictures; try footage from a phone
 - Campaigns: video references (57); a reminder when a review window starts (65 shows it on screen only)
-- Regeneration screens, which will then wait on AI: after a brand change (26), whole campaign (71), in bulk (88); cost shown before generating (70, 90)
 - Mobile: editing existing drafts, more than one channel per draft (157)
 - Landing pages a visitor can open (182; publishing one needs hosting)
 - Social-account reference sources (34-35) and Google Analytics (130): adapters can be written, then need app approval
@@ -226,7 +225,11 @@ Not done: no browser look at the new notices beyond the strategy screen; no real
   - Not tried: starting from a strategy brief with defaults saved; two accounts on one channel (the account choice); a refused post in the list; earlier drafting under the review window (needs AI; the rule has a unit test). There is no reminder message when a window starts, and single-post scheduling is unchanged.
   - Full page loads in the test browser took up to 140 seconds before the page asked for data, while moving between screens stayed quick. The test pane was hidden and the Mac was using over 9 GB of swap; not measured in a visible browser or a production build.
 
-Next: the unblocked list in §5, starting with regeneration screens (26, 71, 88) and cost shown before generating (70, 90).
+- Regeneration and cost preview (26, 70, 71, 88, 90). **Brand Kit** lists AI drafts written with details that have since changed; **Content** lets you tick drafts; **campaign → Content → Rewrite campaign drafts**. All three show what each draft costs or why it is left alone before anything is spent. The editor, campaign topics and topic buttons show costs. 70 and 90 are V; 26, 71 and 88 are built and B, because the rewrite itself needs an AI model that has never been connected. Browser-checked against the local database with labelled throwaway drafts and topics typed by hand and marked as model-written only so there was something to price (removed afterwards); no job was started and no credit used. Phone width checked for the content list. Fixed on the way: D-46 to D-48. No database change.
+  - Not tried: an actual rewrite; the list of started or refused drafts after pressing the button (button is off without a model; the server side has API tests); more than 50 drafts.
+  - Note: the older notice after approving a Brand Kit that counted affected drafts is replaced by the list on the same screen.
+
+Next: the unblocked list in §5: video references (57), the review-window reminder, editing existing drafts on a phone (157) and landing pages (182).
 
 ## Things you should know
 

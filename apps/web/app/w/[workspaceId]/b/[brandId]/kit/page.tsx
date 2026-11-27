@@ -11,6 +11,7 @@ import { FactCard } from "@/components/kit/FactCard";
 import { ListSection } from "@/components/kit/ListSection";
 import { History } from "@/components/kit/History";
 import { SiteRead } from "@/components/kit/SiteRead";
+import { OutdatedDrafts } from "@/components/kit/OutdatedDrafts";
 import { IdentityPreview } from "@/components/kit/IdentityPreview";
 import { TABS } from "@/components/kit/fields";
 import { ProviderNotice } from "@/components/ProviderNotice";
@@ -85,10 +86,10 @@ export default function BrandKitPage() {
   async function approve() {
     if (!data) return;
     try {
-      const r = await api<{ unreviewedSuggestions: number; impact: { affectedContent: unknown[] } }>(`${base}/kit/versions/${data.version}/approve`, { method: "POST" });
+      const r = await api<{ unreviewedSuggestions: number }>(`${base}/kit/versions/${data.version}/approve`, { method: "POST" });
       setMsg({
         tone: "ok",
-        text: `Version ${data.version} is now active.${r.unreviewedSuggestions ? ` ${r.unreviewedSuggestions} unreviewed suggestion(s) are not used until you approve them.` : ""}${r.impact.affectedContent.length ? ` ${r.impact.affectedContent.length} draft(s) were written with the old details and can be regenerated.` : ""}`,
+        text: `Version ${data.version} is now active.${r.unreviewedSuggestions ? ` ${r.unreviewedSuggestions} unreviewed suggestion(s) are not used until you approve them.` : ""}`,
       });
       await reload();
     } catch (e) {
@@ -174,6 +175,8 @@ export default function BrandKitPage() {
       <IdentityPreview facts={facts} name={data.brand.name} />
 
       {msg && <p className={cn("text-sm", msg.tone === "err" ? "text-[var(--danger)]" : "text-[var(--success)]")} role="status">{msg.text}</p>}
+
+      {data.active && <OutdatedDrafts workspaceId={workspaceId} brandId={brandId} version={String(data.active.version)} canRewrite={canEdit} />}
 
       <nav className="flex gap-1 overflow-x-auto border-b border-[var(--border)]" aria-label="Brand Kit sections">
         {TABS.map((t) => (

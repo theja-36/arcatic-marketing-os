@@ -1,9 +1,9 @@
 import { ApplicationFailure, Context } from "@temporalio/activity";
 import { generateStrategy, generateWeeklyTopics, type LlmProvider } from "@arcatic/ai";
 import {
-  AppError, OnboardingAnswersSchema, StrategyPlanSchema, allocateWeekSlots, builtInMoments, estimateCredits, fromDbError, maturityFromLabel,
+  AppError, OnboardingAnswersSchema, StrategyPlanSchema, allocateWeekSlots, builtInMoments, contentCost, fromDbError, maturityFromLabel,
   mergeMoments, regionsForLocation, topicGenerationInput, addDays, type BrandContext, type SeasonalMoment, type SlotCampaign, type StrategyPlan,
-  GenerationScheduleSchema, generationLeadDays,
+  GenerationScheduleSchema, generationLeadDays, type ContentType,
 } from "@arcatic/core";
 import { ledger, type Db } from "@arcatic/database";
 import type { Embedder } from "@arcatic/integrations";
@@ -224,7 +224,7 @@ export function createStrategyActivities({ db, llm, embedder, now = () => new Da
         }
         const attempt = (topic.generation_count as number) + 1;
         const key = `topicgen:${topicId}:${attempt}`;
-        const cost = estimateCredits({ kind: "generate.social_post" });
+        const cost = contentCost(gen.contentType as ContentType);   // a blog costs what a blog costs
         const jobId = crypto.randomUUID();
         let reservation;
         try {

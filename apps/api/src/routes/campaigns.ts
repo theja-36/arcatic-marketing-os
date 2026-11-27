@@ -1,6 +1,6 @@
 import {
   AppError, CampaignDefaultsSchema, CreateCampaignSchema, WizardCampaignSchema, CreateTopicSchema, PaginationSchema, SeasonalEventSchema, UpdateCampaignSchema, UpdateTopicSchema,
-  builtInMoments, canTransition, estimateCredits, fromDbError, mergeMoments, topicGenerationInput, type CampaignStatus, type SeasonalMoment,
+  builtInMoments, canTransition, contentCost, fromDbError, mergeMoments, topicGenerationInput, type CampaignStatus, type ContentType, type SeasonalMoment,
 } from "@arcatic/core";
 import { Hono, type Context } from "hono";
 import { z } from "zod";
@@ -250,9 +250,16 @@ export const campaignRoutes = (deps: ApiDeps) => {
     const b = check(await c.get("db").from("brands").select("languages").eq("id", brandId(c)).single());
     const gen = topicGenerationInput(t as never, cmp as never, ((b.languages as string[]) ?? ["en"])[0] ?? "en");
     if ("unsupported" in gen) throw new AppError("validation_failed", gen.unsupported);
+    // drafting again replaces the words, so it never touches a draft someone has approved or sent
+    if (t.content_item_id) {
+      const draft = await c.get("db").from("content_items").select("status").eq("id", t.content_item_id).maybeSingle();
+      if (["approved", "scheduled", "published", "archived"].includes((draft.data?.status as string | undefined) ?? "")) {
+        throw new AppError("conflict", `Its draft is ${draft.data!.status}. Open the draft if you want to change it.`);
+      }
+    }
     const ws = c.get("workspaceId");
     const res = await startCostedJob(deps, c, {
-      idempotencyKey: key, kind: "generate.social_post", brandId: brandId(c), cost: estimateCredits({ kind: "generate.social_post" }),
+      idempotencyKey: key, kind: "generate.social_post", brandId: brandId(c), cost: contentCost(gen.contentType as ContentType),
       input: { ...gen.input, topicId: t.id, campaignId: t.campaign_id }, extra: { content_item_id: t.content_item_id },
       start: async (st, a) => {
         await deps.serviceDb().from("campaign_topics").update({ status: "in_production", generation_job_id: a.jobId, generation_count: t.generation_count + 1, status_note: null }).eq("id", t.id);
