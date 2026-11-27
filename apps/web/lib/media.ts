@@ -13,6 +13,8 @@ export type Collection = { id: string; name: string; parent_id: string | null; b
 
 // Signed URLs live 5 minutes; cache for 4.
 const cache = new Map<string, { url: string; at: number }>();
+// A replaced file lives at a new address and the old one stops working, so every open preview asks again.
+const REPLACED = "arcatic:media-replaced";
 export async function signedUrl(workspaceId: string, assetId: string, poster = false): Promise<string> {
   const key = `${assetId}:${poster ? "p" : "f"}`;
   const hit = cache.get(key);
@@ -25,13 +27,19 @@ export async function signedUrl(workspaceId: string, assetId: string, poster = f
 export function useSignedUrl(workspaceId: string, assetId: string | null | undefined, opts: { poster?: boolean; enabled?: boolean } = {}) {
   const [url, setUrl] = useState<string>();
   const enabled = opts.enabled ?? true;
+  const [revision, setRevision] = useState(0);
+  useEffect(() => {
+    const again = (e: Event) => { if ((e as CustomEvent<string>).detail === assetId) setRevision((n) => n + 1); };
+    window.addEventListener(REPLACED, again);
+    return () => window.removeEventListener(REPLACED, again);
+  }, [assetId]);
   useEffect(() => {
     setUrl(undefined);
     if (!assetId || !enabled) return;
     let live = true;
     signedUrl(workspaceId, assetId, opts.poster).then((u) => live && setUrl(u)).catch(() => undefined);
     return () => { live = false; };
-  }, [workspaceId, assetId, opts.poster, enabled]);
+  }, [workspaceId, assetId, opts.poster, enabled, revision]);
   return url;
 }
 
@@ -43,7 +51,11 @@ export async function replaceFile(workspaceId: string, assetId: string, file: Fi
   });
   const up = await supabase().storage.from("media").uploadToSignedUrl(t.path, t.token, file, { contentType: file.type || undefined });
   if (up.error) throw new Error(`Upload failed: ${up.error.message}`);
-  return api<MediaAsset>(`/workspaces/${workspaceId}/media/${assetId}/replace/finalize`, { method: "POST", body: JSON.stringify({ path: t.path }) });
+  const asset = await api<MediaAsset>(`/workspaces/${workspaceId}/media/${assetId}/replace/finalize`, { method: "POST", body: JSON.stringify({ path: t.path }) });
+  cache.delete(`${assetId}:f`);
+  cache.delete(`${assetId}:p`);
+  window.dispatchEvent(new CustomEvent(REPLACED, { detail: assetId }));
+  return asset;
 }
 
 export const formatDuration = (ms: number | null | undefined) => {

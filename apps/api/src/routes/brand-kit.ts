@@ -252,11 +252,13 @@ export const brandKitRoutes = (deps: ApiDeps) => {
       p_version_id: row.id, p_context: ctx, p_hash: ctx.hash, p_fact_ids: ctx.factIds, p_token_estimate: ctx.tokenEstimate, p_actor: actor(c),
     }));
 
-    // brands.logo_asset_id is what the video editor places, and brands.languages is what the creation
-    // screens offer (main language first). Both follow the approved kit.
+    // brands.logo_asset_id is what the video editor places, brands.languages is what the creation screens
+    // offer (main language first) and brands.name is what every screen shows. All follow the approved kit,
+    // which is also what writing uses.
     const logo = ctx.data.visual.logoAssetId;
     const languages = [...new Set([kit.languages.primary, ...kit.languages.supported])];
-    ok(await deps.serviceDb().from("brands").update({ logo_asset_id: logo && (await usableLogo(c, brand.id, logo)) ? logo : null, languages })
+    const name = kit.name.trim().slice(0, 120);
+    ok(await deps.serviceDb().from("brands").update({ logo_asset_id: logo && (await usableLogo(c, brand.id, logo)) ? logo : null, languages, ...(name && { name }) })
       .eq("workspace_id", c.get("workspaceId")).eq("id", brand.id));
 
     const changed = previousKit ? diffKits(previousKit, kit) : [];

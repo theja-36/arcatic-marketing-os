@@ -25,7 +25,7 @@ function proposal(f: Finding, current: unknown) {
 }
 
 /** The no-AI read of a website: each fact with its page, and nothing kept until it is ticked. */
-export function SiteRead({ base, defaultUrl, facts, onOps }: { base: string; defaultUrl: string | null; facts: Record<string, AnyFact>; onOps: (ops: KitOp[]) => void }) {
+export function SiteRead({ base, defaultUrl, facts, onOps, unsaved }: { base: string; defaultUrl: string | null; facts: Record<string, AnyFact>; onOps: (ops: KitOp[]) => void; unsaved: boolean }) {
   const [open, setOpen] = useState(false);
   const [url, setUrl] = useState(defaultUrl ?? "");
   const [attest, setAttest] = useState(false);
@@ -33,7 +33,7 @@ export function SiteRead({ base, defaultUrl, facts, onOps }: { base: string; def
   const [err, setErr] = useState("");
   const [result, setResult] = useState<Result>();
   const [picked, setPicked] = useState<Set<string>>(new Set());
-  const [added, setAdded] = useState("");
+  const [added, setAdded] = useState<number>();
   const top = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -48,7 +48,7 @@ export function SiteRead({ base, defaultUrl, facts, onOps }: { base: string; def
     setBusy(true);
     setErr("");
     setResult(undefined);
-    setAdded("");
+    setAdded(undefined);
     try {
       const r = await api<Result>(`${base}/kit/read-website`, { method: "POST", body: JSON.stringify({ url, attestOwnership: attest || undefined }) });
       setResult(r);
@@ -66,14 +66,17 @@ export function SiteRead({ base, defaultUrl, facts, onOps }: { base: string; def
     if (chosen.length) onOps(chosen.map((p) => ({ op: "set", path: p.path, value: p.value })));
     setResult(undefined);
     setOpen(false);
-    setAdded(chosen.length ? `${chosen.length} item${chosen.length === 1 ? "" : "s"} added. Save the draft, then approve it.` : "Nothing new was added.");
+    setAdded(chosen.length);
   }
+
+  // "save the draft" is only true while something is still unsaved
+  const note = added === 0 ? "Nothing new was added." : added && unsaved ? `${added} item${added === 1 ? "" : "s"} added. Save the draft, then approve it.` : "No AI or credits needed.";
 
   if (!open) {
     return (
       <div className="flex flex-wrap items-center gap-3">
-        <Button variant="secondary" onClick={() => { setOpen(true); setAdded(""); }}>Read details from your website</Button>
-        <span className="text-sm text-[var(--text-muted)]" role="status">{added || "No AI or credits needed."}</span>
+        <Button variant="secondary" onClick={() => { setOpen(true); setAdded(undefined); }}>Read details from your website</Button>
+        <span className="text-sm text-[var(--text-muted)]" role="status">{note}</span>
       </div>
     );
   }

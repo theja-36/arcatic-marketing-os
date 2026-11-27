@@ -2,7 +2,7 @@
 
 2026-11-26. Branch `production-completion`, local commits only, nothing pushed or deployed.
 
-**Status: not launch ready. Not hosted-staging verified.** "Local verified" covers only the 92 of your 185 features marked V below. The current code was run against a real local database, API and worker on 2026-11-26; that run did not cover every V row (some rest on runs of 2026-11-18/19).
+**Status: not launch ready. Not hosted-staging verified.** "Local verified" covers only the 101 of your 185 features marked V below. The current code was run against a real local database, API and worker on 2026-11-26; that run did not cover every V row (some rest on runs of 2026-11-18/19).
 
 **The programme is not finished.** Phases 1, 2 and 4 are done as documents and checks. Phase 3 is partly done: §5 lists unblocked work that is still unbuilt.
 
@@ -12,8 +12,8 @@ Your original feature IDs 1-185 ([00](00-original-feature-list.md)), mapped on 2
 
 | Status | Count | IDs |
 |---|---|---|
-| Verified locally (V) | 92 | 6-9, 11-27, 36-37, 40-41, 45-48, 50-54, 58-67, 69-71, 73, 76-77, 80-92, 95-98, 100-104, 106-107, 111, 137, 141-142, 145-147, 149-151, 157, 159, 164-166, 170, 182-183 |
-| Implemented, unverified (U) | 25 | 1-3, 39, 43, 49, 72, 93-94, 121, 125-129, 131-132, 134-135, 144, 167-169, 171, 184 |
+| Verified locally (V) | 101 | 1-3, 6-9, 11-27, 36-37, 39-41, 45-54, 58-67, 69-71, 73, 76-77, 80-98, 100-104, 106-107, 111, 137, 141-142, 145-147, 149-151, 157, 159, 164-167, 170, 182-184 |
+| Implemented, unverified (U) | 16 | 43, 72, 121, 125-129, 131-132, 134-135, 144, 168-169, 171 |
 | Partial (P) | 2 | 57, 143 |
 | Scaffold or sample only (S) | 0 | — |
 | Missing (M) | 5 | 34-35, 79, 99, 130 |
@@ -250,6 +250,8 @@ Not done: no browser look at the new notices beyond the strategy screen; no real
   - Before using it for real: approve `0032`, host the API, and decide who handles complaints about a public page ([37](37-privacy-legal-checklist.md)).
 
 - Screen checks of six built features ([evidence](evidence/local-programme/screen-checks-20261127.md)): 18, 27, 59, 66, 104 and 111 are now V (local). Found and fixed: a language picked in the questionnaire never reached the creation screens and could not be changed later; clearing a topic's angle or call to action kept the old words; a source's title and tags could not be changed; a calendar day hid posts behind a "+1 more" that did not open.
+
+**Five unverified areas driven on screen** ([evidence](evidence/local-programme/drive-through-20261127.md)): questionnaire (1-3, 184), media library (39), campaign timeline (49), audio volume, fades and removal (93-94), several brands (167). No AI or paid call. Six faults found and fixed, among them a brand switcher that showed the wrong brand name and a replaced picture that kept showing the old one. The website step used a made-up site, and the several-brands run used the 3-brand plan on the test stack.
 
 Next: finish the AI items still open (guided screens, brief, document editing) once the daily limit resets, then video references (57).
 

@@ -49,14 +49,14 @@ describe("choosing a logo from the media library", () => {
   it("gives the brand the logo of the version that is approved", async () => {
     const { post, svc } = setup([picture()], [draft({ "visual.logoAssetId": logoFact })]);
     expect((await post("versions/1/approve")).status).toBe(200);
-    expect(svc.ops).toContainEqual({ table: "brands", op: "update", payload: { logo_asset_id: ASSET, languages: ["en"] } });
+    expect(svc.ops).toContainEqual({ table: "brands", op: "update", payload: { logo_asset_id: ASSET, languages: ["en"], name: "A" } });
   });
 
   it("clears the brand's logo when the approved version has none, or its picture is gone", async () => {
     for (const [media, facts] of [[[picture()], {}], [[], { "visual.logoAssetId": logoFact }]] as const) {
       const { post, svc } = setup([...media], [draft(facts)]);
       expect((await post("versions/1/approve")).status).toBe(200);
-      expect(svc.ops).toContainEqual({ table: "brands", op: "update", payload: { logo_asset_id: null, languages: ["en"] } });
+      expect(svc.ops).toContainEqual({ table: "brands", op: "update", payload: { logo_asset_id: null, languages: ["en"], name: "A" } });
     }
   });
 
@@ -64,6 +64,13 @@ describe("choosing a logo from the media library", () => {
     const version = draft({});
     const { post, svc } = setup([], [{ ...version, kit: { ...version.kit, languages: { primary: "te", supported: ["en", "te"] } } }]);
     expect((await post("versions/1/approve")).status).toBe(200);
-    expect(svc.ops).toContainEqual({ table: "brands", op: "update", payload: { logo_asset_id: null, languages: ["te", "en"] } });
+    expect(svc.ops).toContainEqual({ table: "brands", op: "update", payload: { logo_asset_id: null, languages: ["te", "en"], name: "A" } });
+  });
+
+  it("gives the brand the name the approved version writes with", async () => {
+    const version = draft({});
+    const { post, svc } = setup([], [{ ...version, kit: { ...version.kit, name: "Banyan Bakehouse" } }]);
+    expect((await post("versions/1/approve")).status).toBe(200);
+    expect(svc.ops).toContainEqual({ table: "brands", op: "update", payload: { logo_asset_id: null, languages: ["en"], name: "Banyan Bakehouse" } });
   });
 });

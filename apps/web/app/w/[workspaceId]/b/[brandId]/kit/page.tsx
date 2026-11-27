@@ -93,6 +93,7 @@ export default function BrandKitPage() {
         tone: "ok",
         text: `Version ${data.version} is now active.${r.unreviewedSuggestions ? ` ${r.unreviewedSuggestions} unreviewed suggestion(s) are not used until you approve them.` : ""}`,
       });
+      window.dispatchEvent(new Event(BRANDS_CHANGED)); // the approved version may carry a new name
       await reload();
     } catch (e) {
       setMsg({ tone: "err", text: (e as Error).message });
@@ -172,7 +173,7 @@ export default function BrandKitPage() {
         </div>
       </Card>
 
-      {canEdit && <SiteRead base={base} defaultUrl={data.brand.websiteUrl} facts={facts} onOps={queue} />}
+      {canEdit && <SiteRead base={base} defaultUrl={data.brand.websiteUrl} facts={facts} onOps={queue} unsaved={pending.length > 0} />}
 
       <IdentityPreview facts={facts} name={data.brand.name} />
 

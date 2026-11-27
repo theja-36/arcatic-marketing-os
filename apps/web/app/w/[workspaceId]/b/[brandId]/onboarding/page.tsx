@@ -109,7 +109,7 @@ export default function Onboarding() {
       </div>
       <Card className="flex flex-col gap-5">
         {step === 0 && (<>
-          <Field label="Business name"><Input value={a.businessName ?? ""} onChange={(e) => set("businessName", e.target.value)} /></Field>
+          <Field label="Business name" hint="Becomes the brand's name when you approve the Brand Kit. Leave it empty to keep the current one."><Input value={a.businessName ?? ""} onChange={(e) => set("businessName", e.target.value)} /></Field>
           <Field label="What kind of business is it?" hint="e.g. Cloud kitchen, dental clinic, interior design studio"><Input value={a.businessType ?? ""} onChange={(e) => set("businessType", e.target.value)} /></Field>
           <Field label="Describe it in one sentence" hint="Up to 200 characters becomes your one-line description."><textarea className="min-h-20 rounded-md border border-[var(--border)] bg-[var(--surface)] p-2 text-sm" maxLength={600} value={a.description ?? ""} onChange={(e) => set("description", e.target.value)} /></Field>
           <div className="grid gap-4 sm:grid-cols-2">

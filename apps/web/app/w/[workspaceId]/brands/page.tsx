@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useState } from "react";
 import { Badge, Button, Card, EmptyState, Input } from "@arcatic/ui";
+import { BRANDS_CHANGED } from "@/components/shell/BrandSwitcher";
 import { api } from "@/lib/api";
 import { useApi } from "@/lib/use-api";
 
@@ -26,6 +27,7 @@ export default function Brands() {
         method: "POST",
         body: JSON.stringify({ name, websiteUrl: url || undefined, languages: telugu ? ["en", "te"] : ["en"] }),
       });
+      window.dispatchEvent(new Event(BRANDS_CHANGED)); // so the top bar lists the new brand
       router.push(`/w/${workspaceId}/b/${created.id}/onboarding`);
     } catch (err) {
       setMsg((err as Error).message);

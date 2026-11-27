@@ -43,24 +43,28 @@ export function Pipeline({ counts, total }: { counts: Record<string, number>; to
   );
 }
 
+const MAX_WEEKS = 53;
+
 /** Channels × weeks: planned topics against the weekly target in the campaign's cadence. */
 export function CadenceGrid({ channels, frequency, topics, startsOn, endsOn }: { channels: string[]; frequency: Record<string, { perWeek: number }>; topics: TopicLite[]; startsOn: string | null; endsOn: string | null }) {
   const first = startsOn ?? topics.map((t) => t.planned_for).filter(Boolean).sort()[0];
   const last = endsOn ?? topics.map((t) => t.planned_for).filter(Boolean).sort().at(-1);
   if (!first || !last || !channels.length) return <p className="text-sm text-[var(--text-muted)]">Set a start date, end date and at least one channel to see the weekly cadence.</p>;
   const weeks: string[] = [];
-  for (let w = mondayOf(first); w <= last && weeks.length < 12; w = addDays(w, 7)) weeks.push(w);
+  let next = mondayOf(first);
+  for (; next <= last && weeks.length < MAX_WEEKS; next = addDays(next, 7)) weeks.push(next);
+  const cut = next <= last; // never drop weeks without saying so
   const count = (ch: string, w: string) => topics.filter((t) => t.status !== "dropped" && t.channel === ch && t.planned_for && t.planned_for >= w && t.planned_for < addDays(w, 7)).length;
   return (
-    <div className="overflow-x-auto">
+    <div className="relative overflow-x-auto">
       <table className="w-full min-w-[420px] border-separate border-spacing-1 text-sm">
-        <thead><tr><th className="eyebrow px-2 text-left font-semibold">Channel</th>{weeks.map((w) => <th key={w} className="eyebrow px-2 text-center font-semibold">{new Date(`${w}T12:00:00`).toLocaleDateString(undefined, { day: "numeric", month: "short" })}</th>)}</tr></thead>
+        <thead><tr><th className="eyebrow sticky left-0 bg-[var(--surface)] px-2 text-left font-semibold">Channel</th>{weeks.map((w) => <th key={w} className="eyebrow px-2 text-center font-semibold">{new Date(`${w}T12:00:00`).toLocaleDateString(undefined, { day: "numeric", month: "short" })}</th>)}</tr></thead>
         <tbody>
           {channels.map((ch) => {
             const target = frequency[ch]?.perWeek;
             return (
               <tr key={ch}>
-                <th scope="row" className="px-2 text-left font-medium capitalize">{ch}{target != null && <span className="ml-1 text-xs font-normal text-[var(--text-subtle)]">target {target}/wk</span>}</th>
+                <th scope="row" className="sticky left-0 whitespace-nowrap bg-[var(--surface)] px-2 text-left font-medium capitalize">{ch}{target != null && <span className="ml-1 text-xs font-normal text-[var(--text-subtle)]">target {target}/wk</span>}</th>
                 {weeks.map((w) => {
                   const n = count(ch, w);
                   const state = target == null ? "none" : n >= target ? "met" : n === 0 ? "empty" : "short";
@@ -76,7 +80,7 @@ export function CadenceGrid({ channels, frequency, topics, startsOn, endsOn }: {
           })}
         </tbody>
       </table>
-      <p className="mt-2 text-xs text-[var(--text-subtle)]">Green: weekly target met. Amber: below target. Red: nothing planned. Grey: no target set.</p>
+      <p className="mt-2 text-xs text-[var(--text-subtle)]">Green: weekly target met. Amber: below target. Red: nothing planned. Grey: no target set.{cut && ` Only the first ${MAX_WEEKS} weeks are shown here; the Topics tab lists every week.`}</p>
     </div>
   );
 }
