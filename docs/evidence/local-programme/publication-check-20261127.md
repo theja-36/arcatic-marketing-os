@@ -9,8 +9,12 @@
 - Screenshots: the 8 staging captures and a sample of 16 of the 228 interface captures show only made-up test data.
 - Created the empty public repository `arcatic-marketing-os` with secret scanning and push protection enabled. Nothing was pushed and no remote was added.
 
+## Removed from history, with the owner's approval
+- A server address, staging hostnames and a local folder path were replaced by placeholders in every commit of `main` and `production-completion` (two documents). Authors, dates and messages are unchanged; commit ids are new, so these branches no longer continue from the older repository's `main`.
+- Afterwards no commit or object reachable from either branch contains those details or a personal email address.
+- The unredacted tips are kept locally under `refs/recovery/before-publish-redaction-20261127/`.
+
 ## Needs the owner's decision before a push
-- Private details that are not credentials (infrastructure addresses, a local folder path) are in some documents and their history.
 - An older public repository already holds an earlier version of the code, with secret scanning off.
 - There is no licence file.
 - Local `refs/recovery/*` refs keep history from before an earlier redaction. Push named branches only, never with `--mirror`.
