@@ -22,7 +22,7 @@ export const CONTENT_TYPE_DEFS = {
   social_post: { label: "Social post", category: "text", template: "social.post@1", costKind: "generate.social_post", channels: SOCIAL, defaultChannel: "instagram", limitChannel: socialLimit },
   carousel: { label: "Carousel", category: "text", template: "social.carousel@1", costKind: "generate.social_post", channels: ["instagram", "linkedin", "facebook"], defaultChannel: "instagram", limitChannel: socialLimit },
   story: { label: "Story", category: "text", template: "social.post@1", costKind: "generate.social_post", channels: ["instagram", "facebook"], defaultChannel: "instagram" },
-  caption: { label: "Caption for an image", category: "text", template: "social.caption@1", costKind: "generate.caption", channels: SOCIAL, defaultChannel: "instagram", limitChannel: socialLimit },
+  caption: { label: "Caption for an image or video", category: "text", template: "social.caption@1", costKind: "generate.caption", channels: SOCIAL, defaultChannel: "instagram", limitChannel: socialLimit },
   email: { label: "Email campaign", category: "text", template: "email.campaign@1", costKind: "generate.email", channels: ["email"], defaultChannel: "email" },
   blog: { label: "Blog article", category: "text", template: "blog.article@2", costKind: "generate.blog", channels: ["blog", "website"], defaultChannel: "blog" },
   x_thread: { label: "X thread", category: "text", template: "x.thread@1", costKind: "generate.x_thread", channels: ["x"], defaultChannel: "x" },

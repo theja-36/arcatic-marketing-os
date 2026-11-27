@@ -86,7 +86,7 @@ function Create() {
       const payload = def.category === "image"
         ? { type, image: { ...image, productAssetId: image.productAssetId || undefined } }
         : {
-            type, input, modelTier: tier, referenceSourceIds: refs.length ? refs : undefined, referenceMediaIds: refImage ? [refImage] : undefined,
+            type, input, modelTier: tier, referenceSourceIds: refs.length ? refs : undefined, referenceMediaIds: type === "caption" && refImage ? [refImage] : undefined,
             ...(def.category === "visual" && { visual: { ...visual, imageAssetId: visual.imageAssetId || null } }),
           };
       const r = await api<{ job: { id: string } }>(`${base}/content`, { method: "POST", idempotencyKey: crypto.randomUUID(), body: JSON.stringify(payload) });

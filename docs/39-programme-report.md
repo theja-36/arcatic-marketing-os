@@ -13,11 +13,11 @@ Your original feature IDs 1-185 ([00](00-original-feature-list.md)), mapped on 2
 | Status | Count | IDs |
 |---|---|---|
 | Verified locally (V) | 104 | 1-3, 6-9, 11-27, 36-37, 39-41, 45-54, 58-67, 69-71, 73, 76-77, 80-98, 100-104, 106-107, 111, 137, 141-142, 145-147, 149-151, 157, 159, 164-171, 182-184 |
-| Implemented, unverified (U) | 14 | 43, 57, 72, 121, 125-129, 131-132, 134-135, 144 |
+| Implemented, unverified (U) | 13 | 43, 72, 121, 125-129, 131-132, 134-135, 144 |
 | Partial (P) | 1 | 143 |
 | Scaffold or sample only (S) | 0 | — |
 | Missing (M) | 5 | 34-35, 79, 99, 130 |
-| Externally blocked (B) | 61 | 4-5, 10, 28-33, 38, 42, 44, 55-56, 68, 74-75, 78, 105, 108-110, 112-120, 122-124, 133, 136, 138-140, 148, 152-156, 158, 160-163, 172-181, 185 |
+| Externally blocked (B) | 62 | 4-5, 10, 28-33, 38, 42, 44, 55-57, 68, 74-75, 78, 105, 108-110, 112-120, 122-124, 133, 136, 138-140, 148, 152-156, 158, 160-163, 172-181, 185 |
 | **Total** | **185** | |
 
 Competitive gaps, separate from the 185: G1–G13 are V 1 · U 2 · P 8 · M 1 · B 1.
@@ -26,7 +26,7 @@ How to read this:
 
 * **V is local only.** Nothing is hosted-staging verified or launch ready.
 * **No S rows** does not mean no sample data: the Insights screens (121, 125-129, 131-132) have only been checked with sample and hand-entered test figures, none from a platform, so they are U, not V.
-* **61 blocked.** A working free model key exists since 2026-11-27, so the AI items still marked B are waiting to be re-checked, or need something else besides.
+* **62 blocked.** A working free model key exists since 2026-11-27, so the AI items still marked B are waiting to be re-checked, or need something else besides.
 * These numbers replace the earlier provisional matrix (117 rows with `PB-` IDs). They are not comparable with it: your list is finer, and where the old matrix counted writing by hand separately, your list asks about generation.
 
 ## 2. What works end to end locally
@@ -257,9 +257,9 @@ Not done: no browser look at the new notices beyond the strategy screen; no real
   - You decided (2026-11-27): hand-entered test figures do not count, so the Insights IDs (121, 125-129, 131-132) stay unverified until a platform supplies data.
   - Needs model calls: 72, 134-135, 144.
 
-**Video references (57)**: a campaign, and a caption, can now take one video from the library; AI drafting sees three still frames from it and is told it has not heard the sound. Tested with a real FFmpeg on a generated clip; moved from Partial to Unverified. Also fixed: the drafting job took a reference file from another brand of the same workspace.
-  - Not checked: the two pickers on screen (Docker was off) and any real model (the one set up does not read pictures).
-  - Not run: the seven workflow test files. A restart removed the cached Temporal test server, and running them would download it again, which needs your approval.
+**Video references (57)**: a campaign, and a caption, can now take one video from the library; AI drafting sees three still frames from it and is told it has not heard the sound. Tested with a real FFmpeg on a generated clip; moved from Partial to Externally blocked ([evidence](evidence/local-programme/video-references-20261127.md)): it needs a model that reads pictures. Also fixed: the drafting job took a reference file from another brand of the same workspace.
+  - Later, with your approval, the Temporal test server was downloaded again: the full test suite passed, and both pickers and the worker's frame sampling were checked on the real stack. That found and fixed one more fault: a file picked under Caption was still sent after switching to another type.
+  - Not checked: a real model on a frame.
 
 Next: finish the AI items still open (guided screens, brief, document editing) once the daily limit resets.
 
