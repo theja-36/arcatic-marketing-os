@@ -249,3 +249,14 @@ Read from the LICENSE files in the project folder on 2026-11-26 (GitHub returned
 | Meta Business SDK | Meta's own licence | Use only with Facebook APIs; Platform Policy applies |
 
 Model weights (ComfyUI) and hosted-API terms are separate from these code licences.
+
+### Editor and video libraries (checked 2026-11-27; none installed)
+
+Licences and sizes from the npm registry; terms from [Remotion pricing](https://www.remotion.dev/docs/license/pricing), [Remotion LICENSE](https://raw.githubusercontent.com/remotion-dev/remotion/HEAD/LICENSE.md) and [BlockNote pricing](https://www.blocknotejs.org/pricing). Sizes are unpacked, counting only packages not already in the project, resolved without downloading them. Not legal advice.
+
+| Option | Licence | Adds | Verdict |
+|---|---|---|---|
+| Tiptap 3.35 (`@tiptap/react`, `@tiptap/pm`, `@tiptap/starter-kit`) | MIT, all 51 new packages | about 10.6 MB | **Recommended.** Use only these; Tiptap's paid extensions and cloud are not needed |
+| Lexical 0.53 | MIT, 35 packages | about 16.5 MB | Workable; still pre-1.0 |
+| BlockNote 0.57 with Mantine | Core MPL-2.0 (changes to its files must be published); `xl-*` packages GPL-3.0 or paid, about $195/month billed yearly | about 30.9 MB | Not recommended: heavier, and the extras are GPL or paid |
+| Remotion | Own licence: free for individuals and companies of up to 3; otherwise automated rendering is $0.01 a render with a $100/month minimum. Version 5 will change the terms | not measured | **Do not adopt.** Video rendering already uses FFmpeg |

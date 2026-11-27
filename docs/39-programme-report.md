@@ -200,7 +200,9 @@ Done, committed locally:
 
 Not done: no browser look at the new notices beyond the strategy screen; no real provider has answered any of the new adapters; image models for an image API must be added to `ai_models` by you.
 
-Next, in your order: rich text editor (licence check, then ask before installing); mobile composer.
+Rich text editor: licences checked ([31](31-integration-readiness.md) §17). Tiptap is recommended (MIT, about 10.6 MB, 51 packages). **Waiting for your approval to install;** nothing was installed.
+
+Next: mobile composer.
 
 ## Things you should know
 

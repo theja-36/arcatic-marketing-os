@@ -370,7 +370,7 @@ Documents 01–09 exist (PRD, IA, schema, API, AI workflows, integration matrix,
 
 **npm licences (production tree).** Mostly MIT/Apache/BSD/ISC. To review: `web-push` and `lightningcss` (MPL-2.0, file-level copyleft), `sharp-libvips` (LGPL-3.0, dynamically linked), `unionfs` (licence not declared; transitive).
 
-**Separate services.** Postiz, Firecrawl, Lago (AGPL-3.0); ComfyUI, Matomo, Mautic (GPL-3.0). Running them unmodified over the network avoids linking, but **any modification of an AGPL service must be published to its users**, and legal review is required before selling the product. FFmpeg builds with x264 are GPL. Image/video **model weights carry their own licences** (e.g. some are non-commercial). Remotion needs a company licence (not used). Details and re-check in `docs/31`.
+**Separate services.** Postiz, Firecrawl, Lago (AGPL-3.0); ComfyUI, Matomo, Mautic (GPL-3.0). Running them unmodified over the network avoids linking, but **any modification of an AGPL service must be published to its users**, and legal review is required before selling the product. FFmpeg builds with x264 are GPL. Image/video **model weights carry their own licences** (e.g. some are non-commercial). Remotion is not used; it is free only for individuals and companies of up to 3 (details in `docs/31` §17). Details and re-check in `docs/31`.
 
 ## 6. Risks
 
