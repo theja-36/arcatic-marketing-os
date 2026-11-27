@@ -33,6 +33,7 @@ run("phase 4 workflows", () => {
       generateContent: async (i: { topicId?: string }) => {
         if (opts.blockGeneration) {
           const { Context } = await import("@temporalio/activity");
+          calls.push(`generating:${i.topicId}`);
           for (;;) {
             Context.current().heartbeat();
             await Context.current().sleep(100);
@@ -153,7 +154,8 @@ run("phase 4 workflows", () => {
     const f = fakes([{ due: ["t9"] }], { blockGeneration: true });
     const r = await withWorker("q-run3", f.acts, async () => {
       const h = await env.client.workflow.start("campaignRunnerWorkflow", { taskQueue: "q-run3", workflowId: "runner-3", args: runnerArgs });
-      while (!f.calls.includes("running:job-t9")) await new Promise((res) => setTimeout(res, 50));
+      // wait for the generation itself: a cancel that lands while a short step is finishing leaves the in-memory test server stuck (ACTIVITY_UNKNOWN)
+      while (!f.calls.includes("generating:t9")) await new Promise((res) => setTimeout(res, 50));
       await h.signal("cancel");
       return h.result();
     });

@@ -283,6 +283,10 @@ Not done: no browser look at the new notices beyond the strategy screen; no real
   - GitHub's run on the pushed commit `b47e092` passed (TypeScript, Python and database jobs). Its only warnings are that four actions still target Node 20.
   - Needs you: push approval (the Vercel setting and this fix are local only), and not pressing Deploy until `BOT_CONTACT_EMAIL` is set.
 
+**Second push and a flaky test** (2026-11-27): `fe87733` pushed with your approval; no Vercel project existed, so nothing deployed. GitHub's TypeScript job then failed on one timed-out test (database and Python passed).
+  - Cause, reproduced locally: the test cancelled while a short progress step was finishing; the in-memory Temporal test server rejects that (`ACTIVITY_UNKNOWN`) and the run sticks. Two tests now wait for the long step before cancelling. Jobs tests pass (132, 1 skipped).
+  - Not established: whether a real Temporal server ever behaves this way. Check job cancellation on hosted staging.
+
 Next: finish the AI items still open (guided screens, brief, document editing) once the daily limit resets.
 
 ## Things you should know

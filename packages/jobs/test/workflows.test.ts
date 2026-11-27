@@ -19,6 +19,7 @@ run("job lifecycle workflows", () => {
 
   function fakeActivities() {
     const calls: string[] = [];
+    const state = { blocking: false };
     const rec = (name: string) => async (...args: unknown[]) => {
       calls.push(`${name}:${args.slice(1).filter((a) => typeof a !== "object").join(",")}`);
     };
@@ -34,6 +35,7 @@ run("job lifecycle workflows", () => {
         if (failAt === -1) {
           // block until cancelled; heartbeats let Temporal deliver the cancellation
           const { Context } = await import("@temporalio/activity");
+          state.blocking = true;
           for (;;) {
             Context.current().heartbeat();
             await Context.current().sleep(200);
@@ -97,7 +99,7 @@ run("job lifecycle workflows", () => {
         return { kitVersionId: "kv", version: 2, pagesAnalysed: refs.length, pagesFailed: 0, fieldsSuggested: 7, changedFactIds: ["oneLiner"], citationsKept: 5, citationsDropped: 1 };
       },
     };
-    return { acts, calls };
+    return { acts, calls, state };
   }
 
   async function runWith(acts: object, fn: () => Promise<unknown>) {
@@ -132,13 +134,14 @@ run("job lifecycle workflows", () => {
   });
 
   it("releases credits and marks cancelled when the job is cancelled", async () => {
-    const { acts, calls } = fakeActivities();
+    const { acts, calls, state } = fakeActivities();
     await runWith(acts, async () => {
       const handle = await env.client.workflow.start("selfTestWorkflow", {
         taskQueue: "test", workflowId: "job-cancel",
         args: [{ jobId: "job-cancel", workspaceId: "w", reservationId: "r3", chargeCredits: 2, steps: 1, failAtStep: -1 }],
       });
-      while (!calls.includes("running:")) await new Promise((r) => setTimeout(r, 50));
+      // cancel only once the long step is running (see the note in campaign-runner.test.ts)
+      while (!state.blocking) await new Promise((r) => setTimeout(r, 50));
       await handle.cancel();
       await expect(handle.result()).rejects.toThrow();
     });
