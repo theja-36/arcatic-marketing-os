@@ -1,6 +1,6 @@
 "use client";
-import { useState } from "react";
-import { Badge, Button, Card } from "@arcatic/ui";
+import { useEffect, useState } from "react";
+import { Badge, Button, Card, Input } from "@arcatic/ui";
 import { api } from "@/lib/api";
 import { useApi } from "@/lib/use-api";
 import { TYPE_LABEL } from "./SourceList";
@@ -15,6 +15,20 @@ type Detail = {
 export function SourceDetail({ base, sourceId, canEdit, onChanged, onClose }: { base: string; sourceId: string; canEdit: boolean; onChanged: () => void; onClose: () => void }) {
   const { data, reload } = useApi<Detail>(`${base}/sources/${sourceId}`);
   const [msg, setMsg] = useState("");
+  const [form, setForm] = useState<{ title: string; tags: string }>();
+  // set while a re-index is running: when the source was last read before it was asked for
+  const [readBefore, setReadBefore] = useState<string | null>();
+  useEffect(() => {
+    if (readBefore === undefined || !data) return;
+    const finished = data.status === "failed" || (data.status === "ready" && data.last_ingested_at !== readBefore);
+    if (!finished) {
+      const t = setTimeout(() => void reload(), 3000);
+      return () => clearTimeout(t);
+    }
+    setReadBefore(undefined);
+    setMsg(data.status === "failed" ? "It couldn't be read again." : "Read again.");
+    onChanged();
+  }, [data, readBefore]);  // eslint-disable-line react-hooks/exhaustive-deps
   if (!data) return <Card><p className="text-sm text-[var(--text-muted)]">Loading…</p></Card>;
 
   const act = async (fn: () => Promise<unknown>, done: string) => {
@@ -23,9 +37,17 @@ export function SourceDetail({ base, sourceId, canEdit, onChanged, onClose }: { 
       setMsg(done);
       await reload();
       onChanged();
+      return true;
     } catch (e) {
       setMsg((e as Error).message);
+      return false;
     }
+  };
+  const save = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!form) return;
+    const tags = form.tags.split(",").map((x) => x.trim()).filter(Boolean);
+    if (await act(() => api(`${base}/sources/${sourceId}`, { method: "PATCH", body: JSON.stringify({ title: form.title.trim(), tags }) }), "Saved.")) setForm(undefined);
   };
 
   return (
@@ -38,6 +60,17 @@ export function SourceDetail({ base, sourceId, canEdit, onChanged, onClose }: { 
         </div>
         <Button variant="ghost" onClick={onClose} aria-label="Close">✕</Button>
       </div>
+      {form && (
+        <form className="flex flex-col gap-2 text-sm" onSubmit={(e) => void save(e)}>
+          <label className="flex flex-col gap-1">Title<Input value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} maxLength={200} required /></label>
+          <label className="flex flex-col gap-1">Tags, comma separated<Input value={form.tags} onChange={(e) => setForm({ ...form, tags: e.target.value })} /></label>
+          <div className="flex gap-2">
+            <Button type="submit" disabled={!form.title.trim()}>Save</Button>
+            <Button type="button" variant="ghost" onClick={() => setForm(undefined)}>Cancel</Button>
+          </div>
+        </form>
+      )}
+      {!form && data.tags.length > 0 && <p className="text-xs text-[var(--text-muted)]">Tags: {data.tags.join(", ")}</p>}
       {data.summary && <p className="text-sm">{data.summary}</p>}
       <div className="flex flex-wrap gap-2 text-xs">
         <Badge>{data.chunk_count} passages</Badge>
@@ -71,17 +104,18 @@ export function SourceDetail({ base, sourceId, canEdit, onChanged, onClose }: { 
       {canEdit && (
         <div className="flex flex-wrap gap-2">
           {data.type !== "drive" && data.status !== "processing" && (
-            <Button variant="secondary" onClick={() => act(() => api(`${base}/sources/${sourceId}/refresh`, { method: "POST", idempotencyKey: crypto.randomUUID() }), "Refreshing…")}>
+            <Button variant="secondary" disabled={readBefore !== undefined} onClick={() => { const before = data.last_ingested_at; void act(() => api(`${base}/sources/${sourceId}/refresh`, { method: "POST", idempotencyKey: crypto.randomUUID() }), "Reading it again…").then((ok) => { if (ok) setReadBefore(before); }); }}>
               {data.stale ? "Refresh now" : "Re-index"}
             </Button>
           )}
+          {!form && <Button variant="ghost" onClick={() => { setMsg(""); setForm({ title: data.title, tags: data.tags.join(", ") }); }}>Edit title and tags</Button>}
           <Button variant="ghost" onClick={() => act(() => api(`${base}/sources/${sourceId}`, { method: "PATCH", body: JSON.stringify({ visibility: data.visibility === "private" ? "brand" : "private" }) }), "Saved.")}>
             {data.visibility === "private" ? "Share with team" : "Make private"}
           </Button>
           <Button variant="ghost" onClick={() => { if (confirm("Delete this source and everything indexed from it?")) void act(() => api(`${base}/sources/${sourceId}`, { method: "DELETE" }).then(onClose), "Deleted."); }}>Delete</Button>
         </div>
       )}
-      {msg && <p className="text-sm">{msg}</p>}
+      {msg && <p className="text-sm" role="status">{msg}</p>}
     </Card>
   );
 }

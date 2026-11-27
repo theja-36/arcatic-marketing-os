@@ -198,8 +198,8 @@ How a status was chosen:
 
 | Status | Meaning | Count | IDs |
 |---|---|---|---|
-| V | Verified | 86 | 6-9, 11-17, 19-26, 36-37, 40-41, 45-48, 50-54, 58, 60-65, 67, 69-71, 73, 76-77, 80-92, 95-98, 100-103, 106-107, 137, 141-142, 145-147, 149-151, 157, 159, 164-166, 170, 182-183 |
-| U | Implemented, unverified | 31 | 1-3, 18, 27, 39, 43, 49, 59, 66, 72, 93-94, 104, 111, 121, 125-129, 131-132, 134-135, 144, 167-169, 171, 184 |
+| V | Verified | 92 | 6-9, 11-27, 36-37, 40-41, 45-48, 50-54, 58-67, 69-71, 73, 76-77, 80-92, 95-98, 100-104, 106-107, 111, 137, 141-142, 145-147, 149-151, 157, 159, 164-166, 170, 182-183 |
+| U | Implemented, unverified | 25 | 1-3, 39, 43, 49, 72, 93-94, 121, 125-129, 131-132, 134-135, 144, 167-169, 171, 184 |
 | P | Partial | 2 | 57, 143 |
 | S | Scaffold or sample only | 0 | — |
 | M | Missing | 5 | 34-35, 79, 99, 130 |
@@ -210,7 +210,7 @@ Counts of IDs, not a percentage of completeness: IDs differ greatly in size.
 
 Since 2026-11-27 a working model key is no longer what stops the other AI items marked B; they have not been re-checked one by one.
 
-### 3.2 Groups with mixed status (23 of 69; the other 46 share one status)
+### 3.2 Groups with mixed status (21 of 69; the other 48 share one status)
 
 The reason for each ID is in §3.3.
 
@@ -218,20 +218,18 @@ The reason for each ID is in §3.3.
 |---|---|---|
 | 1-5 † | Website onboarding, business goals/audience, website analysis, initial identity | **U** 1-3 · **B** 4-5 |
 | 6-10 † | Brand Kit, profile, positioning/name editing, brand-aware generation | **V** 6-9 · **B** 10 |
-| 11-19 | Voice, purpose, audience, tone, emotions, character, syntax, language, editable traits | **V** 11-17, 19 · **U** 18 |
-| 27-29 | Source library, extra websites, product/service-page knowledge | **U** 27 · **B** 28-29 |
+| 27-29 | Source library, extra websites, product/service-page knowledge | **V** 27 · **B** 28-29 |
 | 39-43 | Media library, image/video upload, Drive media import, image URLs | **V** 40-41 · **U** 39, 43 · **B** 42 |
 | 44-45 | AI-generated assets and reuse of brand assets | **V** 45 · **B** 44 |
 | 46-49 | Strategy, weekly plans, campaigns, timeline | **V** 46-48 · **U** 49 |
 | 55-57 † | Campaign webpage/document/image/video references | **P** 57 · **B** 55-56 |
-| 58-64 | Topics, topic editing, frequency, content types, volume, channels, defaults | **V** 58, 60-64 · **U** 59 |
-| 65-69 | Review windows, concurrent campaigns, future planning, timed/immediate generation | **V** 65, 67, 69 · **U** 66 · **B** 68 |
+| 65-69 | Review windows, concurrent campaigns, future planning, timed/immediate generation | **V** 65-67, 69 · **B** 68 |
 | 71-72 | Regenerate campaign and turn generation on/off | **V** 71 · **U** 72 |
 | 73-74 † | Social posts and captions | **V** 73 · **B** 74 |
 | 78-79 | AI images and videos | **M** 79 · **B** 78 |
 | 91-96 | Add/replace/edit/remove/trim/align audio | **V** 91-92, 95-96 · **U** 93-94 |
-| 104-106 | Calendar, scheduled publishing, campaign scheduling | **V** 106 · **U** 104 · **B** 105 |
-| 108-111 | Multiple accounts, crossposting, short-video distribution, target toggles | **U** 111 · **B** 108-110 |
+| 104-106 | Calendar, scheduled publishing, campaign scheduling | **V** 104, 106 · **B** 105 |
+| 108-111 | Multiple accounts, crossposting, short-video distribution, target toggles | **V** 111 · **B** 108-110 |
 | 133-136 | Engagement learning, edit learning, voice refinement, future adaptation | **U** 134-135 · **B** 133, 136 |
 | 137-140 † | Brainstorming and guided text/visual creation | **V** 137 · **B** 138-140 |
 | 141-147 | Newsletters, press releases, case studies, briefs, landing copy, sales sheets, product copy | **V** 141-142, 145-147 · **U** 144 · **P** 143 |
@@ -273,7 +271,7 @@ The reason for each ID is in §3.3.
 | 15 | Emotions | V | Brand Kit field |
 | 16 | Character | V | Brand Kit field “Personality” |
 | 17 | Syntax | V | Brand Kit field “Sentence style” |
-| 18 | Language | U | Chosen in the questionnaire or when adding a brand; changing it later was not driven |
+| 18 | Language | V | Chosen when adding a brand, in the questionnaire or in the Brand Kit; the approved version sets what creation screens offer. Writing quality in each language is a separate question |
 | 19 | Editable traits | V | Every trait above can be edited and re-approved |
 
 **20-25 — Visual description, keywords, logos, colors, fonts, kit updates**
@@ -297,7 +295,7 @@ The reason for each ID is in §3.3.
 
 | ID | Read as | St | Why |
 |---|---|---|---|
-| 27 | Source library | U | List, detail and pasted sources exist; edit, refresh and delete not driven |
+| 27 | Source library | V | Pasted note added, searched, retitled and tagged, made private, re-read and deleted on screen. File and web sources were not re-driven |
 | 28 | Extra websites | B | Needs a crawler |
 | 29 | Product/service page knowledge | B | Needs a crawler |
 
@@ -384,7 +382,7 @@ The reason for each ID is in §3.3.
 | ID | Read as | St | Why |
 |---|---|---|---|
 | 58 | Topics | V | Created on the real stack |
-| 59 | Topic editing | U | Built; not driven |
+| 59 | Topic editing | V | Title and date changed and fields cleared on screen, read back from the database |
 | 60 | Frequency | V | Saved and read back |
 | 61 | Content types | V | Saved and read back |
 | 62 | Volume | V | Saved and read back |
@@ -396,7 +394,7 @@ The reason for each ID is in §3.3.
 | ID | Read as | St | Why |
 |---|---|---|---|
 | 65 | Review windows | V | Approve-by dates, a warning once the window starts, and unapproved posts held back from campaign scheduling; when a window starts, people who can approve get one in-app (and push) notification per campaign and planned day (`docs/evidence/local-programme/review-reminder-20261127.md`); drafting early enough on a schedule is not verified |
-| 66 | Concurrent campaigns | U | Several can be active; pause and resume tested in process only |
+| 66 | Concurrent campaigns | V | Two active at once with their own schedulers; one paused and resumed while the other ran. Generation was set to manual |
 | 67 | Future planning | V | Campaigns and dated topics ahead of time |
 | 68 | Timed generation | B | Needs AI and a real Temporal server |
 | 69 | Immediate generation | V | A campaign topic written on demand. Real free model through the API, local stack (2026-11-27, `docs/evidence/local-ai-real/20261127.md`) |
@@ -519,7 +517,7 @@ The reason for each ID is in §3.3.
 
 | ID | Read as | St | Why |
 |---|---|---|---|
-| 104 | Calendar | U | Month, agenda and queue; the queue is verified, moving items on the month view is not |
+| 104 | Calendar | V | Month, agenda and queue; a scheduled post moved on the month view (simulated drag), a past day refused |
 | 105 | Scheduled publishing | B | Scheduling and dry run are verified; publishing needs connected accounts |
 | 106 | Campaign scheduling | V | The whole campaign previewed and scheduled in dry run; delivery is IDs 112-117 |
 
@@ -536,7 +534,7 @@ The reason for each ID is in §3.3.
 | 108 | Multiple accounts | B | Needs real connected accounts |
 | 109 | Crossposting | B | Linked copies are verified; posting to several accounts is not |
 | 110 | Short-video distribution | B | Export set for short-video channels; delivery needs accounts |
-| 111 | Target toggles | U | One target scheduled; several toggles not driven |
+| 111 | Target toggles | V | Two accounts ticked and scheduled together, against a local stand-in in dry run; no real platform |
 
 **112-117 — Instagram, Facebook, LinkedIn, X, TikTok, YouTube**
 

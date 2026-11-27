@@ -49,14 +49,21 @@ describe("choosing a logo from the media library", () => {
   it("gives the brand the logo of the version that is approved", async () => {
     const { post, svc } = setup([picture()], [draft({ "visual.logoAssetId": logoFact })]);
     expect((await post("versions/1/approve")).status).toBe(200);
-    expect(svc.ops).toContainEqual({ table: "brands", op: "update", payload: { logo_asset_id: ASSET } });
+    expect(svc.ops).toContainEqual({ table: "brands", op: "update", payload: { logo_asset_id: ASSET, languages: ["en"] } });
   });
 
   it("clears the brand's logo when the approved version has none, or its picture is gone", async () => {
     for (const [media, facts] of [[[picture()], {}], [[], { "visual.logoAssetId": logoFact }]] as const) {
       const { post, svc } = setup([...media], [draft(facts)]);
       expect((await post("versions/1/approve")).status).toBe(200);
-      expect(svc.ops).toContainEqual({ table: "brands", op: "update", payload: { logo_asset_id: null } });
+      expect(svc.ops).toContainEqual({ table: "brands", op: "update", payload: { logo_asset_id: null, languages: ["en"] } });
     }
+  });
+
+  it("gives the brand the approved version's languages, main language first", async () => {
+    const version = draft({});
+    const { post, svc } = setup([], [{ ...version, kit: { ...version.kit, languages: { primary: "te", supported: ["en", "te"] } } }]);
+    expect((await post("versions/1/approve")).status).toBe(200);
+    expect(svc.ops).toContainEqual({ table: "brands", op: "update", payload: { logo_asset_id: null, languages: ["te", "en"] } });
   });
 });

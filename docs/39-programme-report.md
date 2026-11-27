@@ -2,7 +2,7 @@
 
 2026-11-26. Branch `production-completion`, local commits only, nothing pushed or deployed.
 
-**Status: not launch ready. Not hosted-staging verified.** "Local verified" covers only the 86 of your 185 features marked V below. The current code was run against a real local database, API and worker on 2026-11-26; that run did not cover every V row (some rest on runs of 2026-11-18/19).
+**Status: not launch ready. Not hosted-staging verified.** "Local verified" covers only the 92 of your 185 features marked V below. The current code was run against a real local database, API and worker on 2026-11-26; that run did not cover every V row (some rest on runs of 2026-11-18/19).
 
 **The programme is not finished.** Phases 1, 2 and 4 are done as documents and checks. Phase 3 is partly done: §5 lists unblocked work that is still unbuilt.
 
@@ -12,8 +12,8 @@ Your original feature IDs 1-185 ([00](00-original-feature-list.md)), mapped on 2
 
 | Status | Count | IDs |
 |---|---|---|
-| Verified locally (V) | 86 | 6-9, 11-17, 19-26, 36-37, 40-41, 45-48, 50-54, 58, 60-65, 67, 69-71, 73, 76-77, 80-92, 95-98, 100-103, 106-107, 137, 141-142, 145-147, 149-151, 157, 159, 164-166, 170, 182-183 |
-| Implemented, unverified (U) | 31 | 1-3, 18, 27, 39, 43, 49, 59, 66, 72, 93-94, 104, 111, 121, 125-129, 131-132, 134-135, 144, 167-169, 171, 184 |
+| Verified locally (V) | 92 | 6-9, 11-27, 36-37, 40-41, 45-48, 50-54, 58-67, 69-71, 73, 76-77, 80-92, 95-98, 100-104, 106-107, 111, 137, 141-142, 145-147, 149-151, 157, 159, 164-166, 170, 182-183 |
+| Implemented, unverified (U) | 25 | 1-3, 39, 43, 49, 72, 93-94, 121, 125-129, 131-132, 134-135, 144, 167-169, 171, 184 |
 | Partial (P) | 2 | 57, 143 |
 | Scaffold or sample only (S) | 0 | — |
 | Missing (M) | 5 | 34-35, 79, 99, 130 |
@@ -248,6 +248,8 @@ Not done: no browser look at the new notices beyond the strategy screen; no real
 
 - Landing pages (182, [evidence](evidence/local-programme/landing-pages-20261127.md)): you chose on 2026-11-27 to have Arcatic serve them itself, with nothing new installed. An approved draft opens at `/p/<address>` without signing in; checked on the local test stack at phone and desktop widths. Migration `0032` is on that test stack only.
   - Before using it for real: approve `0032`, host the API, and decide who handles complaints about a public page ([37](37-privacy-legal-checklist.md)).
+
+- Screen checks of six built features ([evidence](evidence/local-programme/screen-checks-20261127.md)): 18, 27, 59, 66, 104 and 111 are now V (local). Found and fixed: a language picked in the questionnaire never reached the creation screens and could not be changed later; clearing a topic's angle or call to action kept the old words; a source's title and tags could not be changed; a calendar day hid posts behind a "+1 more" that did not open.
 
 Next: finish the AI items still open (guided screens, brief, document editing) once the daily limit resets, then video references (57).
 

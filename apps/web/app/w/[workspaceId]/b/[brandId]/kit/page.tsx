@@ -10,6 +10,7 @@ import { useApi } from "@/lib/use-api";
 import { useAiPrice } from "@/lib/ai";
 import { FactCard } from "@/components/kit/FactCard";
 import { ListSection } from "@/components/kit/ListSection";
+import { LanguagePicker } from "@/components/kit/LanguagePicker";
 import { History } from "@/components/kit/History";
 import { SiteRead } from "@/components/kit/SiteRead";
 import { OutdatedDrafts } from "@/components/kit/OutdatedDrafts";
@@ -193,7 +194,8 @@ export default function BrandKitPage() {
           {tab === "channels" && (
             <Card>
               <h3 className="mb-2 text-sm font-medium">Languages & claims</h3>
-              <p className="text-sm">Primary: {preview.languages.primary} · Supported: {preview.languages.supported.join(", ")}</p>
+              <LanguagePicker value={preview.languages} disabled={!canEdit} onChange={(languages) => queue([{ op: "set_meta", languages }])} />
+              <p className="mt-1 text-xs text-[var(--text-muted)]">Creation screens offer these once this version is approved.</p>
               <label className="mt-3 flex items-center gap-2 text-sm">
                 <input type="checkbox" disabled={!canEdit} checked={preview.claimsPolicy === "strict"} onChange={(e) => queue([{ op: "set_meta", claimsPolicy: e.target.checked ? "strict" : "relaxed" }])} />
                 Strict claims: numbers and prices must cite a source

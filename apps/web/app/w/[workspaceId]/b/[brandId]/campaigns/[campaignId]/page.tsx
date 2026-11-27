@@ -461,15 +461,18 @@ export default function CampaignPage() {
 function TopicForm({ initial, channels, onSubmit, onCancel }: { initial?: Partial<Topic>; channels: readonly string[]; onSubmit: (t: Record<string, unknown>) => void; onCancel?: () => void }) {
   const [t, setT] = useState({
     title: initial?.title ?? "", angle: initial?.angle ?? "", channel: initial?.channel ?? channels[0] ?? "instagram", contentType: initial?.content_type ?? "social_post",
-    plannedFor: initial?.planned_for ?? new Date().toISOString().slice(0, 10), cta: initial?.cta ?? "", notes: initial?.notes ?? "",
+    // a topic being edited may have no date; saving it mustn't give it today's
+    plannedFor: initial ? initial.planned_for ?? "" : new Date().toISOString().slice(0, 10), cta: initial?.cta ?? "", notes: initial?.notes ?? "",
   });
+  // on an edit an emptied box is sent as empty (leaving it out would keep the old words)
+  const text = (v: string) => (initial ? v : v || undefined);
   return (
-    <form className="grid gap-2 sm:grid-cols-2" onSubmit={(e) => { e.preventDefault(); onSubmit({ ...t, angle: t.angle || undefined, cta: t.cta || undefined, notes: t.notes || undefined }); }}>
+    <form className="grid gap-2 sm:grid-cols-2" onSubmit={(e) => { e.preventDefault(); onSubmit({ ...t, angle: text(t.angle), cta: text(t.cta), notes: text(t.notes), plannedFor: t.plannedFor || undefined }); }}>
       <Input required placeholder="Topic title" value={t.title} onChange={(e) => setT({ ...t, title: e.target.value })} aria-label="Title" className="sm:col-span-2" />
       <textarea placeholder="Angle: what the post says and why it matters" className={cn(field, "min-h-16 py-2 sm:col-span-2")} value={t.angle} onChange={(e) => setT({ ...t, angle: e.target.value })} aria-label="Angle" />
       <select className={cn(field, "h-9")} value={t.channel} onChange={(e) => setT({ ...t, channel: e.target.value })} aria-label="Channel">{channels.map((c) => <option key={c}>{c}</option>)}</select>
       <select className={cn(field, "h-9")} value={t.contentType} onChange={(e) => setT({ ...t, contentType: e.target.value })} aria-label="Format">{CONTENT_TYPES.map((c) => <option key={c} value={c}>{c.replace("_", " ")}</option>)}</select>
-      <Input type="date" value={t.plannedFor} onChange={(e) => setT({ ...t, plannedFor: e.target.value })} aria-label="Date" />
+      <Input type="date" required={!initial || !!initial.planned_for} value={t.plannedFor} onChange={(e) => setT({ ...t, plannedFor: e.target.value })} aria-label="Date" />
       <Input placeholder="CTA (optional)" value={t.cta} onChange={(e) => setT({ ...t, cta: e.target.value })} aria-label="CTA" />
       <div className="flex gap-2 sm:col-span-2"><Button type="submit">Save</Button>{onCancel && <Button variant="ghost" type="button" onClick={onCancel}>Cancel</Button>}</div>
     </form>

@@ -4,7 +4,8 @@ import { useEffect, useState } from "react";
 import { CHANNELS, GOALS, MATURITY, TONES, type OnboardingAnswers } from "@arcatic/core";
 import { Button, Card, Input, cn } from "@arcatic/ui";
 import { api } from "@/lib/api";
-import { LANGUAGES } from "@/components/kit/fields";
+import { useApi } from "@/lib/use-api";
+import { LanguagePicker } from "@/components/kit/LanguagePicker";
 import { SITE_READ_HASH } from "@/components/kit/SiteRead";
 
 const STEPS = [
@@ -53,6 +54,7 @@ export default function Onboarding() {
   const { workspaceId, brandId } = useParams<{ workspaceId: string; brandId: string }>();
   const router = useRouter();
   const base = `/workspaces/${workspaceId}/brands/${brandId}`;
+  const brand = useApi<{ languages: string[] }>(base);
   const [a, setA] = useState<OnboardingAnswers>({});
   const [step, setStep] = useState(0);
   const [busy, setBusy] = useState(false);
@@ -94,7 +96,9 @@ export default function Onboarding() {
   }
 
   const set = <K extends keyof OnboardingAnswers>(k: K, v: OnboardingAnswers[K]) => setA((x) => ({ ...x, [k]: v }));
-  const langs = a.languages ?? { primary: "en", supported: ["en"] };
+  // until someone picks here, show what the brand already writes in
+  const current = brand.data?.languages?.length ? brand.data.languages : ["en"];
+  const langs = a.languages ?? { primary: current[0]!, supported: current };
 
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-5">
@@ -130,22 +134,7 @@ export default function Onboarding() {
           <Field group label="How should you sound?" hint="Pick up to 4."><Chips options={TONES} value={a.tone} onChange={(v) => set("tone", v)} max={4} /></Field>
           <Field label="Words you never want used" hint="One per line. Checked automatically on every draft."><textarea className="min-h-20 rounded-md border border-[var(--border)] bg-[var(--surface)] p-2 text-sm" value={bannedText} onChange={(e) => setBannedText(e.target.value)} /></Field>
           <Field group label="Languages for your content">
-            <div className="flex flex-wrap gap-3">
-              {Object.entries(LANGUAGES).map(([code, label]) => (
-                <label key={code} className="flex items-center gap-2 text-sm">
-                  <input type="checkbox" checked={langs.supported.includes(code)} onChange={(e) => {
-                    const supported = e.target.checked ? [...new Set([...langs.supported, code])] : langs.supported.filter((x) => x !== code);
-                    if (!supported.length) return;
-                    set("languages", { primary: supported.includes(langs.primary) ? langs.primary : supported[0]!, supported });
-                  }} />{label}
-                </label>
-              ))}
-            </div>
-            <label className="mt-2 flex items-center gap-2 text-sm">Main language
-              <select className="h-8 rounded-md border border-[var(--border)] bg-[var(--surface)] px-2" value={langs.primary} onChange={(e) => set("languages", { ...langs, primary: e.target.value })}>
-                {langs.supported.map((c) => <option key={c} value={c}>{LANGUAGES[c] ?? c}</option>)}
-              </select>
-            </label>
+            <LanguagePicker value={langs} onChange={(v) => set("languages", v)} />
           </Field>
         </>)}
         {step === 4 && (<>

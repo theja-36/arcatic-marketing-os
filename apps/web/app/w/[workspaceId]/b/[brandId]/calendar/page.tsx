@@ -42,6 +42,7 @@ export default function CalendarPage() {
   const [moved, setMoved] = useState<Record<string, string>>({});   // optimistic: entry key → new yyyy-mm-dd
   const [drag, setDrag] = useState<string | null>(null);
   const [over, setOver] = useState<string | null>(null);
+  const [openDay, setOpenDay] = useState<string>();   // the day whose full list is showing
   const [msg, setMsg] = useState<{ err?: boolean; text: string }>();
   const gridStart = useMemo(() => { const d = new Date(month); d.setDate(1 - ((d.getDay() + 6) % 7)); return d; }, [month]);   // Monday
   const gridEnd = new Date(gridStart.getTime() + 42 * DAY);
@@ -136,7 +137,8 @@ export default function CalendarPage() {
               <div className="grid min-w-[760px] grid-cols-7 gap-px overflow-hidden rounded-[var(--radius)] border border-[var(--border)] bg-[var(--border)] shadow-[var(--shadow-1)]">
                 {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((d) => <div key={d} className="eyebrow bg-[var(--surface)] px-2 py-2">{d}</div>)}
                 {days.map((d) => {
-                  const k = ymd(d), items = byDay.get(k) ?? [], inMonth = d.getMonth() === month.getMonth();
+                  // cancelled posts last, so they don't push live ones out of the four that show
+                  const k = ymd(d), items = [...(byDay.get(k) ?? [])].sort((a, b) => Number(a.state === "cancelled") - Number(b.state === "cancelled")), inMonth = d.getMonth() === month.getMonth();
                   return (
                     <div key={k} onDragOver={(ev) => { if (drag) { ev.preventDefault(); setOver(k); } }} onDragLeave={() => setOver((o) => (o === k ? null : o))}
                       onDrop={(ev) => { ev.preventDefault(); const e = byKey.get(ev.dataTransfer.getData("text/plain")); setOver(null); setDrag(null); if (e) void move(e, k); }}
@@ -144,7 +146,10 @@ export default function CalendarPage() {
                       <div className={cn("mb-1 flex justify-end text-xs", k === todayKey ? "font-bold" : inMonth ? "text-[var(--text-muted)]" : "text-[var(--text-subtle)]")}>
                         <span className={cn(k === todayKey && "grid h-5 w-5 place-items-center rounded-full bg-[var(--accent)] text-[var(--accent-fg)]")}>{d.getDate()}</span>
                       </div>
-                      <div className="flex flex-col gap-1">{items.slice(0, 4).map((e) => chip(e))}{items.length > 4 && <span className="px-1 text-[11px] text-[var(--text-muted)]">+{items.length - 4} more</span>}</div>
+                      <div className="flex flex-col gap-1">
+                        {(openDay === k ? items : items.slice(0, 4)).map((e) => chip(e))}
+                        {items.length > 4 && <button type="button" aria-expanded={openDay === k} className="px-1 text-left text-[11px] text-[var(--accent)] hover:underline" onClick={() => setOpenDay(openDay === k ? undefined : k)}>{openDay === k ? "Show fewer" : `+${items.length - 4} more`}</button>}
+                      </div>
                     </div>
                   );
                 })}
