@@ -14,7 +14,10 @@
 - Afterwards no commit or object reachable from either branch contains those details or a personal email address.
 - The unredacted tips are kept locally under `refs/recovery/before-publish-redaction-20261127/`.
 
-## Needs the owner's decision before a push
+## Pushed
+- With the owner's approval, `production-completion` at `b47e092` was pushed as `main`; the remote tip matched, one branch and no tags, no secret-scanning alerts at the time of the check.
+
+## Still open
 - An older public repository already holds an earlier version of the code, with secret scanning off.
 - There is no licence file.
 - Local `refs/recovery/*` refs keep history from before an earlier redaction. Push named branches only, never with `--mirror`.

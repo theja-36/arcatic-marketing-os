@@ -275,7 +275,8 @@ Not done: no browser look at the new notices beyond the strategy screen; no real
 
 **Publishing check** ([evidence](evidence/local-programme/publication-check-20261127.md)): the whole local history, amended commits included, holds no real credential. The empty public repository `arcatic-marketing-os` exists with secret scanning and push protection on. **Nothing pushed.**
   - Done with your approval: server address, staging hostnames and a local folder path removed from the history of both branches (commit ids changed; unredacted tips kept in local recovery refs).
-  - Needs you: what to do with the older public repository, and approval to push.
+  - Pushed with your approval (2026-11-27): `production-completion` at `b47e092` is `main` of `theja-36/arcatic-marketing-os`; no secret-scanning alerts when checked. Later commits stay local until you approve another push.
+  - Needs you: what to do with the older public repository.
 
 Next: finish the AI items still open (guided screens, brief, document editing) once the daily limit resets.
 
