@@ -175,6 +175,16 @@ function socialChannel(link: string): string | undefined {
 
 const attrValue = (s: string) => s.replace(/"/g, "%22").replace(/[<>]/g, "");
 
+/**
+ * Found contact details added to the ones already kept: `current` always wins. Undefined when the two
+ * disagree, because that is a replacement and the owner has to choose it.
+ */
+export function addToContact(current: Record<string, string>, found: Record<string, string>): Record<string, string> | undefined {
+  const norm = (v: string) => v.trim().replace(/\/+$/, "").toLowerCase();
+  if (Object.entries(current).some(([k, v]) => found[k] !== undefined && norm(found[k]) !== norm(v))) return undefined;
+  return { ...current, ...Object.fromEntries(Object.entries(found).filter(([k]) => current[k] === undefined)) };
+}
+
 export function extractSiteProfile(siteUrl: string, pages: SitePage[]): ProfileFinding[] {
   const scanned = pages.map((p) => ({ page: p, s: scanHtml(p.html, p.url) }));
   const home = scanned.find((x) => x.page.type === "home") ?? scanned[0];

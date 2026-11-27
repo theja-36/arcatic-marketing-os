@@ -5,6 +5,7 @@ import { CHANNELS, GOALS, MATURITY, TONES, type OnboardingAnswers } from "@arcat
 import { Button, Card, Input, cn } from "@arcatic/ui";
 import { api } from "@/lib/api";
 import { LANGUAGES } from "@/components/kit/fields";
+import { SITE_READ_HASH } from "@/components/kit/SiteRead";
 
 const STEPS = [
   { id: "business", title: "Your business" },
@@ -83,7 +84,7 @@ export default function Onboarding() {
     setErr("");
     try {
       await api(`${base}/onboarding`, { method: "PUT", body: JSON.stringify({ answers: answers(), step: STEPS[Math.min(next, STEPS.length - 1)]!.id, complete }) });
-      if (complete) router.push(`/w/${workspaceId}/b/${brandId}/kit`);
+      if (complete) router.push(`/w/${workspaceId}/b/${brandId}/kit${a.website?.trim() ? SITE_READ_HASH : ""}`);
       else setStep(next);
     } catch (e) {
       setErr((e as Error).message);
@@ -150,7 +151,7 @@ export default function Onboarding() {
         {step === 4 && (<>
           <Field group label="Where do you want to show up?"><Chips options={CHANNELS} value={a.channels} onChange={(v) => set("channels", v)} /></Field>
           <Field group label="How much marketing do you do today?"><Chips options={MATURITY} value={a.maturity ? [a.maturity] : []} onChange={(v) => set("maturity", v.at(-1))} labels={MATURITY_LABEL} /></Field>
-          <p className="text-sm text-[var(--text-muted)]">Finishing creates a Brand Kit draft from your answers. Next you can analyse your website to fill in the rest, with sources for every suggestion.</p>
+          <p className="text-sm text-[var(--text-muted)]">Finishing creates a Brand Kit draft from your answers.{a.website?.trim() ? " Next you can have your website read for contact details, social channels, logo and colours. It uses no AI, and nothing is kept until you tick it." : ""}</p>
         </>)}
         {err && <p className="text-sm text-[var(--danger)]">{err}</p>}
         <div className="flex justify-between">

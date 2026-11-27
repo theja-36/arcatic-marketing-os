@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { extractSiteProfile, robotsAllows, scanHtml } from "../src/index.js";
+import { addToContact, extractSiteProfile, robotsAllows, scanHtml } from "../src/index.js";
 
 const HOME = `<!doctype html><html lang="en"><head>
 <title>Annapurna Bakery &amp; Cafe</title>
@@ -67,6 +67,24 @@ describe("business details a website states about itself", () => {
       extractSiteProfile("https://x.test/", [{ url: "https://x.test/", type: "home", html: bad }]);
     }
     expect(Date.now() - started).toBeLessThan(4000);
+  });
+});
+
+describe("adding found contact details to kept ones", () => {
+  const found = { email: "hello@bakery.example", phone: "+91 40 5550 0100", website: "https://bakery.example/" };
+
+  it("adds what is missing and keeps what was typed", () => {
+    expect(addToContact({ website: "https://Bakery.example" }, found))
+      .toEqual({ website: "https://Bakery.example", email: "hello@bakery.example", phone: "+91 40 5550 0100" });
+  });
+
+  it("changes nothing when everything is already there", () => {
+    const current = { ...found, address: "12 Lake Road" };
+    expect(JSON.stringify(addToContact(current, found))).toBe(JSON.stringify(current));
+  });
+
+  it("refuses to choose when the two disagree", () => {
+    expect(addToContact({ email: "owner@bakery.example" }, found)).toBeUndefined();
   });
 });
 

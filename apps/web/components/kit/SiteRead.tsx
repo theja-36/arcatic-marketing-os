@@ -1,7 +1,7 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button, Card, Input } from "@arcatic/ui";
-import type { AnyFact, KitOp } from "@arcatic/core";
+import { addToContact, type AnyFact, type KitOp } from "@arcatic/core";
 import { api } from "@/lib/api";
 import { renderValue } from "./FactCard";
 import { TABS, type FieldDef } from "./fields";
@@ -14,6 +14,16 @@ const field = (path: string): FieldDef => FIELDS.get(path) ?? { path, label: pat
 const pageName = (url: string) => new URL(url).pathname.replace(/\/$/, "") || "home page";
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
+/** onboarding links here when a website was given, so the reader is already open */
+export const SITE_READ_HASH = "#read-website";
+
+/** What ticking a finding would store: contact details are added to when nothing disagrees. */
+function proposal(f: Finding, current: unknown) {
+  const added = f.path === "profile.contact" && current ? addToContact(current as Record<string, string>, f.value as Record<string, string>) : undefined;
+  const value = added ?? f.value;
+  return { value, unchanged: same(current, value), onlyAdds: current === undefined || added !== undefined };
+}
+
 /** The no-AI read of a website: each fact with its page, and nothing kept until it is ticked. */
 export function SiteRead({ base, defaultUrl, facts, onOps }: { base: string; defaultUrl: string | null; facts: Record<string, AnyFact>; onOps: (ops: KitOp[]) => void }) {
   const [open, setOpen] = useState(false);
@@ -24,6 +34,14 @@ export function SiteRead({ base, defaultUrl, facts, onOps }: { base: string; def
   const [result, setResult] = useState<Result>();
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [added, setAdded] = useState("");
+  const top = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (window.location.hash !== SITE_READ_HASH) return;
+    setOpen(true);
+    // centred, so the sticky header never covers the heading
+    requestAnimationFrame(() => top.current?.scrollIntoView({ block: "center" }));
+  }, []);
 
   async function read(e: React.FormEvent) {
     e.preventDefault();
@@ -34,8 +52,8 @@ export function SiteRead({ base, defaultUrl, facts, onOps }: { base: string; def
     try {
       const r = await api<Result>(`${base}/kit/read-website`, { method: "POST", body: JSON.stringify({ url, attestOwnership: attest || undefined }) });
       setResult(r);
-      // pre-tick only what fills an empty field; replacing something is always a deliberate tick
-      setPicked(new Set(r.findings.filter((f) => !facts[f.path]).map((f) => f.path)));
+      // pre-tick only what adds something; replacing something is always a deliberate tick
+      setPicked(new Set(r.findings.filter((f) => { const p = proposal(f, facts[f.path]?.value); return p.onlyAdds && !p.unchanged; }).map((f) => f.path)));
     } catch (e) {
       setErr((e as Error).message);
     } finally {
@@ -44,8 +62,8 @@ export function SiteRead({ base, defaultUrl, facts, onOps }: { base: string; def
   }
 
   function add() {
-    const chosen = result!.findings.filter((f) => picked.has(f.path) && !same(facts[f.path]?.value, f.value));
-    if (chosen.length) onOps(chosen.map((f) => ({ op: "set", path: f.path, value: f.value })));
+    const chosen = result!.findings.filter((f) => picked.has(f.path)).map((f) => ({ path: f.path, ...proposal(f, facts[f.path]?.value) })).filter((p) => !p.unchanged);
+    if (chosen.length) onOps(chosen.map((p) => ({ op: "set", path: p.path, value: p.value })));
     setResult(undefined);
     setOpen(false);
     setAdded(chosen.length ? `${chosen.length} item${chosen.length === 1 ? "" : "s"} added. Save the draft, then approve it.` : "Nothing new was added.");
@@ -61,6 +79,7 @@ export function SiteRead({ base, defaultUrl, facts, onOps }: { base: string; def
   }
 
   return (
+    <div ref={top}>
     <Card className="flex flex-col gap-3">
       <div>
         <h2 className="font-semibold">Read details from your website</h2>
@@ -94,7 +113,7 @@ export function SiteRead({ base, defaultUrl, facts, onOps }: { base: string; def
             {result.findings.map((f) => {
               const def = field(f.path);
               const current = facts[f.path]?.value;
-              const unchanged = same(current, f.value);
+              const { value, unchanged, onlyAdds } = proposal(f, current);
               return (
                 <li key={f.path} className="rounded-md border border-[var(--border)] p-3">
                   <label className="flex items-start gap-3">
@@ -102,12 +121,14 @@ export function SiteRead({ base, defaultUrl, facts, onOps }: { base: string; def
                       onChange={(e) => setPicked((p) => { const n = new Set(p); if (e.target.checked) n.add(f.path); else n.delete(f.path); return n; })} />
                     <span className="flex min-w-0 flex-1 flex-col gap-1 break-words text-sm">
                       <span className="font-medium">{def.label}</span>
-                      {renderValue(def.kind, f.value)}
+                      {renderValue(def.kind, value)}
                       <span className="text-xs text-[var(--text-muted)]">
                         Found in {f.how} · <a className="text-[var(--accent)] hover:underline" href={f.from} target="_blank" rel="noreferrer noopener">{pageName(f.from)}</a>
                       </span>
                       {unchanged && <span className="text-xs text-[var(--text-muted)]">Already in your Brand Kit.</span>}
-                      {!unchanged && current !== undefined && <span className="text-xs text-[var(--warning)]">Ticking this replaces what you have now.</span>}
+                      {!unchanged && current !== undefined && (onlyAdds
+                        ? <span className="text-xs text-[var(--text-muted)]">Adds to what you have now.</span>
+                        : <span className="text-xs text-[var(--warning)]">Ticking this replaces what you have now.</span>)}
                     </span>
                   </label>
                 </li>
@@ -118,5 +139,6 @@ export function SiteRead({ base, defaultUrl, facts, onOps }: { base: string; def
         </div>
       )}
     </Card>
+    </div>
   );
 }
