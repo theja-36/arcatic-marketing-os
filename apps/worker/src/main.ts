@@ -1,7 +1,7 @@
 import { createRequire } from "node:module";
 import { startHealthServer } from "./health.js";
 import { llmFromEnv } from "@arcatic/ai";
-import { TASK_QUEUES, sendModeFromEnv } from "@arcatic/core";
+import { botUserAgent, TASK_QUEUES, sendModeFromEnv } from "@arcatic/core";
 import { dbConfigFromEnv, getServiceClient } from "@arcatic/database";
 import { createActivities } from "@arcatic/jobs/activities";
 import { combineTracers, usageTracer, spendLimitsFromEnv, withSpendLimit } from "@arcatic/jobs/ai-usage";
@@ -48,6 +48,7 @@ async function main() {
   const firecrawl = new FirecrawlClient({
     baseUrl: process.env.FIRECRAWL_URL ?? "http://localhost:3002",
     apiKey: process.env.FIRECRAWL_API_KEY || undefined,
+    userAgent: botUserAgent(process.env.PUBLIC_SITE_URL),
   });
   const embedder = await routedEmbedder(db, process.env, embedderFromEnv());
   if (!embedder) console.warn(JSON.stringify({ level: "warn", msg: "No embedding service configured; knowledge search will be keyword-only" }));

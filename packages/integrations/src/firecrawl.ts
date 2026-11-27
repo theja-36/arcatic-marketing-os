@@ -31,8 +31,12 @@ export class FirecrawlClient {
   private readonly http: HttpClient;
   private readonly baseUrl: string;
 
-  constructor(opts: { baseUrl: string; apiKey?: string } & Partial<Pick<HttpOptions, "fetchImpl" | "timeoutMs">>) {
+  /** sent with page requests, so the sites read can tell who is asking */
+  private readonly pageHeaders: { headers: Record<string, string> } | Record<string, never>;
+
+  constructor(opts: { baseUrl: string; apiKey?: string; userAgent?: string } & Partial<Pick<HttpOptions, "fetchImpl" | "timeoutMs">>) {
     this.baseUrl = opts.baseUrl;
+    this.pageHeaders = opts.userAgent ? { headers: { "User-Agent": opts.userAgent } } : {};
     this.http = new HttpClient({
       baseUrl: `${opts.baseUrl.replace(/\/$/, "")}/v2`,
       headers: opts.apiKey ? { authorization: `Bearer ${opts.apiKey}` } : {},
@@ -43,15 +47,17 @@ export class FirecrawlClient {
   }
 
   scrape(url: string, options: ScrapeOptions = {}, signal?: AbortSignal) {
-    return this.http.request<ScrapeResult>("POST", "/scrape", { url, onlyMainContent: true, formats: ["markdown"], ...options }, { idempotent: true, signal });
+    return this.http.request<ScrapeResult>("POST", "/scrape", { url, onlyMainContent: true, formats: ["markdown"], ...options, ...this.pageHeaders }, { idempotent: true, signal });
   }
 
   map(url: string, opts: { limit?: number; search?: string } = {}) {
-    return this.http.request<{ success: boolean; links: Array<{ url: string; title?: string; description?: string } | string> }>("POST", "/map", { url, ...opts }, { idempotent: true });
+    return this.http.request<{ success: boolean; links: Array<{ url: string; title?: string; description?: string } | string> }>("POST", "/map", { url, ...opts, ...this.pageHeaders }, { idempotent: true });
   }
 
-  startCrawl(url: string, opts: { limit?: number; includePaths?: string[]; excludePaths?: string[]; scrapeOptions?: ScrapeOptions } = {}) {
-    return this.http.request<{ success: boolean; id: string; url: string }>("POST", "/crawl", { url, ...opts }, { idempotent: false });
+  /** `delay` is seconds between pages. */
+  startCrawl(url: string, opts: { limit?: number; includePaths?: string[]; excludePaths?: string[]; delay?: number; scrapeOptions?: ScrapeOptions } = {}) {
+    const body = { url, ...opts, scrapeOptions: { ...opts.scrapeOptions, ...this.pageHeaders } };
+    return this.http.request<{ success: boolean; id: string; url: string }>("POST", "/crawl", body, { idempotent: false });
   }
 
   crawlStatus(id: string) {

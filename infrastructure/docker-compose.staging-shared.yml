@@ -33,6 +33,8 @@ services:
         NEXT_PUBLIC_GOOGLE_CLIENT_ID: ${NEXT_PUBLIC_GOOGLE_CLIENT_ID:-}
         NEXT_PUBLIC_GOOGLE_API_KEY: ${NEXT_PUBLIC_GOOGLE_API_KEY:-}
         NEXT_PUBLIC_GOOGLE_APP_ID: ${NEXT_PUBLIC_GOOGLE_APP_ID:-}
+        PUBLIC_SITE_URL: ${PUBLIC_SITE_URL:-}
+        BOT_CONTACT_EMAIL: ${BOT_CONTACT_EMAIL:-}
     networks: [coolify]
     mem_limit: 512m
     memswap_limit: 512m             # never swap: the server is already swapping

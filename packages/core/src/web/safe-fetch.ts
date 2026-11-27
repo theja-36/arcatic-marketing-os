@@ -1,26 +1,41 @@
-import { AppError, assertSafeUrl, type Resolver } from "@arcatic/core";
+import { AppError } from "../errors.js";
+import { assertSafeUrl, type Resolver } from "../url-safety.js";
+import { botUserAgent } from "./bot.js";
+
+export interface SafeFetchOptions {
+  resolve: Resolver;
+  maxBytes: number;
+  /** time limit for each request */
+  timeoutMs?: number;
+  fetchImpl?: typeof fetch;
+  maxRedirects?: number;
+  accept?: string;
+  userAgent?: string;
+  /** called for each address, redirects included, before it is requested; throw to stop */
+  checkUrl?: (url: string) => void | Promise<void>;
+}
+
+export interface FetchedBytes {
+  bytes: Uint8Array;
+  finalUrl: string;
+  contentType: string | null;
+}
 
 /**
  * Fetch a user-supplied URL: SSRF check on every redirect hop, no credentials, size cap
- * enforced while streaming, overall timeout. Residual risk: DNS can change between our
+ * enforced while streaming, time limit per request. Residual risk: DNS can change between our
  * check and the connection (rebinding) — production egress also goes through a proxy that
- * blocks private ranges (docs/06).
+ * blocks private ranges (docs/06). Pages and files on other people's sites go through
+ * `createWebGuard`, which adds robots.txt and pacing.
  */
-export async function safeFetchBytes(
-  rawUrl: string,
-  opts: {
-    resolve: Resolver; maxBytes: number; timeoutMs?: number; fetchImpl?: typeof fetch; maxRedirects?: number; accept?: string;
-    /** called for each address, redirects included, before it is requested; throw to stop */
-    checkUrl?: (url: string) => void;
-  },
-): Promise<{ bytes: Uint8Array; finalUrl: string; contentType: string | null }> {
+export async function safeFetchBytes(rawUrl: string, opts: SafeFetchOptions): Promise<FetchedBytes> {
   const f = opts.fetchImpl ?? fetch;
-  const signal = AbortSignal.timeout(opts.timeoutMs ?? 15_000);
   let url = rawUrl;
   for (let hop = 0; hop <= (opts.maxRedirects ?? 3); hop++) {
     const safe = await assertSafeUrl(url, { resolve: opts.resolve });
-    opts.checkUrl?.(safe.toString());
-    const res = await f(safe.toString(), { redirect: "manual", signal, headers: { "user-agent": "ArcaticBot/1.0 (+https://arcatic.app/bot)", accept: opts.accept ?? "image/*,*/*;q=0.5" } })
+    await opts.checkUrl?.(safe.toString());
+    const signal = AbortSignal.timeout(opts.timeoutMs ?? 15_000);
+    const res = await f(safe.toString(), { redirect: "manual", signal, headers: { "user-agent": opts.userAgent ?? botUserAgent(), accept: opts.accept ?? "image/*,*/*;q=0.5" } })
       .catch((cause: unknown) => { throw new AppError("validation_failed", "Couldn't reach that address.", { cause }); });
     if (res.status >= 300 && res.status < 400) {
       const loc = res.headers.get("location");

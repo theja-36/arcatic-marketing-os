@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { buildApp } from "../src/app.js";
 import { sourceCost } from "../src/routes/knowledge.js";
-import { safeFetchBytes } from "../src/safe-fetch.js";
+import { safeFetchBytes } from "@arcatic/core";
 import type { ApiDeps, Membership } from "../src/types.js";
 
 const WS = "11111111-1111-4111-8111-111111111111";
@@ -34,6 +34,7 @@ function deps(role: Membership["role"], over: Partial<ApiDeps> = {}): ApiDeps {
     serviceDb: () => fakeDb({ data: null, error: null }),
     jobs: vi.fn(async () => { throw new Error("no temporal in tests"); }),
     resolveHost,
+    pacer: { wait: async () => {} },
     ...over,
   };
 }
@@ -114,22 +115,37 @@ describe("importing past posts from a connected account", () => {
 });
 
 describe("media URL import", () => {
+  const missing = () => new Response("no", { status: 404 });
+  /** Answers robots.txt with "no file" unless told otherwise, and everything else with `file`. */
+  const site = (file: () => Response, robots: () => Response = missing) =>
+    vi.fn(async (url: string, _init?: RequestInit) => (url.endsWith("/robots.txt") ? robots() : file()));
+  const asked = (f: ReturnType<typeof site>) => f.mock.calls.map((c) => c[0]);
+  const image = () => new Response(png(), { status: 200, headers: { "content-type": "image/png" } });
+  const importUrl = (f: ReturnType<typeof site>, url = "https://cdn.example.com/logo.png") =>
+    req(buildApp(deps("editor", { fetchImpl: f as never })), "/media/import-url", { url });
+
   it("re-checks every redirect hop (no SSRF via redirect)", async () => {
-    const fetchImpl = vi.fn(async () => new Response(null, { status: 302, headers: { location: "http://metadata.internal.test/latest" } }));
-    const res = await req(buildApp(deps("editor", { fetchImpl: fetchImpl as never })), "/media/import-url", { url: "https://cdn.example.com/logo.png" });
-    expect(res.status).toBe(422);
-    expect(fetchImpl).toHaveBeenCalledTimes(1);
+    const f = site(() => new Response(null, { status: 302, headers: { location: "http://metadata.internal.test/latest" } }));
+    expect((await importUrl(f)).status).toBe(422);
+    expect(asked(f)).toEqual(["https://cdn.example.com/robots.txt", "https://cdn.example.com/logo.png"]);
   });
   it("rejects SVG and non-images by content, not extension", async () => {
-    const svg = vi.fn(async () => new Response("<svg onload=alert(1)></svg>", { status: 200 }));
-    expect((await (await req(buildApp(deps("editor", { fetchImpl: svg as never })), "/media/import-url", { url: "https://cdn.example.com/logo.png" })).json()).error.message).toMatch(/SVG/);
-    const html = vi.fn(async () => new Response("<!doctype html><html></html>", { status: 200 }));
-    expect((await req(buildApp(deps("editor", { fetchImpl: html as never })), "/media/import-url", { url: "https://cdn.example.com/a.jpg" })).status).toBe(422);
+    const svg = site(() => new Response("<svg onload=alert(1)></svg>", { status: 200 }));
+    expect((await (await importUrl(svg)).json()).error.message).toMatch(/SVG/);
+    const html = site(() => new Response("<!doctype html><html></html>", { status: 200 }));
+    expect((await importUrl(html, "https://cdn.example.com/a.jpg")).status).toBe(422);
   });
-  it("imports a real image with its dimensions", async () => {
-    const f = vi.fn(async () => new Response(png(), { status: 200, headers: { "content-type": "image/png" } }));
-    const res = await req(buildApp(deps("editor", { fetchImpl: f as never })), "/media/import-url", { url: "https://cdn.example.com/hero.png" });
-    expect(res.status).toBe(201);
+  it("imports a real image with its dimensions, naming itself", async () => {
+    const f = site(image);
+    expect((await importUrl(f, "https://cdn.example.com/hero.png")).status).toBe(201);
+    for (const [, init] of f.mock.calls) expect((init!.headers as Record<string, string>)["user-agent"]).toBe("ArcaticBot/1.0 (+https://arcatic.vercel.app/bot)");
+  });
+  it("leaves alone a file the site's robots.txt closes to us", async () => {
+    const f = site(image, () => new Response("User-agent: ArcaticBot\nDisallow: /"));
+    const res = await importUrl(f);
+    expect(res.status).toBe(422);
+    expect((await res.json()).error.message).toMatch(/robots\.txt/);
+    expect(asked(f)).toEqual(["https://cdn.example.com/robots.txt"]);
   });
 });
 

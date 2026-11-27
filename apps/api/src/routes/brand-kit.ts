@@ -10,6 +10,7 @@ import { startCostedJob, assertProvider } from "../job-start.js";
 import { requirePermission as can } from "../middleware/workspace.js";
 import { DEFAULT_LIMITS, enforce } from "../middleware/rate-limit.js";
 import { readSite } from "../site-reader.js";
+import { webGuard } from "../web.js";
 import type { ApiDeps, AppEnv } from "../types.js";
 
 const PutOnboardingSchema = z.object({
@@ -143,7 +144,7 @@ export const brandKitRoutes = (deps: ApiDeps) => {
     enforce(c, c.get("limiter"), `site:${c.get("workspaceId")}`, (deps.rateLimits ?? DEFAULT_LIMITS).jobStarts);
     await assertSafeUrl(url, { resolve });
     await recordAttestation(c, brand.id);
-    const site = await readSite(url, { resolve, fetchImpl: deps.fetchImpl }).catch((e) => {
+    const site = await readSite(url, { resolve, guard: webGuard(deps, resolve) }).catch((e) => {
       if (e instanceof AppError) throw e;
       throw new AppError("upstream_error", "That website didn't answer.", { cause: e });
     });

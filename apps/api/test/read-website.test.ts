@@ -20,7 +20,7 @@ function setup(site: Record<string, Reply>) {
   const deps: ApiDeps = {
     corsOrigins: [], verifyJwt: async () => ({ sub: "u1" }), resolveApiKey: async () => null, resolveMembership: async () => ({ role: "owner", brandRestricted: false }),
     userDb: () => user.db, serviceDb: () => svc.db, jobs: (async () => { throw new Error("no jobs here"); }) as never,
-    resolveHost: async (h) => (h === "internal.example" ? ["10.0.0.5"] : ["93.184.216.34"]), fetchImpl,
+    resolveHost: async (h) => (h === "internal.example" ? ["10.0.0.5"] : ["93.184.216.34"]), fetchImpl, pacer: { wait: async () => {} },
   };
   const app = buildApp(deps);
   const read = async (payload: Record<string, unknown> = { attestOwnership: true }) => {

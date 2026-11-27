@@ -1,5 +1,4 @@
-import { AppError, assertSafeUrl, hostKey, robotsAllows, selectPages, scanHtml, stylesheetLinks, type Resolver, type SitePage } from "@arcatic/core";
-import { safeFetchBytes } from "./safe-fetch.js";
+import { AppError, assertSafeUrl, hostKey, selectPages, scanHtml, stylesheetLinks, type Resolver, type SitePage, type WebGuard } from "@arcatic/core";
 
 const MAX_PAGES = 5;
 const MAX_HTML = 1_500_000;
@@ -17,43 +16,27 @@ export interface SiteRead {
 /**
  * A short, polite read of a business's own website, one request at a time: robots.txt, the home
  * page, then up to four more of its pages and the home page's style sheets. Every address is
- * checked against private ranges on every redirect, and redirects may not leave the site.
+ * checked against private ranges and robots.txt on every redirect, requests are spaced out by the
+ * guard, and redirects may not leave the site.
  */
-export async function readSite(rawUrl: string, opts: { resolve: Resolver; fetchImpl?: typeof fetch; now?: () => number }): Promise<SiteRead> {
+export async function readSite(rawUrl: string, opts: { resolve: Resolver; guard: WebGuard; now?: () => number }): Promise<SiteRead> {
   const now = opts.now ?? Date.now;
   const deadline = now() + TOTAL_MS;
   const start = await assertSafeUrl(rawUrl, { resolve: opts.resolve });
   const site = hostKey(start.hostname);
   const skipped: SiteRead["skipped"] = [];
-  const robots = new Map<string, string>();
 
   const sameSite = (url: string) => {
     const host = new URL(url).hostname;
     if (hostKey(host) !== site) throw new AppError("validation_failed", `The site redirects to ${host}. Enter that address instead if it is yours.`);
   };
-  const get = (url: string, maxBytes: number, accept: string) => {
+  const within = () => {
     const left = deadline - now();
     if (left <= 0) throw new AppError("validation_failed", "The site took too long to answer.");
-    return safeFetchBytes(url, { resolve: opts.resolve, fetchImpl: opts.fetchImpl, maxBytes, timeoutMs: Math.min(PER_REQUEST_MS, left), accept, checkUrl: sameSite });
+    return { timeoutMs: Math.min(PER_REQUEST_MS, left), checkUrl: sameSite };
   };
-
-  /** robots.txt per origin. A missing file allows everything; one we can't check allows nothing. */
-  async function allowed(url: URL): Promise<boolean> {
-    let txt = robots.get(url.origin);
-    if (txt === undefined) {
-      try {
-        txt = new TextDecoder().decode((await get(`${url.origin}/robots.txt`, 200_000, "text/plain")).bytes);
-      } catch (e) {
-        const status = e instanceof AppError ? (e.details as { status?: number } | undefined)?.status : undefined;
-        if (status === undefined || status < 400 || status >= 500) {
-          throw new AppError("validation_failed", "The site's robots.txt couldn't be checked, so nothing was read. Try again later.");
-        }
-        txt = "";
-      }
-      robots.set(url.origin, txt);
-    }
-    return robotsAllows(txt, url.pathname + url.search);
-  }
+  const get = (url: string, maxBytes: number, accept: string) => opts.guard.fetchBytes(url, { ...within(), maxBytes, accept });
+  const allowed = (url: URL) => opts.guard.allowed(url, within());
 
   async function page(url: string): Promise<{ url: string; html: string }> {
     const res = await get(url, MAX_HTML, "text/html,application/xhtml+xml");

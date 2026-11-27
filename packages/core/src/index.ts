@@ -4,6 +4,7 @@ export * from "./rbac.js";
 export * from "./validation/index.js";
 export * from "./brand/index.js";
 export * from "./url-safety.js";
+export * from "./web/index.js";
 export * from "./credits.js";
 export * from "./entitlements.js";
 export * from "./schemas.js";

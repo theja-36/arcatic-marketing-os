@@ -38,6 +38,17 @@ describe("PostizClient", () => {
 });
 
 describe("FirecrawlClient", () => {
+  it("identifies itself on page requests and spaces out a crawl", async () => {
+    const f = vi.fn(async () => json(200, { success: true, id: "c1", data: {} }));
+    const c = new FirecrawlClient({ baseUrl: "http://fc:3002", userAgent: "ArcaticBot/1.0 (+https://arcatic.vercel.app/bot)", fetchImpl: f as any });
+    await c.scrape("https://example.com");
+    await c.startCrawl("https://example.com", { delay: 2, excludePaths: ["^/private"], scrapeOptions: { formats: ["markdown"] } });
+    await c.map("https://example.com", { limit: 5 });
+    const sent = (f.mock.calls as unknown as Array<[string, { body: string }]>).map(([, init]) => JSON.parse(init.body));
+    expect(sent[0].headers).toEqual({ "User-Agent": "ArcaticBot/1.0 (+https://arcatic.vercel.app/bot)" });
+    expect(sent[1]).toMatchObject({ delay: 2, excludePaths: ["^/private"], scrapeOptions: { formats: ["markdown"], headers: { "User-Agent": "ArcaticBot/1.0 (+https://arcatic.vercel.app/bot)" } } });
+    expect(sent[2]).toEqual({ url: "https://example.com", limit: 5, headers: { "User-Agent": "ArcaticBot/1.0 (+https://arcatic.vercel.app/bot)" } });
+  });
   it("posts to /v2/scrape with markdown defaults", async () => {
     const f = vi.fn().mockResolvedValue(json(200, { success: true, data: { markdown: "# Hi" } }));
     const c = new FirecrawlClient({ baseUrl: "http://fc:3002", fetchImpl: f as any });

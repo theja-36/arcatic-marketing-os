@@ -1,6 +1,6 @@
 # 03 — API Specification (v1)
 
-Base: `https://api.arcatic.app/v1` · JSON · OpenAPI generated from zod schemas (`apps/api/src/openapi.ts`).
+Base: `https://<api host>/v1` · JSON · OpenAPI generated from zod schemas (`apps/api/src/openapi.ts`).
 
 ## Conventions
 - **Auth**: `Authorization: Bearer <supabase_jwt>` **or** `Authorization: Bearer ak_live_<id>.<secret>` (workspace API key, scoped).

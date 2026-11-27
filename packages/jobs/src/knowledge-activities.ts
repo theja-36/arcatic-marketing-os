@@ -14,6 +14,7 @@ import { DoclingClient, GoogleDriveClient, ffmpeg, toPgVector, type Embedder, ty
 import { z } from "zod";
 import type { IngestSourceInput } from "./contracts.js";
 import { postizFor } from "./publishing.js";
+import { siteRules, type WebReading } from "./web.js";
 
 export interface KnowledgeDeps {
   db: Db;
@@ -23,6 +24,7 @@ export interface KnowledgeDeps {
   transcriber: Transcriber;
   embedder: Embedder | null;
   resolve?: (host: string) => Promise<string[]>;
+  web?: WebReading;
   ffmpegBin?: string;
   ffprobeBin?: string;
   encryptionKey?: string;
@@ -53,6 +55,7 @@ type SourceRow = {
 export function createKnowledgeActivities(d: KnowledgeDeps) {
   const { db } = d;
   const resolve = d.resolve ?? dns;
+  const web = d.web ?? siteRules(resolve);
 
   async function load(workspaceId: string, sourceId: string): Promise<SourceRow> {
     const r = await db.from("sources").select("*").eq("workspace_id", workspaceId).eq("id", sourceId).single();
@@ -110,6 +113,7 @@ export function createKnowledgeActivities(d: KnowledgeDeps) {
       return wrap(async () => {
         const src = await load(input.workspaceId, input.sourceId);
         const safe = await assertSafeUrl(src.url ?? "", { resolve });
+        await web().beforeRead(safe);
         const res = await d.firecrawl.scrape(safe.toString(), { formats: ["markdown"], onlyMainContent: true, timeout: 60_000 }, Context.current().cancellationSignal);
         if (!res.success || !res.data?.markdown) throw new AppError("upstream_error", `Could not read ${src.url}: ${res.error ?? "empty page"}`, { retryable: true });
         const meta = res.data.metadata ?? {};
@@ -124,8 +128,10 @@ export function createKnowledgeActivities(d: KnowledgeDeps) {
         if (typeof src.metadata.crawl_id === "string") return { crawlId: src.metadata.crawl_id };   // idempotent on retry
         const safe = await assertSafeUrl(src.url ?? "", { resolve });
         const o = src.crawl_options as { limit?: number; includePaths?: string[]; excludePaths?: string[] };
+        // the crawler matches robots.txt under its own name, so our closed paths and delay go with the request
+        const rules = await web().beforeRead(safe);
         const r = await d.firecrawl.startCrawl(safe.toString(), {
-          limit: o.limit ?? 25, includePaths: o.includePaths, excludePaths: o.excludePaths,
+          limit: o.limit ?? 25, includePaths: o.includePaths, excludePaths: [...(o.excludePaths ?? []), ...rules.excludePaths], delay: rules.delaySeconds,
           scrapeOptions: { formats: ["markdown"], onlyMainContent: true },
         });
         await patch(src.id, { parser: "firecrawl", metadata: { ...src.metadata, crawl_id: r.id } });

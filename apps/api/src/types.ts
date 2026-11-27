@@ -1,5 +1,5 @@
 import type { RateLimiter, RateLimits } from "./middleware/rate-limit.js";
-import type { Permission, Role } from "@arcatic/core";
+import type { HostPacer, Permission, Role } from "@arcatic/core";
 import type { Db } from "@arcatic/database";
 import type { Embedder } from "@arcatic/integrations";
 import type { JobStarter } from "@arcatic/jobs";
@@ -40,6 +40,8 @@ export interface ApiDeps {
   embedder?: Embedder | null;
   /** outbound fetch for URL imports (injectable for tests) */
   fetchImpl?: typeof fetch;
+  /** spacing between requests to other people's sites; the process-wide one when left out */
+  pacer?: HostPacer;
   encryptionKey?: string;
   corsOrigins: string[];
   /** PUBLISH_MODE, shown to people before they schedule; the worker is what enforces it */

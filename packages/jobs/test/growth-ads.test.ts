@@ -1,4 +1,5 @@
 import { compileBrandContext, docFrom, emptyKit } from "@arcatic/core";
+import { AppError } from "@arcatic/core";
 import { encryptSecret } from "@arcatic/database";
 import type { LlmProvider } from "@arcatic/ai";
 import type { AdsSyncClient, FirecrawlClient } from "@arcatic/integrations";
@@ -178,16 +179,30 @@ describe("SEO research", () => {
     const m = await seed();
     m.tables.competitors!.push({ id: "c1", workspace_id: WS, brand_id: BRAND, name: "Rival", url: "https://rival.example", status: "new" });
     const scraped: string[] = [];
+    const asked: string[] = [];
     const firecrawl = {
       map: async () => ({ links: ["https://rival.example/pricing", "https://elsewhere.example/x"] }),
       scrape: async (url: string) => { scraped.push(url); return { success: true, data: { markdown: "Tiffins from ₹99 a day. Pune's favourite lunch box.", metadata: { title: "Rival" } } }; },
     } as unknown as FirecrawlClient;
     const model = llm(() => ({ positioning: "Cheap lunches", audiences: [], topics: [{ topic: "Pricing", page_ids: ["p1"] }], offers: ["₹99/day"], claims: [{ quote: "Pune's favourite lunch box", page_id: "p1" }, { quote: "Award winning", page_id: "p1" }], gaps: [] }));
-    const acts = createSeoActivities({ db: m.db, llm: model.p, firecrawl, resolve: async () => ["93.184.216.34"] });
+    const web = () => ({ beforeRead: async (u: URL) => { asked.push(u.toString()); return { delaySeconds: 1, excludePaths: [] }; } });
+    const acts = createSeoActivities({ db: m.db, llm: model.p, firecrawl, resolve: async () => ["93.184.216.34"], web });
     const r = await acts.competitorResearch({ jobId: "j", workspaceId: WS, brandId: BRAND, competitorId: "c1", chargeCredits: 3 });
     expect(scraped.every((u) => u.startsWith("https://rival.example"))).toBe(true);
+    expect(asked).toEqual(["https://rival.example/", ...scraped]);   // robots.txt and pacing come before every read
     expect(r.claims).toBe(1);
     expect(m.tables.competitors![0]).toMatchObject({ status: "ready", analysis: { claims: [{ text: "Pune's favourite lunch box" }] } });
+  });
+
+  it("asks the crawler for nothing when the site closes itself to us", async () => {
+    const m = await seed();
+    m.tables.competitors!.push({ id: "c2", workspace_id: WS, brand_id: BRAND, name: "Rival", url: "https://rival.example", status: "new" });
+    const touched: string[] = [];
+    const firecrawl = { map: async () => (touched.push("map"), { links: [] }), scrape: async () => (touched.push("scrape"), { success: false }) } as unknown as FirecrawlClient;
+    const web = () => ({ beforeRead: async () => { throw new AppError("validation_failed", "The site's robots.txt asks automated readers not to open that page."); } });
+    const acts = createSeoActivities({ db: m.db, llm: llm(() => ({})).p, firecrawl, resolve: async () => ["93.184.216.34"], web });
+    await expect(acts.competitorResearch({ jobId: "j", workspaceId: WS, brandId: BRAND, competitorId: "c2", chargeCredits: 3 })).rejects.toThrow(/robots\.txt/);
+    expect(touched).toEqual([]);
   });
 
   it("prepares an SEO article child job once (blog.article@2 with the researched outline)", async () => {

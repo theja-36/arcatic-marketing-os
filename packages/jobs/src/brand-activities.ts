@@ -9,12 +9,14 @@ import {
 import { jobsRepo, type Db } from "@arcatic/database";
 import type { FirecrawlClient } from "@arcatic/integrations";
 import type { BrandAnalysisInput, BrandAnalysisResult, ScrapedPageRef } from "./contracts.js";
+import { siteRules, type WebReading } from "./web.js";
 
 export interface BrandActivityDeps {
   db: Db;
   llm: LlmProvider;
   firecrawl: FirecrawlClient;
   resolve?: (host: string) => Promise<string[]>;
+  web?: WebReading;
   newId?: () => string;
 }
 
@@ -43,12 +45,13 @@ export async function loadLatestKit(db: Db, workspaceId: string, brandId: string
   return { kit: emptyKit(brandId, b.data.name as string, (b.data.languages as string[]) ?? ["en"]), version: 0 };
 }
 
-export function createBrandActivities({ db, llm, firecrawl, resolve = dnsResolve, newId = () => crypto.randomUUID().slice(0, 8) }: BrandActivityDeps) {
+export function createBrandActivities({ db, llm, firecrawl, resolve = dnsResolve, web = siteRules(resolve), newId = () => crypto.randomUUID().slice(0, 8) }: BrandActivityDeps) {
   return {
     /** SSRF-checked site map → deterministic page selection. Falls back to the home page alone. */
     async discoverPages(input: BrandAnalysisInput): Promise<SelectedPage[]> {
       return wrap(async () => {
         const seed = await assertSafeUrl(input.url, { resolve });
+        await web().beforeRead(seed);
         let links: Array<{ url: string; title?: string }> = [];
         try {
           const m = await firecrawl.map(seed.toString(), { limit: 300 });
@@ -72,6 +75,7 @@ export function createBrandActivities({ db, llm, firecrawl, resolve = dnsResolve
         if (isHome) formats.push("rawHtml");
         if (isHome && input.useFirecrawlBranding) formats.push({ type: "branding" });
         Context.current().heartbeat({ url: page.url });
+        await web().beforeRead(safe);
         const res = await firecrawl.scrape(safe.toString(), { formats: formats as never, onlyMainContent: !isHome, timeout: 60_000 }, Context.current().cancellationSignal);
         if (!res.success || !res.data?.markdown) throw new AppError("upstream_error", `Could not read ${page.url}: ${res.error ?? "empty page"}`, { retryable: true });
 

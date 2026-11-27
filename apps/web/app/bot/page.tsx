@@ -1,0 +1,57 @@
+import { botUserAgent, MAX_CRAWL_DELAY_S, publicSiteUrl } from "@arcatic/core";
+
+export const metadata = { title: "ArcaticBot · Arcatic", description: "What ArcaticBot reads, how it behaves and how to keep it off your site." };
+
+/**
+ * The address in ArcaticBot's user agent. Public, and needs no database or session.
+ * Everything said here must stay true of packages/core/src/web: change them together.
+ */
+export default function BotPage() {
+  const agent = botUserAgent(process.env.PUBLIC_SITE_URL);
+  const home = publicSiteUrl(process.env.PUBLIC_SITE_URL);
+  const contact = process.env.BOT_CONTACT_EMAIL?.trim();
+  const heading = "mt-8 text-base font-semibold";
+  const text = "mt-2 text-sm leading-relaxed text-[var(--text-muted)]";
+  const code = "mt-2 whitespace-pre-wrap break-words rounded-[var(--radius)] bg-[var(--surface)] p-3 text-xs";
+
+  return (
+    <main id="main" className="mx-auto max-w-2xl px-4 py-10">
+      <h1 className="text-2xl font-semibold">ArcaticBot</h1>
+      <p className={text}>ArcaticBot is how Arcatic Marketing OS reads public web pages for the people who use it. It identifies itself with this user agent:</p>
+      <pre className={code}>{agent}</pre>
+
+      <h2 className={heading}>What it reads</h2>
+      <p className={text}>Only addresses that someone using Arcatic asks it to read:</p>
+      <ul className={`${text} list-disc pl-5`}>
+        <li>their own website, to draft a description of their business;</li>
+        <li>a page or site they add as reference material, which they can ask to have read again on a schedule;</li>
+        <li>a competitor's public pages that they ask it to analyse;</li>
+        <li>an image they add to their media library by its address.</li>
+      </ul>
+      <p className={text}>It does not sign in, send cookies or passwords, fill in forms or search the web on its own. What it reads is kept for the account that asked for it.</p>
+
+      <h2 className={heading}>robots.txt</h2>
+      <p className={text}>
+        Your robots.txt is checked before anything is read. The rules for <code>ArcaticBot</code> apply, or the rules for <code>*</code> when there are none for it.
+        A missing file means the site may be read. If the file can't be checked, because the server fails or asks us to slow down, nothing is read.
+      </p>
+
+      <h2 className={heading}>How fast it goes</h2>
+      <p className={text}>
+        It leaves at least one second between the pages it reads from one site, and follows a <code>Crawl-delay</code> of up to {MAX_CRAWL_DELAY_S} seconds.
+        If you ask for a longer delay than that, it reads nothing.
+      </p>
+
+      <h2 className={heading}>Keeping it off your site</h2>
+      <p className={text}>Add this to the robots.txt of your site:</p>
+      <pre className={code}>{"User-agent: ArcaticBot\nDisallow: /"}</pre>
+      <p className={text}>To close only part of the site, name that path instead of <code>/</code>.</p>
+
+      <h2 className={heading}>Contact</h2>
+      {contact
+        ? <p className={text}>Questions, complaints or a request to stop: <a className="underline" href={`mailto:${contact}`}>{contact}</a></p>
+        : <p className={text}>A contact address has not been published yet. The robots.txt rule above works without one.</p>}
+      <p className={text}>This page is at <a className="underline" href={`${home}/bot`}>{home}/bot</a>.</p>
+    </main>
+  );
+}

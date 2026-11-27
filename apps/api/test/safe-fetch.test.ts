@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { safeFetchBytes } from "../src/safe-fetch.js";
+import { safeFetchBytes } from "@arcatic/core";
 
 const resolve = async () => ["93.184.216.34"];
 

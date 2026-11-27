@@ -5,6 +5,8 @@ import { NextResponse, type NextRequest } from "next/server";
 
 /** Refreshes the Supabase session cookie and gates app routes. */
 export async function middleware(req: NextRequest) {
+  // the page named in ArcaticBot's user agent: public, and served without asking the database anything
+  if (req.nextUrl.pathname === "/bot") return NextResponse.next();
   let res = NextResponse.next({ request: req });
   const sb = createServerClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, (process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY)!, {
     cookies: {

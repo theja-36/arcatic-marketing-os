@@ -11,13 +11,14 @@ import type { CompetitorResearchInput, GenerateContentInput, KeywordResearchInpu
 import { readSecret, resolveDns } from "./publishing.js";
 import { retrieveForGeneration } from "./retrieval.js";
 import { buildSeoReport } from "./seo-report.js";
+import { siteRules, type WebReading } from "./web.js";
 
 /**
  * SEO / AEO research. Competitor pages are fetched through Firecrawl (SSRF-checked, own-site
  * only per competitor); keyword numbers come only from Google Keyword Planner via the ads-sync
  * sidecar when an Ads account is connected, otherwise keywords are AI suggestions without numbers.
  */
-export interface SeoDeps { db: Db; llm: LlmProvider; firecrawl: FirecrawlClient; embedder?: Embedder | null; ads?: AdsSyncClient | null; encryptionKey?: string; resolve?: (h: string) => Promise<string[]> }
+export interface SeoDeps { db: Db; llm: LlmProvider; firecrawl: FirecrawlClient; embedder?: Embedder | null; ads?: AdsSyncClient | null; encryptionKey?: string; resolve?: (h: string) => Promise<string[]>; web?: WebReading }
 
 async function wrap<T>(fn: () => Promise<T>): Promise<T> {
   try {
@@ -30,7 +31,7 @@ async function wrap<T>(fn: () => Promise<T>): Promise<T> {
 
 const PAGE_CHARS = 12_000;
 
-export function createSeoActivities({ db, llm, firecrawl, embedder = null, ads = null, encryptionKey, resolve = resolveDns }: SeoDeps) {
+export function createSeoActivities({ db, llm, firecrawl, embedder = null, ads = null, encryptionKey, resolve = resolveDns, web = siteRules(resolve) }: SeoDeps) {
   const one = async <T>(q: PromiseLike<{ data: unknown; error: { message: string; code?: string } | null }>): Promise<T> => {
     const r = await q;
     if (r.error) throw fromDbError(r.error as never);
@@ -43,6 +44,7 @@ export function createSeoActivities({ db, llm, firecrawl, embedder = null, ads =
         const c = await one<{ id: string; name: string; url: string; brand_id: string; workspace_id: string }>(db.from("competitors").select("id, name, url, brand_id, workspace_id").eq("id", input.competitorId).eq("workspace_id", input.workspaceId).single());
         await one(db.from("competitors").update({ status: "analyzing", generation_job_id: input.jobId, error: null }).eq("id", c.id));
         const seed = await assertSafeUrl(c.url, { resolve });
+        await web().beforeRead(seed);
         let links: Array<{ url: string; title?: string }> = [];
         try {
           const m = await firecrawl.map(seed.toString(), { limit: 200 });
@@ -55,6 +57,7 @@ export function createSeoActivities({ db, llm, firecrawl, embedder = null, ads =
           try {
             const safe = await assertSafeUrl(p.url, { resolve });
             if (hostKey(safe.hostname) !== hostKey(seed.hostname)) continue;
+            await web().beforeRead(safe);
             const res = await firecrawl.scrape(safe.toString(), { formats: ["markdown"], onlyMainContent: true, timeout: 60_000 }, Context.current().cancellationSignal);
             if (res.success && res.data?.markdown) {
               const meta = (res.data.metadata ?? {}) as Record<string, unknown>;

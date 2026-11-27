@@ -267,7 +267,11 @@ Not done: no browser look at the new notices beyond the strategy screen; no real
   - Needs you: approval before migration `0034` goes to demo or staging; to verify it, a service account with Viewer access to a GA4 property (you add the key yourself in Settings → Channels).
 
 **Image by URL (43)** ([evidence](evidence/local-programme/image-by-url-20261127.md)): you approved importing one real public image; 43 is now V (local). The image was deleted afterwards. Counts: V 105, U 13, P 2, M 2, B 63.
-  - For you to check: the app introduces itself to other sites as `ArcaticBot/1.0 (+https://arcatic.app/bot)`. If `arcatic.app` is not your domain, that address should change before launch.
+  - The address in the old user agent was not your domain; replaced (next entry).
+
+**ArcaticBot identity and manners** ([evidence](evidence/local-programme/bot-identity-20261127.md)): the app now reads other sites as `ArcaticBot/1.0 (+https://arcatic.vercel.app/bot)`, set by `PUBLIC_SITE_URL`. Every read, including image import and the crawler jobs, checks `robots.txt` first and is paced (1 s per site, `Crawl-delay` up to 10 s). A public `/bot` page was added to the web app. **Not deployed**; no status or count changed. Tests: web 39, integrations 47, ai 73, core 392, api 306, jobs 132 + 1 skipped, database 10.
+  - Needs you: nothing is served at `arcatic.vercel.app` yet, and the name is not reserved for you; a contact address for the page (`BOT_CONTACT_EMAIL`); approval to deploy.
+  - Not re-checked: 43's import from a real address was run before the `robots.txt` check was added.
 
 Next: finish the AI items still open (guided screens, brief, document editing) once the daily limit resets.
 

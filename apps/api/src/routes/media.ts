@@ -11,7 +11,7 @@ import { body, check, idempotencyKey, ok, parse } from "../http.js";
 import { startCostedJob } from "../job-start.js";
 import { encryptSecret } from "@arcatic/database";
 import { requirePermission as can } from "../middleware/workspace.js";
-import { safeFetchBytes } from "../safe-fetch.js";
+import { webGuard } from "../web.js";
 import type { ApiDeps, AppEnv } from "../types.js";
 
 const MAX_IMAGE_IMPORT = 20 * 1024 * 1024;
@@ -194,7 +194,7 @@ export const mediaRoutes = (deps: ApiDeps) => {
     const input = await body(c, ImportImageUrlSchema);
     const ws = c.get("workspaceId");
     if (input.brandId) check(await c.get("db").from("brands").select("id").eq("workspace_id", ws).eq("id", input.brandId).single());
-    const fetched = await safeFetchBytes(input.url, { resolve, maxBytes: MAX_IMAGE_IMPORT, fetchImpl: deps.fetchImpl });
+    const fetched = await webGuard(deps, resolve).fetchBytes(input.url, { maxBytes: MAX_IMAGE_IMPORT });
     const sniff = sniffFile(fetched.bytes, new URL(fetched.finalUrl).pathname);
     if (!IMAGE_KINDS.has(sniff.kind)) throw new AppError("validation_failed", sniff.kind === "svg" ? "SVG images aren't accepted." : "That URL isn't a PNG, JPEG, GIF or WebP image.");
     const dims = imageDimensions(fetched.bytes);
