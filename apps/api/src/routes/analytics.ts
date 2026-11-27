@@ -2,7 +2,7 @@ import {
   AppError, assertSafeUrl, compareWindows, dayList, dayRange, fromDbError, interactions, isoDay, periodRange, rankPosts, seen,
   type MetricValues, type Period, type PostFacts,
 } from "@arcatic/core";
-import { MatomoClient } from "@arcatic/integrations";
+import { GoogleAnalyticsClient, MatomoClient, parseServiceAccountKey } from "@arcatic/integrations";
 import { qualitySummary } from "@arcatic/jobs/analytics-activities";
 import { storeSecret } from "@arcatic/jobs/publishing";
 import { Hono, type Context } from "hono";
@@ -54,7 +54,7 @@ export const analyticsRoutes = (deps: ApiDeps) => {
     return c.json({ data: rows, adsSyncAvailable: !!deps.ads });
   });
 
-  async function saveConnection(c: Context<AppEnv>, row: { provider: string; brand_id: string | null; base_url?: string | null; account_ref: string; display_name: string; settings?: Record<string, unknown> }, purpose: "matomo_token" | "google_ads_refresh_token" | "meta_access_token", secret: string) {
+  async function saveConnection(c: Context<AppEnv>, row: { provider: string; brand_id: string | null; base_url?: string | null; account_ref: string; display_name: string; settings?: Record<string, unknown> }, purpose: "matomo_token" | "google_ads_refresh_token" | "meta_access_token" | "google_analytics_key", secret: string) {
     if (row.brand_id) check(await c.get("db").from("brands").select("id").eq("workspace_id", ws(c)).eq("id", row.brand_id).single());
     const secretId = await storeSecret(svc(), { workspaceId: ws(c), purpose, plaintext: secret, actor: actor(c), key: deps.encryptionKey });
     const prior = maybe(await svc().from("analytics_connections").select("id, secret_id").eq("workspace_id", ws(c)).eq("provider", row.provider).eq("account_ref", row.account_ref).maybeSingle()) as { id: string; secret_id: string | null } | null;
@@ -77,6 +77,22 @@ export const analyticsRoutes = (deps: ApiDeps) => {
       throw new AppError("validation_failed", `Matomo didn't accept these details: ${(e as Error).message}`);
     }
     return c.json(await saveConnection(c, { provider: "matomo", brand_id: i.brandId ?? null, base_url: baseUrl, account_ref: i.siteId, display_name: `${url.host} · site ${i.siteId}` }, "matomo_token", i.token), 201);
+  });
+
+  r.put("/analytics/connections/google-analytics", can("channel.manage"), async (c) => {
+    const i = await body(c, z.object({
+      propertyId: z.string().trim().regex(/^\d{5,15}$/, "Use the numeric property ID (Admin → Property settings), not the G- measurement ID."),
+      serviceAccountKey: z.string().trim().min(1).max(10_000), brandId: z.uuid().nullable().optional(),
+    }));
+    const key = parseServiceAccountKey(i.serviceAccountKey);
+    const today = isoDay(new Date());
+    try {
+      await new GoogleAnalyticsClient({ key, propertyId: i.propertyId, fetchImpl: deps.fetchImpl }).daily(today, today);
+    } catch (e) {
+      throw new AppError("validation_failed", `${(e as Error).message} Check that ${key.client_email} is a Viewer on property ${i.propertyId}.`);
+    }
+    const row = await saveConnection(c, { provider: "google_analytics", brand_id: i.brandId ?? null, account_ref: i.propertyId, display_name: `Property ${i.propertyId}`, settings: { serviceAccount: key.client_email } }, "google_analytics_key", JSON.stringify(key));
+    return c.json(row, 201);
   });
 
   r.put("/analytics/connections/google-ads", can("channel.manage"), async (c) => {
@@ -196,6 +212,7 @@ export const analyticsRoutes = (deps: ApiDeps) => {
       followers: [...followers.entries()].map(([key, f]) => ({ accountId: key.replace("account:", ""), start: f.first, end: f.last, change: f.first != null && f.last != null ? f.last - f.first : null })),
       series, trends, top: ranked.top.map(brief), bottom: ranked.bottom.map(brief), ranked: ranked.eligible,
       notes: [
+        ...(new Set(siteCur.map((r) => r.metric_key)).size > 1 ? ["Website figures add up every connected website source. If two of them track the same site, each visit is counted twice."] : []),
         "Post totals are lifetime figures (latest snapshot) for posts published in this period; daily views by date are not available from every platform.",
         "“Seen” is impressions where the platform reports them, otherwise views, otherwise reach.",
       ],

@@ -10,7 +10,7 @@ import { MauticClient, PostizClient, WordpressClient } from "@arcatic/integratio
  * Shared by apps/api (connect, validate, schedule) and the worker (publish).
  * Secrets: integration_secrets rows, AES-GCM envelope bound to `${workspaceId}:${purpose}`.
  */
-export type SecretPurpose = "postiz_api_key" | "wordpress_app_password" | "mautic_password" | "matomo_token" | "google_ads_refresh_token" | "meta_access_token";
+export type SecretPurpose = "postiz_api_key" | "wordpress_app_password" | "mautic_password" | "matomo_token" | "google_ads_refresh_token" | "meta_access_token" | "google_analytics_key";
 
 export const resolveDns = async (h: string) => (await lookup(h, { all: true })).map((a) => a.address);
 

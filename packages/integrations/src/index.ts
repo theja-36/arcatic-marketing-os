@@ -19,3 +19,4 @@ export * from "./ads-sync.js";
 export * from "./lago.js";
 export * from "./push.js";
 export * from "./email.js";
+export * from "./google-analytics.js";

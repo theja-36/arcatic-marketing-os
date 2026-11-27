@@ -1,5 +1,6 @@
+import { createVerify, generateKeyPairSync } from "node:crypto";
 import { describe, expect, it } from "vitest";
-import { LangfuseClient, LangfuseTracer, MatomoClient, MauticClient, traceIdForJob } from "../src/index.js";
+import { GoogleAnalyticsClient, LangfuseClient, LangfuseTracer, MatomoClient, MauticClient, parseServiceAccountKey, traceIdForJob } from "../src/index.js";
 
 type Call = { url: string; init: RequestInit };
 const recorder = (respond: (url: string) => Response) => {
@@ -66,5 +67,54 @@ describe("Mautic email stats", () => {
     expect(s).toEqual({ sent: 500, opens: 210, failed: 3, clicks: 14, uniqueClicks: 11 });
     const failedUrl = r.calls.find((c) => c.url.includes("email_stats"))!.url;
     expect(decodeURIComponent(failedUrl)).toContain("where[1][col]=is_failed&where[1][expr]=eq&where[1][val]=1");
+  });
+});
+
+const rsa = generateKeyPairSync("rsa", { modulusLength: 2048, publicKeyEncoding: { type: "spki", format: "pem" }, privateKeyEncoding: { type: "pkcs8", format: "pem" } });
+const keyJson = (over: Record<string, unknown> = {}) => JSON.stringify({ type: "service_account", client_email: "reader@check.iam.gserviceaccount.com", private_key: rsa.privateKey, private_key_id: "kid1", token_uri: "https://evil.example.com/token", ...over });
+const report = (dims: string[], rows: Array<[string[], number[]]>) => new Response(JSON.stringify({ rowCount: rows.length, metadata: { currencyCode: "INR" }, rows: rows.map(([d, m]) => ({ dimensionValues: d.map((value) => ({ value })), metricValues: m.map((v) => ({ value: String(v) })) })) }));
+
+describe("GoogleAnalyticsClient", () => {
+  const ga = (respond: (url: string) => Response) => {
+    const rec = recorder((url) => (url.includes("oauth2.googleapis.com") ? new Response(JSON.stringify({ access_token: "at-1", expires_in: 3600 })) : respond(url)));
+    return { ...rec, client: new GoogleAnalyticsClient({ key: parseServiceAccountKey(keyJson()), propertyId: "123456789", fetchImpl: rec.fetchImpl, now: () => new Date("2026-11-27T00:00:00Z") }) };
+  };
+
+  it("signs in as the service account at Google only, then reads one row per day", async () => {
+    const t = ga(() => report(["date"], [[["20261126"], [40, 31, 25, 2, 199.5, 90]]]));
+    const r = await t.client.daily("2026-10-28", "2026-11-27");
+    expect(r).toEqual({ currency: "INR", rows: [{ date: "2026-11-26", sessions: 40, totalUsers: 31, engagedSessions: 25, keyEvents: 2, totalRevenue: 199.5, screenPageViews: 90 }] });
+
+    expect(t.calls[0]!.url).toBe("https://oauth2.googleapis.com/token");   // not the key file's token_uri
+    const form = new URLSearchParams(String(t.calls[0]!.init.body));
+    expect(form.get("grant_type")).toBe("urn:ietf:params:oauth:grant-type:jwt-bearer");
+    const [h, c, sig] = form.get("assertion")!.split(".") as [string, string, string];
+    expect(JSON.parse(Buffer.from(h, "base64url").toString())).toEqual({ alg: "RS256", typ: "JWT", kid: "kid1" });
+    expect(JSON.parse(Buffer.from(c, "base64url").toString())).toEqual({ iss: "reader@check.iam.gserviceaccount.com", scope: "https://www.googleapis.com/auth/analytics.readonly", aud: "https://oauth2.googleapis.com/token", iat: 1795737600, exp: 1795741200 });
+    expect(createVerify("RSA-SHA256").update(`${h}.${c}`).verify(rsa.publicKey, sig, "base64url")).toBe(true);
+
+    expect(t.calls[1]!.url).toBe("https://analyticsdata.googleapis.com/v1beta/properties/123456789:runReport");
+    expect(t.calls[1]!.init).toMatchObject({ method: "POST", redirect: "error" });
+    expect((t.calls[1]!.init.headers as Record<string, string>).authorization).toBe("Bearer at-1");
+    expect(JSON.parse(String(t.calls[1]!.init.body))).toMatchObject({ dateRanges: [{ startDate: "2026-10-28", endDate: "2026-11-27" }], dimensions: [{ name: "date" }], metrics: [{ name: "sessions" }, { name: "totalUsers" }, { name: "engagedSessions" }, { name: "keyEvents" }, { name: "totalRevenue" }, { name: "screenPageViews" }] });
+  });
+
+  it("reads named campaigns only, signing in once", async () => {
+    const t = ga(() => report(["date", "sessionCampaignName"], [[["20261126", "monsoon"], [12, 1, 50]], [["20261126", "(direct)"], [9, 0, 0]], [["20261126", "(not set)"], [3, 0, 0]]]));
+    await t.client.campaigns("2026-11-26", "2026-11-26");
+    const r = await t.client.campaigns("2026-11-26", "2026-11-26");
+    expect(r.rows).toEqual([{ date: "2026-11-26", campaign: "monsoon", sessions: 12, keyEvents: 1, totalRevenue: 50 }]);
+    expect(t.calls.filter((c) => c.url.includes("oauth2"))).toHaveLength(1);
+  });
+
+  it("passes on Google's reason when access is refused", async () => {
+    const t = ga(() => new Response(JSON.stringify({ error: { code: 403, message: "User does not have sufficient permissions for this property.", status: "PERMISSION_DENIED" } }), { status: 403 }));
+    await expect(t.client.daily("2026-11-26", "2026-11-26")).rejects.toMatchObject({ message: "Google Analytics: User does not have sufficient permissions for this property.", retryable: false });
+  });
+
+  it("refuses anything that isn't a service account key", () => {
+    expect(() => parseServiceAccountKey("not json")).toThrow(/service account key/);
+    expect(() => parseServiceAccountKey(keyJson({ type: "authorized_user" }))).toThrow(/service account key/);
+    expect(() => parseServiceAccountKey(keyJson({ private_key: "not a key" }))).toThrow(/service account key/);
   });
 });

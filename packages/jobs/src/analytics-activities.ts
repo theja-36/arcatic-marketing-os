@@ -5,7 +5,7 @@ import {
   type ContentDoc, type InsightDraft, type MetricValues, type PostFacts, type QualityRow,
 } from "@arcatic/core";
 import type { Db } from "@arcatic/database";
-import { AdsSyncClient, MatomoClient, type LangfuseClient, type PostizClient } from "@arcatic/integrations";
+import { AdsSyncClient, GoogleAnalyticsClient, MatomoClient, parseServiceAccountKey, type LangfuseClient, type PostizClient } from "@arcatic/integrations";
 import { traceIdForJob } from "@arcatic/integrations";
 import { mauticFor, postizFor, readSecret, resolveDns } from "./publishing.js";
 
@@ -47,7 +47,7 @@ export function createAnalyticsActivities(deps: AnalyticsDeps) {
   const postiz = (ws: string) => (deps.postiz ? deps.postiz(ws) : postizFor(db, ws, { key: deps.encryptionKey, fetchImpl: deps.fetchImpl }));
 
   /** Records the run; a skipped or failed source never fails the whole sync. */
-  async function run(workspaceId: string, source: string, fn: () => Promise<number | null>): Promise<SyncResult> {
+  async function run(workspaceId: string, source: string, fn: () => Promise<number | null>, connectionId?: string): Promise<SyncResult> {
     const started = await q<{ id: string }>(db.from("analytics_sync_runs").insert({ workspace_id: workspaceId, source }).select("id").single());
     try {
       const rows = await fn();
@@ -57,6 +57,8 @@ export function createAnalyticsActivities(deps: AnalyticsDeps) {
     } catch (e) {
       const error = (e instanceof Error ? e.message : String(e)).slice(0, 500);
       await q(db.from("analytics_sync_runs").update({ status: "failed", error, finished_at: new Date().toISOString() }).eq("id", started.id));
+      // shown beside the source in Settings; cleared by the next successful sync
+      if (connectionId) await q(db.from("analytics_connections").update({ last_error: error }).eq("id", connectionId));
       return { source, status: "failed", rows: 0, error };
     }
   }
@@ -142,7 +144,7 @@ export function createAnalyticsActivities(deps: AnalyticsDeps) {
       });
     },
 
-    /** Matomo: daily visits/conversions and utm_campaign rows (matched to Arcatic campaigns by slug). */
+    /** Matomo and Google Analytics: daily visits/conversions and utm_campaign rows (matched to Arcatic campaigns by slug). */
     async syncSiteMetrics(a: { workspaceId: string }): Promise<SyncResult[]> {
       const conns = await q<Array<{ id: string; brand_id: string | null; base_url: string; account_ref: string; secret_id: string | null }>>(db.from("analytics_connections").select("id, brand_id, base_url, account_ref, secret_id").eq("workspace_id", a.workspaceId).eq("provider", "matomo").eq("status", "active"));
       const campaigns = await q<Array<{ id: string; brand_id: string; name: string }>>(db.from("campaigns").select("id, brand_id, name").eq("workspace_id", a.workspaceId));
@@ -174,7 +176,37 @@ export function createAnalyticsActivities(deps: AnalyticsDeps) {
           }
           await q(db.from("analytics_connections").update({ last_synced_at: new Date().toISOString(), last_error: null, status: "active" }).eq("id", c.id));
           return upsert(rows);
-        }));
+        }, c.id));
+      }
+
+      const ga = await q<Array<{ id: string; brand_id: string | null; account_ref: string; secret_id: string | null }>>(db.from("analytics_connections").select("id, brand_id, account_ref, secret_id").eq("workspace_id", a.workspaceId).eq("provider", "google_analytics").eq("status", "active"));
+      for (const c of ga) {
+        results.push(await run(a.workspaceId, `google_analytics:${c.account_ref}`, async () => {
+          const key = parseServiceAccountKey(await readSecret(db, { workspaceId: a.workspaceId, secretId: c.secret_id, purpose: "google_analytics_key", key: deps.encryptionKey }));
+          const client = new GoogleAnalyticsClient({ key, propertyId: c.account_ref, fetchImpl: deps.fetchImpl });
+          const site = await client.daily(from, to);
+          const camps = await client.campaigns(from, to);
+          const minor = (v: number) => Math.round(v * 100);
+          const rows: Row[] = site.rows.map((d) => ({
+            workspace_id: a.workspaceId, brand_id: c.brand_id, channel: "website", kind: "site", source: "google_analytics", metric_key: `site:${c.id}`, metric_date: d.date,
+            visits: d.sessions, visitors: d.totalUsers, bounces: Math.max(0, d.sessions - d.engagedSessions), conversions: d.keyEvents, conversion_value_minor: minor(d.totalRevenue),
+            extra: { actions: d.screenPageViews, currency: site.currency },
+          }));
+          // one row per label and day, whatever the capitals
+          const byLabel = new Map<string, Row>();
+          for (const r of camps.rows) {
+            const match = bySlug.get(utmCampaign(r.campaign));
+            const metric_key = `utm:${c.id}:${r.campaign.toLowerCase().slice(0, 120)}`;
+            const prior = byLabel.get(`${metric_key}|${r.date}`);
+            byLabel.set(`${metric_key}|${r.date}`, {
+              workspace_id: a.workspaceId, brand_id: match?.brand_id ?? c.brand_id, campaign_id: match?.id ?? null, channel: "website", kind: "utm", source: "google_analytics",
+              metric_key, metric_date: r.date, visits: r.sessions + Number(prior?.visits ?? 0), conversions: r.keyEvents + Number(prior?.conversions ?? 0),
+              conversion_value_minor: minor(r.totalRevenue) + Number(prior?.conversion_value_minor ?? 0), extra: { label: r.campaign },
+            });
+          }
+          await q(db.from("analytics_connections").update({ last_synced_at: new Date().toISOString(), last_error: null, status: "active" }).eq("id", c.id));
+          return upsert([...rows, ...byLabel.values()]);
+        }, c.id));
       }
       return results;
     },
@@ -198,7 +230,7 @@ export function createAnalyticsActivities(deps: AnalyticsDeps) {
           }));
           await q(db.from("analytics_connections").update({ last_synced_at: new Date().toISOString(), last_error: null }).eq("id", c.id));
           return upsert(rows);
-        }));
+        }, c.id));
       }
       return results;
     },

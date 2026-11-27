@@ -163,7 +163,7 @@ export default function AnalyticsPage() {
           <div className="flex flex-col gap-1 text-xs text-[var(--text-muted)]">
             {d.notes.map((n) => <p key={n}>{n}</p>)}
             {runs.data?.data.filter((r) => r.status === "failed").slice(0, 3).map((r, i) => <p key={i} className="text-[var(--danger)]">Last {r.source} sync failed: {r.error}</p>)}
-            <p>Sources are set up in Settings → Channels (social, email, Matomo, Google Ads, Meta). <Link className="text-[var(--accent)] hover:underline" href={`/w/${workspaceId}/b/${brandId}/insights`}>See insights and learning →</Link></p>
+            <p>Sources are set up in Settings → Channels (social, email, Matomo, Google Analytics, Google Ads, Meta). <Link className="text-[var(--accent)] hover:underline" href={`/w/${workspaceId}/b/${brandId}/insights`}>See insights and learning →</Link></p>
           </div>
         </>
       )}

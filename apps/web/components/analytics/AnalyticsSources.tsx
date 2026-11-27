@@ -5,14 +5,14 @@ import { api } from "@/lib/api";
 import { useApi } from "@/lib/use-api";
 
 type Conn = { id: string; brand_id: string | null; provider: string; display_name: string | null; status: string; last_synced_at: string | null; last_error: string | null };
-const NAME: Record<string, string> = { matomo: "Matomo (website)", google_ads: "Google Ads", meta_ads: "Meta ads" };
+const NAME: Record<string, string> = { matomo: "Matomo (website)", google_ads: "Google Ads", meta_ads: "Meta ads", google_analytics: "Google Analytics (website)" };
 const sel = "h-9 rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] px-2";
 
 export function AnalyticsSources({ workspaceId, brands, manage }: { workspaceId: string; brands: Array<{ id: string; name: string }>; manage: boolean }) {
   const base = `/workspaces/${workspaceId}/analytics`;
   const conns = useApi<{ data: Conn[]; adsSyncAvailable: boolean }>(`${base}/connections`);
   const runs = useApi<{ data: Array<{ source: string; status: string; rows_written: number; error: string | null; started_at: string }> }>(`${base}/sync-runs`);
-  const [tab, setTab] = useState<"matomo" | "google" | "meta">("matomo");
+  const [tab, setTab] = useState<"matomo" | "ga" | "google" | "meta">("matomo");
   const [f, setF] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ err?: boolean; text: string }>();
@@ -49,7 +49,7 @@ export function AnalyticsSources({ workspaceId, brands, manage }: { workspaceId:
       {manage && (
         <>
           <div className="flex overflow-hidden rounded-[var(--radius)] border border-[var(--border)] self-start" role="group" aria-label="Add source">
-            {([["matomo", "Matomo"], ["google", "Google Ads"], ["meta", "Meta ads"]] as const).map(([k, l]) => <button key={k} onClick={() => { setTab(k); setF({}); }} aria-pressed={tab === k} className={cn("px-3 py-1.5 text-sm", tab === k ? "bg-[var(--surface-2)] font-medium" : "text-[var(--text-muted)]")}>{l}</button>)}
+            {([["matomo", "Matomo"], ["ga", "Google Analytics"], ["google", "Google Ads"], ["meta", "Meta ads"]] as const).map(([k, l]) => <button key={k} onClick={() => { setTab(k); setF({}); }} aria-pressed={tab === k} className={cn("px-3 py-1.5 text-sm", tab === k ? "bg-[var(--surface-2)] font-medium" : "text-[var(--text-muted)]")}>{l}</button>)}
           </div>
           {tab === "matomo" && (
             <form className="grid gap-2 text-sm sm:grid-cols-2" onSubmit={(e) => { e.preventDefault(); void run(() => api(`${base}/connections/matomo`, { method: "PUT", body: JSON.stringify({ baseUrl: f.baseUrl, siteId: f.siteId, token: f.token, brandId: f.brandId || null }) }), "Matomo connected."); }}>
@@ -59,6 +59,17 @@ export function AnalyticsSources({ workspaceId, brands, manage }: { workspaceId:
               {brandSelect}
               <p className="text-xs text-[var(--text-muted)] sm:col-span-2">Links in published posts carry utm_campaign tags, so visits and goals are matched to campaigns. A view-only token is enough.</p>
               <div><Button type="submit" disabled={busy}>Connect Matomo</Button></div>
+            </form>
+          )}
+          {tab === "ga" && (
+            <form className="grid gap-2 text-sm sm:grid-cols-2" onSubmit={(e) => { e.preventDefault(); void run(() => api(`${base}/connections/google-analytics`, { method: "PUT", body: JSON.stringify({ propertyId: f.propertyId, serviceAccountKey: f.serviceAccountKey, brandId: f.brandId || null }) }), "Google Analytics connected."); }}>
+              <Input required inputMode="numeric" pattern="\d{5,15}" title="The numeric property ID (Admin → Property settings), not the G- measurement ID." placeholder="Property ID (numbers only)" value={f.propertyId ?? ""} onChange={set("propertyId")} aria-label="Property ID" />
+              {brandSelect}
+              <label className="flex flex-col gap-1 sm:col-span-2">Service account key (the whole JSON file)
+                <input type="file" accept="application/json,.json" onChange={(e) => { const file = e.target.files?.[0]; if (file) void file.text().then((serviceAccountKey) => setF((v) => ({ ...v, serviceAccountKey }))); }} />
+              </label>
+              <p className="text-xs text-[var(--text-muted)] sm:col-span-2">In Google Cloud, create a service account with the Google Analytics Data API enabled and download its key. Then add that account&apos;s email as a Viewer on the property. The key is stored encrypted.</p>
+              <div><Button type="submit" disabled={busy || !f.serviceAccountKey}>Connect Google Analytics</Button></div>
             </form>
           )}
           {tab === "google" && (

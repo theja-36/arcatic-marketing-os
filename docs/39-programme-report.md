@@ -88,7 +88,7 @@ Feature IDs from your list. An ID in two rows needs both.
 | Several of the above together | 185 |
 | A real Temporal service (paused by you) | 68, and every scheduled maintenance run |
 | Hosting, domain, email domain (paused by you) | All hosted verification |
-| Your approval to apply `0022`–`0032` | Using your original demo data with the current code |
+| Your approval to apply `0022`–`0034` | Using your original demo data with the current code |
 
 ## 4. What you must apply for or configure
 
@@ -262,6 +262,9 @@ Not done: no browser look at the new notices beyond the strategy screen; no real
   - Not checked: a real model on a frame.
 
 **Social posts as reference material (34-35)** ([evidence](evidence/local-programme/social-references-20261127.md)): the audit said "Not built", but pasting a post already worked. Added: importing the published posts of a connected account. 35 is now U (a real model has not yet used such a post) and 34 P (only posts sent through the publishing service, checked against a local stand-in, not a real Postiz). Counts: V 104, U 14, P 2, M 3, B 62. No model or paid call. Also fixed: disconnecting a channel the publishing service had already dropped failed with a raw error, there was no button to disconnect the publishing service, and a failed re-read hid its reason.
+
+**Google Analytics (130)** ([evidence](evidence/local-programme/google-analytics-20261127.md)): built as an analytics source beside Matomo; moved from Missing to Externally blocked. It needs your Google service account to be checked: no request was sent to Google. Counts: V 104, U 14, P 2, M 2, B 63. Also fixed: a failing website or ad source never showed "error" in Settings.
+  - Needs you: approval before migration `0034` goes to demo or staging; to verify it, a service account with Viewer access to a GA4 property (you add the key yourself in Settings → Channels).
 
 Next: finish the AI items still open (guided screens, brief, document editing) once the daily limit resets.
 

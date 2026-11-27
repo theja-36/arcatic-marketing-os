@@ -202,8 +202,8 @@ How a status was chosen:
 | U | Implemented, unverified | 14 | 35, 43, 72, 121, 125-129, 131-132, 134-135, 144 |
 | P | Partial | 2 | 34, 143 |
 | S | Scaffold or sample only | 0 | — |
-| M | Missing | 3 | 79, 99, 130 |
-| B | Externally blocked | 62 | 4-5, 10, 28-33, 38, 42, 44, 55-57, 68, 74-75, 78, 105, 108-110, 112-120, 122-124, 133, 136, 138-140, 148, 152-156, 158, 160-163, 172-181, 185 |
+| M | Missing | 2 | 79, 99 |
+| B | Externally blocked | 63 | 4-5, 10, 28-33, 38, 42, 44, 55-57, 68, 74-75, 78, 105, 108-110, 112-120, 122-124, 130, 133, 136, 138-140, 148, 152-156, 158, 160-163, 172-181, 185 |
 | | **Total** | **185** | |
 
 Counts of IDs, not a percentage of completeness: IDs differ greatly in size.
@@ -600,7 +600,7 @@ The reason for each ID is in §3.3.
 
 | ID | Read as | St | Why |
 |---|---|---|---|
-| 130 | Google Analytics connection | M | No code |
+| 130 | Google Analytics connection | B | Built (service account, daily site and campaign figures) and tested with stand-in responses; no Google account has been connected ([evidence](evidence/local-programme/google-analytics-20261127.md)). Migration `0034` is on the test stack only |
 
 **131-132 — Performance trends and recommendations**
 

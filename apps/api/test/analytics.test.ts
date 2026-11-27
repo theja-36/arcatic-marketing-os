@@ -86,6 +86,34 @@ describe("analytics API", () => {
     expect(secret.ciphertext).not.toContain("good-token");
   });
 
+  it("Google Analytics: service account key checked with the property, stored encrypted, never echoed", async () => {
+    const { generateKeyPairSync } = await import("node:crypto");
+    const { privateKey } = generateKeyPairSync("rsa", { modulusLength: 2048, publicKeyEncoding: { type: "spki", format: "pem" }, privateKeyEncoding: { type: "pkcs8", format: "pem" } });
+    const keyJson = JSON.stringify({ type: "service_account", client_email: "reader@check.iam.gserviceaccount.com", private_key: privateKey });
+    const google = (allowed: boolean) => (async (url: string) => (String(url).includes("oauth2")
+      ? new Response(JSON.stringify({ access_token: "at" }))
+      : allowed ? new Response(JSON.stringify({ rows: [] })) : new Response(JSON.stringify({ error: { message: "User does not have sufficient permissions for this property." } }), { status: 403 }))) as unknown as typeof fetch;
+    const tables = { integration_secrets: [{ id: "sec" }], analytics_connections: [{ id: "conn", provider: "google_analytics" }], brands: [{ id: BRAND }] };
+    const put = (t: ReturnType<typeof setup>, body: Record<string, unknown>) => t.call("PUT", "/analytics/connections/google-analytics", body);
+
+    const refused = setup("admin", tables, {}, google(false));
+    const bad = await put(refused, { propertyId: "123456789", serviceAccountKey: keyJson });
+    expect(bad.status).toBe(422);
+    expect((await bad.json()).error.message).toMatch(/sufficient permissions.*reader@check/);
+    expect(refused.svc.ops.some((o) => o.table === "integration_secrets")).toBe(false);
+    expect((await put(setup("admin", tables, {}, google(true)), { propertyId: "G-ABC123", serviceAccountKey: keyJson })).status).toBe(422);
+    expect((await put(setup("viewer", tables, {}, google(true)), { propertyId: "123456789", serviceAccountKey: keyJson })).status).toBe(403);
+
+    const ok = setup("admin", { ...tables, analytics_connections: [] }, {}, google(true));
+    const res = await put(ok, { propertyId: "123456789", serviceAccountKey: keyJson });
+    const secret = ok.svc.ops.find((o) => o.table === "integration_secrets" && o.op === "insert")!.payload as { ciphertext: string; purpose: string };
+    expect(secret.purpose).toBe("google_analytics_key");
+    expect(secret.ciphertext).not.toContain("PRIVATE KEY");
+    const saved = ok.svc.ops.find((o) => o.table === "analytics_connections" && o.op === "insert")!.payload as Record<string, unknown>;
+    expect(saved).toMatchObject({ provider: "google_analytics", account_ref: "123456789", display_name: "Property 123456789", settings: { serviceAccount: "reader@check.iam.gserviceaccount.com" } });
+    expect(await res.text()).not.toContain("PRIVATE KEY");
+  });
+
   it("feedback becomes a learning signal; sync starts one workflow per hour", async () => {
     const { call, svc, analyticsSync } = setup("reviewer", { content_items: [{ id: "c1", current_version_id: "v1" }], content_versions: [{ prompt_template: "social.post@1", model: "claude-opus-5-5" }] });
     expect((await call("POST", `/brands/${BRAND}/content/c1/feedback`, {})).status).toBe(422);
