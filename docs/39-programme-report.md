@@ -109,7 +109,7 @@ Unblocked and not built:
 - Studio: images inside long-form text; video playback in the library picker; video editor: show "Send to content" messages next to that button, clear out unused text pictures; try footage from a phone
 - Publishing: queue reordering and shuffling, recurring posts and other scheduling modes; channel groups and suggested times; Mailchimp; Instagram data-deletion callback and comment webhooks; TikTok's required posting screen; JPEG conversion at publish time (Instagram drafts have a button that makes a JPEG copy instead)
 - Onboarding: guided confirm step; social-account reference sources; persona records
-- Mobile composing
+- Mobile: editing existing drafts, more than one channel per draft (a phone composer was built on 2026-11-27; see the checkpoint)
 - Insights and billing: Google Analytics and Search Console adapter; ledger-against-invoice report; removing the Google Ads developer-token requirement
 - Operations: job retry and dead-letter screen; metrics, error tracking and alerting; copy of stored files; shared rate limiter
 - Quality: linter, Playwright in CI (these need download approval); `@hono/node-server` 2.x (the one moderate advisory); AI evaluation set; the development-console warning (D-22)
