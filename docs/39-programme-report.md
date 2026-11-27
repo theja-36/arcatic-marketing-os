@@ -245,7 +245,7 @@ Not done: no browser look at the new notices beyond the strategy screen; no real
 
 - Review-window reminder ([evidence](evidence/local-programme/review-reminder-20261127.md)): approvers are notified when a window starts; checked on the real database and on screen, not yet by the 15-minute timer.
 
-Next: finish the AI items still open (guided screens, brief, document editing) once the daily limit resets, then the unblocked list in §5: video references (57), the review-window reminder, editing existing drafts on a phone (157) and landing pages (182).
+Next: finish the AI items still open (guided screens, brief, document editing) once the daily limit resets, then the unblocked list in §5: video references (57), editing existing drafts on a phone (157) and landing pages (182).
 
 ## Things you should know
 
