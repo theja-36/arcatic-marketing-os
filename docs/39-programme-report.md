@@ -278,6 +278,11 @@ Not done: no browser look at the new notices beyond the strategy screen; no real
   - Pushed with your approval (2026-11-27): `production-completion` at `b47e092` is `main` of `theja-36/arcatic-marketing-os`; no secret-scanning alerts when checked. Later commits stay local until you approve another push.
   - Needs you: what to do with the older public repository.
 
+**Vercel and hosting preparation** ([plan](41-vercel-and-hosting.md)): only `apps/web` goes to Vercel. `apps/web/vercel.json` added (automatic Git deployments off); nothing deployed, bought or pushed.
+  - Found and fixed: with no API address, a signed-in person was sent back to sign-in without a message and pages looked like an empty account. The app now says it is not connected or cannot reach its server (checked in the browser; 2 new tests).
+  - GitHub's run on the pushed commit `b47e092` passed (TypeScript, Python and database jobs). Its only warnings are that four actions still target Node 20.
+  - Needs you: push approval (the Vercel setting and this fix are local only), and not pressing Deploy until `BOT_CONTACT_EMAIL` is set.
+
 Next: finish the AI items still open (guided screens, brief, document editing) once the daily limit resets.
 
 ## Things you should know

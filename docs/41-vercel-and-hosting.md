@@ -1,0 +1,120 @@
+# 41 — Vercel (web app) and hosting for the rest
+
+Written 2026-11-27. **Nothing here has been deployed, provisioned or bought.** Prices are from the providers' own pages on that date unless marked otherwise; check them again before paying.
+
+## 1. What goes to Vercel
+
+**Only `apps/web`.**
+
+| Vercel detects | What it is | Vercel? |
+|---|---|---|
+| `apps/web` (Next.js) | The web app, including the public `/bot` page | **Yes** |
+| `apps/api` (Hono) | The API. Keeps rate limits and request pacing in memory and serves the public landing pages | No: run it as one long-running process (§5) |
+| `services/ads-sync` (Python) | Private helper that talks to Google Ads and Meta | No: private network only |
+| "app" (Vite) | **Not an app.** There is no `vite.config`, no `index.html` and no `app` folder. The repository root lists `vite` as a development dependency (a security pin for the test runner), and by elimination that is what Vercel is picking up | No |
+| `apps/worker` (not listed) | Background jobs: a Temporal worker that also runs FFmpeg | No: it must run all the time |
+
+Do **not** choose the "Services" preset, and do not add a `vercel.json` at the repository root.
+
+## 2. Before you touch the import screen
+
+- **Do not press Deploy yet.** `/bot` is to stay unpublished until `BOT_CONTACT_EMAIL` is set.
+- `apps/web/vercel.json` turns automatic Git deployments off (`git.deploymentEnabled: false`), so that a push does not publish by itself. **It works only once it is on GitHub.** It was committed locally and is not pushed. Until it is, a linked project deploys on every push to its production branch.
+- When you do want automatic deployments, remove that setting.
+
+## 3. Project settings
+
+| Setting | Value |
+|---|---|
+| Framework preset | Next.js |
+| Root Directory | `apps/web` |
+| Include source files outside the Root Directory | **On** (the app imports `packages/core` and `packages/ui`) |
+| Install command | leave the default (pnpm, from the root lockfile) |
+| Build command | `pnpm run build` (set by `apps/web/vercel.json`; calling Turbo instead may hide `PUBLIC_SITE_URL` and `BOT_CONTACT_EMAIL` from the build) |
+| Output directory | leave the default |
+| Node.js version | **22.x**, as CI uses |
+| pnpm | 10.6.1, from `packageManager`; set `ENABLE_EXPERIMENTAL_COREPACK=1` so Vercel uses it |
+| Function region | the one nearest your Supabase project |
+
+CI builds the web app on every push to `main`. A build on Vercel itself has never been run.
+
+## 4. Environment variables for the web app
+
+`NEXT_PUBLIC_*` values and the two `/bot` values are **written into the build**. Changing one needs a new deployment. Everything starting `NEXT_PUBLIC_` is visible to anyone who opens the site.
+
+| Name | Placeholder | Needed? |
+|---|---|---|
+| `NEXT_PUBLIC_SUPABASE_URL` | `https://<project-ref>.supabase.co` | Required |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | `sb_publishable_<value>` (`NEXT_PUBLIC_SUPABASE_ANON_KEY` also works) | Required |
+| `NEXT_PUBLIC_API_URL` | `https://<api-host>` (no `/v1`) | Required |
+| `ENABLE_EXPERIMENTAL_COREPACK` | `1` | Required for the pinned pnpm |
+| `NEXT_PUBLIC_UPLOAD_MAX_MB` | `50` on Supabase Free; must equal the API's `UPLOAD_MAX_MB` | Recommended |
+| `PUBLIC_SITE_URL` | `https://<project>.vercel.app` (the app assumes `https://arcatic.vercel.app` when unset; that name is not reserved for you) | Recommended; set the same value on the worker and API |
+| `BOT_CONTACT_EMAIL` | `<contact address>` | Required before `/bot` is published (your rule) |
+| `NEXT_PUBLIC_GOOGLE_CLIENT_ID`, `NEXT_PUBLIC_GOOGLE_API_KEY`, `NEXT_PUBLIC_GOOGLE_APP_ID` | from Google Cloud | Only for Google Drive import |
+
+**Never put on Vercel:** any Supabase secret or service-role key, `ENCRYPTION_KEY`, `ADMIN_API_TOKEN`, AI keys, SMTP credentials, and `NEXT_PUBLIC_LOCAL_DEMO` / `NEXT_PUBLIC_DEMO_PASSWORD`.
+
+Also needed outside Vercel, with the site's exact address: `API_CORS_ORIGINS` and `APP_URL` on the API, and the redirect address `<site>/auth/callback` in Supabase Auth. Vercel preview deployments have different addresses, so they cannot call the API unless added to both.
+
+### What a half-configured site shows
+
+Checked on the development server on this Mac, 2026-11-27, with the local test sign-in service. Not checked on Vercel, whose error page looks different.
+
+| Missing | What a visitor sees |
+|---|---|
+| Both Supabase values | Server error (500) on every page, including sign-in. Only `/bot`, `/offline` and static files load |
+| Supabase set, `NEXT_PUBLIC_API_URL` missing | Sign-in works. The start page then says "This site is not connected to its server yet." Pages opened directly show empty screens plus "Some of this page couldn't be loaded". No brands, content, media, publishing or downloads |
+| API address set, API not running | The start page says "Arcatic couldn't reach its server." Same notice on other pages |
+| API running, worker or Temporal down | Not checked here. Anything done in the background (generation, website reading, scheduled publishing, analytics) cannot run |
+
+Before this change, a missing API address sent a signed-in person back to the sign-in page with no message, and pages opened directly looked like an empty account. That fix is local and not on GitHub yet.
+
+`/bot` needs neither Supabase nor the API. Without `BOT_CONTACT_EMAIL` it says no contact address has been published.
+
+## 5. Where everything else runs (hosted staging)
+
+| Part | Needs | Options |
+|---|---|---|
+| **API** | One always-on Node 22 process, public HTTPS; about 200–350 MB | A server you already own, Fly.io, Render, or any Docker host (`infrastructure/api.Dockerfile`) |
+| **Worker** | One always-on process, no public address; 400–700 MB idle, up to about 2 GB while rendering video | The same places (`infrastructure/worker.Dockerfile`) |
+| **Temporal** | The job queue and schedules | **Temporal Cloud** (recommended), or self-hosted beside the worker (about 1–1.5 GB more memory, and you run its database) |
+| **Database, sign-in, files** | Supabase specifically (Auth, Storage and row-level security are used) | Supabase Free or Pro |
+| **ads-sync** | Small Python service on a private network | Leave off until there are Google Ads or Meta test accounts; then beside the API (`services/ads-sync/Dockerfile`, port 8090, no public address) |
+
+Memory figures are estimates, not load tests.
+
+### Prices
+
+| Provider | Price | Notes |
+|---|---|---|
+| [Vercel](https://vercel.com/pricing) Hobby | $0 | [Terms §4](https://vercel.com/legal/terms): personal or non-commercial use only |
+| Vercel Pro | $20/month per developer seat, with $20 usage credit | What a commercial product should plan on |
+| [Supabase](https://supabase.com/pricing) Free | $0 | 500 MB database, 1 GB files, 50 MB per upload, **no backups**, pauses after a week idle, 2 active projects |
+| Supabase Pro | from $25/month | 8 GB database, 100 GB files, daily backups kept 7 days; a second project adds from $10/month |
+| [Temporal Cloud](https://temporal.io/pricing) | no minimum; $50 per million actions; support 10% of usage | $150 credit for 90 days; card required. Staging estimate: 30–60 thousand actions, about $2–4/month |
+| [Fly.io](https://docs.fly.io/about/pricing) | 1 GB $6.70/month, 2 GB $13.39/month | Lowest-priced US regions |
+| [Render](https://render.com/pricing) | 512 MB $7, 2 GB $25, 4 GB $85 per month | Same prices for web services and workers |
+| Hetzner (third-party figures, not checked on their site) | about €9–36/month for 8 GB | Reports say the cheapest size is often sold out |
+
+### Three ways to put it together (monthly, before AI usage)
+
+| | API and worker | Temporal | Supabase | Web | About |
+|---|---|---|---|---|---|
+| **A. Cheapest** | server you already own | Cloud | Free | the same server (Vercel Pro instead: +$20) | **$2–4** ($22–24 with Vercel Pro) |
+| **B. Managed, small** | Fly.io 1 GB + 2 GB (~$20) | Cloud | Free | Vercel Pro ($20) | **~$43** |
+| **C. Managed with backups** | Render 512 MB + 2 GB ($32) | Cloud | Pro ($25) | Vercel Pro ($20) | **~$80** |
+
+**Recommendation: A.** It costs least and the compose files for it exist. Putting the web app on Vercel works with it, at the Pro price, since Hobby does not allow commercial use. Its limit is that a shared server cannot take heavy video renders; move the worker to its own 2–4 GB machine when renders matter. Sharing a server with other applications is acceptable for staging, not for production.
+
+AI usage is extra. The current setting (free OpenRouter models only, 50 requests a day) costs nothing.
+
+## 6. Order of bring-up (each step needs your approval)
+
+1. Supabase staging project; review a migration dry run; apply.
+2. Temporal namespace and key.
+3. API and worker, with `.env.staging` filled on the host ([template](../.env.staging.example)).
+4. Web app on Vercel with §3 and §4; add its address to the API and Supabase.
+5. Publish `/bot` only after `BOT_CONTACT_EMAIL` is set.
+
+Verification steps and go/no-go gates are in [23-hosted-staging.md](23-hosted-staging.md).

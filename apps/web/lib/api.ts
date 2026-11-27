@@ -1,5 +1,6 @@
 "use client";
 import { supabase } from "./supabase";
+import { NOT_CONNECTED, apiBase } from "./api-base";
 
 export class ApiError extends Error {
   constructor(public code: string, message: string, public status: number, public details?: unknown) {
@@ -12,7 +13,9 @@ export async function api<T>(path: string, init: RequestInit & { idempotencyKey?
   const { data } = await supabase().auth.getSession();
   const token = data.session?.access_token;
   if (!token) throw new ApiError("unauthenticated", "Please sign in again.", 401);
-  const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/v1${path}`, {
+  const base = apiBase();
+  if (!base) throw new ApiError("not_configured", NOT_CONNECTED, 503);   // else this would ask the web server, whose 404 reads as an empty account
+  const res = await fetch(`${base}/v1${path}`, {
     ...init,
     headers: {
       authorization: `Bearer ${token}`,
