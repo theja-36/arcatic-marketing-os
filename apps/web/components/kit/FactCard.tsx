@@ -3,6 +3,8 @@ import { useState } from "react";
 import { Badge, Button, cn } from "@arcatic/ui";
 import type { AnyFact, KitOp } from "@arcatic/core";
 import type { FieldDef } from "./fields";
+import { MediaPicker } from "@/components/media/MediaPicker";
+import { useSignedUrl } from "@/lib/media";
 
 type Color = { hex: string; role: string };
 type Font = { family: string; role: string };
@@ -20,6 +22,7 @@ export function renderValue(kind: FieldDef["kind"], v: unknown) {
       </div>
     );
   }
+  if (kind === "logo") return <span>A picture from your media library</span>;
   if (kind === "fonts") return <span>{(v as Font[]).map((f) => `${f.family} (${f.role})`).join(", ")}</span>;
   if (kind === "contact") return <span>{Object.entries(v as Record<string, string>).map(([k, x]) => `${k}: ${x}`).join(" · ")}</span>;
   if (Array.isArray(v)) {
@@ -72,7 +75,16 @@ export function Sources({ fact }: { fact: Pick<AnyFact, "sources" | "unverified"
   );
 }
 
-export function FactCard({ def, fact, canEdit, onOps }: { def: FieldDef; fact?: AnyFact; canEdit: boolean; onOps: (ops: KitOp[]) => void }) {
+/** The chosen logo itself; the text stays if the file can't be opened any more. */
+function Logo({ workspaceId, assetId }: { workspaceId: string; assetId: string }) {
+  const url = useSignedUrl(workspaceId, assetId);
+  return url
+    ? <img src={url} alt="Chosen logo" className="h-20 max-w-full rounded-md bg-[var(--surface-2)] object-contain p-1" />
+    : <span className="text-[var(--text-muted)]">A picture from your media library</span>;
+}
+
+export function FactCard({ def, fact, canEdit, onOps, library }: { def: FieldDef; fact?: AnyFact; canEdit: boolean; onOps: (ops: KitOp[]) => void; library: { workspaceId: string; brandId: string } }) {
+  const [picking, setPicking] = useState(false);
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState("");
   const status = fact?.status;
@@ -104,7 +116,9 @@ export function FactCard({ def, fact, canEdit, onOps }: { def: FieldDef; fact?: 
           </div>
         </div>
       ) : (
-        <div className={cn("text-sm", status === "rejected" && "line-through opacity-60")}>{renderValue(def.kind, fact?.value)}</div>
+        <div className={cn("text-sm", status === "rejected" && "line-through opacity-60")}>
+          {def.kind === "logo" && fact?.value ? <Logo workspaceId={library.workspaceId} assetId={fact.value as string} /> : renderValue(def.kind, fact?.value)}
+        </div>
       )}
       {fact && !editing && <Sources fact={fact} />}
 
@@ -126,9 +140,15 @@ export function FactCard({ def, fact, canEdit, onOps }: { def: FieldDef; fact?: 
         <div className="mt-3 flex flex-wrap gap-2">
           {status === "suggested" && <Button variant="secondary" onClick={() => onOps([{ op: "approve", id: fact!.id }])}>Approve</Button>}
           {status === "suggested" && <Button variant="ghost" onClick={() => onOps([{ op: "reject", id: fact!.id }])}>Reject</Button>}
-          <Button variant="ghost" onClick={() => { setDraft(toDraft(def.kind, fact?.value)); setEditing(true); }}>{fact ? "Edit" : "Add"}</Button>
+          {def.kind === "logo"
+            ? <Button variant="ghost" onClick={() => setPicking(true)}>{fact ? "Change" : "Choose from library"}</Button>
+            : <Button variant="ghost" onClick={() => { setDraft(toDraft(def.kind, fact?.value)); setEditing(true); }}>{fact ? "Edit" : "Add"}</Button>}
           {fact && <Button variant="ghost" onClick={() => onOps([{ op: "clear", path: def.path }])}>Clear</Button>}
         </div>
+      )}
+      {picking && (
+        <MediaPicker workspaceId={library.workspaceId} brandId={library.brandId} kinds={["image"]} title="Choose a logo"
+          onPick={([a]) => { if (a) onOps([{ op: "set", path: def.path, value: a.id }]); setPicking(false); }} onClose={() => setPicking(false)} />
       )}
     </div>
   );

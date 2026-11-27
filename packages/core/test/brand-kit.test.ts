@@ -37,6 +37,19 @@ describe("applyKitOps", () => {
   });
 });
 
+describe("what generation is told", () => {
+  it("includes the purpose and the visual keywords", async () => {
+    const { kit } = applyKitOps(base(), [
+      { op: "set", path: "purpose", value: "So working families eat well on busy days" },
+      { op: "set", path: "visual.keywords", value: ["steam", "banana leaf"] },
+      { op: "set_meta", name: "Annapurna Kitchen" },
+    ], ctx);
+    const brand = await compileBrandContext(kit);
+    expect(brand.data).toMatchObject({ name: "Annapurna Kitchen", purpose: "So working families eat well on busy days", visual: { keywords: ["steam", "banana leaf"] } });
+    expect(brand.factIds).toEqual(expect.arrayContaining(["purpose", "visual.keywords"]));
+  });
+});
+
 describe("mergeSuggestions", () => {
   const sug = (value: unknown, confidence = 0.8) => ({ value, confidence, sources: [{ kind: "page" as const, url: "https://x.in/about", quote: "since 1998" }] });
 

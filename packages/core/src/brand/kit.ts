@@ -85,6 +85,7 @@ export const SINGLETON_PATHS = {
   "profile.contact": ContactValue,
   oneLiner: z.string().trim().min(1).max(200),
   mission: text,
+  purpose: text,
   vision: text,
   positioning: text,
   differentiators: shortList,
@@ -107,6 +108,7 @@ export const SINGLETON_PATHS = {
   "visual.logoUrl": z.string().max(1000),
   "visual.logoAssetId": z.string().uuid(),
   "visual.imageryStyle": text,
+  "visual.keywords": shortList,
   "visual.layoutRules": shortList,
   "compliance.disclaimers": shortList,
 } as const;

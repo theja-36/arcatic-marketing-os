@@ -107,11 +107,12 @@ Evidence keys: **J** = `docs/evidence/local-journey/20261119141435.md` (33/33, 2
 | D-35 | Low | Large initials on a profile picture failed with a validation error. **Fixed** | Core test |
 | D-36 | Medium | Story layouts started with text too close to the edge, in the area the app covers with its own buttons. **Fixed** | Core test over every size and layout |
 | D-37 | Medium | A brand font the device lacks was drawn as a Times-style face, in the editor and the exported image, with no word about it. **Fixed**: plain sans-serif and a notice | Seen in the browser; web test |
-| D-38 | Medium | Dragging button text left its background behind, each save shifted the box, logo moves were not saved, and resize handles changed things that were never stored. **Fixed** (a logo move is untested: the demo brand has no logo) | Seen in the browser, before and after; web test |
+| D-38 | Medium | Dragging button text left its background behind, each save shifted the box, logo moves were not saved, and resize handles changed things that were never stored. **Fixed** (a logo move was first tested on 2026-11-27, once a logo could be chosen: moved, saved, reloaded) | Seen in the browser, before and after; web test |
 | D-39 | Low | Discard did not redraw the design. **Fixed** | Seen in the browser, before and after |
 | D-40 | Medium | The design editor ran off the side of a phone screen. **Fixed** | Seen in the browser at 375 px, before and after |
 | D-41 | Medium | The sticker size gave an opaque square, or three white letters on nothing. **Fixed**: a round shape with all the words | Exported file read back: transparent corners; core test |
 | D-42 | High | Changing part of a record filled in defaults for the rest: moving a topic on the calendar or approving it made it a social post, renaming a brand through the API reset its languages to English, and renaming an ad draft emptied its brief, audience and special ad categories. **Fixed** (already-changed records are not repaired) | Found by reading code; core tests. Not reproduced in the browser |
+| D-43 | Medium | Nothing ever set a brand's logo record, so the video editor's “+ Logo” always answered “Add a logo to the Brand Kit first”. **Fixed**: approving a Brand Kit version sets it from the chosen library picture | Found by reading code; API test; seen working in the browser after the fix |
 
 ### 2.1 Fixes made after the audit (2026-11-26)
 
@@ -192,26 +193,25 @@ How a status was chosen:
 
 | Status | Meaning | Count | IDs |
 |---|---|---|---|
-| V | Verified | 49 | 6-8, 11, 13-17, 19-20, 23-25, 36, 40-41, 45, 48, 50-54, 58, 60-63, 67, 81-82, 86, 91-92, 95-98, 100-103, 107, 164-166, 170, 183 |
+| V | Verified | 53 | 6-9, 11-17, 19-25, 36, 40-41, 45, 48, 50-54, 58, 60-63, 67, 81-82, 86, 91-92, 95-98, 100-103, 107, 164-166, 170, 183 |
 | U | Implemented, unverified | 30 | 1-3, 18, 27, 39, 43, 49, 59, 66, 72, 93-94, 104, 111, 121, 125-129, 131-132, 134-135, 167-169, 171, 184 |
-| P | Partial | 14 | 9, 12, 22, 26, 57, 64-65, 70-71, 88, 90, 106, 157, 182 |
+| P | Partial | 11 | 26, 57, 64-65, 70-71, 88, 90, 106, 157, 182 |
 | S | Scaffold or sample only | 0 | — |
-| M | Missing | 6 | 21, 34-35, 79, 99, 130 |
+| M | Missing | 5 | 34-35, 79, 99, 130 |
 | B | Externally blocked | 86 | 4-5, 10, 28-33, 37-38, 42, 44, 46-47, 55-56, 68-69, 73-78, 80, 83-85, 87, 89, 105, 108-110, 112-120, 122-124, 133, 136-156, 158-163, 172-181, 185 |
 | | **Total** | **185** | |
 
 Counts of IDs, not a percentage of completeness: IDs differ greatly in size.
 
-### 3.2 Groups with mixed status (23 of 69; the other 46 share one status)
+### 3.2 Groups with mixed status (22 of 69; the other 47 share one status)
 
 The reason for each ID is in §3.3.
 
 | Group | Capability (your wording) | Split |
 |---|---|---|
 | 1-5 † | Website onboarding, business goals/audience, website analysis, initial identity | **U** 1-3 · **B** 4-5 |
-| 6-10 † | Brand Kit, profile, positioning/name editing, brand-aware generation | **V** 6-8 · **P** 9 · **B** 10 |
-| 11-19 | Voice, purpose, audience, tone, emotions, character, syntax, language, editable traits | **V** 11, 13-17, 19 · **U** 18 · **P** 12 |
-| 20-25 | Visual description, keywords, logos, colors, fonts, kit updates | **V** 20, 23-25 · **P** 22 · **M** 21 |
+| 6-10 † | Brand Kit, profile, positioning/name editing, brand-aware generation | **V** 6-9 · **B** 10 |
+| 11-19 | Voice, purpose, audience, tone, emotions, character, syntax, language, editable traits | **V** 11-17, 19 · **U** 18 |
 | 27-29 | Source library, extra websites, product/service-page knowledge | **U** 27 · **B** 28-29 |
 | 36-37 | Paste text, analyze and save named knowledge | **V** 36 · **B** 37 |
 | 39-43 | Media library, image/video upload, Drive media import, image URLs | **V** 40-41 · **U** 39, 43 · **B** 42 |
@@ -251,7 +251,7 @@ The reason for each ID is in §3.3.
 | 6 | Brand Kit | V | Saved, versioned and approved through the real API and database |
 | 7 | Profile | V | Same editor and save path |
 | 8 | Positioning editing | V | Same |
-| 9 | Name editing | P | No screen renames a brand. The questionnaire changes the name inside the Brand Kit only |
+| 9 | Name editing | V | Brand Kit › Rename on the real stack: the brand, the top menu and a new kit draft; approving it put the name in the generation context |
 | 10 | Brand-aware generation | B | Brand context is compiled into prompts (tests); no real model call has been made |
 
 **11-19 — Voice, purpose, audience, tone, emotions, character, syntax, language, editable traits**
@@ -259,7 +259,7 @@ The reason for each ID is in §3.3.
 | ID | Read as | St | Why |
 |---|---|---|---|
 | 11 | Voice | V | Brand Kit › Voice, saved and approved. Whether writing follows it is ID 10 |
-| 12 | Purpose | P | No field of its own; the nearest is Mission |
+| 12 | Purpose | V | Brand Kit › Purpose, saved and approved on the real stack and present in the generation context. Whether writing follows it is ID 10 |
 | 13 | Audience (voice) | V | Brand Kit › Audience |
 | 14 | Tone | V | Brand Kit field |
 | 15 | Emotions | V | Brand Kit field |
@@ -273,8 +273,8 @@ The reason for each ID is in §3.3.
 | ID | Read as | St | Why |
 |---|---|---|---|
 | 20 | Visual description | V | “Imagery style” field, saved on the real stack |
-| 21 | Visual keywords | M | No such field |
-| 22 | Logos | P | Only a web address can be typed; a library file cannot be chosen as the logo |
+| 21 | Visual keywords | V | Brand Kit field, saved and approved on the real stack and present in the generation context |
+| 22 | Logos | V | A library picture chosen as the logo and approved; it appeared on a new design and under the video editor's “+ Logo”. No export or render with it was run |
 | 23 | Colors | V | Saved on the real stack |
 | 24 | Fonts | V | Saved on the real stack |
 | 25 | Kit updates | V | New versions, approval and history |

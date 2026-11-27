@@ -19,6 +19,7 @@ export interface BrandContext {
     oneLiner?: string;
     positioning?: string;
     mission?: string;
+    purpose?: string;
     audiences: Array<{ name: string; description?: string; pains: string[]; desires: string[]; objections: string[] }>;
     offers: Array<{ name: string; kind: string; price?: string; benefit?: string }>;
     differentiators: string[];
@@ -26,7 +27,7 @@ export interface BrandContext {
     objections: string[];
     voice: { tone: string[]; personality: string[]; emotions: string[]; syntax: string[]; do: string[]; dont: string[] };
     vocabulary: { preferred: string[]; banned: string[] };
-    visual: { colors: Array<{ hex: string; role: string }>; fonts: Array<{ family: string; role: string }>; imageryStyle?: string; logoAssetId?: string; layoutRules: string[] };
+    visual: { colors: Array<{ hex: string; role: string }>; fonts: Array<{ family: string; role: string }>; imageryStyle?: string; keywords?: string[]; logoAssetId?: string; layoutRules: string[] };
     channelRules: Record<string, string[]>;
     languages: { primary: string; supported: string[] };
     compliance: { disclaimers: string[]; claimsPolicy: "strict" | "relaxed" };
@@ -110,6 +111,7 @@ function build(kit: BrandKit, caps: Caps, channel?: string) {
     oneLiner: txt("oneLiner"),
     positioning: txt("positioning"),
     mission: caps.includeMission ? txt("mission") : undefined,
+    purpose: caps.includeMission ? txt("purpose") : undefined,
     audiences: approvedItems<A>(kit.audiences, caps.audiences).map((a) => ({
       name: a.name,
       description: a.description === undefined ? undefined : clip(a.description, caps.text),
@@ -130,6 +132,7 @@ function build(kit: BrandKit, caps: Caps, channel?: string) {
       colors: get<Array<{ hex: string; role: string }>>("visual.colors") ?? [],
       fonts: get<Array<{ family: string; role: string }>>("visual.fonts") ?? [],
       imageryStyle: txt("visual.imageryStyle"),
+      keywords: list("visual.keywords"),
       logoAssetId: get<string>("visual.logoAssetId"),
       layoutRules: list("visual.layoutRules"),
     },

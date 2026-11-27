@@ -106,6 +106,13 @@ describe("images", () => {
     expect(p.positive).toContain("no text");
     expect(p.negative).toContain("watermark");
   });
+  it("uses the visual keywords, and copes with a context compiled before they existed", async () => {
+    const b = await brand();
+    b.data.visual.keywords = ["steam", "brass vessels"];
+    expect(buildImagePrompt(b, "idli").positive).toContain("steam, brass vessels");
+    delete b.data.visual.keywords;
+    expect(buildImagePrompt(b, "idli").positive).toContain("warm home kitchen");
+  });
   it("maps canvas sizes to SDXL buckets", () => {
     expect(sdxlSize(1080, 1080)).toEqual({ width: 1024, height: 1024 });
     expect(sdxlSize(1080, 1920)).toEqual({ width: 768, height: 1344 });

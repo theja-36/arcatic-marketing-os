@@ -22,11 +22,13 @@ export const DEFAULT_NEGATIVE = "text, words, letters, watermark, signature, log
 
 export function buildImagePrompt(brand: BrandContext, subject: string, opts: { style?: string; productShot?: boolean } = {}) {
   const style = opts.style ?? brand.data.visual.imageryStyle ?? "natural light, authentic, high quality photograph";
+  const keywords = (brand.data.visual.keywords ?? []).join(", "); // contexts compiled before keywords existed have none
   const palette = brand.data.visual.colors.slice(0, 3).map((c) => c.hex).join(", ");
   const positive = [
     subject.trim().replace(/\s+/g, " "),
     opts.productShot ? "professional product photography, clean composition, soft shadows, sharp focus on the product" : "",
     style,
+    keywords,
     palette ? `colour accents that harmonise with ${palette}` : "",
     "no text",
   ].filter(Boolean).join(", ");

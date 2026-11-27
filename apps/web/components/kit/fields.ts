@@ -1,4 +1,4 @@
-export type FieldKind = "text" | "short" | "list" | "colors" | "fonts" | "contact" | "url";
+export type FieldKind = "text" | "short" | "list" | "colors" | "fonts" | "contact" | "url" | "logo";
 
 export interface FieldDef {
   path: string;
@@ -20,6 +20,7 @@ export const TABS: Array<{ id: string; label: string; fields?: FieldDef[] }> = [
       { path: "profile.contact", label: "Contact details", kind: "contact" },
       { path: "positioning", label: "Positioning", kind: "text", help: "Why customers choose you over the alternatives." },
       { path: "mission", label: "Mission", kind: "text" },
+      { path: "purpose", label: "Purpose", kind: "text", help: "Why the business exists, beyond making money." },
       { path: "vision", label: "Vision", kind: "text" },
       { path: "differentiators", label: "Differentiators", kind: "list" },
       { path: "proofPoints", label: "Proof points", kind: "list", help: "Facts you can back up: years in business, customers served, certifications." },
@@ -49,8 +50,10 @@ export const TABS: Array<{ id: string; label: string; fields?: FieldDef[] }> = [
     fields: [
       { path: "visual.colors", label: "Colours", kind: "colors" },
       { path: "visual.fonts", label: "Fonts", kind: "fonts" },
+      { path: "visual.logoAssetId", label: "Logo", kind: "logo", help: "Used on graphics and, once this version is approved, in the video editor." },
       { path: "visual.logoUrl", label: "Logo URL", kind: "url" },
-      { path: "visual.imageryStyle", label: "Imagery style", kind: "text" },
+      { path: "visual.imageryStyle", label: "Imagery style", kind: "text", help: "How your pictures look, in a sentence or two." },
+      { path: "visual.keywords", label: "Visual keywords", kind: "list", help: "Words for the look, e.g. warm, hand-made, daylight." },
       { path: "visual.layoutRules", label: "Layout rules", kind: "list" },
     ],
   },

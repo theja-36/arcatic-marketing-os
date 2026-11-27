@@ -8,7 +8,7 @@ import { useApi } from "@/lib/use-api";
 import { SECTIONS, brandFromPath, sectionFor, type NavCtx } from "@/lib/nav";
 import { NotificationsBell } from "@/components/mobile/Notifications";
 import { ThemeToggle } from "@/components/shell/ThemeToggle";
-import { BrandSwitcher, type BrandLite } from "@/components/shell/BrandSwitcher";
+import { BRANDS_CHANGED, BrandSwitcher, type BrandLite } from "@/components/shell/BrandSwitcher";
 
 /** Shown when paid work is paused (trial ended, payment overdue, cancelled) or about to be. */
 function BillingBanner({ workspaceId }: { workspaceId: string }) {
@@ -42,6 +42,11 @@ export default function WorkspaceLayout({ children }: { children: React.ReactNod
   const { data: ws } = useApi<{ name: string; role: string; settings?: { demo?: boolean } | null }>(`/workspaces/${workspaceId}`);
   const brands = useApi<{ data: BrandLite[] }>(`/workspaces/${workspaceId}/brands`);
   const desk = useApi<{ role: string }>("/desk/me");   // 404 for everyone outside the service team
+  useEffect(() => {   // a screen that renames a brand says so, and the top bar reads the names again
+    const again = () => void brands.reload();
+    window.addEventListener(BRANDS_CHANGED, again);
+    return () => window.removeEventListener(BRANDS_CHANGED, again);
+  }, [brands.reload]);
   const [stored, setStored] = useState<string | null>(null);
   useEffect(() => { try { setStored(localStorage.getItem(`arcatic:brand:${workspaceId}`)); } catch { /* ignore */ } }, [workspaceId]);
 

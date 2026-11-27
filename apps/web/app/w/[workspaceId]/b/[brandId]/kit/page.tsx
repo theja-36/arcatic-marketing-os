@@ -15,6 +15,7 @@ import { IdentityPreview } from "@/components/kit/IdentityPreview";
 import { TABS } from "@/components/kit/fields";
 import { ProviderNotice } from "@/components/ProviderNotice";
 import { BrandTabs } from "@/components/BrandTabs";
+import { BRANDS_CHANGED } from "@/components/shell/BrandSwitcher";
 
 type KitResponse = {
   brand: { id: string; name: string; websiteUrl: string | null };
@@ -40,6 +41,7 @@ export default function BrandKitPage() {
   const [msg, setMsg] = useState<{ tone: "ok" | "err"; text: string }>();
   const [saving, setSaving] = useState(false);
   const [analysisJob, setAnalysisJob] = useState<string | null>(null);
+  const [newName, setNewName] = useState<string | null>(null);   // set while renaming
 
   // preview = server kit + unsaved ops, using the same pure function the API runs
   const preview = useMemo(() => {
@@ -94,6 +96,28 @@ export default function BrandKitPage() {
     }
   }
 
+  /** The brand's name, and the same name in a new kit draft, because writing uses the kit's. */
+  async function rename(e: React.FormEvent) {
+    e.preventDefault();
+    const name = newName?.trim();
+    if (!data || !name) return;
+    setSaving(true);
+    let renamed = false;
+    try {
+      await api(base, { method: "PATCH", body: JSON.stringify({ name }) });
+      renamed = true;
+      window.dispatchEvent(new Event(BRANDS_CHANGED));
+      if (data.version > 0) await api(`${base}/kit/ops`, { method: "POST", body: JSON.stringify({ baseVersion: data.version, ops: [{ op: "set_meta", name }] }) });
+      setNewName(null);
+      setMsg({ tone: "ok", text: data.version > 0 ? "Renamed. Approve the new draft version so new writing uses this name." : "Renamed." });
+    } catch (x) {
+      setMsg({ tone: "err", text: renamed ? `The brand was renamed, but the Brand Kit still has the old name: ${(x as Error).message} Save the name again.` : (x as Error).message });
+    } finally {
+      await reload();
+      setSaving(false);
+    }
+  }
+
   if (error) return <p className="text-sm text-[var(--danger)]">{error}</p>;
   if (!data || !preview) return <p className="text-sm text-[var(--text-muted)]">Loading…</p>;
 
@@ -106,7 +130,18 @@ export default function BrandKitPage() {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
           <p className="eyebrow mb-1"><Link href={`/w/${workspaceId}/brands`} className="hover:underline">Brands</Link> · Brand Kit</p>
-          <h1 className="font-display text-[28px] font-semibold">{data.brand.name}</h1>
+          {newName === null ? (
+            <div className="flex flex-wrap items-center gap-2">
+              <h1 className="font-display text-[28px] font-semibold">{data.brand.name}</h1>
+              {canEdit && <Button variant="ghost" disabled={pending.length > 0} title={pending.length ? "Save or discard your changes first" : undefined} onClick={() => setNewName(data.brand.name)}>Rename</Button>}
+            </div>
+          ) : (
+            <form onSubmit={rename} className="flex flex-wrap items-center gap-2">
+              <Input value={newName} onChange={(e) => setNewName(e.target.value)} maxLength={120} required autoFocus aria-label="Brand name" />
+              <Button type="submit" disabled={saving || !newName.trim()}>{saving ? "Saving…" : "Save name"}</Button>
+              <Button type="button" variant="ghost" onClick={() => setNewName(null)}>Cancel</Button>
+            </form>
+          )}
           <div className="mt-1 flex flex-wrap items-center gap-2 text-sm">
             {data.version === 0 ? <Badge>not started</Badge> : <Badge tone={isActive ? "success" : "warning"}>{isActive ? `v${data.version} active` : `v${data.version} draft`}</Badge>}
             {data.active && !isActive && <span className="text-[var(--text-muted)]">Generation uses v{data.active.version} until you approve this draft.</span>}
@@ -150,7 +185,7 @@ export default function BrandKitPage() {
 
       {current.fields && (
         <div className="grid gap-3 lg:grid-cols-2">
-          {current.fields.map((f) => <FactCard key={f.path} def={f} fact={facts[f.path]} canEdit={canEdit} onOps={queue} />)}
+          {current.fields.map((f) => <FactCard key={f.path} def={f} fact={facts[f.path]} canEdit={canEdit} onOps={queue} library={{ workspaceId, brandId }} />)}
           {tab === "channels" && (
             <Card>
               <h3 className="mb-2 text-sm font-medium">Languages & claims</h3>

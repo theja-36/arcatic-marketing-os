@@ -2,7 +2,7 @@
 
 2026-11-26. Branch `production-completion`, local commits only, nothing pushed or deployed.
 
-**Status: not launch ready. Not hosted-staging verified.** "Local verified" covers only the 49 of your 185 features marked V below. The current code was run against a real local database, API and worker on 2026-11-26; that run did not cover every V row (some rest on runs of 2026-11-18/19).
+**Status: not launch ready. Not hosted-staging verified.** "Local verified" covers only the 53 of your 185 features marked V below. The current code was run against a real local database, API and worker on 2026-11-26; that run did not cover every V row (some rest on runs of 2026-11-18/19).
 
 **The programme is not finished.** Phases 1, 2 and 4 are done as documents and checks. Phase 3 is partly done: §5 lists unblocked work that is still unbuilt.
 
@@ -12,11 +12,11 @@ Your original feature IDs 1-185 ([00](00-original-feature-list.md)), mapped on 2
 
 | Status | Count | IDs |
 |---|---|---|
-| Verified locally (V) | 49 | 6-8, 11, 13-17, 19-20, 23-25, 36, 40-41, 45, 48, 50-54, 58, 60-63, 67, 81-82, 86, 91-92, 95-98, 100-103, 107, 164-166, 170, 183 |
+| Verified locally (V) | 53 | 6-9, 11-17, 19-25, 36, 40-41, 45, 48, 50-54, 58, 60-63, 67, 81-82, 86, 91-92, 95-98, 100-103, 107, 164-166, 170, 183 |
 | Implemented, unverified (U) | 30 | 1-3, 18, 27, 39, 43, 49, 59, 66, 72, 93-94, 104, 111, 121, 125-129, 131-132, 134-135, 167-169, 171, 184 |
-| Partial (P) | 14 | 9, 12, 22, 26, 57, 64-65, 70-71, 88, 90, 106, 157, 182 |
+| Partial (P) | 11 | 26, 57, 64-65, 70-71, 88, 90, 106, 157, 182 |
 | Scaffold or sample only (S) | 0 | — |
-| Missing (M) | 6 | 21, 34-35, 79, 99, 130 |
+| Missing (M) | 5 | 34-35, 79, 99, 130 |
 | Externally blocked (B) | 86 | 4-5, 10, 28-33, 37-38, 42, 44, 46-47, 55-56, 68-69, 73-78, 80, 83-85, 87, 89, 105, 108-110, 112-120, 122-124, 133, 136-156, 158-163, 172-181, 185 |
 | **Total** | **185** | |
 
@@ -111,7 +111,6 @@ Unblocked and not built, by your IDs (building these needs no account, key or pu
 
 - Designs: upload or bundle the brand's own fonts (a missing one is replaced, with a notice); try the thumbnail, channel-art and banner sizes in a browser (154, 155)
 - Studio: images inside long-form text; video playback in the library picker; "Send to content" messages beside that button; clear unused text pictures; try footage from a phone
-- Brand: rename a brand (9); purpose (12); visual keywords (21); choose the logo from the library (22)
 - Campaigns: your own defaults (64); make the review window do something (65); schedule a whole campaign (106); video references (57)
 - Regeneration screens, which will then wait on AI: after a brand change (26), whole campaign (71), in bulk (88); cost shown before generating (70, 90)
 - Mobile: editing existing drafts, more than one channel per draft (157)
@@ -215,10 +214,14 @@ Not done: no browser look at the new notices beyond the strategy screen; no real
 - Phone composer: **/m → Create → Write it yourself** (for example `http://localhost:3000/m/<workspace id>?tab=create`). Browser-checked at phone width against the local database, API and worker with the stub LinkedIn account, dry-run: write (Telugu kept), attach from the library, save, the brand's required-disclaimer rule blocked sending until fixed, send for approval, schedule. The test post was removed. Not tried: camera/file upload from this screen, the queue option, a real phone.
 
 - Graphics by hand: **Create → Design it yourself** (size, layout, words, photo from the library). No AI and no credits. Browser-checked against the local database: a story with a photo (move text, edit it, a banned word blocked, discard, save, export 1080×1920 JPEG, submit, approve), a profile picture (made and drawn), a sticker (exported PNG read back: transparent corners) and a Facebook cover (exported 851×315). Phone width checked for the form and the editor. The test drafts are archived; the exported test pictures are still in the demo's media library. The check found nine faults, all fixed (audit D-33 to D-41). 75 and 152-156 stay B, by the same rule as hand-written posts: generating them still needs a model.
-  - Not tried: thumbnail, channel-art and banner sizes in a browser; moving a logo (the demo brand has none); a real phone; Safari or Firefox.
+  - Not tried then: thumbnail, channel-art and banner sizes in a browser; a real phone; Safari or Firefox. Moving a logo was tried later the same day (next item).
   - Your call: profile pictures, covers and stickers still demand the brand's required disclaimer, typed into a caption that is never posted with them. Left as it is, because loosening a brand rule is your decision.
 
-Next: the unblocked list in §5, starting with the brand fields (9, 12, 21, 22).
+- Brand fields (9, 12, 21, 22), now V: **Brand Kit → Rename**; **Profile → Purpose**; **Visuals → Logo** (from the media library) and **Visual keywords**. Browser-checked against the local database: renamed, chose a picture as the logo, added keywords and a purpose, approved; the compiled generation context held all four; the logo appeared under the video editor's “+ Logo” (not saved) and on a new design, where moving it survived save and reload. The test design is archived. The demo brand was put back: version 6 is identical to version 2, no logo; versions 3-5 remain in its history. Rename form checked at phone width. Fixed on the way: nothing had ever set the brand's logo record (D-43).
+  - Not tried: an export or render containing the logo; uploading a new file from the logo picker (upload in the media library first); another brand's picture in the browser (refused in API tests).
+  - Note: drafts written under the old name are not listed as affected by a rename.
+
+Next: the unblocked list in §5, starting with campaign scheduling and defaults (106, 64, 65).
 
 ## Things you should know
 

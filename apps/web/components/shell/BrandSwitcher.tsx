@@ -6,6 +6,9 @@ import { brandFromPath, sectionFor } from "@/lib/nav";
 
 export interface BrandLite { id: string; name: string }
 
+/** Sent on `window` when a brand's name changes. */
+export const BRANDS_CHANGED = "arcatic:brands-changed";
+
 /** The brand every section is scoped to. Switching keeps you in the same section. */
 export function BrandSwitcher({ ws, brands, current }: { ws: string; brands: BrandLite[]; current: string | null }) {
   const router = useRouter();

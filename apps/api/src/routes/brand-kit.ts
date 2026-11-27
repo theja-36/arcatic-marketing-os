@@ -5,7 +5,7 @@ import {
 } from "@arcatic/core";
 import { Hono, type Context } from "hono";
 import { z } from "zod";
-import { body, check, idempotencyKey } from "../http.js";
+import { body, check, idempotencyKey, ok } from "../http.js";
 import { startCostedJob, assertProvider } from "../job-start.js";
 import { requirePermission as can } from "../middleware/workspace.js";
 import { DEFAULT_LIMITS, enforce } from "../middleware/rate-limit.js";
@@ -49,6 +49,13 @@ export const brandKitRoutes = (deps: ApiDeps) => {
     if (res.error) throw fromDbError(res.error);
     if (!res.data) throw new AppError("not_found", "Brand not found.");
     return res.data as { id: string; name: string; website_url: string | null; languages: string[]; active_kit_version_id: string | null; kit_completeness: number };
+  }
+
+  /** A logo has to be a ready picture from the workspace's library that this brand may use. */
+  async function usableLogo(c: Context<AppEnv>, brandId: string, assetId: string) {
+    const rows = check(await c.get("db").from("media_assets").select("id, kind, status, brand_id").eq("workspace_id", c.get("workspaceId")).eq("id", assetId)) as Array<{ kind: string; status: string; brand_id: string | null }>;
+    const a = rows[0];
+    return !!a && (a.kind === "image" || a.kind === "logo") && a.status === "ready" && (!a.brand_id || a.brand_id === brandId);
   }
 
   async function latestVersion(c: Context<AppEnv>, brand: { id: string; name: string; languages: string[] }) {
@@ -210,6 +217,10 @@ export const brandKitRoutes = (deps: ApiDeps) => {
     }
     const { kit, touched } = applyKitOps(latest.kit, input.ops, { now: new Date().toISOString(), newId: () => crypto.randomUUID().slice(0, 8) });
     if (touched.length === 0) throw new AppError("validation_failed", "Nothing to save.");
+    const logo = kit.facts["visual.logoAssetId"]?.value as string | undefined;
+    if (logo && touched.includes("visual.logoAssetId") && !(await usableLogo(c, brand.id, logo))) {
+      throw new AppError("validation_failed", "The logo has to be a ready picture from this brand's media library.", { details: [{ path: "visual.logoAssetId", message: "not available" }] });
+    }
     return c.json(await insertVersion(c, brand.id, latest, kit, "manual", input.note), 201);
   });
 
@@ -240,6 +251,11 @@ export const brandKitRoutes = (deps: ApiDeps) => {
     check(await deps.serviceDb().rpc("approve_brand_kit_version", {
       p_version_id: row.id, p_context: ctx, p_hash: ctx.hash, p_fact_ids: ctx.factIds, p_token_estimate: ctx.tokenEstimate, p_actor: actor(c),
     }));
+
+    // brands.logo_asset_id is what the video editor places. It follows the approved kit.
+    const logo = ctx.data.visual.logoAssetId;
+    ok(await deps.serviceDb().from("brands").update({ logo_asset_id: logo && (await usableLogo(c, brand.id, logo)) ? logo : null })
+      .eq("workspace_id", c.get("workspaceId")).eq("id", brand.id));
 
     const changed = previousKit ? diffKits(previousKit, kit) : [];
     const affected = changed.length
