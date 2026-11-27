@@ -7,6 +7,7 @@ import { Badge, Button, Card, Input, ProgressBar, cn } from "@arcatic/ui";
 import { api, ApiError } from "@/lib/api";
 import { supabase } from "@/lib/supabase";
 import { useApi } from "@/lib/use-api";
+import { useAiPrice } from "@/lib/ai";
 import { FactCard } from "@/components/kit/FactCard";
 import { ListSection } from "@/components/kit/ListSection";
 import { History } from "@/components/kit/History";
@@ -222,6 +223,7 @@ function AnalyzeButton({ base, defaultUrl, onStarted }: { base: string; defaultU
   const [url, setUrl] = useState(defaultUrl ?? "");
   const [attest, setAttest] = useState(false);
   const [pages, setPages] = useState(12);
+  const price = useAiPrice(useParams<{ workspaceId: string }>().workspaceId);
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -256,7 +258,7 @@ function AnalyzeButton({ base, defaultUrl, onStarted }: { base: string; defaultU
             <select className="h-8 rounded-md border border-[var(--border)] bg-[var(--surface)] px-2" value={pages} onChange={(e) => setPages(Number(e.target.value))}>
               {[5, 8, 12, 20].map((n) => <option key={n} value={n}>{n}</option>)}
             </select>
-            <span className="text-[var(--text-muted)]">≈ {cost(pages).estimate} credits (up to {cost(pages).max} held)</span>
+            <span className="text-[var(--text-muted)]">≈ {price(cost(pages)).estimate} credits (up to {price(cost(pages)).max} held)</span>
           </label>
           <label className="flex items-start gap-2 text-sm">
             <input type="checkbox" className="mt-1" checked={attest} onChange={(e) => setAttest(e.target.checked)} required />

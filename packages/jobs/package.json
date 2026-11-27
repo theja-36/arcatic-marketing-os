@@ -22,7 +22,10 @@
     "./ads-activities": "./src/ads-activities.ts",
     "./service-activities": "./src/service-activities.ts",
     "./notifier": "./src/notifier.ts",
-    "./ai-usage": "./src/ai-usage.ts"
+    "./ai-usage": "./src/ai-usage.ts",
+    "./ai-settings": "./src/ai-settings.ts",
+    "./ai-gateway": "./src/ai-gateway.ts",
+    "./ai-embedder": "./src/ai-embedder.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",

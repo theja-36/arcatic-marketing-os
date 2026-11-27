@@ -7,6 +7,7 @@ import { Badge, Button, Card, Input, cn } from "@arcatic/ui";
 import { api, ApiError } from "@/lib/api";
 import { supabase } from "@/lib/supabase";
 import { useApi } from "@/lib/use-api";
+import { useAiPrice } from "@/lib/ai";
 import { ProviderNotice } from "@/components/ProviderNotice";
 import { BrandTabs } from "@/components/BrandTabs";
 import { JobProgress } from "@/components/plan/JobProgress";
@@ -24,6 +25,7 @@ function Repurpose() {
   const { workspaceId, brandId } = useParams<{ workspaceId: string; brandId: string }>();
   const project = useSearchParams().get("project");
   const base = `/workspaces/${workspaceId}/brands/${brandId}`;
+  const price = useAiPrice(workspaceId);
   const opts = useApi<{ outputs: Output[]; digestCost: { estimate: number; max: number }; sources: Source[]; content: Array<{ id: string; type: string; title: string | null }> }>(`${base}/repurpose/options`);
   const runs = useApi<{ data: Run[] }>(`${base}/repurpose`);
   const projects = useApi<{ data: Array<{ id: string; name: string }> }>(`${base}/projects`);
@@ -104,7 +106,7 @@ function Repurpose() {
             {o?.outputs.map((x) => (
               <label key={x.id} className="min-h-6 flex items-center gap-2 text-sm">
                 <input type="checkbox" checked={outputs.includes(x.id)} onChange={(e) => setOutputs(e.target.checked ? [...outputs, x.id] : outputs.filter((y) => y !== x.id))} />
-                {x.label} <span className="text-xs text-[var(--text-muted)]">{x.cost.estimate}</span>
+                {x.label} <span className="text-xs text-[var(--text-muted)]">{price(x.cost).estimate}</span>
               </label>
             ))}
           </div>
@@ -116,7 +118,7 @@ function Repurpose() {
               <option value="">No project</option>{projects.data?.data.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
             </select>
           </div>
-          <p className="text-sm text-[var(--text-muted)]">{outputs.length} piece{outputs.length === 1 ? "" : "s"} · about {cost?.estimate ?? "…"} credits (up to {cost?.max ?? "…"} held; you're charged only for pieces that get written).</p>
+          <p className="text-sm text-[var(--text-muted)]">{outputs.length} piece{outputs.length === 1 ? "" : "s"} · about {cost ? price(cost).estimate : "…"} credits (up to {cost ? price(cost).max : "…"} held; you're charged only for pieces that get written).</p>
           <div><Button disabled={busy || !pick || !outputs.length || !!job} onClick={() => void start()}>Repurpose</Button></div>
           {msg && <p className={cn("text-sm", msg.err ? "text-[var(--danger)]" : "text-[var(--success)]")} role="status">{msg.text}</p>}
         </Card>

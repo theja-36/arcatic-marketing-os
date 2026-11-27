@@ -6,6 +6,7 @@ import { CHANNELS, CONTENT_TYPES, StrategyPlanSchema, addDays, checkPlan, nextMo
 import { Badge, Button, Card, EmptyState, Input, cn } from "@arcatic/ui";
 import { api, ApiError } from "@/lib/api";
 import { useApi } from "@/lib/use-api";
+import { useAiPrice } from "@/lib/ai";
 import { ProviderNotice } from "@/components/ProviderNotice";
 import { BrandTabs } from "@/components/BrandTabs";
 import { JobProgress } from "@/components/plan/JobProgress";
@@ -25,6 +26,7 @@ function NewStrategy({ base, defaultChannels, onStarted }: { base: string; defau
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
   useEffect(() => setChannels(defaultChannels), [defaultChannels]);
+  const price = useAiPrice(useParams<{ workspaceId: string }>().workspaceId);
   async function go(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true);
@@ -61,7 +63,7 @@ function NewStrategy({ base, defaultChannels, onStarted }: { base: string; defau
         <label className="flex flex-col gap-1 text-sm"><span className="font-medium">Constraints</span><textarea className="min-h-20 rounded-md border border-[var(--border)] bg-[var(--surface)] p-2" value={constraints} onChange={(e) => setConstraints(e.target.value)} placeholder="Budget, team time, things to avoid" /></label>
         <label className="flex flex-col gap-1 text-sm sm:col-span-2"><span className="font-medium">Anything specific?</span><Input value={focus} onChange={(e) => setFocus(e.target.value)} placeholder="e.g. launch the new lunch subscription in February" /></label>
         {err && <p className="text-sm text-[var(--danger)] sm:col-span-2">{err}</p>}
-        <div className="sm:col-span-2"><Button type="submit" disabled={busy || !channels.length}>{busy ? "Starting…" : "Generate strategy (≈10 credits)"}</Button></div>
+        <div className="sm:col-span-2"><Button type="submit" disabled={busy || !channels.length}>{busy ? "Starting…" : `Generate strategy (≈${price({ estimate: 10, max: 10 }).estimate} credits)`}</Button></div>
       </form>
     </Card>
   );
@@ -116,6 +118,8 @@ function Editor({ base, workspaceId, strategy, canEdit, onSaved }: { base: strin
       setMsg({ err: true, text: (e as Error).message });
     }
   }
+  const price = useAiPrice(workspaceId);
+  const planPrice = price({ estimate: weeksToPlan, max: weeksToPlan }).estimate;
   async function planWeeks() {
     try {
       const r = await api<{ job: { id: string } }>(`${base}/strategies/${strategy.id}/weekly-plan`, { method: "POST", idempotencyKey: crypto.randomUUID(), body: JSON.stringify({ weekStart, weeks: weeksToPlan, autoApprove }) });
@@ -200,7 +204,7 @@ function Editor({ base, workspaceId, strategy, canEdit, onSaved }: { base: strin
               {[1, 2, 3, 4].map((n) => <option key={n} value={n}>{n} week{n > 1 ? "s" : ""}</option>)}
             </select>
             <label className="flex items-center gap-2"><input type="checkbox" checked={autoApprove} onChange={(e) => setAutoApprove(e.target.checked)} />Approve topics automatically</label>
-            <Button onClick={planWeeks} disabled={!!planJob}>Plan {weeksToPlan} week{weeksToPlan > 1 ? "s" : ""} (≈{weeksToPlan} credit{weeksToPlan > 1 ? "s" : ""})</Button>
+            <Button onClick={planWeeks} disabled={!!planJob}>Plan {weeksToPlan} week{weeksToPlan > 1 ? "s" : ""} (≈{planPrice} credit{planPrice === 1 ? "" : "s"})</Button>
           </div>
           {planJob && <JobProgress workspaceId={workspaceId} jobId={planJob} label="Planning topics" onDone={(j) => {
             setPlanJob(undefined);

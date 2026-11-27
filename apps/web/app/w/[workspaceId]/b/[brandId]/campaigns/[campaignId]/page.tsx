@@ -8,10 +8,12 @@ import { Badge, Button, Card, EmptyState, Input, Metric, PageHeader, Skeleton, c
 import { api, ApiError } from "@/lib/api";
 import { supabase } from "@/lib/supabase";
 import { useApi } from "@/lib/use-api";
+import { useAiPrice } from "@/lib/ai";
 import { CadenceGrid, Pipeline, STAGES, stageOf, type ItemLite } from "@/components/campaign/parts";
 import { LoadFailed } from "@/components/LoadFailed";
 import { ScheduleCampaign } from "@/components/campaign/ScheduleCampaign";
 import { BulkRewrite } from "@/components/content/BulkRewrite";
+import { ProviderNotice } from "@/components/ProviderNotice";
 import { costLabel, shortCost } from "@/lib/credits";
 
 type Topic = { id: string; title: string; angle: string | null; pillar: string | null; channel: string | null; content_type: string; planned_for: string | null; cta: string | null; notes: string | null; status: string; status_note: string | null; origin: string; content_item_id: string | null };
@@ -51,6 +53,7 @@ export default function CampaignPage() {
   const accounts = useApi<{ data: Array<{ enabled: boolean; status: string; settings?: { demo?: boolean } | null }> }>(`${W}/connected-accounts`);
   const noChannel = !!accounts.data && !accounts.data.data.some((a) => a.enabled && a.status === "active" && !a.settings?.demo);
   const { data, reload, error } = useApi<Campaign>(`${base}/campaigns/${campaignId}`);
+  const aiPrice = useAiPrice(workspaceId);
   const itemsRes = useApi<{ data: Item[] }>(`${base}/content?campaignId=${campaignId}&limit=100`);
   const sources = useApi<{ data: Array<{ id: string; title: string; status: string }> }>(`${base}/sources`);
   const ws = useApi<{ role: string }>(W);
@@ -130,7 +133,7 @@ export default function CampaignPage() {
 
   // only topics a model can draft are priced; the others say why when tried
   const whyNot = (t: Topic) => { const g = topicGenerationInput(t, {}, "en"); return "unsupported" in g ? g.unsupported : null; };
-  const priceOf = (t: Topic) => contentCost(t.content_type as ContentType);
+  const priceOf = (t: Topic) => aiPrice(contentCost(t.content_type as ContentType));
   const undrafted = live.filter((t) => !t.content_item_id && ["idea", "approved", "failed", "blocked"].includes(t.status) && !whyNot(t));
 
   /** The saved settings, as the starting point of this brand's next campaigns. */
@@ -149,7 +152,7 @@ export default function CampaignPage() {
 
   const blockers: Array<{ icon: React.ReactNode; title: string; body: string; href?: string; cta?: string }> = [];
   if (noDraft) blockers.push({ icon: <Target size={16} />, title: `${noDraft} topic${noDraft > 1 ? "s have" : " has"} no draft`, body: aiOff ? "Write them by hand from the Topics tab; AI drafting needs a configured model." : "Generate or write drafts from the Topics tab.", href: undefined });
-  if (aiOff) blockers.push({ icon: <Sparkles size={16} />, title: "AI drafting is not set up", body: "The scheduler can't generate drafts for this campaign until a model is configured.", href: `/w/${workspaceId}/settings/integrations`, cta: "See set-up" });
+  if (aiOff) blockers.push({ icon: <Sparkles size={16} />, title: "AI drafting is not set up", body: "The scheduler can't generate drafts for this campaign until a model is configured.", href: `/w/${workspaceId}/settings/ai`, cta: "See set-up" });
   if (noChannel) blockers.push({ icon: <Plug size={16} />, title: "No social channel is connected", body: "Drafts can be planned, approved and exported; delivery to a network needs a connected channel.", href: `/w/${workspaceId}/settings/channels`, cta: "Channel settings" });
   if (late) blockers.push({ icon: <CalendarRange size={16} />, title: `${late} post${late > 1 ? "s are" : " is"} inside the review window without approval`, body: `This campaign asks for approval ${data.review_window_hours} hours before a post goes out.`, href: `${bb}/review`, cta: "Open review" });
   if (inReview) blockers.push({ icon: <ArrowRight size={16} />, title: `${inReview} draft${inReview > 1 ? "s" : ""} waiting for review`, body: "Reviewers can approve from the Review inbox.", href: `${bb}/review`, cta: "Open review" });
@@ -247,6 +250,7 @@ export default function CampaignPage() {
 
       {tab === "topics" && (
         <div className="flex flex-col gap-4">
+          {canEdit && !closed && <ProviderNotice workspaceId={workspaceId} need="ai" what="Generating drafts from topics" />}
           {canEdit && !closed && (
             <div className="flex flex-wrap items-center justify-end gap-2">
               {selected.size > 0 && (<>
@@ -300,10 +304,10 @@ export default function CampaignPage() {
                             const rewrite = !!t.content_item_id && t.status === "done";
                             const locked = !!it && ["approved", "scheduled", "published", "archived"].includes(it.status);
                             const unsupported = rewrite ? null : whyNot(t);
-                            const price = unsupported ? null : contentCost(t.content_type as ContentType, { mode: rewrite ? "regenerate" : "create" });
+                            const price = unsupported ? null : aiPrice(contentCost(t.content_type as ContentType, { mode: rewrite ? "regenerate" : "create" }));
                             return (
                               <Button variant="ghost" className="h-8 px-2 text-xs" disabled={aiOff || locked || !!unsupported}
-                                title={unsupported ?? (locked ? `The draft is ${it!.status}. Open it if you want to change it.` : aiOff ? "Needs an AI model (Settings → Integrations)" : `Uses ${costLabel(price!)}`)}
+                                title={unsupported ?? (locked ? `The draft is ${it!.status}. Open it if you want to change it.` : aiOff ? "Needs an AI model (Settings → AI)" : `Uses ${costLabel(price!)}`)}
                                 onClick={() => run(() => api(rewrite ? `${base}/content/${t.content_item_id}/regenerate` : `${base}/topics/${t.id}/generate`, { method: "POST", idempotencyKey: crypto.randomUUID(), ...(rewrite && { body: "{}" }) }), rewrite ? "Rewriting the draft…" : "Generating a draft…")}>
                                 {t.content_item_id ? "Regenerate" : "Generate now"}{price && ` · ${shortCost(price)}`}
                               </Button>

@@ -14,6 +14,7 @@ import type { ApiDeps, AppEnv } from "../types.js";
 import { providerRows } from "../providers.js";
 import { brandKitRoutes } from "./brand-kit.js";
 import { jobRoutes } from "./jobs.js";
+import { aiRoutes, aiStatus } from "./ai.js";
 import { knowledgeRoutes } from "./knowledge.js";
 import { mediaRoutes } from "./media.js";
 import { campaignRoutes } from "./campaigns.js";
@@ -84,7 +85,11 @@ export const workspaceRoutes = (deps: ApiDeps) => {
       await Promise.race([deps.jobs(), new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), 2500))]);
       temporalUp = true;
     } catch { temporalUp = false; }
-    return c.json({ data: providerRows(process.env, temporalUp) });
+    const rows = providerRows(process.env, temporalUp);
+    // a workspace with its own AI account has AI even where the installation has none
+    const ai = await aiStatus(deps, c.get("workspaceId")).catch(() => null);
+    if (ai?.mode === "byo") Object.assign(rows.find((x) => x.key === "ai")!, { status: "configured", detail: "Connected via your OpenRouter account" });
+    return c.json({ data: rows });
   });
 
   r.patch("/:workspaceId", can("workspace.update"), async (c) => {
@@ -357,6 +362,7 @@ export const workspaceRoutes = (deps: ApiDeps) => {
     return c.json({ data: page, next_cursor: rows.length > q.limit ? String(page.at(-1)?.id) : null });
   });
 
+  r.route("/", aiRoutes(deps));
   r.route("/:workspaceId", jobRoutes(deps));
   r.route("/:workspaceId", brandKitRoutes(deps));
   r.route("/:workspaceId", knowledgeRoutes(deps));

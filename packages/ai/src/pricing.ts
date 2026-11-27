@@ -26,6 +26,8 @@ function configuredPrice(model: string, env: Record<string, string | undefined>)
 
 /** Micro-dollars (USD per million tokens × tokens). null when the model's price isn't known: never guessed. */
 export function estimateCostUsdMicros(model: string, u: GenerateUsage, env: Record<string, string | undefined> = process.env): number | null {
+  if (u.costUsdMicros !== undefined) return u.costUsdMicros;   // the service's own figure beats any list price
+  if (model.endsWith(":free")) return 0;
   const configured = configuredPrice(model, env);
   if (configured) return Math.round((u.inputTokens + u.cacheReadTokens + u.cacheWriteTokens) * configured.input + u.outputTokens * configured.output);
   const key = Object.keys(PRICES).find((k) => model === k || (model.startsWith(`${k}-`) && /^\d+$/.test(model.slice(k.length + 1))));

@@ -45,7 +45,7 @@ export function requiredProvider(kind: string): ProviderKey | null {
 }
 
 const LABEL: Record<ProviderKey, { label: string; affects: string; setup: string }> = {
-  ai: { label: "AI text model", affects: "Website/brand analysis, strategy generation, content drafting and rewriting, repurposing, SEO and ad drafting.", setup: "Set ANTHROPIC_API_KEY, or AI_PROVIDER=openai_compatible with AI_BASE_URL and AI_MODEL, for the API and worker." },
+  ai: { label: "AI text model", affects: "Website/brand analysis, strategy generation, content drafting and rewriting, repurposing, SEO and ad drafting.", setup: "Connect an OpenRouter account in Settings → AI, or set a provider for the API and worker: AI_PROVIDER=openrouter with OPENROUTER_API_KEY, ANTHROPIC_API_KEY, or AI_PROVIDER=openai_compatible with AI_BASE_URL and AI_MODEL." },
   firecrawl: { label: "Website crawler (Firecrawl)", affects: "Importing a website or URL into Knowledge and the Brand Kit.", setup: "Run Firecrawl and set FIRECRAWL_URL." },
   embeddings: { label: "Embeddings", affects: "Semantic knowledge search (keyword search still works).", setup: "Set EMBEDDINGS_URL (TEI/bge-m3), VOYAGE_API_KEY, or EMBEDDINGS_PROVIDER=openai_compatible with EMBEDDINGS_URL and EMBEDDINGS_MODEL." },
   docling: { label: "Document parser (Docling)", affects: "PDF/Office document ingestion.", setup: "Run Docling and set DOCLING_SERVICE_URL." },

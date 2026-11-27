@@ -1,11 +1,13 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 import {
   AppError, billingState, changeKind, downgradeBlockers, fromDbError,
-  type PlanRow, type SubscriptionRow,
+  type PlanRow, type SubscriptionRow, AI_TASKS, isFreeModelId, type ModelSpec,
 } from "@arcatic/core";
 import type { Db } from "@arcatic/database";
 import { verifyLagoHmac } from "@arcatic/integrations";
 import { processLagoWebhook } from "@arcatic/jobs/billing";
+import { aiLimitsFromEnv } from "@arcatic/jobs/ai-settings";
+import { modelCatalogue } from "./ai.js";
 import { Hono, type Context } from "hono";
 import { z } from "zod";
 import { body, check, idempotencyKey, ok, parse } from "../http.js";
@@ -261,6 +263,23 @@ export const adminRoutes = (deps: ApiDeps) => {
     const i = await body(c, z.object({ amount: z.number().positive().max(1_000_000), reference: z.string().trim().min(3).max(120), reason: z.string().trim().min(3).max(500) }));
     const t = check(await deps.serviceDb().rpc("grant_credits", { p_workspace: c.req.param("workspaceId"), p_amount: i.amount, p_kind: "adjustment", p_reference: `admin:${i.reference}`, p_actor: null }));
     return c.json({ ...t as object, reason: i.reason }, 201);
+  });
+  /** This installation's model for each task (workspaces without their own choice use these). */
+  r.get("/ai/routes", async (c) => c.json({ data: check(await deps.serviceDb().from("ai_model_routes").select("task, model, spec, updated_at").is("workspace_id", null)) }));
+  r.put("/ai/routes", async (c) => {
+    const i = await body(c, z.object({ task: z.enum(AI_TASKS), model: z.string().trim().min(3).max(200).nullable() }));
+    const svc = deps.serviceDb();
+    if (i.model === null) { ok(await svc.from("ai_model_routes").delete().is("workspace_id", null).eq("task", i.task)); return c.json({ task: i.task, model: null }); }
+    let spec: ModelSpec | undefined;
+    if (i.task === "embeddings") {
+      if (!isFreeModelId(i.model)) throw new AppError("validation_failed", "Only free embedding models can be chosen here.");
+      spec = { id: i.model, structured: false, reasoning: false, priceIn: 0, priceOut: 0 };
+    }
+    else spec = (await modelCatalogue(deps)).find((m) => m.id === i.model);
+    if (!spec) throw new AppError("validation_failed", "That model isn't offered by OpenRouter with JSON answers.");
+    if (!isFreeModelId(spec.id) && !aiLimitsFromEnv(process.env).allowPaid) throw new AppError("validation_failed", "Paid AI calls are switched off here.");
+    ok(await svc.from("ai_model_routes").upsert({ workspace_id: null, task: i.task, model: i.model, spec, updated_at: new Date().toISOString() }, { onConflict: "workspace_id,task" }));
+    return c.json({ task: i.task, model: i.model, ...(i.task === "embeddings" && { next: "Restart the API and worker, then refresh each knowledge source so it is indexed with this model." }) });
   });
   /** What AI calls have cost, by model and by workspace (estimated from list prices). */
   r.get("/ai-usage", async (c) => {

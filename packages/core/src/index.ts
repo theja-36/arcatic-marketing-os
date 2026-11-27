@@ -22,3 +22,4 @@ export * from "./limits.js";
 export * from "./community/capabilities.js";
 export * from "./community/reply.js";
 export * from "./retention.js";
+export * from "./ai.js";

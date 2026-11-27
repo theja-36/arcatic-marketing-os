@@ -7,6 +7,7 @@ import { api } from "@/lib/api";
 import { costLabel, shortCost } from "@/lib/credits";
 import { ProviderNotice } from "@/components/ProviderNotice";
 import { useApi } from "@/lib/use-api";
+import { useAiPrice } from "@/lib/ai";
 
 type Row = { id: string; title: string | null; status: string; cost?: Estimate; note?: string; skipped?: string };
 type Outcome = { id: string; job?: { id: string }; skipped?: string; error?: { message: string } };
@@ -17,6 +18,7 @@ export function BulkRewrite({ workspaceId, brandId, ids, title = "Rewrite drafts
   workspaceId: string; brandId: string; ids: string[]; title?: string; defaultFocus?: string; onClose: () => void; onStarted?: () => void;
 }) {
   const base = `/workspaces/${workspaceId}/brands/${brandId}`;
+  const price = useAiPrice(workspaceId);
   const providers = useApi<{ data: Array<{ key: string; status: string }> }>(`/workspaces/${workspaceId}/providers`);
   const aiOff = providers.data?.data.find((p) => p.key === "ai")?.status === "not_configured";
   const [preview, setPreview] = useState<{ data: Row[]; total: Estimate }>();
@@ -65,7 +67,7 @@ export function BulkRewrite({ workspaceId, brandId, ids, title = "Rewrite drafts
           {preview.data.map((r) => (
             <li key={r.id} className="flex flex-col gap-0.5 px-3 py-2 sm:flex-row sm:items-center sm:gap-3">
               <Link href={`/w/${workspaceId}/b/${brandId}/content/${r.id}`} className="min-w-0 flex-1 truncate font-medium hover:underline">{r.title ?? "Untitled"}</Link>
-              <span className={r.cost ? "tabular" : "text-[var(--text-muted)]"}>{done?.get(r.id) ?? (r.cost ? shortCost(r.cost) : r.skipped)}</span>
+              <span className={r.cost ? "tabular" : "text-[var(--text-muted)]"}>{done?.get(r.id) ?? (r.cost ? shortCost(price(r.cost)) : r.skipped)}</span>
               {r.note && !done && <span className="text-xs text-[var(--warning)]">{r.note}</span>}
             </li>
           ))}
@@ -73,7 +75,7 @@ export function BulkRewrite({ workspaceId, brandId, ids, title = "Rewrite drafts
       )}
       {preview && !done && (
         <>
-          <p className="text-sm">{ready.length ? <><strong>{ready.length} draft{ready.length === 1 ? "" : "s"}</strong>, {costLabel(preview.total)}.</> : "None of these can be rewritten."}</p>
+          <p className="text-sm">{ready.length ? <><strong>{ready.length} draft{ready.length === 1 ? "" : "s"}</strong>, {costLabel(price(preview.total))}.</> : "None of these can be rewritten."}</p>
           {ready.length > 0 && (
             <div className="flex flex-col gap-2 sm:flex-row">
               <Input value={focus} maxLength={1000} onChange={(e) => setFocus(e.target.value)} placeholder="Direction for all of them (optional), e.g. mention free delivery" aria-label="Direction for the rewrite" />

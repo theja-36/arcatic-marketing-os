@@ -7,6 +7,7 @@ import { Button, Card, Input, cn } from "@arcatic/ui";
 import { api, ApiError } from "@/lib/api";
 import { supabase } from "@/lib/supabase";
 import { useApi } from "@/lib/use-api";
+import { useAiPrice } from "@/lib/ai";
 import { ProviderNotice } from "@/components/ProviderNotice";
 import { BrandTabs } from "@/components/BrandTabs";
 import { JobProgress } from "@/components/plan/JobProgress";
@@ -39,6 +40,7 @@ function Create() {
   const [visual, setVisual] = useState({ preset: "instagram-square", template: "bold-headline", imageAssetId: "" });
   const [image, setImage] = useState({ prompt: "", preset: "instagram-square", count: 1, modelKey: "sdxl-base-1.0", productAssetId: "" });
   const [cost, setCost] = useState<{ estimate: number; max: number }>();
+  const price = useAiPrice(workspaceId);
   const [job, setJob] = useState<string>();
   const [err, setErr] = useState("");
   const brand = useApi<{ languages: string[] }>(base);
@@ -57,6 +59,9 @@ function Create() {
   useEffect(() => {
     api<{ estimate: number; max: number }>(`${base}/content/estimate`, { method: "POST", body: JSON.stringify({ type, modelTier: tier, count: image.count }) }).then(setCost).catch(() => setCost(undefined));
   }, [base, type, tier, image.count]);
+
+  // images are made by the image service, not the AI account
+  const shown = cost && (CONTENT_TYPE_DEFS[type].category === "image" ? cost : price(cost));
 
   const set = (k: string, v: string | number) => setF((x) => ({ ...x, [k]: v }));
   const text = (k: string, label: string, placeholder = "", area = false) => (
@@ -196,7 +201,7 @@ function Create() {
           </>)}
           <div className="flex flex-wrap items-center gap-3 sm:col-span-2">
             <Button type="submit" disabled={!!job}>Generate</Button>
-            {cost && <span className="text-sm text-[var(--text-muted)]">≈ {cost.estimate} credits · up to {cost.max} held until it finishes</span>}
+            {shown && <span className="text-sm text-[var(--text-muted)]">≈ {shown.estimate} credits · up to {shown.max} held until it finishes</span>}
           </div>
           {err && <p className="text-sm text-[var(--danger)] sm:col-span-2">{err}</p>}
         </form>

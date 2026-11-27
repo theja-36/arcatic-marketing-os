@@ -11,7 +11,7 @@ export const MAX_ROWS_PER_TABLE = 20_000;
 interface TableSpec { table: string; order: string; columns?: string }
 const t = (table: string, order = "id", columns?: string): TableSpec => ({ table, order, columns });
 
-/** Left out on purpose: integration_secrets, ephemeral_secrets, idempotency_keys (secrets/plumbing); billing_events (raw provider webhooks; invoices are included); knowledge_chunks, embeddings, brand_contexts (derived from exported sources). */
+/** Left out on purpose: integration_secrets, ephemeral_secrets, idempotency_keys, workspace_ai_connections (secrets/plumbing); ai_model_routes, ai_request_log, ai_usage (server settings and operator cost records); billing_events (raw provider webhooks; invoices are included); knowledge_chunks, embeddings, brand_contexts (derived from exported sources). */
 export const WORKSPACE_TABLES: TableSpec[] = [
   t("workspace_members", "user_id"), t("brands"), t("brand_members", "user_id"),
   t("workspace_invites", "id", "id, workspace_id, email, role, brand_ids, invited_by, expires_at, accepted_at, revoked_at, created_at"),

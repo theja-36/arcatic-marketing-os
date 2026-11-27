@@ -22,12 +22,14 @@
 | Supabase | Everything stored | DPA; choose region |
 | Hosting provider | Everything in transit | DPA |
 | Temporal Cloud | Job inputs (may include drafts and brand text) | DPA; check what is in payloads |
-| AI model, embeddings | Brand context, knowledge passages, drafts | DPA; retention and training terms |
+| AI model, embeddings. With OpenRouter: OpenRouter **and** whichever company serves the chosen model | Brand context, knowledge passages, drafts, instructions, images for captions | DPA; retention and training terms for both; which upstream companies are acceptable |
 | Website reader | URLs and page content | Terms |
 | Email provider | Recipient addresses, message text | DPA |
 | Publishing service and each social platform | Posts, media, account tokens | Platform developer terms |
 | Payment and billing | Billing identity, amounts | DPA |
 | Tracing and error tracking | Prompts and outputs if enabled | DPA, or leave off |
+
+**Personal information in AI prompts.** Anything in a brief, an instruction, an uploaded document or an imported page can be sent to the model, including names, contact details or more sensitive data. The software does not detect or remove personal information; Settings → AI asks people to leave it out. Free models often require agreeing that prompts may be kept or used for training: the app refuses such companies unless `AI_DATA_COLLECTION=allow` is set, and that setting should not be used with real customer data. With a customer's own OpenRouter account, their account's terms and settings apply as well. The privacy policy must say all of this.
 
 ## 3. Checklist
 

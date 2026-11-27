@@ -1,7 +1,7 @@
 import { numericClaims, stableStringify, validateDoc, type ContentDoc, type ContentRules, type DocReport } from "@arcatic/core";
 import type { z } from "zod";
 import { resolveModel } from "./models.js";
-import type { GenerateUsage, LlmProvider } from "./provider.js";
+import type { GenerateUsage, LlmProvider, Served } from "./provider.js";
 import { type PromptTemplate, type TemplateContext, renderSystem, renderUser, templateKey } from "./templates.js";
 
 export interface GenerationProvenance {
@@ -15,6 +15,7 @@ export interface GenerationProvenance {
   sourceChunkIds: string[];
   usage: GenerateUsage;
   servedByFallback: boolean;
+  served?: Served;
 }
 
 export interface GenerationResult<O> {
@@ -85,6 +86,7 @@ export async function runTemplate<I extends z.ZodType, O extends z.ZodType>(
       sourceChunkIds: [...new Set(cited)],
       usage: res.usage,
       servedByFallback: res.servedByFallback,
+      served: res.served,
     },
   };
 }

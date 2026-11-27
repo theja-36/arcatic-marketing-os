@@ -3,12 +3,13 @@ import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 import { useRouter } from "next/navigation";
-import { PenLine, Sparkles } from "lucide-react";
+import { PenLine } from "lucide-react";
 import { WIZARDS, type WizardGroup } from "@arcatic/core";
 import { Badge, Button, Card, Input, PageHeader } from "@arcatic/ui";
 import { NewDesign } from "@/components/content/NewDesign";
 import { api } from "@/lib/api";
 import { useApi } from "@/lib/use-api";
+import { ProviderNotice } from "@/components/ProviderNotice";
 
 const ORDER: WizardGroup[] = ["Ideas", "Social", "Long-form", "Sales & web", "Visual", "Video", "Documents", "Repurpose"];
 
@@ -64,12 +65,7 @@ function Hub() {
       <PageHeader eyebrow="Studio" title="Create" description={<>Write or design it yourself, or let a guide write the first draft in your brand voice from your Knowledge.{project && " New drafts will be filed in the selected project."} Prefer one form for everything? <Link className="text-[var(--accent)] hover:underline" href={`${b}/create/classic`}>Use the quick form</Link>.</>} />
       <WriteYourself workspaceId={workspaceId} brandId={brandId} />
       <NewDesign workspaceId={workspaceId} brandId={brandId} />
-      {aiOff && (
-        <div role="status" className="flex items-start gap-3 rounded-[var(--radius)] border border-[var(--border-strong)] bg-[var(--surface)] p-4 text-sm">
-          <Sparkles size={18} aria-hidden className="mt-0.5 shrink-0 text-[var(--text-muted)]" />
-          <p><strong>AI drafting is not set up here.</strong> The guides below need an AI model. They stay visible so you can see what they ask, but submitting one is refused until a model is configured, and nothing is made up in the meantime. <Link className="font-medium text-[var(--accent)] hover:underline" href={`/w/${workspaceId}/settings/integrations`}>See set-up</Link></p>
-        </div>
-      )}
+      <ProviderNotice workspaceId={workspaceId} need="ai" what="Writing a draft with one of the guides below" />
       {ORDER.map((g) => {
         const list = WIZARDS.filter((w) => w.group === g);
         if (!list.length) return null;

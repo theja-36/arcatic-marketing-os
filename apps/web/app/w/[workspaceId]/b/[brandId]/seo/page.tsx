@@ -6,6 +6,7 @@ import { Badge, Button, Card, Input, cn } from "@arcatic/ui";
 import { api, ApiError } from "@/lib/api";
 import { supabase } from "@/lib/supabase";
 import { useApi } from "@/lib/use-api";
+import { useAiPrice } from "@/lib/ai";
 import { ProviderNotice } from "@/components/ProviderNotice";
 import { BrandTabs } from "@/components/BrandTabs";
 import { JobProgress } from "@/components/plan/JobProgress";
@@ -25,6 +26,8 @@ export default function SeoPage() {
   const { workspaceId, brandId } = useParams<{ workspaceId: string; brandId: string }>();
   const router = useRouter();
   const base = `/workspaces/${workspaceId}/brands/${brandId}`;
+  const price = useAiPrice(workspaceId);
+  const credits = (n: number) => price({ estimate: n, max: n }).estimate;
   const sets = useApi<{ data: KeywordSet[] }>(`${base}/seo/keyword-sets`);
   const comps = useApi<{ data: Competitor[] }>(`${base}/seo/competitors`);
   const accounts = useApi<{ data: Account[] }>(`/workspaces/${workspaceId}/ads/accounts`);   // 403 for roles without ads.read → planner option hidden
@@ -124,7 +127,7 @@ export default function SeoPage() {
                 {googleAccounts.map((a) => <option key={a.id} value={a.id}>Keyword Planner · {a.display_name ?? a.account_ref}</option>)}
               </select>
             </div>
-            <div><Button type="submit" disabled={!!job || (!seeds.trim() && !seedUrl)}>Find keywords</Button> <span className="text-xs text-[var(--text-muted)]">2 credits</span></div>
+            <div><Button type="submit" disabled={!!job || (!seeds.trim() && !seedUrl)}>Find keywords</Button> <span className="text-xs text-[var(--text-muted)]">{credits(2)} credits</span></div>
           </form>
           <ul className="flex flex-col gap-1 text-sm">
             {sets.data?.data.map((s) => (
@@ -142,7 +145,7 @@ export default function SeoPage() {
             <Input className="min-w-0 flex-1" required type="url" placeholder="https://competitor.example" value={cUrl} onChange={(e) => setCUrl(e.target.value)} aria-label="Competitor website" />
             <Button type="submit" variant="secondary" disabled={!!job}>Add & analyse</Button>
           </form>
-          <p className="text-xs text-[var(--text-muted)]">Reads up to 6 public pages (home, pricing, products, blog…). 3 credits per analysis. Their claims are quoted word for word with the page they came from.</p>
+          <p className="text-xs text-[var(--text-muted)]">Reads up to 6 public pages (home, pricing, products, blog…). {credits(3)} credits per analysis. Their claims are quoted word for word with the page they came from.</p>
           <ul className="flex flex-col gap-1 text-sm">
             {comps.data?.data.map((c) => (
               <li key={c.id} className="flex items-center gap-2">
@@ -204,7 +207,7 @@ export default function SeoPage() {
             </fieldset>
           )}
           <label className="flex items-center gap-2">Length <Input className="w-24" type="number" min={300} max={3000} step={100} value={words} onChange={(e) => setWords(Number(e.target.value))} aria-label="Words" /> words</label>
-          <p className="text-xs text-[var(--text-muted)]">Builds a brief from your knowledge and competitor gaps, writes an answer-first article with question headings and an FAQ, then scores it. About 11 credits.</p>
+          <p className="text-xs text-[var(--text-muted)]">Builds a brief from your knowledge and competitor gaps, writes an answer-first article with question headings and an FAQ, then scores it. About {credits(11)} credits.</p>
           <div><Button type="submit" disabled={!!job || keyword.trim().length < 2}>Research & write</Button></div>
         </form>
         <p className="text-xs text-[var(--text-muted)]">Already have a draft? Open it in <Link className="text-[var(--accent)] hover:underline" href={`/w/${workspaceId}/b/${brandId}/content`}>Content</Link> and use the SEO panel.</p>

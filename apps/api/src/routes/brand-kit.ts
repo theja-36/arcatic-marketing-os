@@ -165,8 +165,8 @@ export const brandKitRoutes = (deps: ApiDeps) => {
     const safe = await assertSafeUrl(url, { resolve });
 
     // analysis reads the pages through the crawler, then summarises them with the AI model
-    assertProvider(deps, "ingest.url");
-    assertProvider(deps, "brand.extract");
+    await assertProvider(deps, "ingest.url", c.get("workspaceId"));
+    await assertProvider(deps, "brand.extract", c.get("workspaceId"));
 
     await recordAttestation(c, brand.id);
 

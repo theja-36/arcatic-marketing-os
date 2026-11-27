@@ -5,6 +5,8 @@ import { TASK_QUEUES, sendModeFromEnv } from "@arcatic/core";
 import { dbConfigFromEnv, getServiceClient } from "@arcatic/database";
 import { createActivities } from "@arcatic/jobs/activities";
 import { combineTracers, usageTracer, spendLimitsFromEnv, withSpendLimit } from "@arcatic/jobs/ai-usage";
+import { createAiGateway } from "@arcatic/jobs/ai-gateway";
+import { routedEmbedder } from "@arcatic/jobs/ai-embedder";
 import { createBrandActivities } from "@arcatic/jobs/brand-activities";
 import { createKnowledgeActivities } from "@arcatic/jobs/knowledge-activities";
 import { createStrategyActivities } from "@arcatic/jobs/strategy-activities";
@@ -35,13 +37,19 @@ async function main() {
   if (!langfuse) console.warn(JSON.stringify({ level: "warn", msg: "Langfuse not configured; AI runs are not traced" }));
   const spendLimits = spendLimitsFromEnv(process.env);
   if (spendLimits.totalUsd === undefined) console.warn(JSON.stringify({ level: "warn", msg: "No AI_MONTHLY_SPEND_LIMIT_USD: model calls are not capped here" }));
-  const llm = withSpendLimit(llmFromEnv(process.env, combineTracers(usageTracer(db), langfuse ? new LangfuseTracer(langfuse) : null)), db, spendLimits);   // AI_PROVIDER picks the service; none configured → every call is refused
+  const tracer = combineTracers(usageTracer(db), langfuse ? new LangfuseTracer(langfuse) : null);
+  // OpenRouter (the installation's key or a workspace's own) goes through the gateway; other services as before.
+  // With nothing configured, every call is refused.
+  const llm = createAiGateway({
+    db, env: process.env, tracer, monthly: spendLimits, encryptionKey: process.env.ENCRYPTION_KEY,
+    fallback: withSpendLimit(llmFromEnv(process.env, tracer), db, spendLimits),
+  });
   const ads = process.env.ADS_SYNC_URL && process.env.ADS_SYNC_SECRET ? new AdsSyncClient({ baseUrl: process.env.ADS_SYNC_URL, secret: process.env.ADS_SYNC_SECRET }) : null;
   const firecrawl = new FirecrawlClient({
     baseUrl: process.env.FIRECRAWL_URL ?? "http://localhost:3002",
     apiKey: process.env.FIRECRAWL_API_KEY || undefined,
   });
-  const embedder = embedderFromEnv();
+  const embedder = await routedEmbedder(db, process.env, embedderFromEnv());
   if (!embedder) console.warn(JSON.stringify({ level: "warn", msg: "No embedding service configured; knowledge search will be keyword-only" }));
   let jobStarter: Promise<JobStarter> | null = null;   // connected on first use
   const jobs = () => (jobStarter ??= connectTemporal(cfg).then((c) => new JobStarter(c)).catch((e) => { jobStarter = null; throw e; }));

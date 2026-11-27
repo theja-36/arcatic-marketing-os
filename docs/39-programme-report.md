@@ -72,7 +72,7 @@ Feature IDs from your list. An ID in two rows needs both.
 
 | Waiting for | Blocks |
 |---|---|
-| AI text model key with a spend limit | 4-5, 10, 37, 46-47, 68-69, 73-77, 80, 83-85, 87, 89, 136-147, 149-156, 159, 162-163, 176-177 |
+| AI model key (a free OpenRouter key covers testing, [40](40-ai-integration.md)) | 4-5, 10, 26, 37, 46-47, 68-69, 71, 73-77, 80, 83-85, 87-89, 136-147, 149-156, 159, 162-163, 176-177 |
 | Crawler | 4-5, 28-29, 55, 160 |
 | Document and transcription services | 30-33, 56, 158, 161 |
 | Image generation provider or GPU | 44, 78, 148 |
@@ -86,7 +86,7 @@ Feature IDs from your list. An ID in two rows needs both.
 | Several of the above together | 185 |
 | A real Temporal service (paused by you) | 68, and every scheduled maintenance run |
 | Hosting, domain, email domain (paused by you) | All hosted verification |
-| Your approval to apply `0022`–`0030` | Using your original demo data with the current code |
+| Your approval to apply `0022`–`0031` | Using your original demo data with the current code |
 
 ## 4. What you must apply for or configure
 
@@ -228,6 +228,10 @@ Not done: no browser look at the new notices beyond the strategy screen; no real
 - Regeneration and cost preview (26, 70, 71, 88, 90). **Brand Kit** lists AI drafts written with details that have since changed; **Content** lets you tick drafts; **campaign → Content → Rewrite campaign drafts**. All three show what each draft costs or why it is left alone before anything is spent. The editor, campaign topics and topic buttons show costs. 70 and 90 are V; 26, 71 and 88 are built and B, because the rewrite itself needs an AI model that has never been connected. Browser-checked against the local database with labelled throwaway drafts and topics typed by hand and marked as model-written only so there was something to price (removed afterwards); no job was started and no credit used. Phone width checked for the content list. Fixed on the way: D-46 to D-48. No database change.
   - Not tried: an actual rewrite; the list of started or refused drafts after pressing the button (button is off without a model; the server side has API tests); more than 50 drafts.
   - Note: the older notice after approving a Brand Kit that counted affected drafts is replaced by the list on the same screen.
+
+- AI through OpenRouter ([40](40-ai-integration.md), [evidence](evidence/local-ai-offline/20261127.md)). Adapter, per-request/per-job/daily caps with queueing and 429 backoff, per-task model table, Arcatic's account and customers' own accounts, AI state on screens, model evaluation harness, key script, secret scan. Migration `0031` is applied to the local test stack only. Items 26, 71, 83-85 and 87-89 ran end to end against an offline stand-in and **stay B: no real model has been called**.
+  - Waiting for you: put your OpenRouter key in (`bash scripts/ai/set-openrouter-key.sh`), run `pnpm eval:ai`, have someone who reads Telugu check the outputs, then choose models. Decide `AI_DATA_COLLECTION` (deny by default; many free models need allow, which must not be used with real customer data) and any platform fee for customers' own accounts (none by default).
+  - Not built: direct provider adapters, customers' own provider keys, an operator screen for the installation's model table.
 
 Next: the unblocked list in §5: video references (57), the review-window reminder, editing existing drafts on a phone (157) and landing pages (182).
 

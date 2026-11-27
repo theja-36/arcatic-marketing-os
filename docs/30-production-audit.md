@@ -287,7 +287,7 @@ The reason for each ID is in §3.3.
 
 | ID | Read as | St | Why |
 |---|---|---|---|
-| 26 | Regenerate drafts after brand changes | B | Built: Brand Kit lists AI drafts written with details that have since changed, with cost and a rewrite button; the rewrite needs AI |
+| 26 | Regenerate drafts after brand changes | B | Built: Brand Kit lists AI drafts written with details that have since changed, with cost and a rewrite button. Run on the local stack with an offline stand-in (2026-11-27); no real model has answered |
 
 **27-29 — Source library, extra websites, product/service-page knowledge**
 
@@ -407,7 +407,7 @@ The reason for each ID is in §3.3.
 
 | ID | Read as | St | Why |
 |---|---|---|---|
-| 71 | Regenerate campaign | B | Built: campaign Content tab rewrites all its unapproved drafts after a preview; needs AI |
+| 71 | Regenerate campaign | B | Built: campaign Content tab rewrites all its unapproved drafts after a preview. Run on the local stack with an offline stand-in (2026-11-27); no real model has answered |
 | 72 | Turn generation on/off | U | Manual/scheduled setting and pause/resume; never run with real generation |
 
 **73-74 † — Social posts and captions**
@@ -454,18 +454,18 @@ The reason for each ID is in §3.3.
 
 | ID | Read as | St | Why |
 |---|---|---|---|
-| 83 | Improve | B | Needs AI |
-| 84 | Change tone | B | Needs AI |
-| 85 | Simplify | B | Needs AI |
+| 83 | Improve | B | Built. Run on the local stack with an offline stand-in (2026-11-27); no real model has answered (API only) |
+| 84 | Change tone | B | Built. Run on the local stack with an offline stand-in (2026-11-27); no real model has answered (API only) |
+| 85 | Simplify | B | Built. Run on the local stack with an offline stand-in (2026-11-27); no real model has answered |
 | 86 | Avoid words | V | Banned words block submission |
 
 **87-89 — Regeneration, bulk edits and regeneration focus**
 
 | ID | Read as | St | Why |
 |---|---|---|---|
-| 87 | Regeneration | B | Button and workflow exist; needs AI |
-| 88 | Bulk edits | B | Built: tick drafts in the content list, preview, one direction for all; needs AI |
-| 89 | Regeneration focus | B | Field exists; needs AI |
+| 87 | Regeneration | B | Button and workflow exist. Run on the local stack with an offline stand-in (2026-11-27); no real model has answered (API only) |
+| 88 | Bulk edits | B | Built: tick drafts in the content list, preview, one direction for all. Run on the local stack with an offline stand-in (2026-11-27); no real model has answered |
+| 89 | Regeneration focus | B | The focus reaches the stored prompt. Run on the local stack with an offline stand-in (2026-11-27); no real model has answered (API only) |
 
 **90 — Regeneration credit preview**
 

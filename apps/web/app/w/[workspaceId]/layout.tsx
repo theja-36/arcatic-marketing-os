@@ -29,7 +29,7 @@ function DemoStrip({ workspaceId }: { workspaceId: string }) {
     <div role="status" className="flex items-start gap-2 border-b border-[color-mix(in_srgb,var(--accent-2)_35%,var(--border))] bg-[color-mix(in_srgb,var(--accent-2)_9%,var(--surface))] px-4 py-2 text-[13px] md:px-6">
       <FlaskConical size={16} aria-hidden className="mt-0.5 shrink-0 text-[var(--accent-2)]" />
       <p>
-        <strong>Local demo workspace.</strong> Sample data only: nothing here is a real customer, post, metric or payment, and no AI model, social account or email provider is connected.{" "}
+        <strong>Local demo workspace.</strong> Sample data only: nothing here is a real customer, post, metric or payment, and no social account or email provider is connected. The sample drafts were written by hand, not by AI.{" "}
         <Link className="font-medium text-[var(--accent)] underline-offset-2 hover:underline" href={`/w/${workspaceId}/settings/integrations`}>What is and isn&apos;t configured</Link>
       </p>
     </div>

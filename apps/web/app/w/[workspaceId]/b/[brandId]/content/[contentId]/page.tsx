@@ -7,6 +7,7 @@ import { Badge, Button, Card, Input, cn } from "@arcatic/ui";
 import { api, ApiError } from "@/lib/api";
 import { supabase } from "@/lib/supabase";
 import { useApi } from "@/lib/use-api";
+import { useAiPrice } from "@/lib/ai";
 import { useSignedUrl } from "@/lib/media";
 import { downloadFromApi } from "@/lib/download";
 import { ProviderNotice } from "@/components/ProviderNotice";
@@ -70,6 +71,7 @@ export default function Editor() {
   const { workspaceId, brandId, contentId } = useParams<{ workspaceId: string; brandId: string; contentId: string }>();
   const router = useRouter();
   const base = `/workspaces/${workspaceId}/brands/${brandId}`;
+  const price = useAiPrice(workspaceId);
   const { data, reload, error } = useApi<Item>(`${base}/content/${contentId}`);
   const versions = useApi<{ data: Version[] }>(`${base}/content/${contentId}/versions`);
   const kitInfo = useApi<{ brand: { name: string }; kit: { facts: Record<string, { value: unknown; status: string } | undefined> } }>(`${base}/kit`);
@@ -245,8 +247,8 @@ export default function Editor() {
                 <Button variant="secondary" disabled={!!job || dirty || !rewritable} onClick={() => startJob("regenerate", { focus: focus || undefined, blockIds }, "Regenerating")}>Regenerate</Button>
               </div>
               <p className="text-xs text-[var(--text-muted)]">
-                {rewritable ? `Regenerating ${rewritable} block${rewritable === 1 ? "" : "s"} uses ${costLabel(contentCost(data.type as ContentType, { mode: "regenerate" }))}.` : `Nothing to regenerate: ${selected.size ? "the selected blocks are" : "every block is"} hand-written or locked.`}
-                {" "}Each edit below uses {shortCost(contentCost(data.type as ContentType, { mode: "transform" }))} (fixing grammar half that); a translation {shortCost(contentCost(data.type as ContentType, { mode: "translate" }))}.
+                {rewritable ? `Regenerating ${rewritable} block${rewritable === 1 ? "" : "s"} uses ${costLabel(price(contentCost(data.type as ContentType, { mode: "regenerate" })))}.` : `Nothing to regenerate: ${selected.size ? "the selected blocks are" : "every block is"} hand-written or locked.`}
+                {" "}Each edit below uses {shortCost(price(contentCost(data.type as ContentType, { mode: "transform" })))} (fixing grammar half that); a translation {shortCost(price(contentCost(data.type as ContentType, { mode: "translate" })))}.
               </p>
               <div className="flex flex-wrap gap-1">
                 {(["improve", "simplify", "shorten", "expand", "fix_grammar"] as const).map((t) => (

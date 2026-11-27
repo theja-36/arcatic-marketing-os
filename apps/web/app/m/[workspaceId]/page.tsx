@@ -5,6 +5,7 @@ import { Suspense, useEffect, useMemo, useState } from "react";
 import { Badge, Button, Card, Input, cn } from "@arcatic/ui";
 import { api, ApiError } from "@/lib/api";
 import { useApi } from "@/lib/use-api";
+import { useAiPrice } from "@/lib/ai";
 import type { MediaAsset } from "@/lib/media";
 import { ConfirmDialog } from "@/components/ads/ConfirmDialog";
 import { MediaThumb } from "@/components/media/MediaThumb";
@@ -97,6 +98,7 @@ function QuickCreate({ ws }: { ws: string }) {
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ err?: boolean; text: string }>();
   const t = data?.types.find((x) => x.type === type);
+  const price = useAiPrice(ws);
   useEffect(() => { if (!brand && data?.brands.find((b) => b.ready)) setBrand(data.brands.find((b) => b.ready)!.id); }, [data, brand]);
   useEffect(() => { setChannel(t?.defaultChannel ?? ""); }, [type]);  // eslint-disable-line react-hooks/exhaustive-deps
   if (!data) return <p className="p-4 text-sm text-[var(--text-muted)]">Loading…</p>;
@@ -115,7 +117,7 @@ function QuickCreate({ ws }: { ws: string }) {
   return (
     <form className="flex flex-col gap-3 p-4" onSubmit={go}>
       <label className="flex flex-col gap-1 text-sm">Brand<select className={sel} value={brand} onChange={(e) => setBrand(e.target.value)}>{data.brands.map((b) => <option key={b.id} value={b.id} disabled={!b.ready}>{b.name}{b.ready ? "" : " (approve its Brand Kit first)"}</option>)}</select></label>
-      <label className="flex flex-col gap-1 text-sm">What<select className={sel} value={type} onChange={(e) => setType(e.target.value)}>{data.types.map((x) => <option key={x.type} value={x.type}>{x.label} · {x.cost.estimate} credit{x.cost.estimate === 1 ? "" : "s"}</option>)}</select></label>
+      <label className="flex flex-col gap-1 text-sm">What<select className={sel} value={type} onChange={(e) => setType(e.target.value)}>{data.types.map((x) => <option key={x.type} value={x.type}>{x.label} · {price({ ...x.cost, max: x.cost.estimate }).estimate} credit{x.cost.estimate === 1 ? "" : "s"}</option>)}</select></label>
       {t && t.channels.length > 1 && <label className="flex flex-col gap-1 text-sm">Channel<select className={sel} value={channel} onChange={(e) => setChannel(e.target.value)}>{t.channels.map((c) => <option key={c}>{c}</option>)}</select></label>}
       <label className="flex flex-col gap-1 text-sm">About<textarea className="min-h-28 rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] p-3 text-base" required minLength={3} maxLength={2000} value={topic} onChange={(e) => setTopic(e.target.value)} placeholder="e.g. Our new weekend thali, available from Saturday" /></label>
       <Button type="submit" className="h-12 text-base" disabled={busy || !brand || topic.trim().length < 3}>Generate</Button>

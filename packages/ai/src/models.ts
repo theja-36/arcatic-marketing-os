@@ -10,7 +10,7 @@ import { llmConfig } from "./config.js";
 export const DEFAULT_MODEL = "claude-opus-5-5";
 
 export interface ModelChoice {
-  provider: "anthropic" | "openai_compatible";
+  provider: "anthropic" | "openai_compatible" | "openrouter";
   model: string;
   effort: "low" | "medium" | "high" | "xhigh" | "max";
   tier: ModelTier;
@@ -24,6 +24,8 @@ export function resolveModel(tier: ModelTier, env: Record<string, string | undef
   };
   const t = byTier[tier];
   const cfg = llmConfig(env);
+  // the model for an OpenRouter call is chosen per task, just before it is sent (jobs/ai-gateway)
+  if (cfg?.provider === "openrouter") return { provider: cfg.provider, model: cfg.model ?? "openrouter:by-task", effort: t.effort, tier };
   if (cfg?.provider === "openai_compatible") return { provider: cfg.provider, model: t.model || cfg.model, effort: t.effort, tier };
   return { provider: "anthropic", model: t.model || DEFAULT_MODEL, effort: t.effort, tier };
 }

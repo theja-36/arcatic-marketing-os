@@ -9,6 +9,7 @@ import { ledger, type Db } from "@arcatic/database";
 import type { Embedder } from "@arcatic/integrations";
 import type { CampaignRunnerInput, GenerateContentInput, StrategyInput, WeeklyPlanInput, WeeklyPlanResult } from "./contracts.js";
 import { retrieveForGeneration } from "./retrieval.js";
+import { aiCreditCost } from "./ai-settings.js";
 
 export interface StrategyDeps {
   db: Db;
@@ -224,11 +225,12 @@ export function createStrategyActivities({ db, llm, embedder, now = () => new Da
         }
         const attempt = (topic.generation_count as number) + 1;
         const key = `topicgen:${topicId}:${attempt}`;
-        const cost = contentCost(gen.contentType as ContentType);   // a blog costs what a blog costs
+        // a blog costs what a blog costs; on the workspace's own AI account only the platform fee
+        const { cost } = await aiCreditCost(db, input.workspaceId, contentCost(gen.contentType as ContentType));
         const jobId = crypto.randomUUID();
         let reservation;
         try {
-          reservation = await ledger.reserve(db, { workspaceId: input.workspaceId, amount: cost.max, idempotencyKey: key, jobId, reason: "campaign topic" });
+          reservation = cost.max > 0 ? await ledger.reserve(db, { workspaceId: input.workspaceId, amount: cost.max, idempotencyKey: key, jobId, reason: "campaign topic" }) : null;
         } catch (e) {
           if (e instanceof AppError && e.code === "insufficient_credits") {
             await db.from("campaign_topics").update({ status: "blocked", status_note: "Not enough credits. Top up, then resume the campaign." }).eq("id", topicId);
@@ -239,11 +241,11 @@ export function createStrategyActivities({ db, llm, embedder, now = () => new Da
         const runnerInput: GenerateContentInput = {
           jobId, workspaceId: input.workspaceId, brandId: input.brandId, templateKey: gen.templateKey, input: gen.input,
           referenceSourceIds: gen.referenceSourceIds, referenceMediaIds: gen.referenceMediaIds,
-          reservationId: reservation.id, chargeCredits: cost.estimate, topicId, campaignId: input.campaignId,
+          reservationId: reservation?.id, chargeCredits: cost.estimate, topicId, campaignId: input.campaignId,
         };
         const job = await db.from("generation_jobs").insert({
           id: jobId, workspace_id: input.workspaceId, brand_id: input.brandId, kind: "generate.social_post", idempotency_key: key,
-          input: { ...gen.input, campaignId: input.campaignId, topicId, __runner: runnerInput }, credit_reservation_id: reservation.id, estimated_credits: cost.estimate,
+          input: { ...gen.input, campaignId: input.campaignId, topicId, __runner: runnerInput }, credit_reservation_id: reservation?.id ?? null, estimated_credits: cost.estimate,
         }).select("id, input").single();
         if (job.error?.code === "23505") {
           const prev = await db.from("generation_jobs").select("id, input").eq("workspace_id", input.workspaceId).eq("idempotency_key", key).single();

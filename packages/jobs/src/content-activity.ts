@@ -118,7 +118,7 @@ export async function generateContentActivity(db: Db, llm: LlmProvider, embedder
       if (type === "static_visual" && !CONTENT_TYPE_DEFS.static_visual.channels.includes(channel as never)) channel = null;
       if (designType(v.preset) === "profile_asset") type = "profile_asset";
     }
-    prov = { template: r.provenance.promptTemplate, model: r.provenance.model, prompt: `${r.provenance.prompt.system}\n\n---\n\n${r.provenance.prompt.user}`, usage: { ...r.provenance.usage, ...r.provenance.modelParams, servedByFallback: r.provenance.servedByFallback }, sourceChunkIds: r.provenance.sourceChunkIds, brandFacts: r.provenance.dependsOnFacts };
+    prov = { template: r.provenance.promptTemplate, model: r.provenance.model, prompt: `${r.provenance.prompt.system}\n\n---\n\n${r.provenance.prompt.user}`, usage: { ...r.provenance.usage, ...r.provenance.modelParams, servedByFallback: r.provenance.servedByFallback, ...r.provenance.served }, sourceChunkIds: r.provenance.sourceChunkIds, brandFacts: r.provenance.dependsOnFacts };
   } else {
     if (!contentItemId) throw new AppError("validation_failed", "contentItemId is required.");
     const item = await db.from("content_items").select("id, type, channel, language, current_version_id, status").eq("workspace_id", input.workspaceId).eq("id", contentItemId).single();
@@ -149,7 +149,7 @@ export async function generateContentActivity(db: Db, llm: LlmProvider, embedder
       const t = (k: string) => doc.blocks.find((b) => b.kind === k)?.text;
       scene = { ...body.scene, layers: body.scene.layers.map((l) => (l.type === "text" ? { ...l, text: t(l.role) ?? l.text } : l)), exportAssetId: null };
     }
-    prov = { template: rw.template, model: rw.model, prompt: `${rw.prompt.system}\n\n---\n\n${rw.prompt.user}`, usage: rw.usage, sourceChunkIds: [], brandFacts: brand.factIds };
+    prov = { template: rw.template, model: rw.model, prompt: `${rw.prompt.system}\n\n---\n\n${rw.prompt.user}`, usage: { ...rw.usage, ...rw.served }, sourceChunkIds: [], brandFacts: brand.factIds };
     if (mode === "translate") {
       // a translation is its own content item linked to the original
       const ins = await db.from("content_items").insert({
@@ -162,6 +162,7 @@ export async function generateContentActivity(db: Db, llm: LlmProvider, embedder
     }
   }
 
+  if (ac.signal.aborted) throw new AppError("upstream_error", "Cancelled.", { retryable: false });
   const validation = validateDoc(type, doc, channel, brandRules(brand, knowledge));
   const sceneCheck = scene ? validateScene(scene, { colors: brand.data.visual.colors, fonts: brand.data.visual.fonts }, { bannedWords: brandRules(brand, knowledge).bannedWords }) : undefined;
   const passed = validation.passed && (sceneCheck?.passed ?? true);

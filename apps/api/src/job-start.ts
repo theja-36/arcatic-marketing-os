@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { AppError, fromDbError, type Estimate } from "@arcatic/core";
 import { ledger } from "@arcatic/database";
 import type { JobStarter } from "@arcatic/jobs";
+import { aiCreditCost, byoConnected } from "@arcatic/jobs/ai-settings";
 import type { Context } from "hono";
 import type { ApiDeps, AppEnv } from "./types.js";
 import { assertCanSpend } from "./routes/billing.js";
@@ -14,8 +15,9 @@ type JobRow = { id: string; kind: string; status: string };
  * Refuses work whose provider isn't configured. Routes that save a record before starting a job
  * call this first, so a refused request leaves nothing behind.
  */
-export function assertProvider(deps: ApiDeps, kind: string): void {
+export async function assertProvider(deps: ApiDeps, kind: string, workspaceId: string): Promise<void> {
   const need = requiredProvider(kind);
+  if (need === "ai" && deps.providers && !deps.providers.ai && (await byoConnected(deps.serviceDb(), workspaceId))) return;   // its own account
   if (need && deps.providers && !deps.providers[need]) {
     const row = providerRows(process.env, null).find((r) => r.key === need);
     throw new AppError("not_configured", `${row?.label ?? need} is not configured in this environment, so this can't run. ${row?.setup ?? ""}`.trim(), { details: { provider: need } });
@@ -52,12 +54,16 @@ export async function startCostedJob(
   const prior = await existing();
   if (prior) return { job: prior, credits: null, replay: true };   // replays are free: they start nothing
   enforce(c, c.get("limiter"), `j:${ws}`, (deps.rateLimits ?? DEFAULT_LIMITS).jobStarts);
-  assertProvider(deps, opts.kind);   // refuse up front: no credits held, no job row
+  await assertProvider(deps, opts.kind, ws);   // refuse up front: no credits held, no job row
   if (opts.cost.max > 0) await assertCanSpend(deps, ws);   // trial ended / overdue / cancelled → no new paid work
+  // on the workspace's own AI account only the platform fee is charged, if there is one
+  const usesAi = requiredProvider(opts.kind) === "ai";
+  const priced = usesAi ? await aiCreditCost(svc, ws, opts.cost) : { cost: opts.cost, mode: "managed" as const };
+  const cost = priced.cost;
 
   const jobId = randomUUID();
-  const reservation = opts.cost.max > 0
-    ? await ledger.reserve(svc, { workspaceId: ws, amount: opts.cost.max, idempotencyKey: `job:${opts.idempotencyKey}`, jobId, reason: opts.kind })
+  const reservation = cost.max > 0
+    ? await ledger.reserve(svc, { workspaceId: ws, amount: cost.max, idempotencyKey: `job:${opts.idempotencyKey}`, jobId, reason: opts.kind })
     : null;
 
   const ins = await svc.from("generation_jobs").insert({
@@ -69,14 +75,23 @@ export async function startCostedJob(
     idempotency_key: opts.idempotencyKey,
     requested_by: p.kind === "user" ? p.userId : null,
     credit_reservation_id: reservation?.id ?? null,
-    estimated_credits: opts.cost.estimate,
+    estimated_credits: cost.estimate,
     ...opts.extra,
   }).select("id, kind, status").single();
   if (ins.error?.code === "23505") return { job: (await existing())!, credits: null, replay: true };
   if (ins.error) throw fromDbError(ins.error);
 
+  if (usesAi) {
+    // who asked for model work, on whose account; a failure to note it doesn't lose the job
+    const noted = await svc.from("audit_logs").insert({
+      workspace_id: ws, actor_id: p.kind === "user" ? p.userId : null, actor_type: p.kind === "user" ? "user" : "api_key",
+      action: "ai.requested", entity_type: "generation_jobs", entity_id: jobId, after: { kind: opts.kind, mode: priced.mode, creditsHeld: reservation ? cost.max : 0 },
+    });
+    if (noted.error) console.warn(JSON.stringify({ level: "warn", msg: "AI request was not written to the audit log", jobId, code: noted.error.code ?? null }));
+  }
+
   try {
-    await opts.start(await deps.jobs(), { jobId, reservationId: reservation?.id, chargeCredits: opts.cost.estimate });
+    await opts.start(await deps.jobs(), { jobId, reservationId: reservation?.id, chargeCredits: cost.estimate });
   } catch (e) {
     if (!(e instanceof Error && e.name === "WorkflowExecutionAlreadyStartedError")) {
       if (reservation) await ledger.release(svc, reservation.id, "start_failed").catch(() => undefined);
@@ -84,5 +99,5 @@ export async function startCostedJob(
       throw new AppError("upstream_error", "Job queue unavailable; no credits were charged.", { cause: e });
     }
   }
-  return { job: ins.data as JobRow, credits: reservation ? { reserved: opts.cost.max, estimate: opts.cost.estimate } : null, replay: false };
+  return { job: ins.data as JobRow, credits: reservation ? { reserved: cost.max, estimate: cost.estimate } : null, replay: false };
 }

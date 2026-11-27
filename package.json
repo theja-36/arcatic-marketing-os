@@ -24,6 +24,8 @@
     "staging:auth": "tsx scripts/staging/auth-config-check.ts",
     "staging:limits": "tsx scripts/staging/storage-limits.ts",
     "staging:users": "tsx scripts/staging/create-users.ts",
+    "eval:ai": "tsx --env-file-if-exists=.env packages/ai/eval/run.ts",
+    "secrets:scan": "bash scripts/ai/secret-scan.sh",
     "demo:seed": "tsx --env-file=.env scripts/local/seed-demo.ts",
     "demo:verify": "tsx --env-file=.env scripts/local/verify-demo.ts",
     "demo:journey": "tsx --env-file=.env scripts/local/journey-check.ts",

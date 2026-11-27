@@ -6,6 +6,7 @@ import { CONTENT_TYPE_DEFS, missingFields, wizardById, wizardDefaults, wizardToR
 import { Button, Card, Input, cn } from "@arcatic/ui";
 import { api, ApiError } from "@/lib/api";
 import { useApi } from "@/lib/use-api";
+import { useAiPrice } from "@/lib/ai";
 import { ProviderNotice } from "@/components/ProviderNotice";
 import { BrandTabs } from "@/components/BrandTabs";
 import { JobProgress } from "@/components/plan/JobProgress";
@@ -35,6 +36,7 @@ function Wizard() {
   const [step, setStep] = useState(0);
   const [missing, setMissing] = useState<string[]>([]);
   const [cost, setCost] = useState<{ estimate: number; max: number }>();
+  const price = useAiPrice(workspaceId);
   const [job, setJob] = useState<string>();
   const [err, setErr] = useState("");
   const brand = useApi<{ languages: string[] }>(base);
@@ -132,7 +134,7 @@ function Wizard() {
                 <option value="">None</option>{projects.data?.data.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
               </select>
             </label>
-            <span className="text-[var(--text-muted)]">{CONTENT_TYPE_DEFS[type as keyof typeof CONTENT_TYPE_DEFS]?.label}: {cost ? `about ${cost.estimate} credit${cost.estimate === 1 ? "" : "s"} (up to ${cost.max} held)` : "…"}</span>
+            <span className="text-[var(--text-muted)]">{CONTENT_TYPE_DEFS[type as keyof typeof CONTENT_TYPE_DEFS]?.label}: {cost ? `about ${price(cost).estimate} credit${price(cost).estimate === 1 ? "" : "s"} (up to ${price(cost).max} held)` : "…"}</span>
           </div>
         )}
         {missing.length > 0 && <p className="text-sm text-[var(--danger)]">Please fill in the marked fields.</p>}

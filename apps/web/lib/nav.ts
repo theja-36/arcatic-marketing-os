@@ -32,7 +32,7 @@ export const SECTIONS: Section[] = [
   ] },
   { key: "services", label: "Services", icon: LifeBuoy, href: b("services"), match: /\/b\/[^/]+\/services/, needsBrand: true },
   { key: "settings", label: "Settings", icon: Settings, href: w("/settings/channels"), match: /\/w\/[^/]+\/(settings|jobs|brands)/, needsBrand: false, tabs: [
-    { label: "Channels", href: w("/settings/channels"), match: /\/settings\/channels/ }, { label: "Integrations", href: w("/settings/integrations"), match: /\/settings\/integrations/ },
+    { label: "Channels", href: w("/settings/channels"), match: /\/settings\/channels/ }, { label: "AI", href: w("/settings/ai"), match: /\/settings\/ai/ }, { label: "Integrations", href: w("/settings/integrations"), match: /\/settings\/integrations/ },
     { label: "Ad accounts", href: w("/settings/ads"), match: /\/settings\/ads/ }, { label: "Team", href: w("/settings/members"), match: /\/settings\/members/ },
     { label: "API keys", href: w("/settings/api-keys"), match: /\/settings\/api-keys/ }, { label: "Billing", href: w("/settings/billing"), match: /\/settings\/billing/ },
     { label: "Brands", href: w("/brands"), match: /\/brands/ }, { label: "Activity", href: w("/jobs"), match: /\/jobs/ },

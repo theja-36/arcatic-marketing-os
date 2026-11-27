@@ -1,7 +1,7 @@
 import { mergeRewrites, regenerableIds, type BrandContext, type ContentDoc } from "@arcatic/core";
 import { z } from "zod";
 import { resolveModel } from "./models.js";
-import type { GenerateUsage, LlmProvider } from "./provider.js";
+import type { GenerateUsage, LlmProvider, Served } from "./provider.js";
 import { renderSystem, renderUser, type KnowledgeSnippet } from "./templates.js";
 
 /**
@@ -51,7 +51,7 @@ export async function runRewrite(
   provider: LlmProvider,
   args: { brand: BrandContext; doc: ContentDoc; mode: RewriteMode; contentLabel: string; blockIds?: string[]; knowledge?: KnowledgeSnippet[]; tier?: "economy" | "standard" | "premium" },
   meta: { workspaceId: string; jobId?: string; signal?: AbortSignal },
-): Promise<{ doc: ContentDoc; rewritten: string[]; allowed: string[]; model: string; usage: GenerateUsage; template: string; prompt: { system: string; user: string } }> {
+): Promise<{ doc: ContentDoc; rewritten: string[]; allowed: string[]; model: string; usage: GenerateUsage; template: string; prompt: { system: string; user: string }; served?: Served }> {
   // regenerate: unlocked AI blocks only. transform/translate: the user's selection (any unlocked block), default all unlocked.
   const allowed = args.mode.kind === "regenerate"
     ? regenerableIds(args.doc, args.blockIds)
@@ -63,5 +63,5 @@ export async function runRewrite(
   const choice = resolveModel(args.tier ?? (args.mode.kind === "transform" && args.mode.transform === "fix_grammar" ? "economy" : "standard"));
   const res = await provider.generateStructured({ model: choice.model, effort: choice.effort, system, user, schema: RewriteSchema, maxTokens: 12000, metadata: { workspaceId: meta.workspaceId, jobId: meta.jobId, template }, signal: meta.signal });
   const merged = mergeRewrites(args.doc, res.output.blocks, allowed);
-  return { ...merged, allowed, model: res.model, usage: res.usage, template, prompt: { system, user } };
+  return { ...merged, allowed, model: res.model, usage: res.usage, served: res.served, template, prompt: { system, user } };
 }

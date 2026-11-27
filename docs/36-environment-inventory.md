@@ -39,6 +39,7 @@ Names only. **Never put values in chat or git.** `.env.staging.example` is the t
 
 | Feature | Names |
 |---|---|
+| AI through OpenRouter ([40](40-ai-integration.md)) | `AI_PROVIDER=openrouter`, `OPENROUTER_API_KEY`; optional `OPENROUTER_MODEL`. Safe values: leave `AI_ALLOW_PAID` empty (free models only) and `AI_DATA_COLLECTION` empty (deny). Caps: `AI_MAX_INPUT_TOKENS`, `AI_MAX_OUTPUT_TOKENS`, `AI_RUN_REQUEST_LIMIT`, `AI_RUN_SPEND_LIMIT_USD`, `AI_DAILY_SPEND_LIMIT_USD`, `AI_REQUESTS_PER_MINUTE`, `AI_DAILY_REQUEST_LIMIT`, `AI_MAX_WAIT_SECONDS`; fee for customers' own accounts: `AI_BYO_PLATFORM_FEE_PERCENT`. Needs migration 0031 |
 | AI text | `ANTHROPIC_API_KEY`; or `AI_PROVIDER=openai_compatible` with `AI_BASE_URL`, `AI_MODEL`, `AI_API_KEY`, `AI_PRICE_INPUT_USD_PER_M`, `AI_PRICE_OUTPUT_USD_PER_M`. Optional: `ARCATIC_MODEL_ECONOMY`, `_STANDARD`, `_PREMIUM` |
 | Embeddings | `EMBEDDINGS_PROVIDER`, `EMBEDDINGS_MODEL`, `VOYAGE_API_KEY` or `EMBEDDINGS_URL`, `EMBEDDINGS_API_KEY`. `EMBEDDINGS_PROVIDER=openai_compatible` must return 1024 numbers |
 | Website reading | `FIRECRAWL_URL`, `FIRECRAWL_API_KEY` |

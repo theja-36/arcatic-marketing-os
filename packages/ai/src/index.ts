@@ -12,4 +12,5 @@ export * from "./research.js";
 export * from "./pricing.js";
 export * from "./config.js";
 export * from "./openai-compatible.js";
+export * from "./openrouter.js";
 export * from "./from-env.js";

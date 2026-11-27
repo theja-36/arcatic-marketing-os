@@ -72,7 +72,7 @@ export const seoRoutes = (deps: ApiDeps) => {
       if (conn.brand_id && conn.brand_id !== b.id) throw new AppError("forbidden", "That Google Ads account belongs to another brand.");
       if (!deps.ads) throw new AppError("conflict", "The ads-sync service isn't configured, so Keyword Planner is unavailable.");
     }
-    assertProvider(deps, "research.keywords");
+    await assertProvider(deps, "research.keywords", c.get("workspaceId"));
     const set = check(await svc().from("keyword_sets").insert({
       workspace_id: ws(c), brand_id: b.id, name: i.name, seeds: i.seeds, seed_url: i.seedUrl ?? null, language: i.language ?? b.languages?.[0] ?? "en", geo: i.geo,
       source: i.connectionId ? "google_ads_keyword_planner" : "ai_suggested", status: "running", created_by: actor(c),
