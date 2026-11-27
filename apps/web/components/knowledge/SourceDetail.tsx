@@ -4,11 +4,12 @@ import { Badge, Button, Card, Input } from "@arcatic/ui";
 import { api } from "@/lib/api";
 import { useApi } from "@/lib/use-api";
 import { TYPE_LABEL } from "./SourceList";
+import { channelName } from "@arcatic/core";
 
 type Detail = {
-  id: string; type: string; title: string; url: string | null; status: string; summary: string | null; tags: string[]; visibility: string; owner_id: string | null;
+  id: string; type: string; title: string; url: string | null; status: string; error: string | null; summary: string | null; tags: string[]; visibility: string; owner_id: string | null;
   chunk_count: number; embedded_count: number; embedding_model: string | null; parser: string | null; language: string | null; last_ingested_at: string | null;
-  preview: string | null; previewTruncated: boolean; stale: boolean; metadata: { embedding_error?: string | null; truncated_at_minutes?: number | null; partial?: boolean };
+  preview: string | null; previewTruncated: boolean; stale: boolean; metadata: { platform?: string; accountId?: string; posts?: number; days?: number; embedding_error?: string | null; truncated_at_minutes?: number | null; partial?: boolean };
   children: { data: Array<{ id: string; title: string; url: string; status: string; chunk_count: number }>; total: number };
 };
 
@@ -55,7 +56,7 @@ export function SourceDetail({ base, sourceId, canEdit, onChanged, onClose }: { 
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <h2 className="font-semibold">{data.title}</h2>
-          <p className="text-xs text-[var(--text-muted)]">{TYPE_LABEL[data.type]}{data.parser ? ` · read with ${data.parser}` : ""}{data.language ? ` · ${data.language}` : ""}{data.last_ingested_at ? ` · updated ${new Date(data.last_ingested_at).toLocaleDateString()}` : ""}</p>
+          <p className="text-xs text-[var(--text-muted)]">{TYPE_LABEL[data.type]}{data.metadata.platform ? ` · ${channelName(data.metadata.platform)}` : ""}{data.metadata.posts ? ` · ${data.metadata.posts} ${data.metadata.posts === 1 ? "post" : "posts"} from the last ${data.metadata.days} days` : ""}{data.parser && data.parser !== "plain" ? ` · read with ${data.parser}` : ""}{data.language ? ` · ${data.language}` : ""}{data.last_ingested_at ? ` · updated ${new Date(data.last_ingested_at).toLocaleDateString()}` : ""}</p>
           {data.url && <a className="break-all text-sm text-[var(--accent)]" href={data.url} target="_blank" rel="noreferrer noopener">{data.url}</a>}
         </div>
         <Button variant="ghost" onClick={onClose} aria-label="Close">✕</Button>
@@ -78,6 +79,7 @@ export function SourceDetail({ base, sourceId, canEdit, onChanged, onClose }: { 
         {data.metadata.truncated_at_minutes && <Badge tone="warning">transcribed first {data.metadata.truncated_at_minutes} min</Badge>}
         {data.metadata.partial && <Badge tone="warning">partly readable</Badge>}
       </div>
+      {data.status === "failed" && data.error && <p className="text-sm text-[var(--danger)]">{data.error}</p>}
       {data.metadata.embedding_error && <p className="text-xs text-[var(--warning)]">Embedding service unavailable when indexed; refresh later for semantic search.</p>}
 
       {data.children.total > 0 && (
@@ -105,7 +107,7 @@ export function SourceDetail({ base, sourceId, canEdit, onChanged, onClose }: { 
         <div className="flex flex-wrap gap-2">
           {data.type !== "drive" && data.status !== "processing" && (
             <Button variant="secondary" disabled={readBefore !== undefined} onClick={() => { const before = data.last_ingested_at; void act(() => api(`${base}/sources/${sourceId}/refresh`, { method: "POST", idempotencyKey: crypto.randomUUID() }), "Reading it again…").then((ok) => { if (ok) setReadBefore(before); }); }}>
-              {data.stale ? "Refresh now" : "Re-index"}
+              {data.stale ? "Refresh now" : data.metadata.accountId ? "Import again" : "Re-index"}
             </Button>
           )}
           {!form && <Button variant="ghost" onClick={() => { setMsg(""); setForm({ title: data.title, tags: data.tags.join(", ") }); }}>Edit title and tags</Button>}

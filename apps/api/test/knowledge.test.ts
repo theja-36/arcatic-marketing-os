@@ -63,6 +63,56 @@ describe("knowledge routes", () => {
   });
 });
 
+describe("importing past posts from a connected account", () => {
+  const ACCOUNT = "55555555-5555-4555-8555-555555555555";
+  const OTHER_BRAND = "66666666-6666-4666-8666-666666666666";
+  const account = (over: Record<string, unknown> = {}) => ({ id: ACCOUNT, brand_id: null, display_name: "Annapurna Foods", channel: "instagram", transport: "postiz", status: "active", enabled: true, ...over });
+
+  /** Answers by table and records inserts. */
+  function tableDb(row: Record<string, unknown> | null, inserted: Array<Record<string, unknown>>) {
+    const from = (table: string) => {
+      let result: unknown = { data: table === "connected_accounts" ? row : { id: BRAND }, error: null };
+      const b: any = new Proxy(() => undefined, {
+        get: (_t, prop) => {
+          if (prop === "then") return (res: (v: unknown) => void) => res(result);
+          if (prop === "insert") return (r: Record<string, unknown>) => { inserted.push(r); result = { data: { id: "src-1", type: r.type, title: r.title, status: "pending" }, error: null }; return b; };
+          return () => b;
+        },
+      });
+      return b;
+    };
+    return { from, rpc: () => from("rpc") } as any;
+  }
+  const add = async (row: Record<string, unknown> | null, over: Record<string, unknown> = {}) => {
+    const inserted: Array<Record<string, unknown>> = [];
+    const app = buildApp(deps("editor", { userDb: () => tableDb(row, inserted) }));
+    const res = await req(app, `/brands/${BRAND}/sources`, { type: "social_account", accountId: ACCOUNT, ...over }, { "idempotency-key": "k-0000009" });
+    return { res, inserted };
+  };
+
+  it("stores a social reference that remembers the account, platform and period", async () => {
+    const { inserted } = await add(account(), { days: 180 });
+    expect(inserted[0]).toMatchObject({ type: "social_reference", title: "Posts from Annapurna Foods", parser: "plain", metadata: { platform: "instagram", accountId: ACCOUNT, days: 180 } });
+  });
+
+  it.each([
+    ["an account this workspace doesn't have", null, /not found/i],
+    ["another brand's account", account({ brand_id: OTHER_BRAND }), /another brand/i],
+    ["a disconnected account", account({ status: "disconnected" }), /reconnect/i],
+    ["an account that is switched off", account({ enabled: false }), /switched off/i],
+    ["an account that isn't on the publishing service", account({ transport: "wordpress", channel: "wordpress" }), /publishing service/i],
+  ])("refuses %s without creating anything", async (_name, row, message) => {
+    const { res, inserted } = await add(row as Record<string, unknown> | null);
+    expect(res.status).toBeGreaterThanOrEqual(400);
+    expect((await res.json()).error.message).toMatch(message);
+    expect(inserted).toHaveLength(0);
+  });
+
+  it("reserves for the largest import", () => {
+    expect(sourceCost({ type: "social_account", accountId: ACCOUNT, days: 90, tags: [], visibility: "brand" }).estimate).toBe(0.35);
+  });
+});
+
 describe("media URL import", () => {
   it("re-checks every redirect hop (no SSRF via redirect)", async () => {
     const fetchImpl = vi.fn(async () => new Response(null, { status: 302, headers: { location: "http://metadata.internal.test/latest" } }));

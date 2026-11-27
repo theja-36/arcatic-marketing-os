@@ -1,11 +1,12 @@
 "use client";
 import { Badge, Card, EmptyState, cn } from "@arcatic/ui";
+import { channelName } from "@arcatic/core";
 import { formatBytes } from "@/lib/upload";
 
 export type SourceRow = {
   id: string; type: string; title: string; url: string | null; status: string; error: string | null; summary: string | null; tags: string[];
   visibility: string; chunk_count: number; embedded_count: number; byte_size: number | null; duration_ms: number | null; stale: boolean;
-  last_ingested_at: string | null; created_at: string; parser: string | null;
+  last_ingested_at: string | null; created_at: string; parser: string | null; platform?: string | null;
 };
 
 export const TYPE_LABEL: Record<string, string> = { url: "Web page", crawl: "Website", file: "Document", drive: "Google Drive", media: "Video/audio", text: "Note", social_reference: "Social post" };
@@ -19,7 +20,7 @@ export function SourceList({ rows, onOpen, selected }: { rows: SourceRow[]; onOp
         <button key={s.id} onClick={() => onOpen(s.id)} className={cn("flex w-full flex-col gap-1 px-4 py-3 text-left hover:bg-[var(--surface-2)]", selected === s.id && "bg-[var(--surface-2)]")}>
           <div className="flex flex-wrap items-center gap-2">
             <span className="truncate font-medium">{s.title}</span>
-            <Badge>{TYPE_LABEL[s.type] ?? s.type}</Badge>
+            <Badge>{TYPE_LABEL[s.type] ?? s.type}{s.platform ? ` · ${channelName(s.platform)}` : ""}</Badge>
             <Badge tone={statusTone(s.status)}>{s.status === "processing" || s.status === "pending" ? "processing…" : s.status}</Badge>
             {s.stale && <Badge tone="warning">needs refresh</Badge>}
             {s.visibility === "private" && <Badge>private</Badge>}

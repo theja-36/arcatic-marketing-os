@@ -266,6 +266,10 @@ export async function ingestSourceWorkflow(input: IngestSourceInput): Promise<In
         } else if (input.kind === "file" || input.kind === "drive") {
           const r = await ingest.parseFileSource(input);
           usage.chars = r.chars;
+        } else if (input.kind === "social_account") {
+          const r = await ingest.fetchSocialPosts(input);
+          usage.chars = r.chars;
+          if (!r.changed) usage.unchanged = true;
         } else if (input.kind === "media") {
           const r = await transcription.transcribeMediaSource({ ...input, maxMinutes: input.maxMinutes ?? 60 });
           usage.minutes = r.minutes;

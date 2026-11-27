@@ -43,6 +43,34 @@ function setup(role: Membership["role"], tables: Record<string, unknown[]>, opts
 }
 const at = () => new Date(Date.now() + 3_600_000).toISOString();
 
+describe("disconnecting a channel", () => {
+  const withSecret = async (status: number) => {
+    const calls: string[] = [];
+    const { encryptSecret } = await import("@arcatic/database");
+    const tables = {
+      ...base([account(FB, "facebook")]),
+      publishing_connections: [{ id: "pc", workspace_id: WS, provider: "postiz", base_url: "https://postiz.example.test/api", username: null, secret_id: "sec", status: "active" }],
+      integration_secrets: [{ id: "sec", workspace_id: WS, purpose: "postiz_api_key", ciphertext: encryptSecret("k", `${WS}:postiz_api_key`, KEY) }],
+    };
+    const t = setup("owner", tables, { fetchImpl: (async (u: string, o?: RequestInit) => (calls.push(`${o?.method} ${u}`), new Response("{}", { status }))) as never });
+    const res = await t.call("DELETE", `/connected-accounts/${FB}?removeFromPostiz=1`);
+    return { res, calls, updated: t.svc.ops.some((o) => o.table === "connected_accounts" && o.op === "update") };
+  };
+
+  it("still disconnects here when the publishing service no longer has the channel", async () => {
+    const r = await withSecret(404);
+    expect(r.calls).toHaveLength(1);
+    expect(r.res.status).toBe(204);
+    expect(r.updated).toBe(true);
+  });
+
+  it("keeps the account when the publishing service refuses for any other reason", async () => {
+    const r = await withSecret(401);
+    expect(r.res.status).toBeGreaterThanOrEqual(400);
+    expect(r.updated).toBe(false);
+  });
+});
+
 describe("publishing API", () => {
   it("crossposts to several accounts in one group, one workflow per target, and says approval is pending", async () => {
     const { call, svc, publishSchedule } = setup("editor", base([account(FB, "facebook"), account(LI, "linkedin")]));

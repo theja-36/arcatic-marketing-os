@@ -15,7 +15,9 @@ export const CreateSourceSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("text"), body: z.string().trim().min(1).max(200_000), ...common, title: z.string().trim().min(1).max(200) }),
   z.object({ type: z.literal("file"), mediaAssetId: z.uuid(), ...common }),
   z.object({ type: z.literal("media"), mediaAssetId: z.uuid(), language: z.enum(["auto", "te", "en", "hi", "ta", "kn"]).default("auto"), maxMinutes: z.number().int().min(1).max(240).default(60), ...common }),
-  // Own social posts pasted in by the user. Automated import arrives with connected accounts (Phase 7).
+  // Past posts of a connected account; stored as a social_reference.
+  z.object({ type: z.literal("social_account"), accountId: z.uuid(), days: z.number().int().min(7).max(365).default(90), refreshDays: z.number().int().min(1).max(365).optional(), ...common }),
+  // Own social posts pasted in by the user.
   z.object({ type: z.literal("social_reference"), platform: z.enum(["instagram", "facebook", "linkedin", "x", "youtube", "tiktok", "threads", "other"]), url: z.url().optional(), body: z.string().trim().min(1).max(20_000), ...common }),
 ]);
 export type CreateSourceInput = z.infer<typeof CreateSourceSchema>;

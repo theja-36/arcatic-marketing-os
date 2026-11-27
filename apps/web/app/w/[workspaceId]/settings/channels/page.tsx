@@ -106,7 +106,8 @@ function Channels() {
                     <Button key={t.identifier} variant="secondary" className="h-8 px-3 text-xs" disabled={busy} title={t.note} onClick={() => void connect(t.identifier)}>+ {t.label}</Button>
                   )))}
                 </div>
-                <div><Button variant="ghost" className="h-8 px-2 text-xs" disabled={busy} onClick={() => void run(() => api(`${base}/connected-accounts/sync`, { method: "POST" }), syncText)}>Sync accounts</Button></div>
+                <div><Button variant="ghost" className="h-8 px-2 text-xs" disabled={busy} onClick={() => void run(() => api(`${base}/connected-accounts/sync`, { method: "POST" }), syncText)}>Sync accounts</Button>
+                  <Button variant="ghost" className="h-8 px-2 text-xs" disabled={busy} onClick={() => { if (confirm("Disconnect the publishing service? Its accounts are disconnected and scheduled posts to them will fail.")) void run(() => api(`${base}/publishing/connections/postiz`, { method: "DELETE" }), "Publishing service disconnected."); }}>Disconnect publishing service</Button></div>
               </div>
             )}
           </>

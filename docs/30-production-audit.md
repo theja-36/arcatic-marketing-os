@@ -199,10 +199,10 @@ How a status was chosen:
 | Status | Meaning | Count | IDs |
 |---|---|---|---|
 | V | Verified | 104 | 1-3, 6-9, 11-27, 36-37, 39-41, 45-54, 58-67, 69-71, 73, 76-77, 80-98, 100-104, 106-107, 111, 137, 141-142, 145-147, 149-151, 157, 159, 164-171, 182-184 |
-| U | Implemented, unverified | 13 | 43, 72, 121, 125-129, 131-132, 134-135, 144 |
-| P | Partial | 1 | 143 |
+| U | Implemented, unverified | 14 | 35, 43, 72, 121, 125-129, 131-132, 134-135, 144 |
+| P | Partial | 2 | 34, 143 |
 | S | Scaffold or sample only | 0 | — |
-| M | Missing | 5 | 34-35, 79, 99, 130 |
+| M | Missing | 3 | 79, 99, 130 |
 | B | Externally blocked | 62 | 4-5, 10, 28-33, 38, 42, 44, 55-57, 68, 74-75, 78, 105, 108-110, 112-120, 122-124, 133, 136, 138-140, 148, 152-156, 158, 160-163, 172-181, 185 |
 | | **Total** | **185** | |
 
@@ -210,7 +210,7 @@ Counts of IDs, not a percentage of completeness: IDs differ greatly in size.
 
 Since 2026-11-27 a working model key is no longer what stops the other AI items marked B; they have not been re-checked one by one.
 
-### 3.2 Groups with mixed status (17 of 69; the other 52 share one status)
+### 3.2 Groups with mixed status (18 of 69; the other 51 share one status)
 
 The reason for each ID is in §3.3.
 
@@ -219,6 +219,7 @@ The reason for each ID is in §3.3.
 | 1-5 † | Website onboarding, business goals/audience, website analysis, initial identity | **V** 1-3 · **B** 4-5 |
 | 6-10 † | Brand Kit, profile, positioning/name editing, brand-aware generation | **V** 6-9 · **B** 10 |
 | 27-29 | Source library, extra websites, product/service-page knowledge | **V** 27 · **B** 28-29 |
+| 34-35 † | Social-account reference sources | **U** 35 · **P** 34 |
 | 39-43 | Media library, image/video upload, Drive media import, image URLs | **V** 39-41 · **U** 43 · **B** 42 |
 | 44-45 | AI-generated assets and reuse of brand assets | **V** 45 · **B** 44 |
 | 65-69 | Review windows, concurrent campaigns, future planning, timed/immediate generation | **V** 65-67, 69 · **B** 68 |
@@ -313,8 +314,8 @@ The reason for each ID is in §3.3.
 
 | ID | Read as | St | Why |
 |---|---|---|---|
-| 34 | Social account as reference source | M | Not built |
-| 35 | Social posts as reference material | M | Not built |
+| 34 | Social account as reference source | P | Imports the published posts of an account on the publishing service (Postiz); driven on the local stack against a stand-in for that service, not a real one. Posts published elsewhere need platform connectors, not built ([evidence](evidence/local-programme/social-references-20261127.md)) |
+| 35 | Social posts as reference material | U | Pasted and imported posts are added, indexed and searched on the local stack; their use by a real model is not yet checked ([evidence](evidence/local-programme/social-references-20261127.md)) |
 
 **36-37 — Paste text, analyze and save named knowledge**
 

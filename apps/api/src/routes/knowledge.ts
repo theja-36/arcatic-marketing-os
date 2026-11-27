@@ -1,8 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { lookup } from "node:dns/promises";
 import {
-  AppError, CreateSourceSchema, DriveImportSchema, PaginationSchema, SearchSchema, UpdateSourceSchema, assertSafeUrl, charsToPages,
-  estimateCredits, fromDbError, isStale, type CreateSourceInput, type Estimate,
+  AppError, CreateSourceSchema, DriveImportSchema, PaginationSchema, SOCIAL_IMPORT_MAX_CHARS, SearchSchema, UpdateSourceSchema, accountImportBlock,
+  assertSafeUrl, charsToPages, estimateCredits, fromDbError, isStale, type CreateSourceInput, type Estimate, type ImportableAccount,
 } from "@arcatic/core";
 import { encryptSecret } from "@arcatic/database";
 import { toPgVector } from "@arcatic/integrations";
@@ -14,7 +14,7 @@ import { startCostedJob } from "../job-start.js";
 import { requirePermission as can } from "../middleware/workspace.js";
 import type { ApiDeps, AppEnv } from "../types.js";
 
-const LIST_COLUMNS = "id, type, title, url, status, error, summary, tags, language, visibility, owner_id, parent_source_id, chunk_count, embedded_count, embedding_model, byte_size, duration_ms, parser, refresh_interval, last_ingested_at, last_job_id, media_asset_id, created_at, updated_at";
+const LIST_COLUMNS = "id, type, title, url, status, error, summary, tags, language, visibility, owner_id, parent_source_id, chunk_count, embedded_count, embedding_model, byte_size, duration_ms, parser, refresh_interval, last_ingested_at, last_job_id, media_asset_id, created_at, updated_at, platform:metadata->>platform";
 const ListSchema = PaginationSchema.extend({
   type: z.string().optional(), status: z.string().optional(), tag: z.string().optional(), q: z.string().max(100).optional(), parent: z.uuid().optional(),
 });
@@ -29,6 +29,7 @@ export function sourceCost(input: CreateSourceInput | { type: "drive" }, assetBy
     case "crawl": return estimateCredits({ kind: "ingest.crawl_page", quantity: input.limit });
     case "text":
     case "social_reference": return estimateCredits({ kind: "ingest.document_page", quantity: charsToPages(input.body.length) });
+    case "social_account": return estimateCredits({ kind: "ingest.document_page", quantity: charsToPages(SOCIAL_IMPORT_MAX_CHARS) });
     case "media": {
       const max = estimateCredits({ kind: "ingest.media_minute", quantity: input.maxMinutes });
       return { estimate: round(max.estimate / 2), max: max.max };
@@ -134,6 +135,17 @@ export const knowledgeRoutes = (deps: ApiDeps) => {
       Object.assign(row, { title: input.title, body: input.body, parser: "plain" });
     } else if (input.type === "social_reference") {
       Object.assign(row, { title: input.title ?? `${input.platform} post`, body: input.body, url: input.url ?? null, parser: "plain", metadata: { platform: input.platform } });
+    } else if (input.type === "social_account") {
+      const found = await c.get("db").from("connected_accounts").select("brand_id, display_name, channel, transport, status, enabled").eq("workspace_id", ws).eq("id", input.accountId).maybeSingle();
+      if (found.error) throw fromDbError(found.error);
+      const account = found.data as (ImportableAccount & { channel: string }) | null;
+      const blocked = accountImportBlock(account, brandId);
+      if (blocked || !account) throw new AppError(account ? "conflict" : "not_found", blocked!);
+      Object.assign(row, {
+        type: "social_reference", title: input.title ?? `Posts from ${account.display_name ?? account.channel}`.slice(0, 200), parser: "plain",
+        metadata: { platform: account.channel, accountId: input.accountId, days: input.days },
+        ...(input.refreshDays && { refresh_interval: `${input.refreshDays} days` }),
+      });
     } else {
       const asset = check(await c.get("db").from("media_assets").select("id, kind, status, bytes, title").eq("workspace_id", ws).eq("id", input.mediaAssetId).single());
       if (asset.status !== "ready") throw new AppError("validation_failed", "Finish the upload first.");
@@ -208,13 +220,15 @@ export const knowledgeRoutes = (deps: ApiDeps) => {
   r.post("/brands/:brandId/sources/:sourceId/refresh", can("knowledge.update"), async (c) => {
     const key = idempotencyKey(c);
     const brandId = await loadBrand(c);
-    const s = await loadSource(c, "id, type, status, parent_source_id, crawl_options, media_asset_id, body, byte_size, duration_ms");
+    const s = await loadSource(c, "id, type, status, parent_source_id, crawl_options, media_asset_id, body, byte_size, duration_ms, metadata");
     if (s.type === "drive") throw new AppError("conflict", "Pick the file in Google Drive again to refresh it.");
     if (s.status === "processing" || s.status === "pending") throw new AppError("conflict", "This source is already being processed.");
     if (s.parent_source_id) throw new AppError("validation_failed", "Refresh the crawl instead of a single crawled page.");
-    const kind = s.type as SourceKind;
+    const accountId = s.type === "social_reference" ? (s.metadata as { accountId?: string } | null)?.accountId : undefined;
+    const kind: SourceKind = accountId ? "social_account" : (s.type as SourceKind);
     const cost =
-      kind === "crawl" ? sourceCost({ type: "crawl", url: "https://x", limit: Number((s.crawl_options as { limit?: number })?.limit ?? 25), tags: [], visibility: "brand" })
+      accountId ? sourceCost({ type: "social_account", accountId, days: 90, tags: [], visibility: "brand" })
+      : kind === "crawl" ? sourceCost({ type: "crawl", url: "https://x", limit: Number((s.crawl_options as { limit?: number })?.limit ?? 25), tags: [], visibility: "brand" })
       : kind === "media" ? sourceCost({ type: "media", mediaAssetId: randomUUID(), language: "auto", maxMinutes: Math.max(1, Math.ceil(Number(s.duration_ms ?? 3_600_000) / 60_000)), tags: [], visibility: "brand" })
       : kind === "url" ? sourceCost({ type: "url", url: "https://x", tags: [], visibility: "brand" })
       : kind === "file" ? sourceCost({ type: "drive" }, Number(s.byte_size ?? 0))

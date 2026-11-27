@@ -68,6 +68,7 @@ run("job lifecycle workflows", () => {
         }
         return { changed: true, chars: 9000 };
       },
+      fetchSocialPosts: async (i: { sourceId: string }) => { calls.push(`posts:${i.sourceId}`); return { changed: i.sourceId !== "same", chars: 4000 }; },
       startCrawl: async () => ({ crawlId: "c1" }),
       collectCrawl: (() => {
         let n = 0;
@@ -194,6 +195,19 @@ run("job lifecycle workflows", () => {
     expect(calls).toContain("status:k1:ready");
     expect(calls.at(-2)).toMatch(/^settle:0\.3/);
   }, 60_000);
+
+  it("fetches an account's posts, then indexes them", async () => {
+    const { acts, calls } = fakeActivities();
+    await runWith(acts, () => env.client.workflow.execute("ingestSourceWorkflow", ingest("ing-social", { sourceId: "acct", kind: "social_account" })));
+    expect(calls.slice(0, 5)).toEqual(["running:", "processing", "posts:acct", "index:acct", "summary:acct"]);
+  });
+
+  it("charges nothing when the account has no new posts", async () => {
+    const { acts, calls } = fakeActivities();
+    const r = await runWith(acts, () => env.client.workflow.execute("ingestSourceWorkflow", ingest("ing-social-same", { sourceId: "same", kind: "social_account" })));
+    expect(r).toMatchObject({ unchanged: true, charged: 0 });
+    expect(calls).not.toContain("index:same");
+  });
 
   it("does not fail ingestion when only the summary fails", async () => {
     const { acts, calls } = fakeActivities();

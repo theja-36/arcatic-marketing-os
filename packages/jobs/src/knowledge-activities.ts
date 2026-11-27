@@ -5,13 +5,15 @@ import { join } from "node:path";
 import { ApplicationFailure, Context } from "@temporalio/activity";
 import { resolveModel, type LlmProvider } from "@arcatic/ai";
 import {
-  AppError, DOCLING_KINDS, KNOWLEDGE_DOC_KINDS, MEDIA_KINDS, assertSafeUrl, charsToPages, chunkCsv, chunkMarkdown, chunkTranscript,
-  cleanMarkdown, embeddingText, estimateCredits, fromDbError, parseCsv, removeCrossPageBoilerplate, sha256Hex, sniffFile, type Chunk,
+  AppError, DOCLING_KINDS, KNOWLEDGE_DOC_KINDS, MEDIA_KINDS, accountImportBlock, assertSafeUrl, charsToPages, chunkCsv, chunkMarkdown, chunkTranscript,
+  cleanMarkdown, embeddingText, estimateCredits, fromDbError, parseCsv, postsToReference, removeCrossPageBoilerplate, sha256Hex, sniffFile, type Chunk,
+  type ImportableAccount,
 } from "@arcatic/core";
 import { decryptSecret, type Db } from "@arcatic/database";
-import { DoclingClient, GoogleDriveClient, ffmpeg, toPgVector, type Embedder, type FirecrawlClient, type Transcriber } from "@arcatic/integrations";
+import { DoclingClient, GoogleDriveClient, ffmpeg, toPgVector, type Embedder, type FirecrawlClient, type PostizClient, type Transcriber } from "@arcatic/integrations";
 import { z } from "zod";
 import type { IngestSourceInput } from "./contracts.js";
+import { postizFor } from "./publishing.js";
 
 export interface KnowledgeDeps {
   db: Db;
@@ -24,6 +26,9 @@ export interface KnowledgeDeps {
   ffmpegBin?: string;
   ffprobeBin?: string;
   encryptionKey?: string;
+  /** The workspace's publishing service; defaults to its saved connection. */
+  postiz?: (workspaceId: string) => Promise<Pick<PostizClient, "listPosts">>;
+  now?: () => Date;
 }
 
 const MAX_BODY = 2_000_000;
@@ -182,6 +187,30 @@ export function createKnowledgeActivities(d: KnowledgeDeps) {
         for (let i = 0; i < rows.length; i++) await patch(rows[i]!.id, { body: cleaned[i], content_hash: await sha256Hex(cleaned[i]!) });
         await patch(input.sourceId, { metadata: { pages: rows.length } });
         return rows.map((r) => r.id);
+      });
+    },
+
+    /** A connected account's published posts → reference text. */
+    async fetchSocialPosts(input: IngestSourceInput) {
+      return wrap(async () => {
+        const src = await load(input.workspaceId, input.sourceId);
+        const { accountId, days = 90 } = src.metadata as { accountId?: string; days?: number };
+        // checked again here: the account can change between adding the source and each refresh
+        const found = await db.from("connected_accounts").select("brand_id, display_name, external_id, transport, status, enabled").eq("workspace_id", input.workspaceId).eq("id", accountId ?? "").maybeSingle();
+        if (found.error) throw fromDbError(found.error);
+        const account = found.data as (ImportableAccount & { external_id: string }) | null;
+        const blocked = accountImportBlock(account, src.brand_id);
+        if (blocked || !account) throw new AppError("conflict", blocked!);
+
+        const client = d.postiz ? await d.postiz(input.workspaceId) : await postizFor(db, input.workspaceId, { key: d.encryptionKey });
+        const to = d.now?.() ?? new Date();
+        const res = await client.listPosts({ startDate: new Date(to.getTime() - days * 86_400_000).toISOString(), endDate: to.toISOString() });
+        const mine = (res.posts ?? []).filter((p) => p.state === "PUBLISHED" && p.integration?.id === account.external_id);
+        const text = postsToReference(mine);
+        if (!text.posts) {
+          throw new AppError("validation_failed", `No published posts from ${account.display_name ?? "this account"} in the last ${days} days. Only posts sent through the publishing service are listed; add others with Social post.`);
+        }
+        return storeBody(src, text.body, { parser: "plain", metadata: { ...src.metadata, posts: text.posts } });
       });
     },
 

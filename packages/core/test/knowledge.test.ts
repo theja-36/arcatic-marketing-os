@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   chunkCsv, chunkMarkdown, chunkTranscript, cleanMarkdown, csvToMarkdown, embeddingText, imageDimensions, isStale,
-  parseCsv, removeCrossPageBoilerplate, sniffFile, CreateSourceSchema,
+  parseCsv, postsToReference, removeCrossPageBoilerplate, sniffFile, CreateSourceSchema,
 } from "../src/index.js";
 
 const bytes = (...parts: Array<string | number[]>) => new Uint8Array(parts.flatMap((p) => (typeof p === "string" ? [...new TextEncoder().encode(p)] : p)));
@@ -141,5 +141,30 @@ describe("source schema & freshness", () => {
     expect(isStale("2026-11-01T00:00:00Z", 7, now)).toBe(true);
     expect(isStale("2026-11-18T00:00:00Z", 7, now)).toBe(false);
     expect(isStale("2026-01-01T00:00:00Z", null, now)).toBe(false);
+  });
+});
+
+describe("posts imported from a connected account", () => {
+  const post = (over: Record<string, unknown> = {}) => ({ content: "Monsoon blend is back.", publishDate: "2026-11-20T09:00:00.000Z", releaseURL: "https://example.com/p/1", ...over });
+
+  it("writes newest first, with the date and link, and the markup removed", () => {
+    const r = postsToReference([
+      post({ content: "<p>Older &amp; quieter</p>", publishDate: "2026-11-01T09:00:00.000Z", releaseURL: null }),
+      post({ content: "<p>Two lines<br>of text</p>" }),
+    ]);
+    expect(r.posts).toBe(2);
+    expect(r.body).toBe("Posted 2026-11-20 (https://example.com/p/1)\nTwo lines\nof text\n\nPosted 2026-11-01\nOlder & quieter");
+  });
+
+  it("drops empty posts and links that aren't web addresses", () => {
+    const r = postsToReference([post({ content: "<p> </p>" }), post({ releaseURL: "javascript:alert(1)" })]);
+    expect(r.posts).toBe(1);
+    expect(r.body).toBe("Posted 2026-11-20\nMonsoon blend is back.");
+  });
+
+  it("stops at whole posts when it reaches the size cap", () => {
+    const r = postsToReference(Array.from({ length: 10 }, (_, i) => post({ content: `${i}`.repeat(100), releaseURL: null })), 300);
+    expect(r.posts).toBe(2);
+    expect(r.body.length).toBeLessThanOrEqual(300);
   });
 });

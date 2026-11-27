@@ -80,7 +80,7 @@ export interface BrandAnalysisResult {
   citationsDropped: number;
 }
 
-export type SourceKind = "url" | "crawl" | "file" | "drive" | "media" | "text" | "social_reference";
+export type SourceKind = "url" | "crawl" | "file" | "drive" | "media" | "text" | "social_reference" | "social_account";
 
 export interface IngestSourceInput extends BaseJobInput {
   brandId: string;

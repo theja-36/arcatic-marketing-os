@@ -252,7 +252,12 @@ export const publishingRoutes = (deps: ApiDeps) => {
   /** Disconnect: keeps history (posts already published), cancels what's still scheduled. */
   r.delete("/connected-accounts/:accountId", can("channel.manage"), async (c) => {
     const a = check(await svc().from("connected_accounts").select("id, transport, external_id, secret_id").eq("workspace_id", ws(c)).eq("id", c.req.param("accountId")).single()) as { id: string; transport: string; external_id: string; secret_id: string | null };
-    if (a.transport === "postiz" && c.req.query("removeFromPostiz") === "1") await (await postiz(c)).deleteIntegration(a.external_id);
+    if (a.transport === "postiz" && c.req.query("removeFromPostiz") === "1") {
+      // 404: the publishing service no longer has this channel, so there is nothing left to remove there
+      await (await postiz(c)).deleteIntegration(a.external_id).catch((e: unknown) => {
+        if (!(e instanceof AppError && (e.details as { status?: number } | undefined)?.status === 404)) throw e;
+      });
+    }
     ok(await svc().from("schedules").update({ status: "cancelled" }).eq("connected_account_id", a.id).eq("status", "scheduled"));
     ok(await svc().from("connected_accounts").update({ status: "disconnected", enabled: false, secret_id: null }).eq("id", a.id));
     if (a.secret_id) ok(await svc().from("integration_secrets").delete().eq("id", a.secret_id));

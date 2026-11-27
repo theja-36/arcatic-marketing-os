@@ -261,6 +261,8 @@ Not done: no browser look at the new notices beyond the strategy screen; no real
   - Later, with your approval, the Temporal test server was downloaded again: the full test suite passed, and both pickers and the worker's frame sampling were checked on the real stack. That found and fixed one more fault: a file picked under Caption was still sent after switching to another type.
   - Not checked: a real model on a frame.
 
+**Social posts as reference material (34-35)** ([evidence](evidence/local-programme/social-references-20261127.md)): the audit said "Not built", but pasting a post already worked. Added: importing the published posts of a connected account. 35 is now U (a real model has not yet used such a post) and 34 P (only posts sent through the publishing service, checked against a local stand-in, not a real Postiz). Counts: V 104, U 14, P 2, M 3, B 62. No model or paid call. Also fixed: disconnecting a channel the publishing service had already dropped failed with a raw error, there was no button to disconnect the publishing service, and a failed re-read hid its reason.
+
 Next: finish the AI items still open (guided screens, brief, document editing) once the daily limit resets.
 
 ## Things you should know
