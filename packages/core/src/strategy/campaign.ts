@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { patchOf } from "../patch.js";
 import { CONTENT_TYPES, templateForContentType } from "./plan.js";
 import { CONTENT_TYPE_DEFS, type ContentTypeDef } from "../content/types.js";
 
@@ -83,7 +84,7 @@ export const CreateTopicSchema = z.object({
   notes: z.string().max(2000).optional(),
   status: z.enum(["idea", "approved"]).default("idea"),
 });
-export const UpdateTopicSchema = CreateTopicSchema.partial().extend({ status: z.enum(["idea", "approved", "dropped"]).optional() });
+export const UpdateTopicSchema = patchOf(CreateTopicSchema).extend({ status: z.enum(["idea", "approved", "dropped"]).optional() });
 
 export const GenerateStrategySchema = z.object({
   title: z.string().trim().min(1).max(160).optional(),

@@ -1,4 +1,5 @@
 export * from "./errors.js";
+export * from "./patch.js";
 export * from "./rbac.js";
 export * from "./validation/index.js";
 export * from "./brand/index.js";

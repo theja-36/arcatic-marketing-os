@@ -1,5 +1,6 @@
 import { UPLOAD_MIME } from "./knowledge/files.js";
 import { z } from "zod";
+import { patchOf } from "./patch.js";
 import { ROLES } from "./rbac.js";
 import { BASE_COSTS, MODEL_TIER_MULTIPLIER } from "./credits.js";
 
@@ -25,7 +26,7 @@ export const CreateBrandSchema = z.object({
   industry: z.string().max(80).optional(),
   languages: z.array(z.string().min(2).max(10)).min(1).default(["en"]),
 });
-export const UpdateBrandSchema = CreateBrandSchema.partial().extend({ status: z.enum(["active", "archived"]).optional() });
+export const UpdateBrandSchema = patchOf(CreateBrandSchema).extend({ status: z.enum(["active", "archived"]).optional() });
 
 export const InviteSchema = z.object({
   email: z.email(),

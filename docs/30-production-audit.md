@@ -111,6 +111,7 @@ Evidence keys: **J** = `docs/evidence/local-journey/20261119141435.md` (33/33, 2
 | D-39 | Low | Discard did not redraw the design. **Fixed** | Seen in the browser, before and after |
 | D-40 | Medium | The design editor ran off the side of a phone screen. **Fixed** | Seen in the browser at 375 px, before and after |
 | D-41 | Medium | The sticker size gave an opaque square, or three white letters on nothing. **Fixed**: a round shape with all the words | Exported file read back: transparent corners; core test |
+| D-42 | High | Changing part of a record filled in defaults for the rest: moving a topic on the calendar or approving it made it a social post, renaming a brand through the API reset its languages to English, and renaming an ad draft emptied its brief, audience and special ad categories. **Fixed** (already-changed records are not repaired) | Found by reading code; core tests. Not reproduced in the browser |
 
 ### 2.1 Fixes made after the audit (2026-11-26)
 

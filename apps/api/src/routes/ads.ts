@@ -1,5 +1,5 @@
 import {
-  AD_OBJECTIVES, AdAudienceSchema, AdCampaignDraftSchema, AdPolicySchema, AppError, GoogleCreativeSchema, MetaCreativeSchema, actionSummary, allowedActions,
+  AD_OBJECTIVES, AdAudienceSchema, AdCampaignDraftSchema, patchOf, AdPolicySchema, AppError, GoogleCreativeSchema, MetaCreativeSchema, actionSummary, allowedActions,
   canArchive, canEditCreative, checkCompliance, confirmPhrase, docFrom, estimateCredits, fromDbError, isoDay, projectedMonthlyMinor, seedGoogleCreative,
   seedMetaCreative, spendLevel, CRITICAL_ACTIONS, type AdAction, type AdStatus, type ComplianceReport, type ContentDoc,
 } from "@arcatic/core";
@@ -191,7 +191,7 @@ export const adsRoutes = (deps: ApiDeps) => {
   });
 
   r.patch("/brands/:brandId/ads/campaigns/:campaignId", can("ads.manage"), async (c) => {
-    const i = await body(c, AdCampaignDraftSchema.omit({ connectionId: true, platform: true, sourceContentItemId: true }).partial().extend({ status: z.literal("archived").optional() }));
+    const i = await body(c, patchOf(AdCampaignDraftSchema.omit({ connectionId: true, platform: true, sourceContentItemId: true })).extend({ status: z.literal("archived").optional() }));
     userOnly(c);
     const k = await campaign(c);
     if (i.status === "archived") {
