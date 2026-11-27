@@ -114,7 +114,7 @@ Unblocked and not built, by your IDs (building these needs no account, key or pu
 
 - Designs: upload or bundle the brand's own fonts (a missing one is replaced, with a notice); try the thumbnail, channel-art and banner sizes in a browser (154, 155)
 - Studio: images inside long-form text; video playback in the library picker; "Send to content" messages beside that button; clear unused text pictures; try footage from a phone
-- Campaigns: video references (57); a reminder when a review window starts (65 shows it on screen only)
+- Campaigns: video references (57)
 - Mobile: editing existing drafts, more than one channel per draft (157)
 - Landing pages a visitor can open (182; publishing one needs hosting)
 - Social-account reference sources (34-35) and Google Analytics (130): adapters can be written, then need app approval

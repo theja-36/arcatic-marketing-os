@@ -395,7 +395,7 @@ The reason for each ID is in §3.3.
 
 | ID | Read as | St | Why |
 |---|---|---|---|
-| 65 | Review windows | V | Approve-by dates, a warning once the window starts, and unapproved posts held back from campaign scheduling; drafting early enough needs AI, and there is no reminder message |
+| 65 | Review windows | V | Approve-by dates, a warning once the window starts, and unapproved posts held back from campaign scheduling; when a window starts, people who can approve get one in-app (and push) notification per campaign and planned day (`docs/evidence/local-programme/review-reminder-20261127.md`); drafting early enough on a schedule is not verified |
 | 66 | Concurrent campaigns | U | Several can be active; pause and resume tested in process only |
 | 67 | Future planning | V | Campaigns and dated topics ahead of time |
 | 68 | Timed generation | B | Needs AI and a real Temporal server |

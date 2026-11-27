@@ -646,7 +646,7 @@ const billing = proxyActivities<BillingActivities>({ startToCloseTimeout: "5 min
 
 const services = proxyActivities<ServiceActivities>({ startToCloseTimeout: "5 minutes", retry: { initialInterval: "10 seconds", backoffCoefficient: 2, maximumAttempts: 3 } });
 
-export async function billingMaintenanceWorkflow(): Promise<{ sent: number; expired: number; reconciled: number; stuck?: { failed: number; cancelled: number }; purged?: { workspaces: number; brands: number; files: number; waiting: number; failed: number }; services?: { extended: number; overdue: number; reminded: number } }> {
+export async function billingMaintenanceWorkflow(): Promise<{ sent: number; expired: number; reconciled: number; stuck?: { failed: number; cancelled: number }; purged?: { workspaces: number; brands: number; files: number; waiting: number; failed: number }; services?: { extended: number; overdue: number; reminded: number }; reviews?: { reminded: number } }> {
   // service holds are extended first, so long-running human work never loses its hold
   const svc = await services.serviceMaintenance().catch(() => undefined);
   const expired = await billing.expireReservations();
@@ -655,7 +655,8 @@ export async function billingMaintenanceWorkflow(): Promise<{ sent: number; expi
   // last, so a Temporal lookup problem never delays money bookkeeping
   const stuck = patched("reconcile-stuck-jobs") ? await billing.reconcileStuckJobs().catch(() => undefined) : undefined;
   const purged = patched("purge-deleted-data") ? await billing.purgeDeletedData().catch(() => undefined) : undefined;
-  return { sent, expired, reconciled, ...(stuck && { stuck }), ...(svc && { services: svc }), ...(purged && { purged }) };
+  const reviews = patched("review-window-reminders") ? await services.reviewReminders().catch(() => undefined) : undefined;
+  return { sent, expired, reconciled, ...(stuck && { stuck }), ...(svc && { services: svc }), ...(purged && { purged }), ...(reviews && { reviews }) };
 }
 
 // ---------------------------------------------------------------------------------------------

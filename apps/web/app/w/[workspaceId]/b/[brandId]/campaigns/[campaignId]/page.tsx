@@ -435,7 +435,7 @@ export default function CampaignPage() {
                 <Input type="number" min={1} max={50} disabled={off} value={draft.generation_schedule.maxPerDay} onChange={(e) => setDraft({ ...draft, generation_schedule: { ...draft.generation_schedule, maxPerDay: Number(e.target.value) } })} aria-label="Max per day" />
               </div>
             </label>
-            <label className="flex flex-col gap-1 text-sm">Review window (hours)<Input type="number" min={0} max={336} disabled={off} value={draft.review_window_hours} onChange={(e) => setDraft({ ...draft, review_window_hours: Number(e.target.value) })} /><span className="text-xs text-[var(--text-subtle)]">How long before a post goes out it should be approved. 0 turns this off.</span></label>
+            <label className="flex flex-col gap-1 text-sm">Review window (hours)<Input type="number" min={0} max={336} disabled={off} value={draft.review_window_hours} onChange={(e) => setDraft({ ...draft, review_window_hours: Number(e.target.value) })} /><span className="text-xs text-[var(--text-subtle)]">How long before a post goes out it should be approved. People who can approve get a notification when that time starts (planned and active campaigns). 0 turns this off.</span></label>
           </Card>
           {canEdit && (
             <div className="flex flex-wrap items-center gap-2 text-sm">
