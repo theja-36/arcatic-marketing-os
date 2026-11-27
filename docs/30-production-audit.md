@@ -198,8 +198,8 @@ How a status was chosen:
 
 | Status | Meaning | Count | IDs |
 |---|---|---|---|
-| V | Verified | 104 | 1-3, 6-9, 11-27, 36-37, 39-41, 45-54, 58-67, 69-71, 73, 76-77, 80-98, 100-104, 106-107, 111, 137, 141-142, 145-147, 149-151, 157, 159, 164-171, 182-184 |
-| U | Implemented, unverified | 14 | 35, 43, 72, 121, 125-129, 131-132, 134-135, 144 |
+| V | Verified | 105 | 1-3, 6-9, 11-27, 36-37, 39-41, 43, 45-54, 58-67, 69-71, 73, 76-77, 80-98, 100-104, 106-107, 111, 137, 141-142, 145-147, 149-151, 157, 159, 164-171, 182-184 |
+| U | Implemented, unverified | 13 | 35, 72, 121, 125-129, 131-132, 134-135, 144 |
 | P | Partial | 2 | 34, 143 |
 | S | Scaffold or sample only | 0 | — |
 | M | Missing | 2 | 79, 99 |
@@ -220,7 +220,7 @@ The reason for each ID is in §3.3.
 | 6-10 † | Brand Kit, profile, positioning/name editing, brand-aware generation | **V** 6-9 · **B** 10 |
 | 27-29 | Source library, extra websites, product/service-page knowledge | **V** 27 · **B** 28-29 |
 | 34-35 † | Social-account reference sources | **U** 35 · **P** 34 |
-| 39-43 | Media library, image/video upload, Drive media import, image URLs | **V** 39-41 · **U** 43 · **B** 42 |
+| 39-43 | Media library, image/video upload, Drive media import, image URLs | **V** 39-41, 43 · **B** 42 |
 | 44-45 | AI-generated assets and reuse of brand assets | **V** 45 · **B** 44 |
 | 65-69 | Review windows, concurrent campaigns, future planning, timed/immediate generation | **V** 65-67, 69 · **B** 68 |
 | 71-72 | Regenerate campaign and turn generation on/off | **V** 71 · **U** 72 |
@@ -338,7 +338,7 @@ The reason for each ID is in §3.3.
 | 40 | Image upload | V | Uploaded and attached on the real stack |
 | 41 | Video upload | V | Uploaded through real storage and processed with FFmpeg |
 | 42 | Drive media import | B | Needs a Google OAuth client |
-| 43 | Image by URL | U | Refusals and one import driven with an in-memory picture host; no real public address yet |
+| 43 | Image by URL | V | A real public image imported, shown and deleted on the local stack; a private address refused ([evidence](evidence/local-programme/image-by-url-20261127.md)) |
 
 **44-45 — AI-generated assets and reuse of brand assets**
 

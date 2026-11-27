@@ -266,6 +266,9 @@ Not done: no browser look at the new notices beyond the strategy screen; no real
 **Google Analytics (130)** ([evidence](evidence/local-programme/google-analytics-20261127.md)): built as an analytics source beside Matomo; moved from Missing to Externally blocked. It needs your Google service account to be checked: no request was sent to Google. Counts: V 104, U 14, P 2, M 2, B 63. Also fixed: a failing website or ad source never showed "error" in Settings.
   - Needs you: approval before migration `0034` goes to demo or staging; to verify it, a service account with Viewer access to a GA4 property (you add the key yourself in Settings → Channels).
 
+**Image by URL (43)** ([evidence](evidence/local-programme/image-by-url-20261127.md)): you approved importing one real public image; 43 is now V (local). The image was deleted afterwards. Counts: V 105, U 13, P 2, M 2, B 63.
+  - For you to check: the app introduces itself to other sites as `ArcaticBot/1.0 (+https://arcatic.app/bot)`. If `arcatic.app` is not your domain, that address should change before launch.
+
 Next: finish the AI items still open (guided screens, brief, document editing) once the daily limit resets.
 
 ## Things you should know
