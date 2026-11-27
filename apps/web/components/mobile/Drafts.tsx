@@ -62,7 +62,7 @@ function readKept(contentId: string): Kept | null {
 const forget = (contentId: string) => { try { localStorage.removeItem(keptKey(contentId)); } catch { /* private mode */ } };
 
 /** Changing an existing draft's words and pictures on a phone, then sending it for approval. Designs and videos are changed in the full app. */
-export function DraftEditor({ ws, brandId, contentId, onBack }: { ws: string; brandId: string; contentId: string; onBack: () => void }) {
+export function DraftEditor({ ws, brandId, contentId, onBack, onOpen }: { ws: string; brandId: string; contentId: string; onBack: () => void; onOpen: (brandId: string, contentId: string) => void }) {
   const base = `/workspaces/${ws}/brands/${brandId}`;
   const { data, error, reload } = useApi<Item>(`${base}/content/${contentId}`);
   const role = useApi<{ role: string }>(`/workspaces/${ws}`).data?.role ?? "";
@@ -105,6 +105,10 @@ export function DraftEditor({ ws, brandId, contentId, onBack }: { ws: string; br
   const decided = data.approvals.find((a) => a.status !== "pending" && a.status !== "cancelled");
   const sentBack = !pending && decided && decided.status !== "approved" ? decided.comment : null;
   const report = v?.validation_report;
+  const canEdit = ["owner", "admin", "editor", "contributor"].includes(role);
+  // copies for other channels already made from this draft, and the channels still without one
+  const copies = data.translations.filter((t) => t.type === data.type && t.language === data.language && t.channel && t.channel !== data.channel && t.status !== "archived");
+  const others = def?.category === "text" ? ((def.channels ?? []) as readonly string[]).filter((c) => c !== data.channel && !copies.some((t) => t.channel === c)) : [];
 
   async function run(fn: () => Promise<unknown>, ok: string) {
     setBusy(true);
@@ -123,6 +127,16 @@ export function DraftEditor({ ws, brandId, contentId, onBack }: { ws: string; br
     await api(`${base}/content/${contentId}/versions`, { method: "POST", body: JSON.stringify({ baseVersion: v!.version, doc, ...(mediaChanged && { mediaAssetIds: [...(v!.media_asset_ids ?? []).filter((id) => madeFiles(v).has(id)), ...media] }) }) });
     if (!older) forget(contentId);   // words from a replaced version stay until discarded
   }, "Saved as a new version.");
+  const copyTo = async (channel: string) => {
+    setBusy(true);
+    setMsg(undefined);
+    try {
+      onOpen(brandId, (await api<{ id: string }>(`${base}/content/${contentId}/adapt`, { method: "POST", body: JSON.stringify({ channel }) })).id);
+    } catch (e) {
+      setMsg({ err: true, text: (e as Error).message });
+      setBusy(false);
+    }
+  };
   const submit = () => run(() => api(`${base}/content/${contentId}/submit`, { method: "POST", body: "{}" }), "Sent for approval.");
 
   return (
@@ -162,6 +176,23 @@ export function DraftEditor({ ws, brandId, contentId, onBack }: { ws: string; br
       {msg && <p className={msg.err ? "text-sm text-[var(--danger)]" : "text-sm text-[var(--success)]"} role={msg.err ? "alert" : "status"}>{msg.text}</p>}
       {editable && canSubmitContent(data.status as ContentStatus) && (
         <Button variant="secondary" className="h-11" disabled={busy || dirty || !report?.passed} onClick={() => void submit()}>Send for approval</Button>
+      )}
+      {v && canEdit && (copies.length > 0 || others.length > 0) && (
+        <Card className="flex flex-col gap-2 p-3 text-sm">
+          <h3 className="font-semibold">Other channels</h3>
+          {copies.map((t) => (
+            <button key={t.id} type="button" className="min-h-9 self-start text-[var(--accent)]" onClick={() => onOpen(brandId, t.id)}>Open the {channelName(t.channel!)} copy ({t.status.replace("_", " ")})</button>
+          ))}
+          {others.length > 0 && (
+            <>
+              <p className="text-xs text-[var(--text-muted)]">Copies the saved words and files into a separate draft, checked against that channel&apos;s limits. Each one is edited and approved on its own.</p>
+              <div className="flex flex-wrap gap-2">
+                {others.map((c) => <Button key={c} variant="secondary" className="h-11" disabled={busy || dirty} onClick={() => void copyTo(c)}>Copy for {channelName(c)}</Button>)}
+              </div>
+              {dirty && <p className="text-xs text-[var(--warning)]">Save your changes before copying.</p>}
+            </>
+          )}
+        </Card>
       )}
       <Link className="inline-flex min-h-9 items-center text-sm text-[var(--accent)]" href={`/w/${ws}/b/${brandId}/content/${contentId}`}>Open the full draft</Link>
       {/* publishing sends the saved words, so it is offered only when nothing is unsaved */}

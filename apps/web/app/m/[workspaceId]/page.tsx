@@ -135,6 +135,7 @@ function Create({ ws }: { ws: string }) {
   const opened = draft && draftBrand && UUID.test(draft) && UUID.test(draftBrand) ? { id: draft, brandId: draftBrand } : null;
   const [mode, setMode] = useState<"write" | "drafts" | "generate">(opened ? "drafts" : "write");
   const [listBrand, setListBrand] = useState(opened?.brandId ?? "");
+  const openDraft = (brandId: string, id: string) => { setListBrand(brandId); router.push(`/m/${ws}?tab=create&brand=${brandId}&draft=${id}`); };
   return (
     <>
       <div role="group" aria-label="How to create" className="flex gap-2 px-4 pt-4 text-sm">
@@ -142,8 +143,8 @@ function Create({ ws }: { ws: string }) {
       </div>
       <div hidden={mode !== "write"}><Composer ws={ws} /></div>
       {mode === "drafts" && (opened
-        ? <DraftEditor key={opened.id} ws={ws} brandId={opened.brandId} contentId={opened.id} onBack={() => router.replace(`/m/${ws}?tab=create`)} />
-        : <DraftList ws={ws} brand={listBrand} onBrand={setListBrand} onOpen={(brandId, id) => { setListBrand(brandId); router.push(`/m/${ws}?tab=create&brand=${brandId}&draft=${id}`); }} />)}
+        ? <DraftEditor key={opened.id} ws={ws} brandId={opened.brandId} contentId={opened.id} onBack={() => router.replace(`/m/${ws}?tab=create`)} onOpen={openDraft} />
+        : <DraftList ws={ws} brand={listBrand} onBrand={setListBrand} onOpen={openDraft} />)}
       {mode === "generate" && <><div className="px-4 pt-3"><ProviderNotice workspaceId={ws} need="ai" what="Generating here" /></div><QuickCreate ws={ws} /></>}
     </>
   );

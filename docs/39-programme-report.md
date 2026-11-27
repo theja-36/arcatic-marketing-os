@@ -2,7 +2,7 @@
 
 2026-11-26. Branch `production-completion`, local commits only, nothing pushed or deployed.
 
-**Status: not launch ready. Not hosted-staging verified.** "Local verified" covers only the 84 of your 185 features marked V below. The current code was run against a real local database, API and worker on 2026-11-26; that run did not cover every V row (some rest on runs of 2026-11-18/19).
+**Status: not launch ready. Not hosted-staging verified.** "Local verified" covers only the 85 of your 185 features marked V below. The current code was run against a real local database, API and worker on 2026-11-26; that run did not cover every V row (some rest on runs of 2026-11-18/19).
 
 **The programme is not finished.** Phases 1, 2 and 4 are done as documents and checks. Phase 3 is partly done: §5 lists unblocked work that is still unbuilt.
 
@@ -12,9 +12,9 @@ Your original feature IDs 1-185 ([00](00-original-feature-list.md)), mapped on 2
 
 | Status | Count | IDs |
 |---|---|---|
-| Verified locally (V) | 84 | 6-9, 11-17, 19-26, 36-37, 40-41, 45-48, 50-54, 58, 60-65, 67, 69-71, 73, 76-77, 80-92, 95-98, 100-103, 106-107, 137, 141-142, 145-147, 149-151, 159, 164-166, 170, 183 |
+| Verified locally (V) | 85 | 6-9, 11-17, 19-26, 36-37, 40-41, 45-48, 50-54, 58, 60-65, 67, 69-71, 73, 76-77, 80-92, 95-98, 100-103, 106-107, 137, 141-142, 145-147, 149-151, 157, 159, 164-166, 170, 183 |
 | Implemented, unverified (U) | 31 | 1-3, 18, 27, 39, 43, 49, 59, 66, 72, 93-94, 104, 111, 121, 125-129, 131-132, 134-135, 144, 167-169, 171, 184 |
-| Partial (P) | 4 | 57, 143, 157, 182 |
+| Partial (P) | 3 | 57, 143, 182 |
 | Scaffold or sample only (S) | 0 | — |
 | Missing (M) | 5 | 34-35, 79, 99, 130 |
 | Externally blocked (B) | 61 | 4-5, 10, 28-33, 38, 42, 44, 55-56, 68, 74-75, 78, 105, 108-110, 112-120, 122-124, 133, 136, 138-140, 148, 152-156, 158, 160-163, 172-181, 185 |
@@ -115,7 +115,7 @@ Unblocked and not built, by your IDs (building these needs no account, key or pu
 - Designs: upload or bundle the brand's own fonts (a missing one is replaced, with a notice); try the thumbnail, channel-art and banner sizes in a browser (154, 155)
 - Studio: images inside long-form text; video playback in the library picker; "Send to content" messages beside that button; clear unused text pictures; try footage from a phone
 - Campaigns: video references (57)
-- Mobile: more than one channel per draft; a real phone (157). Editing existing drafts done 2026-11-27 (`docs/evidence/local-programme/phone-editing-20261127.md`)
+- Mobile: a real phone and camera upload (157 is verified at phone width only, `docs/evidence/local-programme/phone-editing-20261127.md`)
 - Landing pages a visitor can open (182; publishing one needs hosting)
 - Social-account reference sources (34-35) and Google Analytics (130): adapters can be written, then need app approval
 - Not possible without a purchase or provider choice: AI video (79), stock video (99)

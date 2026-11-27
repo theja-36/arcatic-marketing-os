@@ -18,6 +18,8 @@ Checked with a throwaway `[CHECK]` Instagram draft, then removed:
 | Picture from the media library | Attached, saved, in the stored version |
 | Publish panel | Hidden while anything is unsaved |
 
+**Other channels** (second fresh `[CHECK]` draft, also removed): copy buttons unavailable while anything is unsaved; "Copy for Facebook" made a linked Facebook draft with the same words, which opened with its own checks; the original then listed the copy and no longer offered Facebook. A copy offers the original's channel again (the desktop editor does the same), so a second draft for that channel can be made by mistake.
+
 Looked at without saving: an approved video draft (words only, warning that a change sends it back to draft); a sent-back sample email (reviewer's note shown, two formatted-text fields, nothing marked changed on opening).
 
 Found and fixed while checking: the screen did not say why "Send for approval" was unavailable; after a refused save the kept words could be relabelled as belonging to the newer version, which a later reload would have applied over it.

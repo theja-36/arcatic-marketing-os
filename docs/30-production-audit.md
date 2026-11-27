@@ -198,9 +198,9 @@ How a status was chosen:
 
 | Status | Meaning | Count | IDs |
 |---|---|---|---|
-| V | Verified | 84 | 6-9, 11-17, 19-26, 36-37, 40-41, 45-48, 50-54, 58, 60-65, 67, 69-71, 73, 76-77, 80-92, 95-98, 100-103, 106-107, 137, 141-142, 145-147, 149-151, 159, 164-166, 170, 183 |
+| V | Verified | 85 | 6-9, 11-17, 19-26, 36-37, 40-41, 45-48, 50-54, 58, 60-65, 67, 69-71, 73, 76-77, 80-92, 95-98, 100-103, 106-107, 137, 141-142, 145-147, 149-151, 157, 159, 164-166, 170, 183 |
 | U | Implemented, unverified | 31 | 1-3, 18, 27, 39, 43, 49, 59, 66, 72, 93-94, 104, 111, 121, 125-129, 131-132, 134-135, 144, 167-169, 171, 184 |
-| P | Partial | 4 | 57, 143, 157, 182 |
+| P | Partial | 3 | 57, 143, 182 |
 | S | Scaffold or sample only | 0 | — |
 | M | Missing | 5 | 34-35, 79, 99, 130 |
 | B | Externally blocked | 61 | 4-5, 10, 28-33, 38, 42, 44, 55-56, 68, 74-75, 78, 105, 108-110, 112-120, 122-124, 133, 136, 138-140, 148, 152-156, 158, 160-163, 172-181, 185 |
@@ -672,7 +672,7 @@ The reason for each ID is in §3.3.
 
 | ID | Read as | St | Why |
 |---|---|---|---|
-| 157 | Mobile creation workflows | P | One new post, and changing existing drafts (words, pictures, send for approval), checked locally at 375 px; one channel at a time, not tried on a real phone |
+| 157 | Mobile creation workflows | V | Write a new post, change existing drafts, copy one to other channels, send for approval and schedule, at 375 px on the local stack; not tried on a real phone or with camera upload |
 
 **158-159 — Video-to-content and one-to-many generation**
 
@@ -809,7 +809,7 @@ Not part of the 185 and not counted with them. 13 gaps: V 1 · U 2 · P 8 · M 1
 | G9 | Home with performance and generated content | U | Command centre built; sample data only |
 | G10 | Analytics learning loop | P | Human-approved insights only |
 | G11 | Paid ads management | B | |
-| G12 | Mobile composing | P | 2026-11-27: **/m → Create → Write it yourself**: text, language, pictures or video, save, send for approval, schedule or queue. **My drafts** opens an existing draft: change words and attachments, reviewer's note shown, checks listed, typed words kept if the save is refused. Checked locally at 375 px with a stub account in dry-run (library picture; phone camera upload and a real phone not tried). One channel per draft; no AI; designs and videos are changed in the full app |
+| G12 | Mobile composing | P | 2026-11-27: **/m → Create → Write it yourself**: text, language, pictures or video, save, send for approval, schedule or queue. **My drafts** opens an existing draft: change words and attachments, reviewer's note shown, checks listed, typed words kept if the save is refused, copy to other channels. Checked locally at 375 px with a stub account in dry-run (library picture; phone camera upload and a real phone not tried). No AI; designs and videos are changed in the full app |
 | G13 | Channel groups, suggested times | M | |
 
 ## 5. Dependency and licence risks
