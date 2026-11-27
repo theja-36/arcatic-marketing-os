@@ -18,7 +18,7 @@ Everything uses the existing local Supabase stack (`supabase start`, project `ar
 
 ## Separate test stack (2026-11-26)
 
-The original containers and images were gone, so a second project, `arcatic-verify`, was created **outside the repository** in `../.verify-stack`, with the CLI in `../.tools`. It uses the same ports and local keys, holds all 31 migrations and the demo data, and is not linked to any hosted project. The old `arcatic-os` volumes are untouched and still need `0022`–`0031` approved before use; copies are in `../backups/2026-11-26-local-supabase/`.
+The original containers and images were gone, so a second project, `arcatic-verify`, was created **outside the repository** in `../.verify-stack`, with the CLI in `../.tools`. It uses the same ports and local keys, holds all 32 migrations and the demo data, and is not linked to any hosted project. The old `arcatic-os` volumes are untouched and still need `0022`–`0032` approved before use; copies are in `../backups/2026-11-26-local-supabase/`.
 
 Start it from `../.verify-stack` (stop it the same way with `stop`; data is kept):
 

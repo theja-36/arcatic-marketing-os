@@ -198,9 +198,9 @@ How a status was chosen:
 
 | Status | Meaning | Count | IDs |
 |---|---|---|---|
-| V | Verified | 85 | 6-9, 11-17, 19-26, 36-37, 40-41, 45-48, 50-54, 58, 60-65, 67, 69-71, 73, 76-77, 80-92, 95-98, 100-103, 106-107, 137, 141-142, 145-147, 149-151, 157, 159, 164-166, 170, 183 |
+| V | Verified | 86 | 6-9, 11-17, 19-26, 36-37, 40-41, 45-48, 50-54, 58, 60-65, 67, 69-71, 73, 76-77, 80-92, 95-98, 100-103, 106-107, 137, 141-142, 145-147, 149-151, 157, 159, 164-166, 170, 182-183 |
 | U | Implemented, unverified | 31 | 1-3, 18, 27, 39, 43, 49, 59, 66, 72, 93-94, 104, 111, 121, 125-129, 131-132, 134-135, 144, 167-169, 171, 184 |
-| P | Partial | 3 | 57, 143, 182 |
+| P | Partial | 2 | 57, 143 |
 | S | Scaffold or sample only | 0 | — |
 | M | Missing | 5 | 34-35, 79, 99, 130 |
 | B | Externally blocked | 61 | 4-5, 10, 28-33, 38, 42, 44, 55-56, 68, 74-75, 78, 105, 108-110, 112-120, 122-124, 133, 136, 138-140, 148, 152-156, 158, 160-163, 172-181, 185 |
@@ -752,7 +752,7 @@ The reason for each ID is in §3.3.
 
 | ID | Read as | St | Why |
 |---|---|---|---|
-| 182 | Campaign landing pages | P | Copy only; there is no page a visitor can open |
+| 182 | Campaign landing pages | V | An approved landing-page draft opens as a web page at `/p/<address>`, served by the API; publish, update and take down checked on the local test stack. No visual builder, form, visitor figures or own domain; nothing is hosted |
 
 **183 — Human-finished content**
 

@@ -2,7 +2,7 @@
 
 2026-11-26. Branch `production-completion`, local commits only, nothing pushed or deployed.
 
-**Status: not launch ready. Not hosted-staging verified.** "Local verified" covers only the 85 of your 185 features marked V below. The current code was run against a real local database, API and worker on 2026-11-26; that run did not cover every V row (some rest on runs of 2026-11-18/19).
+**Status: not launch ready. Not hosted-staging verified.** "Local verified" covers only the 86 of your 185 features marked V below. The current code was run against a real local database, API and worker on 2026-11-26; that run did not cover every V row (some rest on runs of 2026-11-18/19).
 
 **The programme is not finished.** Phases 1, 2 and 4 are done as documents and checks. Phase 3 is partly done: §5 lists unblocked work that is still unbuilt.
 
@@ -12,9 +12,9 @@ Your original feature IDs 1-185 ([00](00-original-feature-list.md)), mapped on 2
 
 | Status | Count | IDs |
 |---|---|---|
-| Verified locally (V) | 85 | 6-9, 11-17, 19-26, 36-37, 40-41, 45-48, 50-54, 58, 60-65, 67, 69-71, 73, 76-77, 80-92, 95-98, 100-103, 106-107, 137, 141-142, 145-147, 149-151, 157, 159, 164-166, 170, 183 |
+| Verified locally (V) | 86 | 6-9, 11-17, 19-26, 36-37, 40-41, 45-48, 50-54, 58, 60-65, 67, 69-71, 73, 76-77, 80-92, 95-98, 100-103, 106-107, 137, 141-142, 145-147, 149-151, 157, 159, 164-166, 170, 182-183 |
 | Implemented, unverified (U) | 31 | 1-3, 18, 27, 39, 43, 49, 59, 66, 72, 93-94, 104, 111, 121, 125-129, 131-132, 134-135, 144, 167-169, 171, 184 |
-| Partial (P) | 3 | 57, 143, 182 |
+| Partial (P) | 2 | 57, 143 |
 | Scaffold or sample only (S) | 0 | — |
 | Missing (M) | 5 | 34-35, 79, 99, 130 |
 | Externally blocked (B) | 61 | 4-5, 10, 28-33, 38, 42, 44, 55-56, 68, 74-75, 78, 105, 108-110, 112-120, 122-124, 133, 136, 138-140, 148, 152-156, 158, 160-163, 172-181, 185 |
@@ -88,7 +88,7 @@ Feature IDs from your list. An ID in two rows needs both.
 | Several of the above together | 185 |
 | A real Temporal service (paused by you) | 68, and every scheduled maintenance run |
 | Hosting, domain, email domain (paused by you) | All hosted verification |
-| Your approval to apply `0022`–`0031` | Using your original demo data with the current code |
+| Your approval to apply `0022`–`0032` | Using your original demo data with the current code |
 
 ## 4. What you must apply for or configure
 
@@ -116,7 +116,7 @@ Unblocked and not built, by your IDs (building these needs no account, key or pu
 - Studio: images inside long-form text; video playback in the library picker; "Send to content" messages beside that button; clear unused text pictures; try footage from a phone
 - Campaigns: video references (57)
 - Mobile: a real phone and camera upload (157 is verified at phone width only, `docs/evidence/local-programme/phone-editing-20261127.md`)
-- Landing pages a visitor can open (182; publishing one needs hosting)
+- Landing pages (182) are built without a visual builder; forms, visitor figures and a customer's own domain are not built
 - Social-account reference sources (34-35) and Google Analytics (130): adapters can be written, then need app approval
 - Not possible without a purchase or provider choice: AI video (79), stock video (99)
 - Competitive gaps: queue reordering and recurring posts, channel groups, suggested times, guided onboarding confirm step
@@ -246,7 +246,10 @@ Not done: no browser look at the new notices beyond the strategy screen; no real
 
 - Review-window reminder ([evidence](evidence/local-programme/review-reminder-20261127.md)): approvers are notified when a window starts; checked on the real database and on screen, not yet by the 15-minute timer.
 
-Next: finish the AI items still open (guided screens, brief, document editing) once the daily limit resets, then the unblocked list in §5: video references (57) and landing pages (182).
+- Landing pages (182, [evidence](evidence/local-programme/landing-pages-20261127.md)): you chose on 2026-11-27 to have Arcatic serve them itself, with nothing new installed. An approved draft opens at `/p/<address>` without signing in; checked on the local test stack at phone and desktop widths. Migration `0032` is on that test stack only.
+  - Before using it for real: approve `0032`, host the API, and decide who handles complaints about a public page ([37](37-privacy-legal-checklist.md)).
+
+Next: finish the AI items still open (guided screens, brief, document editing) once the daily limit resets, then video references (57).
 
 ## Things you should know
 

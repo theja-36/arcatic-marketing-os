@@ -5,11 +5,12 @@ import { bodyLimit } from "hono/body-limit";
 import { cors } from "hono/cors";
 import { secureHeaders } from "hono/secure-headers";
 import { authenticate } from "./middleware/auth.js";
-import { DEFAULT_LIMITS, RateLimiter, addressLimit, clientAddress, principalLimit } from "./middleware/rate-limit.js";
+import { DEFAULT_LIMITS, RateLimiter, addressLimit, clientAddress, enforce, principalLimit } from "./middleware/rate-limit.js";
 import { accountRoutes } from "./routes/account.js";
 import { workspaceRoutes } from "./routes/workspace.js";
 import { adminRoutes, webhookRoutes } from "./routes/billing.js";
 import { deskRoutes } from "./routes/desk.js";
+import { publicPageRoutes } from "./routes/pages.js";
 import { meRoutes } from "./routes/mobile.js";
 import { pushRoutes } from "./routes/push.js";
 import type { ApiDeps, AppEnv } from "./types.js";
@@ -65,6 +66,13 @@ export function buildApp(deps: ApiDeps) {
   app.route("/webhooks", webhookRoutes(deps));
   app.route("/admin", adminRoutes(deps));
   app.route("/push", pushRoutes(deps));
+
+  // published landing pages, for visitors. One view loads the page and its pictures, so the allowance is wider
+  app.use("/p/*", async (c, next) => {
+    enforce(c, limiter, `lp:${clientAddress(c, hops)}`, limits.publicRequests * 5);
+    await next();
+  });
+  app.route("/p", publicPageRoutes(deps));
 
   const v1 = new Hono<AppEnv>();
   // an address that keeps presenting bad credentials is refused before they are even checked

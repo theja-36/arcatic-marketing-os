@@ -11,6 +11,7 @@
 | Uploads | Magic-byte type detection (`core/knowledge/files.ts`), SVG refused, size caps (bucket 500 MB, image import 20 MB, Drive 50 MB). Still to add: image re-encode and AV scan (ClamAV) before public launch. |
 | Internal services | Firecrawl, Langflow, ComfyUI, Docling, Postiz admin: private network only; mTLS or shared secret headers. Firecrawl default is unauthenticated → never exposed. |
 | Prompt injection | Retrieved content is wrapped as data with delimiters; tools available to models are read-only; no model output triggers publishing without human approval. |
+| Public landing pages | The only pages open without sign-in that show customer content. A copy of the approved words and pictures only; publishing needs `publish.execute`; no script, form or outside resource (content-security-policy), every word escaped, button limited to https, `mailto:` or `tel:`; unlisted for search engines unless chosen; rate-limited per address; hidden when taken down, archived or the workspace is being deleted. No abuse-report route or content scanning yet. |
 | Audit | `audit_logs` for auth, role changes, key changes, approvals, publish, billing, data export/delete. Append-only (no UPDATE/DELETE policies). |
 | Observability | Structured JSON logs w/ `request_id`, `workspace_id`; Sentry for errors; Langfuse for AI; Temporal UI for workflows. PII redaction in logs. |
 

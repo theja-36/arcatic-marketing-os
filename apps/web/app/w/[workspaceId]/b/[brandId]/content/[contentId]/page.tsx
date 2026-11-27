@@ -17,12 +17,13 @@ import { BlockEditor } from "@/components/content/BlockEditor";
 import { Checklist } from "@/components/content/Checklist";
 import { VisualEditor } from "@/components/content/VisualEditor";
 import { PublishPanel } from "@/components/publish/PublishPanel";
+import { LandingPageCard } from "@/components/publish/LandingPageCard";
 import { Feedback } from "@/components/content/Feedback";
 import { PlatformPreview } from "@/components/content/PlatformPreview";
 import { IdeasPanel } from "@/components/content/IdeasPanel";
 import { SeoPanel } from "@/components/content/SeoPanel";
 import type { AttachedFile, Item, Version } from "@/components/content/types";
-import { Attachments } from "@/components/content/Attachments";
+import { Attachments, PAGE_PICTURES } from "@/components/content/Attachments";
 import { VideoPlayer } from "@/components/media/VideoPlayer";
 import { LoadFailed } from "@/components/LoadFailed";
 import { costLabel, shortCost } from "@/lib/credits";
@@ -116,8 +117,9 @@ export default function Editor() {
   const dirty = !!v?.body && (JSON.stringify(doc) !== JSON.stringify(v.body.doc) || JSON.stringify(scene) !== JSON.stringify(v.body.scene) || mediaChanged);
   const pending = data.approvals.find((a) => a.status === "pending");
   const isImage = def?.category === "image";
-  // drafts that can be posted somewhere that takes files (videos and AI images carry their own)
-  const attachable = !isImage && def?.category !== "video" && channelsForContentType(data.type).some((c) => c !== "email");
+  // drafts that can be posted somewhere that takes files, and landing pages (videos and AI images carry their own)
+  const isPage = data.type === "landing_page";
+  const attachable = isPage || (!isImage && def?.category !== "video" && channelsForContentType(data.type).some((c) => c !== "email"));
   const showAttachments = !!doc && (attachable || attachedFiles(v).length > 0);
   // channels this draft could be copied to: text types only, and not one that already has a live copy
   const otherChannels = def?.category === "text" ? ((def.channels ?? []) as readonly string[]).filter((c) => c !== data.channel && !data.translations.some((t) => t.channel === c && t.type === data.type && t.language === data.language && t.status !== "archived")) : [];
@@ -186,7 +188,7 @@ export default function Editor() {
           {v?.body?.video && <Card><VideoAttachment workspaceId={workspaceId} brandId={brandId} video={v.body.video} /></Card>}
           {isImage && v?.body?.images && <Card><GeneratedImages workspaceId={workspaceId} ids={v.body.images} /></Card>}
           {doc && !isImage && <BlockEditor doc={doc} type={data.type} onChange={setDoc} issues={v?.validation_report?.issues ?? []} selected={selected} onSelect={setSelected} readOnly={!editable} />}
-          {showAttachments && <Attachments key={contentId} workspaceId={workspaceId} brandId={brandId} channel={data.channel} ids={media} files={files} readOnly={!editable} afterDesign={!!v?.body?.scene}
+          {showAttachments && <Attachments key={contentId} workspaceId={workspaceId} brandId={brandId} channel={data.channel} ids={media} files={files} readOnly={!editable} afterDesign={!!v?.body?.scene} intro={isPage ? PAGE_PICTURES : undefined}
             onChange={(ids, added) => { if (added) setPicked((p) => ({ ...p, ...Object.fromEntries(added.map((a) => [a.id, a])) })); setMedia(ids); }}
             onUploaded={(a) => { setPicked((p) => ({ ...p, [a.id]: a })); setMedia((list) => (list.includes(a.id) ? list : [...list, a.id])); }} />}
           {editable && dirty && (
@@ -296,7 +298,9 @@ export default function Editor() {
             ))}
           </Card>
 
-          <PublishPanel workspaceId={workspaceId} brandId={brandId} contentId={contentId} contentType={data.type} title={data.title} canPublish={["owner", "admin", "editor"].includes(role)} />
+          {isPage
+            ? v && <LandingPageCard workspaceId={workspaceId} brandId={brandId} contentId={contentId} status={data.status} version={v.version} hasButton={!!v.body?.doc?.blocks.some((b) => b.kind === "cta" && b.text.trim())} dirty={dirty} canPublish={["owner", "admin", "editor"].includes(role)} />
+            : <PublishPanel workspaceId={workspaceId} brandId={brandId} contentId={contentId} contentType={data.type} title={data.title} canPublish={["owner", "admin", "editor"].includes(role)} />}
 
           {v?.origin === "ai" || v?.model ? <Feedback workspaceId={workspaceId} brandId={brandId} contentId={contentId} /> : null}
 

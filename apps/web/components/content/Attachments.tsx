@@ -14,6 +14,8 @@ import { VideoPlayer } from "@/components/media/VideoPlayer";
 import type { AttachedFile } from "./types";
 
 const MAX = 20;
+/** Said instead of "sent with the post" on a landing page. */
+export const PAGE_PICTURES = "Pictures show on the web page, in this order. Videos aren't shown.";
 const extension = (f: AttachedFile) => (f.mime_type?.split("/")[1] ?? "").replace("quicktime", "mov");
 
 /** What the publish check would say about these files, so it is known before approval. The publish check stays the authority. */
@@ -32,9 +34,9 @@ function AttachedVideo({ workspaceId, file, name }: { workspaceId: string; file:
 type Upload = { key: string; name: string; note: string; failed?: boolean };
 
 /** The images and videos a draft is sent with, in order. Changes are saved with the draft. */
-export function Attachments({ workspaceId, brandId, channel, ids, files, readOnly, afterDesign, onChange, onUploaded }: {
+export function Attachments({ workspaceId, brandId, channel, ids, files, readOnly, afterDesign, intro, onChange, onUploaded }: {
   workspaceId: string; brandId: string; channel: string | null; ids: string[]; files: Record<string, AttachedFile>;
-  readOnly: boolean; afterDesign: boolean; onChange: (ids: string[], added?: MediaAsset[]) => void;
+  readOnly: boolean; afterDesign: boolean; intro?: string; onChange: (ids: string[], added?: MediaAsset[]) => void;
   /** adds to whatever is attached by then: the list may have changed while a file was on its way */
   onUploaded: (asset: MediaAsset) => void;
 }) {
@@ -109,7 +111,7 @@ export function Attachments({ workspaceId, brandId, channel, ids, files, readOnl
         )}
       </div>
       <p className="text-xs text-[var(--text-muted)]">
-        {afterDesign ? "The exported design is sent first, then these files in this order." : "Sent with the post, in this order."}
+        {intro ?? (afterDesign ? "The exported design is sent first, then these files in this order." : "Sent with the post, in this order.")}
         {rule && ` ${rule.label}: ${rule.media}`}
       </p>
       {ids.length === 0 ? <p className="text-sm text-[var(--text-muted)]">Nothing attached.</p> : (

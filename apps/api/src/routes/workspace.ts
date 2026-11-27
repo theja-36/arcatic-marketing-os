@@ -20,6 +20,7 @@ import { mediaRoutes } from "./media.js";
 import { campaignRoutes } from "./campaigns.js";
 import { strategyRoutes } from "./strategy.js";
 import { contentRoutes } from "./content.js";
+import { landingPageRoutes } from "./pages.js";
 import { videoRoutes } from "./video.js";
 import { publishingRoutes } from "./publishing.js";
 import { analyticsRoutes } from "./analytics.js";
@@ -370,6 +371,7 @@ export const workspaceRoutes = (deps: ApiDeps) => {
   r.route("/:workspaceId", strategyRoutes(deps));
   r.route("/:workspaceId", campaignRoutes(deps));
   r.route("/:workspaceId", contentRoutes(deps));
+  r.route("/:workspaceId", landingPageRoutes(deps));
   r.route("/:workspaceId", videoRoutes(deps));
   r.route("/:workspaceId", publishingRoutes(deps));
   r.route("/:workspaceId", analyticsRoutes(deps));

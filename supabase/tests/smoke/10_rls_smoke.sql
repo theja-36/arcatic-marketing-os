@@ -1237,4 +1237,42 @@ select set_config('request.jwt.claim.sub', :'m', false);
 do $$ begin assert (select count(*) from public.brands where workspace_id = (select v from ctx where k='ws29')) = 2, 'all brands again'; end $$;
 reset role; select set_config('request.jwt.claim.sub', '', false);
 
+-- landing pages: members read by brand, only the server writes, visitors have no table access at all
+with c as (insert into public.content_items (workspace_id, brand_id, type, channel)
+  select w.v, b.v, 'landing_page', 'website' from ctx w, ctx b where w.k='ws29' and b.k='b29b' returning id, workspace_id, brand_id)
+insert into public.landing_pages (workspace_id, brand_id, content_item_id, slug, version, snapshot)
+  select workspace_id, brand_id, id, 'page-0123456789', 1, '{}'::jsonb from c;
+set role authenticated;
+select set_config('request.jwt.claim.sub', :'o', false);
+do $$
+declare ws uuid := (select v from ctx where k='ws29'); n int;
+begin
+  assert (select count(*) from public.landing_pages where workspace_id = ws) = 1, 'owner reads the page';
+  begin
+    insert into public.landing_pages (workspace_id, brand_id, content_item_id, slug, version, snapshot) select workspace_id, brand_id, content_item_id, 'page-evil12345', 1, '{}'::jsonb from public.landing_pages;
+    raise exception 'a signed-in person published a page directly';
+  exception when insufficient_privilege then null;
+  end;
+  begin update public.landing_pages set snapshot = '{"x":1}'::jsonb; raise exception 'a signed-in person changed a page'; exception when insufficient_privilege then null; end;
+  begin delete from public.landing_pages; raise exception 'a signed-in person removed a page'; exception when insufficient_privilege then null; end;
+end $$;
+select set_config('request.jwt.claim.sub', :'a', false);   -- someone from another organisation
+do $$ begin assert (select count(*) from public.landing_pages) = 0, 'another tenant sees no pages'; end $$;
+reset role; select set_config('request.jwt.claim.sub', '', false);
+update public.workspace_members set brand_restricted = true where workspace_id = (select v from ctx where k='ws29') and user_id = :'m';
+set role authenticated;
+select set_config('request.jwt.claim.sub', :'m', false);   -- limited to the other brand
+do $$ begin assert (select count(*) from public.landing_pages) = 0, 'a member limited to another brand sees no page'; end $$;
+reset role; select set_config('request.jwt.claim.sub', '', false);
+set role anon;
+do $$ begin
+  begin perform 1 from public.landing_pages; raise exception 'a visitor read the table'; exception when insufficient_privilege then null; end;
+end $$;
+reset role;
+update public.content_items set status = 'archived' where id = (select content_item_id from public.landing_pages where slug = 'page-0123456789');
+update public.content_items set status = 'draft' where id = (select content_item_id from public.landing_pages where slug = 'page-0123456789');
+do $$ begin assert (select not live from public.landing_pages where slug = 'page-0123456789'), 'archiving takes the page down for good'; end $$;
+delete from public.content_items where id = (select content_item_id from public.landing_pages where slug = 'page-0123456789');
+do $$ begin assert (select count(*) from public.landing_pages where slug = 'page-0123456789') = 0, 'deleting the draft removes its page'; end $$;
+
 select 'RLS SMOKE: ALL PASSED' as result;

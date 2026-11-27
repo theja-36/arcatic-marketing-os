@@ -6,10 +6,11 @@ import { Badge, Button, Card } from "@arcatic/ui";
 import { api, ApiError } from "@/lib/api";
 import { useApi } from "@/lib/use-api";
 import type { MediaAsset } from "@/lib/media";
-import { Attachments } from "@/components/content/Attachments";
+import { Attachments, PAGE_PICTURES } from "@/components/content/Attachments";
 import { BlockEditor } from "@/components/content/BlockEditor";
 import { Checklist } from "@/components/content/Checklist";
 import { PublishPanel } from "@/components/publish/PublishPanel";
+import { LandingPageCard } from "@/components/publish/LandingPageCard";
 import type { AttachedFile, Item, Version } from "@/components/content/types";
 
 type Options = { canCreate: boolean; brands: Array<{ id: string; name: string }> };
@@ -99,7 +100,8 @@ export function DraftEditor({ ws, brandId, contentId, onBack, onOpen }: { ws: st
   if (!data) return <p className="p-4 text-sm text-[var(--text-muted)]">Loading…</p>;
   const def = CONTENT_TYPE_DEFS[data.type as keyof typeof CONTENT_TYPE_DEFS];
   const editable = ["owner", "admin", "editor", "contributor"].includes(role) && data.editable && def?.category !== "image";
-  const attachable = def?.category !== "image" && def?.category !== "video" && channelsForContentType(data.type).some((c) => c !== "email");
+  const isPage = data.type === "landing_page";
+  const attachable = isPage || (def?.category !== "image" && def?.category !== "video" && channelsForContentType(data.type).some((c) => c !== "email"));
   const files: Record<string, AttachedFile> = { ...picked, ...Object.fromEntries((data.files ?? []).map((f) => [f.id, f])) };
   const pending = data.approvals.some((a) => a.status === "pending");
   const decided = data.approvals.find((a) => a.status !== "pending" && a.status !== "cancelled");
@@ -164,7 +166,7 @@ export function DraftEditor({ ws, brandId, contentId, onBack, onOpen }: { ws: st
 
       {doc && def?.category !== "image" && <BlockEditor phone doc={doc} type={data.type} onChange={setDoc} issues={dirty ? [] : report?.issues ?? []} selected={new Set()} onSelect={() => undefined} readOnly={!editable || busy} />}
       {doc && (attachable || attachedFiles(v).length > 0) && (
-        <Attachments key={contentId} workspaceId={ws} brandId={brandId} channel={data.channel} ids={media} files={files} readOnly={!editable} afterDesign={!!v?.body?.scene}
+        <Attachments key={contentId} workspaceId={ws} brandId={brandId} channel={data.channel} ids={media} files={files} readOnly={!editable} afterDesign={!!v?.body?.scene} intro={isPage ? PAGE_PICTURES : undefined}
           onChange={(ids, added) => { if (added) setPicked((p) => ({ ...p, ...Object.fromEntries(added.map((a) => [a.id, a])) })); setMedia(ids); }}
           onUploaded={(a: MediaAsset) => { setPicked((p) => ({ ...p, [a.id]: a })); setMedia((list) => (list.includes(a.id) ? list : [...list, a.id])); }} />
       )}
@@ -196,7 +198,8 @@ export function DraftEditor({ ws, brandId, contentId, onBack, onOpen }: { ws: st
       )}
       <Link className="inline-flex min-h-9 items-center text-sm text-[var(--accent)]" href={`/w/${ws}/b/${brandId}/content/${contentId}`}>Open the full draft</Link>
       {/* publishing sends the saved words, so it is offered only when nothing is unsaved */}
-      {v && doc && !dirty && <PublishPanel key={`${v.version}:${data.status}`} workspaceId={ws} brandId={brandId} contentId={contentId} contentType={data.type} title={data.title} canPublish={["owner", "admin", "editor"].includes(role)} />}
+      {isPage && v && doc && <LandingPageCard workspaceId={ws} brandId={brandId} contentId={contentId} status={data.status} version={v.version} hasButton={!!v.body?.doc?.blocks.some((b) => b.kind === "cta" && b.text.trim())} dirty={dirty} canPublish={["owner", "admin", "editor"].includes(role)} />}
+      {!isPage && v && doc && !dirty && <PublishPanel key={`${v.version}:${data.status}`} workspaceId={ws} brandId={brandId} contentId={contentId} contentType={data.type} title={data.title} canPublish={["owner", "admin", "editor"].includes(role)} />}
     </div>
   );
 }

@@ -14,6 +14,7 @@
 | Billing, credits, invoices | Database, billing service | Financial |
 | Audit log (including network address) | Database | Personal |
 | Push subscriptions | Database | Personal |
+| Published landing pages (copy of approved words and pictures) | Database, storage | **Public to anyone with the address**, until taken down |
 
 ## 2. Sub-processors (only once switched on)
 
@@ -52,6 +53,7 @@
 | 15 | Licence review of AGPL/GPL services and model weights ([30 §5](30-production-audit.md)) | Lawyer | Open |
 | 16 | Platform review requirements: privacy policy URL, data-deletion instructions ([32](32-external-approvals-checklist.md)) | You; pages can be built | Open |
 | 17 | Tax registration and invoicing rules (GST) | Accountant | Open |
+| 18 | Public landing pages: who is responsible for them, how a complaint or takedown request reaches you, what hosting logs keep about visitors | You + lawyer | Open |
 
 ## 4. Built, and not built
 

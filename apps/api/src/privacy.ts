@@ -18,7 +18,7 @@ export const WORKSPACE_TABLES: TableSpec[] = [
   t("api_keys", "id", "id, workspace_id, name, prefix, scopes, role, created_by, last_used_at, expires_at, revoked_at, created_at"),
   t("brand_onboarding", "brand_id"), t("brand_kit_versions"), t("sources"), t("media_collections"), t("media_assets"),
   t("strategies"), t("strategy_revisions"), t("seasonal_events"), t("projects"), t("campaigns"), t("campaign_topics"),
-  t("content_items"), t("content_versions"), t("approvals"), t("schedules"), t("video_projects"), t("repurpose_runs"),
+  t("content_items"), t("content_versions"), t("approvals"), t("landing_pages"), t("schedules"), t("video_projects"), t("repurpose_runs"),
   t("generation_jobs"), t("job_events"), t("publishing_connections"), t("publishing_jobs"), t("connected_accounts"),
   t("analytics_connections"), t("analytics_sync_runs"), t("analytics_events"), t("performance_metrics"), t("insights"), t("learning_signals"),
   t("community_comments"), t("community_replies"), t("saved_replies"), t("keyword_sets"), t("competitors"), t("seo_reports"),
