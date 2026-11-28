@@ -51,6 +51,14 @@ describe("content doc", () => {
   });
 });
 
+describe("placeholder answers", () => {
+  it("leaves out what a model writes in a field it meant to be empty, and keeps real answers", () => {
+    const d = docFrom([["hook", "n/a"], ["body", "Foggy morning walk."], ["cta", "N/A."], ["alt_text", "none"], ["paragraph", "None."]]);
+    expect(d.blocks.map((b) => [b.id, b.kind, b.text])).toEqual([["b1", "body", "Foggy morning walk."], ["b2", "paragraph", "None."]]);
+    expect(docFrom([["hook", "n/a"]], "human").blocks).toHaveLength(1);   // a person's words stay as typed
+  });
+});
+
 describe("validateDoc", () => {
   it("checks the post against the channel limit and brand rules across all blocks", () => {
     const d = docFrom([["hook", "Cheap breakfast"], ["body", "x".repeat(300)], ["alt_text", "A cheap plate"]]);

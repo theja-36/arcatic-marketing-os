@@ -27,11 +27,15 @@ export const ContentDocSchema = z.object({ format: z.literal(1), blocks: z.array
 export type ContentDoc = z.infer<typeof ContentDocSchema>;
 
 /** Build a doc from (kind, text) pairs; ids are stable positions ("b1", "b2", …). */
+/** What a model writes in a field it meant to leave empty. "None" can be a real answer, except in these short fields. */
+const noAnswer = (kind: BlockKind, text: string) =>
+  /^(n\s*\/\s*a|n\.a|not applicable|null|undefined)\.?$/i.test(text) || (["hook", "cta", "alt_text", "subhead", "preheader", "hashtags"].includes(kind) && /^(none|-+|—+)\.?$/i.test(text));
+
 export function docFrom(parts: Array<[BlockKind, string] | [BlockKind, string, Record<string, unknown>]>, origin: Block["origin"] = "ai"): ContentDoc {
   return {
     format: 1,
     blocks: parts
-      .filter(([, t]) => t.trim().length > 0)
+      .filter(([kind, t]) => t.trim().length > 0 && !(origin === "ai" && noAnswer(kind, t.trim())))
       .map(([kind, text, meta], i) => ({ id: `b${i + 1}`, kind, text: text.trim(), origin, ...(meta && { meta }) })),
   };
 }
