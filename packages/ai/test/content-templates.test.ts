@@ -69,6 +69,15 @@ describe("templates → docs", () => {
   });
 });
 
+describe("leaked notes", () => {
+  it("refuses an answer whose copy holds the model's working notes, but not a person's own words", async () => {
+    const out = { title: "T", meta_description: "M", intro: "I", sections: [{ heading: "H", paragraphs: ["p"] }], conclusion: "The task requires fields: title, cited_chunk_ids.", cited_chunk_ids: [] };
+    const run = async (topic: string) => runTemplate(fake(out).p, blogV1, { brand: await brand(), knowledge: [], input: { topic } }, { workspaceId: "w" });
+    await expect(run("Why idli is healthy")).rejects.toMatchObject({ code: "upstream_error", retryable: true });
+    await expect(run("What the cited_chunk_ids field means")).resolves.toBeDefined();
+  });
+});
+
 describe("rewrite", () => {
   const base = () => docFrom([["hook", "Fresh idli"], ["body", "Soft and hot."], ["cta", "Order now"]]);
   it("regenerate only rewrites unlocked AI blocks", async () => {

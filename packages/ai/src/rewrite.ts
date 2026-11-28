@@ -1,4 +1,5 @@
 import { addBlocks, mergeRewrites, regenerableIds, type BrandContext, type ContentDoc } from "@arcatic/core";
+import { refuseLeakedPrompt } from "./generate.js";
 import { z } from "zod";
 import { resolveModel } from "./models.js";
 import type { GenerateUsage, LlmProvider, Served } from "./provider.js";
@@ -72,6 +73,7 @@ export async function runRewrite(
   if (!allowed.length) return { doc: args.doc, rewritten: [], allowed, model: "none", usage: { inputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0 }, template, prompt: { system, user } };
   const choice = resolveModel(args.tier ?? (args.mode.kind === "transform" && args.mode.transform === "fix_grammar" ? "economy" : "standard"));
   const res = await provider.generateStructured({ model: choice.model, effort: choice.effort, system, user, schema: adding ? AddingSchema : RewriteSchema, maxTokens: 12000, metadata: { workspaceId: meta.workspaceId, jobId: meta.jobId, template }, signal: meta.signal });
+  refuseLeakedPrompt(res.output, JSON.stringify([args.doc, args.mode, (args.knowledge ?? []).map((k) => k.content)]));
   const merged = mergeRewrites(args.doc, res.output.blocks, allowed);
   const more = addBlocks(merged.doc, (adding && (res.output as z.infer<typeof AddingSchema>).added) || []);
   return { doc: more.doc, rewritten: [...merged.rewritten, ...more.added], allowed, model: res.model, usage: res.usage, served: res.served, template, prompt: { system, user } };

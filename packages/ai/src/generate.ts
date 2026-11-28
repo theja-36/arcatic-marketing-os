@@ -1,4 +1,4 @@
-import { numericClaims, stableStringify, validateDoc, type ContentDoc, type ContentRules, type DocReport } from "@arcatic/core";
+import { AppError, numericClaims, stableStringify, validateDoc, type ContentDoc, type ContentRules, type DocReport } from "@arcatic/core";
 import type { z } from "zod";
 import { resolveModel } from "./models.js";
 import type { GenerateUsage, LlmProvider, Served } from "./provider.js";
@@ -24,6 +24,20 @@ export interface GenerationResult<O> {
   variants: ContentDoc[];
   validation: DocReport;
   provenance: GenerationProvenance;
+}
+
+// names from the app's own prompts and schemas, which no reader's copy contains
+const PROMPT_MARKERS = /cited_chunk_ids|meta_description|<\/?brand_context|<\/?knowledge\b|vocabulary\.(?:banned|preferred)|compliance\.disclaimers/g;
+
+/**
+ * Refuse an answer in which the model wrote its working notes into a field a person reads.
+ * `given` is what the person or their sources supplied: a marker found there is theirs, not a leak.
+ */
+export function refuseLeakedPrompt(output: unknown, given: string): void {
+  const texts = (v: unknown): string[] => typeof v === "string" ? [v] : v && typeof v === "object" ? Object.values(v).flatMap(texts) : [];
+  if (texts(output).some((t) => t.match(PROMPT_MARKERS)?.some((m) => !given.includes(m)))) {
+    throw new AppError("upstream_error", "The model wrote its working notes into the draft, so the answer was refused.", { retryable: true });
+  }
 }
 
 /** Brand rules for deterministic validation; numbers present in the sources count as cited. */
@@ -65,6 +79,7 @@ export async function runTemplate<I extends z.ZodType, O extends z.ZodType>(
     signal: meta.signal,
   });
 
+  refuseLeakedPrompt(res.output, stableStringify([input, ctx.knowledge.map((k) => k.content)]));
   const { doc, variants = [] } = template.toDoc(res.output, input);
   const validation = validateDoc(template.contentType, doc, template.channel?.(input) ?? (input as { channel?: string }).channel ?? null, { ...brandRules(ctx.brand, ctx.knowledge), ...meta.rules });
 

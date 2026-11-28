@@ -161,7 +161,7 @@ export const blogV2 = defineTemplate({
   output: z.object({
     title: z.string(), meta_description: z.string(), answer: z.string(), intro: z.string(),
     sections: z.array(z.object({ heading: z.string(), paragraphs: z.array(z.string()), bullets: z.array(z.string()) })).min(1),
-    faqs: z.array(z.object({ question: z.string(), answer: z.string() })), conclusion: z.string(), cited_chunk_ids: CITED,
+    faqs: z.array(z.object({ question: z.string(), answer: z.string() })).min(1), conclusion: z.string(), cited_chunk_ids: CITED,
   }),
   render: ({ input }) => ({ task: lines(
     `Write a blog article of about ${input.words} words that is easy for search engines and AI assistants to quote.`,
