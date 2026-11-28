@@ -302,6 +302,10 @@ Next: nothing more can be checked with a text model alone. What is left needs on
   - Settings and placeholder variables are in `infrastructure/vercel-project.json` and `vercel-settings.json`; the commands are in [41 §3.1](41-vercel-and-hosting.md) and have not been run.
   - `/bot` now answers 404 until `BOT_CONTACT_EMAIL` holds an address (checked on the development server; 1 new test). Pushed with your approval as `4e4f90a`; GitHub’s TypeScript, Python and database jobs passed.
 
+**Re-check of 144, 143, 35 and 72** (2026-11-28, [evidence](evidence/local-ai-real/20261128.md)): on the later code. Two faults came back or appeared (a writing rule in a brief; the instruction as a case study's challenge) and one was new (a brief of "x" in every field). All three fixed; no status or count changed. 134-135 were not re-run.
+  - The day's 50 model requests are used up. Throwaway data removed; servers and test containers stopped. Local commits, not pushed.
+  - Worth knowing: this free model often runs past the length limit, and a campaign topic that meets the daily limit is marked failed rather than left for the next day.
+
 ## Things you should know
 
 - **The design editor was placing layers wrongly** (audit D-23, now fixed): text, shapes and pictures sat up and left of where the design puts them, and exported images came out the same way. Re-export any image made with it before 2026-11-26.
