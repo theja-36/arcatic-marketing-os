@@ -1,6 +1,6 @@
 # 39 — Programme report
 
-2026-11-26. Branch `production-completion`. Pushed to GitHub only with your approval (last: `4e4f90a`, 2026-11-28); nothing deployed.
+2026-11-26. Branch `production-completion`. Pushed to GitHub only with your approval (last: `8982bca`, 2026-11-28); nothing deployed.
 
 **Status: not launch ready. Not hosted-staging verified.** "Local verified" covers only the 126 of your 185 features marked V below. The current code was run against a real local database, API and worker on 2026-11-26; that run did not cover every V row (some rest on runs of 2026-11-18/19).
 
@@ -303,7 +303,7 @@ Next: nothing more can be checked with a text model alone. What is left needs on
   - `/bot` now answers 404 until `BOT_CONTACT_EMAIL` holds an address (checked on the development server; 1 new test). Pushed with your approval as `4e4f90a`; GitHub’s TypeScript, Python and database jobs passed.
 
 **Re-check of 144, 143, 35 and 72** (2026-11-28, [evidence](evidence/local-ai-real/20261128.md)): on the later code. Two faults came back or appeared (a writing rule in a brief; the instruction as a case study's challenge) and one was new (a brief of "x" in every field). All three fixed; no status or count changed. 134-135 were not re-run.
-  - The day's 50 model requests are used up. Throwaway data removed; servers and test containers stopped. Local commits, not pushed.
+  - The day's 50 model requests are used up. Throwaway data removed; servers and test containers stopped. Pushed with your approval as `8982bca`; GitHub’s TypeScript, Python and database jobs passed.
   - Worth knowing: this free model often runs past the length limit, and a campaign topic that meets the daily limit is marked failed rather than left for the next day.
 
 ## Things you should know
