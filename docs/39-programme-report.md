@@ -1,6 +1,6 @@
 # 39 — Programme report
 
-2026-11-26. Branch `production-completion`. Pushed to GitHub only with your approval (last: `2e7ea2b`, 2026-11-28); nothing deployed.
+2026-11-26. Branch `production-completion`. Pushed to GitHub only with your approval (last: `4e4f90a`, 2026-11-28); nothing deployed.
 
 **Status: not launch ready. Not hosted-staging verified.** "Local verified" covers only the 126 of your 185 features marked V below. The current code was run against a real local database, API and worker on 2026-11-26; that run did not cover every V row (some rest on runs of 2026-11-18/19).
 
@@ -300,7 +300,7 @@ Next: nothing more can be checked with a text model alone. What is left needs on
 
 **Vercel project** (2026-11-28): **not created.** The connection was refused (403) by both of its create operations; nothing was changed in Vercel, which has no project and no deployment.
   - Settings and placeholder variables are in `infrastructure/vercel-project.json` and `vercel-settings.json`; the commands are in [41 §3.1](41-vercel-and-hosting.md) and have not been run.
-  - `/bot` now answers 404 until `BOT_CONTACT_EMAIL` holds an address (checked on the development server; 1 new test). Local commits, not pushed.
+  - `/bot` now answers 404 until `BOT_CONTACT_EMAIL` holds an address (checked on the development server; 1 new test). Pushed with your approval as `4e4f90a`; GitHub’s TypeScript, Python and database jobs passed.
 
 ## Things you should know
 

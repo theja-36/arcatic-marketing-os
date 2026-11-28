@@ -18,7 +18,7 @@ Do **not** choose the "Services" preset, and do not add a `vercel.json` at the r
 
 ## 2. Before you touch the import screen
 
-- **Do not press Deploy yet.** `/bot` is to stay unpublished until `BOT_CONTACT_EMAIL` is set. The code answers 404 there until the variable holds an address, **but that change is only on GitHub once it is pushed**.
+- **Do not press Deploy yet.** `/bot` is to stay unpublished until `BOT_CONTACT_EMAIL` is set. The code answers 404 there until the variable holds an address (on GitHub `main` since `4e4f90a`).
 - The dashboard's import screen has a Deploy button, so it is not a way to create a project without deploying.
 - `apps/web/vercel.json` turns automatic Git deployments off (`git.deploymentEnabled: false`), so that a push does not publish by itself. It is on GitHub. It applies to a Vercel project whose Root Directory is `apps/web`; a project set up with another root would still deploy on every push.
 - When you do want automatic deployments, remove that setting.
