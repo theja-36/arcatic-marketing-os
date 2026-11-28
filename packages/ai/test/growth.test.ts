@@ -61,6 +61,7 @@ describe("guardrails in toDoc", () => {
     const t = TEMPLATES["visual.copy@1"]!;
     const task = (preset: string) => t.render({ input: t.input.parse({ topic: "Our picture", preset }), brand: {} as never, knowledge: [] }).task;
     expect(task("profile-picture")).toMatch(/initials, 2 or 3 capital letters/);
+    expect(task("profile-picture")).toMatch(/subhead: only the required disclaimers/);
     expect(task("facebook-cover")).not.toMatch(/initials/);
   });
 
