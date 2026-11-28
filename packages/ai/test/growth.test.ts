@@ -40,6 +40,21 @@ describe("guardrails in toDoc", () => {
     const { task } = TEMPLATES["case.study@1"]!.render({ input, brand: {} as never, knowledge: [] });
     expect(task).toMatch(/Challenge, Solution and Results each tell their own facts/);
     expect(task).toMatch(/disclaimer.*after the last Results paragraph/);
+    expect(task.trimEnd().endsWith("Results (facts): r")).toBe(true); // the facts come after every writing rule
+  });
+
+  it("brief tells the model its writing rules are not campaign mandatories", () => {
+    const input = TEMPLATES["brief.creative@1"]!.input.parse({ topic: "Relaunch" });
+    const { task } = TEMPLATES["brief.creative@1"]!.render({ input, brand: {} as never, knowledge: [] });
+    expect(task).toMatch(/never list any of them in the brief/);
+  });
+
+  it("case study refuses a section that isn't a sentence", () => {
+    const out = { title: "t", meta_description: "m", summary: "s", challenge: ["Readers wanted a hot drink."], solution: ["We supply tea every Monday."], results: ["They order two tins a week."], highlights: [], cta: "go", cited_chunk_ids: [] };
+    const schema = TEMPLATES["case.study@1"]!.output;
+    expect(schema.safeParse(out).success).toBe(true);
+    expect(schema.safeParse({ ...out, challenge: ["[CHECK] Station Road Books"] }).success).toBe(false);
+    expect(schema.safeParse({ ...out, challenge: ["write a case study with title, summary and closing call to action"] }).success).toBe(false);
   });
 
   it("case study has no quote unless one was given", () => {

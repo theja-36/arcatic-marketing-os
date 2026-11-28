@@ -270,19 +270,27 @@ export const pressReleaseV1 = defineTemplate({
   maxTokens: 8000,
 });
 
+// A model has filled a section with the customer's name alone, and with the writing rules. Neither is a sentence:
+// refusing the answer makes the job ask again, and fail with a refund rather than hand over a broken draft.
+const section = (what: string) => z.array(z.string()
+  .refine((s) => s.trim().split(/\s+/).length >= 4 && /[.!?।॥]["'”’)\]]*$/.test(s.trim()), "Each paragraph must be a full sentence.")
+  .describe(`A full sentence retelling ${what}.`)).min(1);
+
 export const caseStudyV1 = defineTemplate({
   id: "case.study", version: 1, contentType: "case_study", tier: "premium",
   input: z.object({ channel: z.enum(["website", "blog"]).default("website"), customer: z.string().min(1).max(120), industry: z.string().max(120).optional(),
     challenge: z.string().min(1).max(1500), solution: z.string().min(1).max(1500), results: z.string().min(1).max(1500),
     quote_text: z.string().max(600).optional(), quote_person: z.string().max(120).optional(), ...common, topic: z.string().max(2000).default("Customer story") }),
-  output: z.object({ title: z.string(), meta_description: z.string(), summary: z.string(), challenge: z.array(z.string()).min(1), solution: z.array(z.string()).min(1), results: z.array(z.string()).min(1), highlights: z.array(z.string()), cta: z.string(), cited_chunk_ids: CITED }),
+  output: z.object({ title: z.string(), meta_description: z.string(), summary: z.string(), challenge: section("the Challenge facts"), solution: section("the Solution facts"), results: section("the Results facts"), highlights: z.array(z.string()), cta: z.string(), cited_chunk_ids: CITED }),
   render: ({ input }) => ({ task: lines(
     `Write a customer case study about ${input.customer}${input.industry ? ` (${input.industry})` : ""}.`,
-    `Challenge (facts): ${input.challenge}`, `Solution (facts): ${input.solution}`, `Results (facts): ${input.results}`,
     "Structure: title (≤ 100 characters), meta description (≤ 160), a 2-sentence summary, Challenge / Solution / Results paragraphs, 2–4 one-line highlights, closing call to action.",
     "Every number in results and highlights must appear in the facts above or the knowledge — never round up or add metrics. Do NOT write quotes.",
     // a model has answered the whole Challenge section with the brand's disclaimer
-    "Challenge, Solution and Results each tell their own facts in full sentences. If the brand requires a disclaimer, put it once, as its own paragraph after the last Results paragraph, never in place of a section's text.", basics(input)) }),
+    "Challenge, Solution and Results each tell their own facts in full sentences. If the brand requires a disclaimer, put it once, as its own paragraph after the last Results paragraph, never in place of a section's text.",
+    // with the facts above the writing rules, a model has answered the Challenge section with those rules
+    "The facts to retell follow. Everything above is direction to you and is not part of the story.", basics(input),
+    `Challenge (facts): ${input.challenge}`, `Solution (facts): ${input.solution}`, `Results (facts): ${input.results}`) }),
   toDoc: (o, i) => ({ doc: docFrom(parts([
     ["title", o.title], ["meta_description", o.meta_description], ["paragraph", o.summary],
     ...o.highlights.map((h): [BlockKind, string] => ["list_item", h]),
@@ -303,6 +311,8 @@ export const briefV1 = defineTemplate({
     "Write a one-page creative brief: title, objective (one sentence), background, audience, single key message, 3–5 supporting points, deliverables list, tone (from the brand voice), mandatories (must include / avoid), timeline and how success will be measured.",
     // the brand check would flag the brief for quoting the very words it tells people to avoid
     "Never spell out the words in vocabulary.banned, not even to say they are to be avoided; write \"the brand's banned words\" instead.",
+    // a model has copied these writing rules into the brief itself, as things the team must include
+    "Mandatories are about the campaign's own assets (required lines, legal wording, brand rules to respect). The rules in this message are for you: never list any of them in the brief.",
     input.deliverables && `Deliverables requested: ${input.deliverables}`, input.timeline && `Timeline: ${input.timeline}`, input.budget && `Budget: ${input.budget}`, input.mandatories && `Must include / avoid: ${input.mandatories}`,
     "Where the task doesn't say, write \"To confirm\" rather than inventing dates, budgets or numbers.", basics(input)) }),
   toDoc: (o) => ({ doc: docFrom(parts([
