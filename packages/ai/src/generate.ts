@@ -40,6 +40,18 @@ export function refuseLeakedPrompt(output: unknown, given: string): void {
   }
 }
 
+/** Refuse an answer that only fills the fields in: a model has answered every field of a brief with "x". */
+export function refuseFillerAnswer(output: unknown): void {
+  const texts = (v: unknown): string[] => typeof v === "string" ? [v.trim()] : v && typeof v === "object" ? Object.values(v).flatMap(texts) : [];
+  const said = texts(output).filter(Boolean);
+  const count = new Map<string, number>();
+  // answers of dots or dashes alone are left to the empty-draft check
+  for (const t of said) if (t.length <= 3 && /[\p{L}\p{N}]/u.test(t)) count.set(t.toLowerCase(), (count.get(t.toLowerCase()) ?? 0) + 1);
+  if ([...count.values()].some((n) => n >= 3 && n > said.length / 2)) {
+    throw new AppError("upstream_error", "The model filled the draft with placeholders, so the answer was refused.", { retryable: true });
+  }
+}
+
 /** Brand rules for deterministic validation; numbers present in the sources count as cited. */
 export function brandRules(brand: import("@arcatic/core").BrandContext, knowledge: Array<{ content: string }>): ContentRules {
   const sources = [stableStringify(brand.data), ...knowledge.map((k) => k.content)].join("\n");
@@ -80,6 +92,7 @@ export async function runTemplate<I extends z.ZodType, O extends z.ZodType>(
   });
 
   refuseLeakedPrompt(res.output, stableStringify([input, ctx.knowledge.map((k) => k.content)]));
+  refuseFillerAnswer(res.output);
   const { doc, variants = [] } = template.toDoc(res.output, input);
   const validation = validateDoc(template.contentType, doc, template.channel?.(input) ?? (input as { channel?: string }).channel ?? null, { ...brandRules(ctx.brand, ctx.knowledge), ...meta.rules });
 

@@ -1,3 +1,4 @@
+import { refuseFillerAnswer } from "../src/generate.js";
 import { CONTENT_TYPE_DEFS, WIZARDS, compileBrandContext, emptyKit, missingFields, wizardDefaults, wizardToRequest, type ContentType } from "@arcatic/core";
 import { describe, expect, it } from "vitest";
 import { TEMPLATES, digestSource, type LlmProvider } from "../src/index.js";
@@ -47,6 +48,28 @@ describe("guardrails in toDoc", () => {
     const input = TEMPLATES["brief.creative@1"]!.input.parse({ topic: "Relaunch" });
     const { task } = TEMPLATES["brief.creative@1"]!.render({ input, brand: {} as never, knowledge: [] });
     expect(task).toMatch(/never list any of them in the brief/);
+  });
+
+  it("refuses an answer that only fills the fields in", () => {
+    expect(() => refuseFillerAnswer({ title: "x", objective: "x", supporting_points: ["x"], cited_chunk_ids: [] })).toThrow(/placeholders/);
+    expect(() => refuseFillerAnswer({ title: "...", hook: "...", cta: "..." })).not.toThrow();
+    expect(() => refuseFillerAnswer({ headline: "MT", subhead: "Delivery within Pune only.", cta: "" })).not.toThrow();
+    expect(() => refuseFillerAnswer({ title: "Tea at closing time", hashtags: ["tea", "pm", "new"], body: "Come in before eight." })).not.toThrow();
+  });
+
+  it("brief leaves its own writing rules out of the mandatories", () => {
+    const b = TEMPLATES["brief.creative@1"]!;
+    const o = { title: "t", objective: "o", background: "b", audience: "a", key_message: "k", supporting_points: ["p"], deliverables: ["d"], tone: "warm", timeline: "To confirm", success_measures: ["To confirm"], cited_chunk_ids: [],
+      mandatories: ["Include: Delivery within Pune only.", "Avoid inventing dates, budgets, or numbers; use To confirm where details are not provided.", "To confirm"] };
+    const blocks = b.toDoc(o, b.input.parse({ topic: "Relaunch" })).doc.blocks;
+    const start = blocks.findIndex((x) => x.text === "Mandatories"), end = blocks.findIndex((x) => x.text === "Timeline");
+    expect(blocks.slice(start + 1, end).map((x) => x.text)).toEqual(["Include: Delivery within Pune only.", "To confirm"]);
+  });
+
+  it("case study refuses a section that repeats the instructions", () => {
+    const out = { title: "t", meta_description: "m", summary: "s", challenge: ["Write a customer case study about a bookshop."], solution: ["We supply tea every Monday."], results: ["They order two tins a week."], highlights: [], cta: "go", cited_chunk_ids: [] };
+    expect(TEMPLATES["case.study@1"]!.output.safeParse(out).success).toBe(false);
+    expect(TEMPLATES["case.study@1"]!.output.safeParse({ ...out, challenge: ["Readers wanted a hot drink."] }).success).toBe(true);
   });
 
   it("case study refuses a section that isn't a sentence", () => {

@@ -278,6 +278,8 @@ export const pressReleaseV1 = defineTemplate({
 // refusing the answer makes the job ask again, and fail with a refund rather than hand over a broken draft.
 const section = (what: string) => z.array(z.string()
   .refine((s) => s.trim().split(/\s+/).length >= 4 && /[.!?।॥]["'”’)\]]*$/.test(s.trim()), "Each paragraph must be a full sentence.")
+  // a model has put the task's own opening line, "Write a customer case study about …", as the challenge
+  .refine((s) => !/^\W*write\s+(an?|the)\b[^.]*\bcase study\b/i.test(s), "Tell the facts; don't repeat the instructions.")
   .describe(`A full sentence retelling ${what}.`)).min(1);
 
 export const caseStudyV1 = defineTemplate({
@@ -307,6 +309,9 @@ export const caseStudyV1 = defineTemplate({
   maxTokens: 8000,
 });
 
+/** The brief's own writing rules, which a model has listed as things the campaign must include. */
+const writingRule = (s: string) => /\binvent(ing|ed)?\b.*\b(dates?|budgets?|numbers?)\b/i.test(s) || /\b(write|use|mark)\b\s+(it\s+(as\s+)?)?["'“”]?to confirm\b/i.test(s);
+
 export const briefV1 = defineTemplate({
   id: "brief.creative", version: 1, contentType: "brief", tier: "standard",
   input: z.object({ deliverables: z.string().max(500).optional(), timeline: z.string().max(200).optional(), budget: z.string().max(100).optional(), mandatories: z.string().max(800).optional(), ...common }),
@@ -323,7 +328,7 @@ export const briefV1 = defineTemplate({
     ["title", o.title], ["heading", "Objective"], ["paragraph", o.objective], ["heading", "Background"], ["paragraph", o.background], ["heading", "Audience"], ["paragraph", o.audience],
     ["heading", "Key message"], ["quote", o.key_message], ["heading", "Supporting points"], ...o.supporting_points.map((x): [BlockKind, string] => ["list_item", x]),
     ["heading", "Deliverables"], ...o.deliverables.map((x): [BlockKind, string] => ["list_item", x]), ["heading", "Tone"], ["paragraph", o.tone],
-    ["heading", "Mandatories"], ...o.mandatories.map((x): [BlockKind, string] => ["list_item", x]), ["heading", "Timeline"], ["paragraph", o.timeline],
+    ["heading", "Mandatories"], ...o.mandatories.filter((x) => !writingRule(x)).map((x): [BlockKind, string] => ["list_item", x]), ["heading", "Timeline"], ["paragraph", o.timeline],
     ["heading", "Success measures"], ...o.success_measures.map((x): [BlockKind, string] => ["list_item", x]),
   ])) }),
   maxTokens: 6000,
