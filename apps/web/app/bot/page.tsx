@@ -1,3 +1,5 @@
+import { notFound } from "next/navigation";
+import { botContact } from "../../lib/bot-contact";
 import { botUserAgent, MAX_CRAWL_DELAY_S, publicSiteUrl } from "@arcatic/core";
 
 export const metadata = { title: "ArcaticBot · Arcatic", description: "What ArcaticBot reads, how it behaves and how to keep it off your site." };
@@ -5,11 +7,13 @@ export const metadata = { title: "ArcaticBot · Arcatic", description: "What Arc
 /**
  * The address in ArcaticBot's user agent. Public, and needs no database or session.
  * Everything said here must stay true of packages/core/src/web: change them together.
+ * It is not published until BOT_CONTACT_EMAIL holds an address: a placeholder or nothing gives "not found".
  */
 export default function BotPage() {
   const agent = botUserAgent(process.env.PUBLIC_SITE_URL);
   const home = publicSiteUrl(process.env.PUBLIC_SITE_URL);
-  const contact = process.env.BOT_CONTACT_EMAIL?.trim();
+  const contact = botContact(process.env.BOT_CONTACT_EMAIL);
+  if (!contact) notFound();
   const heading = "mt-8 text-base font-semibold";
   const text = "mt-2 text-sm leading-relaxed text-[var(--text-muted)]";
   const code = "mt-2 whitespace-pre-wrap break-words rounded-[var(--radius)] bg-[var(--surface)] p-3 text-xs";
@@ -48,9 +52,7 @@ export default function BotPage() {
       <p className={text}>To close only part of the site, name that path instead of <code>/</code>.</p>
 
       <h2 className={heading}>Contact</h2>
-      {contact
-        ? <p className={text}>Questions, complaints or a request to stop: <a className="underline" href={`mailto:${contact}`}>{contact}</a></p>
-        : <p className={text}>A contact address has not been published yet. The robots.txt rule above works without one.</p>}
+      <p className={text}>Questions, complaints or a request to stop: <a className="underline" href={`mailto:${contact}`}>{contact}</a></p>
       <p className={text}>This page is at <a className="underline" href={`${home}/bot`}>{home}/bot</a>.</p>
     </main>
   );

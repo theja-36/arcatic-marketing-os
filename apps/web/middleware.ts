@@ -2,11 +2,15 @@ import { createServerClient, type CookieOptions } from "@supabase/ssr";
 
 type CookieToSet = { name: string; value: string; options: CookieOptions };
 import { NextResponse, type NextRequest } from "next/server";
+import { botContact } from "./lib/bot-contact";
 
 /** Refreshes the Supabase session cookie and gates app routes. */
 export async function middleware(req: NextRequest) {
-  // the page named in ArcaticBot's user agent: public, and served without asking the database anything
-  if (req.nextUrl.pathname === "/bot") return NextResponse.next();
+  // the page named in ArcaticBot's user agent: public, and served without asking the database anything.
+  // Without a contact address it is not published; answered here so the status really is 404.
+  if (req.nextUrl.pathname === "/bot") {
+    return botContact(process.env.BOT_CONTACT_EMAIL) ? NextResponse.next() : new NextResponse("Not found", { status: 404 });
+  }
   let res = NextResponse.next({ request: req });
   const sb = createServerClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, (process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY)!, {
     cookies: {
