@@ -66,7 +66,7 @@ One project, `web`, public at `web-nine-pink-63.vercel.app`, with one production
 | Name | `web` | Expected `arcatic` |
 | Framework, Root Directory, outside files, build command | Next.js, `apps/web`, on, `pnpm run build` | Match |
 | Git repository and production branch | this repository, `main` | Match |
-| Node.js | 26.x | **Differs:** 22.x (Settings → Build and Deployment) |
+| Node.js | 22.x (was 26.x; changed with your approval) | Matches. The live deployment was built before the change |
 | Environment variables | none | **Differs:** all of §4 are missing |
 | Deploy block | `apps/web/vercel.json` on `main` | Should stop pushes deploying; not yet observed |
 

@@ -309,7 +309,7 @@ Next: nothing more can be checked with a text model alone. What is left needs on
 **Vercel, what really happened** (2026-11-28, read from the commit statuses on GitHub). **Earlier entries saying that no Vercel project existed or that nothing was attempted are wrong:** the Vercel connection cannot see this team's projects, and its empty lists were taken as fact.
   - A project `arcatic-marketing-os` has built on every push since 2026-11-27 21:07 UTC. Every build failed, so it published nothing seen.
   - A second project, `web` (made by you in the dashboard), deployed `8982bca` successfully at 08:28 UTC. The same commit failed in the first project, so the repository builds; the failure lies in that project's setup (its log was not read).
-  - Checked afterwards with your sign-in ([41 §3.2](41-vercel-and-hosting.md)): `web` matches on framework, root directory, repository and branch; it differs on name, Node.js (26.x, not 22.x) and has no environment variables. Live, app pages answer 500 and `/bot` 404. The failing project is gone.
+  - Checked afterwards with your sign-in ([41 §3.2](41-vercel-and-hosting.md)): `web` matches on framework, root directory, repository and branch; it differs on name and has no environment variables. Its Node.js setting was 26.x; changed to 22.x with your approval (applies from the next deployment; none was started). Live, app pages answer 500 and `/bot` 404. The failing project is gone.
   - Production build on this Mac: without variables, `/` and `/sign-in` answer 500; with the placeholders, sign-in loads. `/bot` is 404 in both.
 
 ## Things you should know
