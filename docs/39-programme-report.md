@@ -298,6 +298,10 @@ Not done: no browser look at the new notices beyond the strategy screen; no real
 
 Next: nothing more can be checked with a text model alone. What is left needs one of your approvals or accounts (§4).
 
+**Vercel project** (2026-11-28): **not created.** The connection was refused (403) by both of its create operations; nothing was changed in Vercel, which has no project and no deployment.
+  - Settings and placeholder variables are in `infrastructure/vercel-project.json` and `vercel-settings.json`; the commands are in [41 §3.1](41-vercel-and-hosting.md) and have not been run.
+  - `/bot` now answers 404 until `BOT_CONTACT_EMAIL` holds an address (checked on the development server; 1 new test). Local commits, not pushed.
+
 ## Things you should know
 
 - **The design editor was placing layers wrongly** (audit D-23, now fixed): text, shapes and pictures sat up and left of where the design puts them, and exported images came out the same way. Re-export any image made with it before 2026-11-26.
