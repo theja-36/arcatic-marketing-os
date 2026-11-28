@@ -1,6 +1,6 @@
 # 41 — Vercel (web app) and hosting for the rest
 
-Written 2026-11-27, updated 2026-11-28. **Nothing here has been deployed, provisioned or bought. No Vercel project exists yet** (§3.1). Prices are from the providers' own pages on that date unless marked otherwise; check them again before paying.
+Written 2026-11-27, updated 2026-11-28. **Nothing here was deployed, provisioned or bought by me.** On 2026-11-28 your project `web` deployed `8982bca`, and an older project `arcatic-marketing-os` has been failing to build on every push (§3.2). Prices are from the providers' own pages on that date unless marked otherwise; check them again before paying.
 
 ## 1. What goes to Vercel
 
@@ -37,7 +37,7 @@ Do **not** choose the "Services" preset, and do not add a `vercel.json` at the r
 | pnpm | 10.6.1, from `packageManager`; set `ENABLE_EXPERIMENTAL_COREPACK=1` so Vercel uses it |
 | Function region | the one nearest your Supabase project |
 
-CI builds the web app on every push to `main`. A build on Vercel itself has never been run.
+CI builds the web app on every push to `main`. The first successful build on Vercel was of `8982bca`, on 2026-11-28.
 
 ### 3.1 Creating the project without deploying
 
@@ -54,6 +54,17 @@ npx vercel@latest api "/v9/projects/arcatic?slug=<team-slug>" --method PATCH --i
 ```
 
 Creating a project this way starts no deployment. Check the Deployments tab is empty afterwards. The production branch follows the repository's default branch, `main`.
+
+### 3.2 What exists on Vercel (2026-11-28)
+
+Read from the commit statuses GitHub shows; the Vercel connection returns "not found" for both projects, so their settings are **unchecked**.
+
+| Project | What GitHub shows | Do |
+|---|---|---|
+| `web` | Deployed `8982bca` successfully | Check §3 and §4; rename to `arcatic` if you want that name |
+| `arcatic-marketing-os` | A failed build for every push since 2026-11-27 | Disconnect its Git repository (Settings → Git), or delete the project |
+
+Pushes keep building in the second project until it is disconnected. `git.deploymentEnabled: false` is read only by a project whose Root Directory is `apps/web`.
 
 ## 4. Environment variables for the web app
 
@@ -88,6 +99,8 @@ Checked on the development server on this Mac, 2026-11-27, with the local test s
 Before this change, a missing API address sent a signed-in person back to the sign-in page with no message, and pages opened directly looked like an empty account. That fix is on GitHub.
 
 With the **placeholders** of `vercel-project.json` left in (checked on the development server on this Mac, 2026-11-28): `/` redirects to sign-in, the sign-in page loads, and nobody can sign in because the Supabase address does not exist (the sign-in attempt itself was not tried). `/bot` answers 404.
+
+A production build on this Mac (2026-11-28) behaved the same: without any variable `/` and `/sign-in` answer 500, with the placeholders `/` redirects to sign-in, and `/bot` is 404 in both.
 
 `/bot` needs neither Supabase nor the API. Until `BOT_CONTACT_EMAIL` holds an address it answers 404.
 

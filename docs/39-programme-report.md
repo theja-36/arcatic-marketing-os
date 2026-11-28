@@ -1,6 +1,6 @@
 # 39 — Programme report
 
-2026-11-26. Branch `production-completion`. Pushed to GitHub only with your approval (last: `8982bca`, 2026-11-28); nothing deployed.
+2026-11-26. Branch `production-completion`. Pushed to GitHub only with your approval (last: `8982bca`, 2026-11-28). A web app deployment exists on Vercel since 2026-11-28 (see the last entry).
 
 **Status: not launch ready. Not hosted-staging verified.** "Local verified" covers only the 126 of your 185 features marked V below. The current code was run against a real local database, API and worker on 2026-11-26; that run did not cover every V row (some rest on runs of 2026-11-18/19).
 
@@ -305,6 +305,12 @@ Next: nothing more can be checked with a text model alone. What is left needs on
 **Re-check of 144, 143, 35 and 72** (2026-11-28, [evidence](evidence/local-ai-real/20261128.md)): on the later code. Two faults came back or appeared (a writing rule in a brief; the instruction as a case study's challenge) and one was new (a brief of "x" in every field). All three fixed; no status or count changed. 134-135 were not re-run.
   - The day's 50 model requests are used up. Throwaway data removed; servers and test containers stopped. Pushed with your approval as `8982bca`; GitHub’s TypeScript, Python and database jobs passed.
   - Worth knowing: this free model often runs past the length limit, and a campaign topic that meets the daily limit is marked failed rather than left for the next day.
+
+**Vercel, what really happened** (2026-11-28, read from the commit statuses on GitHub). **Earlier entries saying that no Vercel project existed or that nothing was attempted are wrong:** the Vercel connection cannot see this team's projects, and its empty lists were taken as fact.
+  - A project `arcatic-marketing-os` has built on every push since 2026-11-27 21:07 UTC. Every build failed, so it published nothing seen.
+  - A second project, `web` (made by you in the dashboard), deployed `8982bca` successfully at 08:28 UTC. The same commit failed in the first project, so the repository builds; the failure lies in that project's setup (its log was not read).
+  - Not checked: either project's settings or variable names, the public address of `web`, and `/bot` on it. They need your sign-in.
+  - Production build on this Mac: without variables, `/` and `/sign-in` answer 500; with the placeholders, sign-in loads. `/bot` is 404 in both.
 
 ## Things you should know
 
