@@ -1,0 +1,15 @@
+{
+  "name": "arcatic",
+  "framework": "nextjs",
+  "rootDirectory": "apps/web",
+  "gitRepository": { "type": "github", "repo": "theja-36/arcatic-marketing-os" },
+  "environmentVariables": [
+    { "key": "NEXT_PUBLIC_SUPABASE_URL", "value": "https://replace-with-supabase-url.invalid", "type": "plain", "target": ["production", "preview"] },
+    { "key": "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", "value": "replace-with-supabase-publishable-key", "type": "plain", "target": ["production", "preview"] },
+    { "key": "NEXT_PUBLIC_API_URL", "value": "https://replace-with-api-url.invalid", "type": "plain", "target": ["production", "preview"] },
+    { "key": "PUBLIC_SITE_URL", "value": "replace-with-site-url", "type": "plain", "target": ["production", "preview"] },
+    { "key": "BOT_CONTACT_EMAIL", "value": "replace-with-contact-email", "type": "plain", "target": ["production", "preview"] },
+    { "key": "NEXT_PUBLIC_UPLOAD_MAX_MB", "value": "50", "type": "plain", "target": ["production", "preview"] },
+    { "key": "ENABLE_EXPERIMENTAL_COREPACK", "value": "1", "type": "plain", "target": ["production", "preview"] }
+  ]
+}

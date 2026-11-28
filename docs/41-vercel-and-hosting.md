@@ -1,6 +1,6 @@
 # 41 — Vercel (web app) and hosting for the rest
 
-Written 2026-11-27. **Nothing here has been deployed, provisioned or bought.** Prices are from the providers' own pages on that date unless marked otherwise; check them again before paying.
+Written 2026-11-27, updated 2026-11-28. **Nothing here has been deployed, provisioned or bought. No Vercel project exists yet** (§3.1). Prices are from the providers' own pages on that date unless marked otherwise; check them again before paying.
 
 ## 1. What goes to Vercel
 
@@ -18,7 +18,8 @@ Do **not** choose the "Services" preset, and do not add a `vercel.json` at the r
 
 ## 2. Before you touch the import screen
 
-- **Do not press Deploy yet.** `/bot` is to stay unpublished until `BOT_CONTACT_EMAIL` is set.
+- **Do not press Deploy yet.** `/bot` is to stay unpublished until `BOT_CONTACT_EMAIL` is set. The code answers 404 there until the variable holds an address, **but that change is only on GitHub once it is pushed**.
+- The dashboard's import screen has a Deploy button, so it is not a way to create a project without deploying.
 - `apps/web/vercel.json` turns automatic Git deployments off (`git.deploymentEnabled: false`), so that a push does not publish by itself. It is on GitHub. It applies to a Vercel project whose Root Directory is `apps/web`; a project set up with another root would still deploy on every push.
 - When you do want automatic deployments, remove that setting.
 
@@ -38,6 +39,22 @@ Do **not** choose the "Services" preset, and do not add a `vercel.json` at the r
 
 CI builds the web app on every push to `main`. A build on Vercel itself has never been run.
 
+### 3.1 Creating the project without deploying
+
+On 2026-11-28 the Vercel connection was refused (403, "You don't have permission to create the project"), by both of its ways of creating one. The same settings are in [vercel-project.json](../infrastructure/vercel-project.json) (name, root, framework, repository, placeholder variables) and [vercel-settings.json](../infrastructure/vercel-settings.json) (Node version). With the Vercel CLI, signed in by you, from the repository folder (these commands have not been run):
+
+```bash
+npx vercel@latest login
+```
+```bash
+npx vercel@latest api "/v11/projects?slug=<team-slug>" --method POST --input infrastructure/vercel-project.json
+```
+```bash
+npx vercel@latest api "/v9/projects/arcatic?slug=<team-slug>" --method PATCH --input infrastructure/vercel-settings.json
+```
+
+Creating a project this way starts no deployment. Check the Deployments tab is empty afterwards. The production branch follows the repository's default branch, `main`.
+
 ## 4. Environment variables for the web app
 
 `NEXT_PUBLIC_*` values and the two `/bot` values are **written into the build**. Changing one needs a new deployment. Everything starting `NEXT_PUBLIC_` is visible to anyone who opens the site.
@@ -50,7 +67,7 @@ CI builds the web app on every push to `main`. A build on Vercel itself has neve
 | `ENABLE_EXPERIMENTAL_COREPACK` | `1` | Required for the pinned pnpm |
 | `NEXT_PUBLIC_UPLOAD_MAX_MB` | `50` on Supabase Free; must equal the API's `UPLOAD_MAX_MB` | Recommended |
 | `PUBLIC_SITE_URL` | `https://<project>.vercel.app` (the app assumes `https://arcatic.vercel.app` when unset; that name is not reserved for you) | Recommended; set the same value on the worker and API |
-| `BOT_CONTACT_EMAIL` | `<contact address>` | Required before `/bot` is published (your rule) |
+| `BOT_CONTACT_EMAIL` | `<contact address>` | Required before `/bot` is published (your rule); without an address it answers 404 |
 | `NEXT_PUBLIC_GOOGLE_CLIENT_ID`, `NEXT_PUBLIC_GOOGLE_API_KEY`, `NEXT_PUBLIC_GOOGLE_APP_ID` | from Google Cloud | Only for Google Drive import |
 
 **Never put on Vercel:** any Supabase secret or service-role key, `ENCRYPTION_KEY`, `ADMIN_API_TOKEN`, AI keys, SMTP credentials, and `NEXT_PUBLIC_LOCAL_DEMO` / `NEXT_PUBLIC_DEMO_PASSWORD`.
@@ -63,14 +80,18 @@ Checked on the development server on this Mac, 2026-11-27, with the local test s
 
 | Missing | What a visitor sees |
 |---|---|
-| Both Supabase values | Server error (500) on every page, including sign-in. Only `/bot`, `/offline` and static files load |
+| Both Supabase values | Server error (500) on every page, including sign-in. Only `/offline` and static files load (and `/bot` once it has a contact) |
 | Supabase set, `NEXT_PUBLIC_API_URL` missing | Sign-in works. The start page then says "This site is not connected to its server yet." Pages opened directly show empty screens plus "Some of this page couldn't be loaded". No brands, content, media, publishing or downloads |
 | API address set, API not running | The start page says "Arcatic couldn't reach its server." Same notice on other pages |
 | API running, worker or Temporal down | Not checked here. Anything done in the background (generation, website reading, scheduled publishing, analytics) cannot run |
 
 Before this change, a missing API address sent a signed-in person back to the sign-in page with no message, and pages opened directly looked like an empty account. That fix is on GitHub.
 
-`/bot` needs neither Supabase nor the API. Without `BOT_CONTACT_EMAIL` it says no contact address has been published.
+With the **placeholders** of `vercel-project.json` left in (checked on the development server on this Mac, 2026-11-28): `/` redirects to sign-in, the sign-in page loads, and nobody can sign in because the Supabase address does not exist (the sign-in attempt itself was not tried). `/bot` answers 404.
+
+`/bot` needs neither Supabase nor the API. Until `BOT_CONTACT_EMAIL` holds an address it answers 404.
+
+Leave the optional Google variables out until you set them up: any value, even a placeholder, switches the Drive button on. `arcatic.vercel.app` answered "deployment not found" on 2026-11-28; whether Vercel will give it to your project is known only once the project exists, so check the project's Domains and set `PUBLIC_SITE_URL` to what it shows.
 
 ## 5. Where everything else runs (hosted staging)
 
