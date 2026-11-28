@@ -152,7 +152,8 @@ export function VisualEditor({ scene, workspaceId, brandId, readOnly, maxWidth =
     setErr("");
     try {
       c.discardActiveObject();
-      const blob = await c.toBlob({ format, quality: 0.95, multiplier: 1 / scale, enableRetinaScaling: false });
+      // the nudge keeps a size like 399.9999 from being cut to 399 pixels
+      const blob = await c.toBlob({ format, quality: 0.95, multiplier: (1 + 1e-9) / scale, enableRetinaScaling: false });
       if (!blob) throw new Error("Could not render the image.");
       const asset = await uploadFile(workspaceId, new File([blob], `${scene.preset}.${format === "jpeg" ? "jpg" : "png"}`, { type: `image/${format}` }), brandId);
       onExported(asset.id);
