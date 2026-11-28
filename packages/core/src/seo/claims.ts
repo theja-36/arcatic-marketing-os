@@ -44,6 +44,18 @@ export function extractClaims(doc: ContentDoc): Claim[] {
   return out;
 }
 
+/** The Brand Kit's facts as sentences a person can read when one is quoted as evidence. Voice, wording and design settings say nothing about the business. */
+export function brandEvidenceText(data: object): string {
+  const strings = (v: unknown): string[] => typeof v === "string" ? [v] : v && typeof v === "object" ? Object.values(v).flatMap(strings) : [];
+  const { voice: _voice, vocabulary: _vocabulary, visual: _visual, channelRules: _rules, languages: _languages, compliance, ...facts } = data as Record<string, unknown>;
+  return [...Object.values(facts), (compliance as { disclaimers?: unknown } | undefined)?.disclaimers]
+    .flatMap((v) => Array.isArray(v) ? v.map((x) => strings(x).join(", ")) : [strings(v).join(", ")])
+    .map((s) => s.trim().replace(/[.\s]+$/, ""))
+    .filter(Boolean)
+    .map((s) => `${s}.`)
+    .join(" ");
+}
+
 function bestSnippet(text: string, terms: Set<string>): string {
   const ss = sentences(text);
   let best = ss[0] ?? text.slice(0, 200), bestN = -1;

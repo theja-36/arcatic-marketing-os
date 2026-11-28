@@ -1,5 +1,5 @@
 import {
-  AppError, articleJsonLd, checkClaims, claimsScore, extractClaims, fromDbError, hostOf, scoreSeo, SeoSettingsSchema, suggestInternalLinks,
+  AppError, articleJsonLd, brandEvidenceText, checkClaims, claimsScore, extractClaims, fromDbError, hostOf, scoreSeo, SeoSettingsSchema, suggestInternalLinks,
   type ContentDoc, type Evidence, type LinkTarget,
 } from "@arcatic/core";
 import type { Db } from "@arcatic/database";
@@ -44,7 +44,7 @@ export async function buildSeoReport(db: Db, a: { workspaceId: string; contentIt
   }
   if (brand.active_kit_version_id) {
     const ctx = await one<{ context: { data?: unknown } } | null>(db.from("brand_contexts").select("context").eq("kit_version_id", brand.active_kit_version_id).maybeSingle());
-    if (ctx?.context?.data) evidence.push({ id: "brand_context", kind: "fact", text: JSON.stringify(ctx.context.data).replace(/[{}"[\]]/g, " "), title: "Brand Kit" });
+    if (ctx?.context?.data) evidence.push({ id: "brand_context", kind: "fact", text: brandEvidenceText(ctx.context.data as object), title: "Brand Kit" });
   }
 
   // internal link targets: this brand's published pages + crawled pages of its own site

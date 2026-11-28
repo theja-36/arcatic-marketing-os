@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  brandEvidenceText,
   applyLink, articleJsonLd, checkClaims, claimsScore, classifyIntent, clusterKeywords, countPhrase, docFrom, docToHtml, extractClaims,
   faqPairs, isQuestion, mergeIdeas, postText, scoreSeo, suggestInternalLinks, type ContentDoc,
 } from "../src/index.js";
@@ -94,6 +95,16 @@ describe("source-backed claims", () => {
   it("does not accept a matching sentence with a different number", () => {
     const [c] = checkClaims([claims[0]!], [{ id: "x", kind: "chunk", text: "Our hampers reached 1,200 customers in 2025." }]);
     expect(c!.status).not.toBe("supported");
+  });
+});
+
+describe("Brand Kit evidence", () => {
+  it("reads as sentences, with nothing about voice or design", () => {
+    const text = brandEvidenceText({
+      name: "Monsoon Tea", location: "Pune, India", oneLiner: "Masala tea blended every Monday in Pune.", offers: [{ name: "Tin", price: "₹400" }], differentiators: [],
+      voice: { tone: ["warm"] }, vocabulary: { banned: ["cheap"] }, visual: { colors: [] }, languages: { primary: "en" }, compliance: { claimsPolicy: "relaxed", disclaimers: ["Delivery within Pune only."] },
+    });
+    expect(text).toBe("Monsoon Tea. Pune, India. Masala tea blended every Monday in Pune. Tin, ₹400. Delivery within Pune only.");
   });
 });
 
