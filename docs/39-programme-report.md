@@ -1,6 +1,6 @@
 # 39 — Programme report
 
-2026-11-26. Branch `production-completion`, local commits only, nothing pushed or deployed.
+2026-11-26. Branch `production-completion`. Pushed to GitHub only with your approval (last: `2e7ea2b`, 2026-11-28); nothing deployed.
 
 **Status: not launch ready. Not hosted-staging verified.** "Local verified" covers only the 126 of your 185 features marked V below. The current code was run against a real local database, API and worker on 2026-11-26; that run did not cover every V row (some rest on runs of 2026-11-18/19).
 
@@ -293,7 +293,8 @@ Not done: no browser look at the new notices beyond the strategy screen; no real
 **Guided screens, visuals, editing, repurposing and search drafts** (2026-11-28, same evidence): 75, 138-140, 152-156, 162, 163, 176 and 177 are now V (local). Counts: V 126, U 8, P 1, M 2, B 48.
   - Faults real use found, all fixed: “n/a” written into empty fields; a profile picture showing three letters of the name, then lacking its disclaimer; “add a section” replacing a section; a model’s planning notes landing in an article, which also dropped its FAQs; the closing paragraph repeating the opening; Brand Kit evidence shown as stored data; a 400 × 400 export coming out 399 × 399.
   - 40 of the day’s 50 model requests used. No paid call.
-  - Afterwards: typecheck 9/9, 1010 tests passed and 1 skipped, secrets scan clean. Test data removed and the plan’s brand limit restored; servers and test containers stopped. These commits are local only.
+  - Afterwards: typecheck 9/9, 1010 tests passed and 1 skipped, secrets scan clean. Test data removed and the plan’s brand limit restored; servers and test containers stopped.
+  - Pushed with your approval as `2e7ea2b`; GitHub’s TypeScript, Python and database jobs passed. No Vercel project existed, so nothing deployed.
 
 Next: nothing more can be checked with a text model alone. What is left needs one of your approvals or accounts (§4).
 

@@ -19,7 +19,7 @@ Do **not** choose the "Services" preset, and do not add a `vercel.json` at the r
 ## 2. Before you touch the import screen
 
 - **Do not press Deploy yet.** `/bot` is to stay unpublished until `BOT_CONTACT_EMAIL` is set.
-- `apps/web/vercel.json` turns automatic Git deployments off (`git.deploymentEnabled: false`), so that a push does not publish by itself. **It works only once it is on GitHub.** It was committed locally and is not pushed. Until it is, a linked project deploys on every push to its production branch.
+- `apps/web/vercel.json` turns automatic Git deployments off (`git.deploymentEnabled: false`), so that a push does not publish by itself. It is on GitHub. It applies to a Vercel project whose Root Directory is `apps/web`; a project set up with another root would still deploy on every push.
 - When you do want automatic deployments, remove that setting.
 
 ## 3. Project settings
@@ -68,7 +68,7 @@ Checked on the development server on this Mac, 2026-11-27, with the local test s
 | API address set, API not running | The start page says "Arcatic couldn't reach its server." Same notice on other pages |
 | API running, worker or Temporal down | Not checked here. Anything done in the background (generation, website reading, scheduled publishing, analytics) cannot run |
 
-Before this change, a missing API address sent a signed-in person back to the sign-in page with no message, and pages opened directly looked like an empty account. That fix is local and not on GitHub yet.
+Before this change, a missing API address sent a signed-in person back to the sign-in page with no message, and pages opened directly looked like an empty account. That fix is on GitHub.
 
 `/bot` needs neither Supabase nor the API. Without `BOT_CONTACT_EMAIL` it says no contact address has been published.
 
