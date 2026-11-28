@@ -2,7 +2,7 @@
 
 2026-11-26. Branch `production-completion`, local commits only, nothing pushed or deployed.
 
-**Status: not launch ready. Not hosted-staging verified.** "Local verified" covers only the 104 of your 185 features marked V below. The current code was run against a real local database, API and worker on 2026-11-26; that run did not cover every V row (some rest on runs of 2026-11-18/19).
+**Status: not launch ready. Not hosted-staging verified.** "Local verified" covers only the 113 of your 185 features marked V below. The current code was run against a real local database, API and worker on 2026-11-26; that run did not cover every V row (some rest on runs of 2026-11-18/19).
 
 **The programme is not finished.** Phases 1, 2 and 4 are done as documents and checks. Phase 3 is partly done: §5 lists unblocked work that is still unbuilt.
 
@@ -12,12 +12,12 @@ Your original feature IDs 1-185 ([00](00-original-feature-list.md)), mapped on 2
 
 | Status | Count | IDs |
 |---|---|---|
-| Verified locally (V) | 104 | 1-3, 6-9, 11-27, 36-37, 39-41, 45-54, 58-67, 69-71, 73, 76-77, 80-98, 100-104, 106-107, 111, 137, 141-142, 145-147, 149-151, 157, 159, 164-171, 182-184 |
-| Implemented, unverified (U) | 13 | 43, 72, 121, 125-129, 131-132, 134-135, 144 |
-| Partial (P) | 1 | 143 |
+| Verified locally (V) | 113 | 1-3, 6-27, 35-37, 39-41, 43, 45-54, 58-67, 69-73, 76-77, 80-98, 100-104, 106-107, 111, 134-137, 141-147, 149-151, 157, 159, 164-171, 182-184 |
+| Implemented, unverified (U) | 8 | 121, 125-129, 131-132 |
+| Partial (P) | 1 | 34 |
 | Scaffold or sample only (S) | 0 | — |
-| Missing (M) | 5 | 34-35, 79, 99, 130 |
-| Externally blocked (B) | 62 | 4-5, 10, 28-33, 38, 42, 44, 55-57, 68, 74-75, 78, 105, 108-110, 112-120, 122-124, 133, 136, 138-140, 148, 152-156, 158, 160-163, 172-181, 185 |
+| Missing (M) | 2 | 79, 99 |
+| Externally blocked (B) | 61 | 4-5, 28-33, 38, 42, 44, 55-57, 68, 74-75, 78, 105, 108-110, 112-120, 122-124, 130, 133, 138-140, 148, 152-156, 158, 160-163, 172-181, 185 |
 | **Total** | **185** | |
 
 Competitive gaps, separate from the 185: G1–G13 are V 1 · U 2 · P 8 · M 1 · B 1.
@@ -26,7 +26,7 @@ How to read this:
 
 * **V is local only.** Nothing is hosted-staging verified or launch ready.
 * **No S rows** does not mean no sample data: the Insights screens (121, 125-129, 131-132) have only been checked with sample and hand-entered test figures, none from a platform, so they are U, not V.
-* **62 blocked.** A working free model key exists since 2026-11-27, so the AI items still marked B are waiting to be re-checked, or need something else besides.
+* **61 blocked.** A working free model key exists since 2026-11-27; AI items still marked B are being re-checked, or need something else besides.
 * These numbers replace the earlier provisional matrix (117 rows with `PB-` IDs). They are not comparable with it: your list is finer, and where the old matrix counted writing by hand separately, your list asks about generation.
 
 ## 2. What works end to end locally
@@ -287,7 +287,9 @@ Not done: no browser look at the new notices beyond the strategy screen; no real
   - Cause, reproduced locally: the test cancelled while a short progress step was finishing; the in-memory Temporal test server rejects that (`ACTIVITY_UNKNOWN`) and the run sticks. Two tests now wait for the long step before cancelling. Jobs tests pass (132, 1 skipped).
   - Not established: whether a real Temporal server ever behaves this way. Check job cancellation on hosted staging.
 
-Next: finish the AI items still open (guided screens, brief, document editing) once the daily limit resets.
+**Real-model checks** (2026-11-28, [evidence](evidence/local-ai-real/20261128.md)): through the API with the free model; 10, 35, 72, 134-136, 143 and 144 are now V (local). Counts: V 113, U 8, P 1, M 2, B 61. Four faults found and fixed: writing rules copied into a brief and a case study; a chosen reference source silently dropped; and that path skipping the private-source rule (covered by a unit test only).
+
+Next: guided screens, AI document editing, then the other rows that only needed a model.
 
 ## Things you should know
 

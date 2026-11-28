@@ -198,39 +198,36 @@ How a status was chosen:
 
 | Status | Meaning | Count | IDs |
 |---|---|---|---|
-| V | Verified | 105 | 1-3, 6-9, 11-27, 36-37, 39-41, 43, 45-54, 58-67, 69-71, 73, 76-77, 80-98, 100-104, 106-107, 111, 137, 141-142, 145-147, 149-151, 157, 159, 164-171, 182-184 |
-| U | Implemented, unverified | 13 | 35, 72, 121, 125-129, 131-132, 134-135, 144 |
-| P | Partial | 2 | 34, 143 |
+| V | Verified | 113 | 1-3, 6-27, 35-37, 39-41, 43, 45-54, 58-67, 69-73, 76-77, 80-98, 100-104, 106-107, 111, 134-137, 141-147, 149-151, 157, 159, 164-171, 182-184 |
+| U | Implemented, unverified | 8 | 121, 125-129, 131-132 |
+| P | Partial | 1 | 34 |
 | S | Scaffold or sample only | 0 | — |
 | M | Missing | 2 | 79, 99 |
-| B | Externally blocked | 63 | 4-5, 10, 28-33, 38, 42, 44, 55-57, 68, 74-75, 78, 105, 108-110, 112-120, 122-124, 130, 133, 136, 138-140, 148, 152-156, 158, 160-163, 172-181, 185 |
+| B | Externally blocked | 61 | 4-5, 28-33, 38, 42, 44, 55-57, 68, 74-75, 78, 105, 108-110, 112-120, 122-124, 130, 133, 138-140, 148, 152-156, 158, 160-163, 172-181, 185 |
 | | **Total** | **185** | |
 
 Counts of IDs, not a percentage of completeness: IDs differ greatly in size.
 
 Since 2026-11-27 a working model key is no longer what stops the other AI items marked B; they have not been re-checked one by one.
 
-### 3.2 Groups with mixed status (18 of 69; the other 51 share one status)
+### 3.2 Groups with mixed status (15 of 69; the other 54 share one status)
 
 The reason for each ID is in §3.3.
 
 | Group | Capability (your wording) | Split |
 |---|---|---|
 | 1-5 † | Website onboarding, business goals/audience, website analysis, initial identity | **V** 1-3 · **B** 4-5 |
-| 6-10 † | Brand Kit, profile, positioning/name editing, brand-aware generation | **V** 6-9 · **B** 10 |
 | 27-29 | Source library, extra websites, product/service-page knowledge | **V** 27 · **B** 28-29 |
-| 34-35 † | Social-account reference sources | **U** 35 · **P** 34 |
+| 34-35 † | Social-account reference sources | **V** 35 · **P** 34 |
 | 39-43 | Media library, image/video upload, Drive media import, image URLs | **V** 39-41, 43 · **B** 42 |
 | 44-45 | AI-generated assets and reuse of brand assets | **V** 45 · **B** 44 |
 | 65-69 | Review windows, concurrent campaigns, future planning, timed/immediate generation | **V** 65-67, 69 · **B** 68 |
-| 71-72 | Regenerate campaign and turn generation on/off | **V** 71 · **U** 72 |
 | 73-74 † | Social posts and captions | **V** 73 · **B** 74 |
 | 78-79 | AI images and videos | **M** 79 · **B** 78 |
 | 104-106 | Calendar, scheduled publishing, campaign scheduling | **V** 104, 106 · **B** 105 |
 | 108-111 | Multiple accounts, crossposting, short-video distribution, target toggles | **V** 111 · **B** 108-110 |
-| 133-136 | Engagement learning, edit learning, voice refinement, future adaptation | **U** 134-135 · **B** 133, 136 |
+| 133-136 | Engagement learning, edit learning, voice refinement, future adaptation | **V** 134-136 · **B** 133 |
 | 137-140 † | Brainstorming and guided text/visual creation | **V** 137 · **B** 138-140 |
-| 141-147 | Newsletters, press releases, case studies, briefs, landing copy, sales sheets, product copy | **V** 141-142, 145-147 · **U** 144 · **P** 143 |
 | 158-159 | Video-to-content and one-to-many generation | **V** 159 · **B** 158 |
 | 163-164 | AI document editing and projects | **V** 164 · **B** 163 |
 | 170-172 | Credits, different generation costs, top-ups | **V** 170-171 · **B** 172 |
@@ -255,7 +252,7 @@ The reason for each ID is in §3.3.
 | 7 | Profile | V | Same editor and save path |
 | 8 | Positioning editing | V | Same |
 | 9 | Name editing | V | Brand Kit › Rename on the real stack: the brand, the top menu and a new kit draft; approving it put the name in the generation context |
-| 10 | Brand-aware generation | B | Brand context is compiled into prompts and real drafts followed the disclaimer and banned words; not yet checked as an item of its own |
+| 10 | Brand-aware generation | V | Drafts carried the kit's facts, disclaimer and word rules, and changed when the kit changed. Real free model through the API, local stack (2026-11-28, `docs/evidence/local-ai-real/20261128.md`) |
 
 **11-19 — Voice, purpose, audience, tone, emotions, character, syntax, language, editable traits**
 
@@ -315,7 +312,7 @@ The reason for each ID is in §3.3.
 | ID | Read as | St | Why |
 |---|---|---|---|
 | 34 | Social account as reference source | P | Imports the published posts of an account on the publishing service (Postiz); driven on the local stack against a stand-in for that service, not a real one. Posts published elsewhere need platform connectors, not built ([evidence](evidence/local-programme/social-references-20261127.md)) |
-| 35 | Social posts as reference material | U | Pasted and imported posts are added, indexed and searched on the local stack; their use by a real model is not yet checked ([evidence](evidence/local-programme/social-references-20261127.md)) |
+| 35 | Social posts as reference material | V | A pasted social post chosen as reference was used by the model and recorded as its source. Imported posts are as in 34. Real free model through the API, local stack (2026-11-28, `docs/evidence/local-ai-real/20261128.md`) |
 
 **36-37 — Paste text, analyze and save named knowledge**
 
@@ -407,7 +404,7 @@ The reason for each ID is in §3.3.
 | ID | Read as | St | Why |
 |---|---|---|---|
 | 71 | Regenerate campaign | V | Campaign Content tab rewrites all its unapproved drafts after a preview. Run on the local stack with a real free model (2026-11-27, `docs/evidence/local-ai-real/20261127.md`); clicked in the browser |
-| 72 | Turn generation on/off | U | Manual, immediate, pause and resume driven; no generation has completed with a real model |
+| 72 | Turn generation on/off | V | Manual, immediate, pause and resume, with drafts written only when switched on. Real free model through the API, local stack (2026-11-28, `docs/evidence/local-ai-real/20261128.md`) |
 
 **73-74 † — Social posts and captions**
 
@@ -614,9 +611,9 @@ The reason for each ID is in §3.3.
 | ID | Read as | St | Why |
 |---|---|---|---|
 | 133 | Engagement learning | B | Needs real performance data |
-| 134 | Edit learning | U | Loop driven with hand-written stand-in drafts; no real AI drafts |
-| 135 | Voice refinement | U | A proposed change was approved on screen; not seen in a real generation |
-| 136 | Future adaptation | B | Accepted guidance goes into prompts; seeing it needs a model |
+| 134 | Edit learning | V | Six real drafts edited and approved; the proposals matched the edits. Real free model through the API, local stack (2026-11-28, `docs/evidence/local-ai-real/20261128.md`) |
+| 135 | Voice refinement | V | Proposals accepted and applied; the next real draft followed them. Real free model through the API, local stack (2026-11-28, `docs/evidence/local-ai-real/20261128.md`) |
+| 136 | Future adaptation | V | Accepted guidance was in the next prompt, recorded on the draft, and that draft was shorter. One draft, so how reliably is not known. Real free model through the API, local stack (2026-11-28, `docs/evidence/local-ai-real/20261128.md`) |
 
 **137-140 † — Brainstorming and guided text/visual creation**
 
@@ -633,8 +630,8 @@ The reason for each ID is in §3.3.
 |---|---|---|---|
 | 141 | Newsletters | V | One newsletter. Real free model through the API, local stack (2026-11-27, `docs/evidence/local-ai-real/20261127.md`) |
 | 142 | Press releases | V | Quote and contact placeholders kept. Real free model through the API, local stack (2026-11-27, `docs/evidence/local-ai-real/20261127.md`) |
-| 143 | Case studies | P | Written and charged, but "The challenge" section held only the disclaimer. Real free model through the API, local stack (2026-11-27, `docs/evidence/local-ai-real/20261127.md`) |
-| 144 | Briefs | U | A brief was written, then flagged for listing the banned words; the prompt was changed and not re-run (model calls were off in the later check) |
+| 143 | Case studies | V | Sections hold the given facts. Real free model through the API, local stack (2026-11-28, `docs/evidence/local-ai-real/20261128.md`) |
+| 144 | Briefs | V | All sections, unknowns left as "To confirm". Real free model through the API, local stack (2026-11-28, `docs/evidence/local-ai-real/20261128.md`) |
 | 145 | Landing-page copy | V | Written, with a warning that the button text is too long. Real free model through the API, local stack (2026-11-27, `docs/evidence/local-ai-real/20261127.md`) |
 | 146 | Sales sheets | V | One sheet. Real free model through the API, local stack (2026-11-27, `docs/evidence/local-ai-real/20261127.md`) |
 | 147 | Product copy | V | One product description. Real free model through the API, local stack (2026-11-27, `docs/evidence/local-ai-real/20261127.md`) |
