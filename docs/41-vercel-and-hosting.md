@@ -1,6 +1,6 @@
 # 41 — Vercel (web app) and hosting for the rest
 
-Written 2026-11-27, updated 2026-11-28. **Nothing here was deployed, provisioned or bought by me.** On 2026-11-28 your project `web` deployed `8982bca`, and an older project `arcatic-marketing-os` has been failing to build on every push (§3.2). Prices are from the providers' own pages on that date unless marked otherwise; check them again before paying.
+Written 2026-11-27, updated 2026-11-28. **Nothing here was deployed, provisioned or bought by me.** On 2026-11-28 your project `web` deployed `8982bca` to production (§3.2). Prices are from the providers' own pages on that date unless marked otherwise; check them again before paying.
 
 ## 1. What goes to Vercel
 
@@ -57,14 +57,20 @@ Creating a project this way starts no deployment. Check the Deployments tab is e
 
 ### 3.2 What exists on Vercel (2026-11-28)
 
-Read from the commit statuses GitHub shows; the Vercel connection returns "not found" for both projects, so their settings are **unchecked**.
+Read from the dashboard with your sign-in. The Vercel connection still returns "not found" for this team's projects.
 
-| Project | What GitHub shows | Do |
+One project, `web`, public at `web-nine-pink-63.vercel.app`, with one production deployment (`8982bca`). The earlier project `arcatic-marketing-os`, which failed a build on every push since 2026-11-27, is no longer listed; its logs went with it.
+
+| Setting | `web` has | Against §3 and §4 |
 |---|---|---|
-| `web` | Deployed `8982bca` successfully | Check §3 and §4; rename to `arcatic` if you want that name |
-| `arcatic-marketing-os` | A failed build for every push since 2026-11-27 | Disconnect its Git repository (Settings → Git), or delete the project |
+| Name | `web` | Expected `arcatic` |
+| Framework, Root Directory, outside files, build command | Next.js, `apps/web`, on, `pnpm run build` | Match |
+| Git repository and production branch | this repository, `main` | Match |
+| Node.js | 26.x | **Differs:** 22.x (Settings → Build and Deployment) |
+| Environment variables | none | **Differs:** all of §4 are missing |
+| Deploy block | `apps/web/vercel.json` on `main` | Should stop pushes deploying; not yet observed |
 
-Pushes keep building in the second project until it is disconnected. `git.deploymentEnabled: false` is read only by a project whose Root Directory is `apps/web`.
+Live, the same day: `/`, `/sign-in` and `/brands` answer 500 (`MIDDLEWARE_INVOCATION_FAILED`, no Supabase values), `/offline` 200, `/bot` 404.
 
 ## 4. Environment variables for the web app
 
