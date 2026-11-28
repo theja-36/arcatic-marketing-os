@@ -230,7 +230,10 @@ export const visualCopyV1 = defineTemplate({
   input: z.object({ channel: z.string().max(40).optional(), preset: z.string().max(40).default("instagram-square"), template: z.string().max(40).default("bold-headline"), ...common }),
   output: z.object({ headline: z.string(), subhead: z.string(), cta: z.string(), image_prompt: z.string(), cited_chunk_ids: CITED }),
   render: ({ input }) => ({ task: lines(
-    `Write the words for a ${input.preset} graphic (${input.template}). Headline ≤ 7 words, subhead ≤ 15 words, button text ≤ 4 words; "" if not needed.`,
+    // the round profile picture draws only the headline's first three characters
+    input.preset === "profile-picture"
+      ? `Write the words for a round profile picture. Headline: the brand name's initials, 2 or 3 capital letters and nothing else. subhead and button text: "".`
+      : `Write the words for a ${input.preset} graphic (${input.template}). Headline ≤ 7 words, subhead ≤ 15 words, button text ≤ 4 words; "" if not needed.`,
     "image_prompt: one sentence describing a photo that would fit behind or beside the text (no text, no logos in the image), or \"\" if a plain colour background is better.", basics(input)) }),
   toDoc: (o) => ({ doc: docFrom(parts([["headline", o.headline], ["subhead", o.subhead], ["cta", o.cta], ["image_prompt", o.image_prompt]])) }),
 });

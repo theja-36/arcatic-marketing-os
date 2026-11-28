@@ -57,6 +57,13 @@ describe("guardrails in toDoc", () => {
     expect(schema.safeParse({ ...out, challenge: ["write a case study with title, summary and closing call to action"] }).success).toBe(false);
   });
 
+  it("asks for initials where a profile picture draws only three characters", () => {
+    const t = TEMPLATES["visual.copy@1"]!;
+    const task = (preset: string) => t.render({ input: t.input.parse({ topic: "Our picture", preset }), brand: {} as never, knowledge: [] }).task;
+    expect(task("profile-picture")).toMatch(/initials, 2 or 3 capital letters/);
+    expect(task("facebook-cover")).not.toMatch(/initials/);
+  });
+
   it("case study has no quote unless one was given", () => {
     const cs = TEMPLATES["case.study@1"]!;
     const o = { title: "t", meta_description: "m", summary: "s", challenge: ["c"], solution: ["s"], results: ["r"], highlights: ["h"], cta: "go", cited_chunk_ids: [] };
