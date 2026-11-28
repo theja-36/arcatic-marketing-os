@@ -87,6 +87,15 @@ describe("rewrite", () => {
     expect(r.template).toBe("content.transform@2:tone:playful");
     expect(calls[0]!.user).toContain("playful tone");
   });
+  it("an instruction on a sectioned draft can add blocks without overwriting any", async () => {
+    const page = docFrom([["title", "Tea"], ["heading", "Blending"], ["paragraph", "On Mondays."], ["heading", "Service"], ["paragraph", "By the tin."]]);
+    const { p, calls } = fake({ blocks: [], added: [{ after: "b3", kind: "heading", text: "Delivery" }, { after: "b3", kind: "paragraph", text: "Within Pune." }] });
+    const r = await runRewrite(p, { brand: await brand(), doc: page, mode: { kind: "transform", transform: "rewrite", instruction: "Add a section on delivery" }, contentLabel: "document" }, { workspaceId: "w" });
+    expect(r.doc.blocks.map((b) => b.text)).toEqual(["Tea", "Blending", "On Mondays.", "Delivery", "Within Pune.", "Service", "By the tin."]);
+    expect(r.rewritten).toEqual(["b6", "b7"]);
+    expect(calls[0]!.user).toContain("The editor asks: Add a section on delivery");
+    expect(calls[0]!.user).not.toContain("Write it fresh");
+  });
   it("translation keeps structure; validation still runs on the result", async () => {
     const { p } = fake({ blocks: [{ id: "b1", text: "తాజా ఇడ్లీ" }, { id: "b2", text: "మెత్తగా, వేడిగా." }, { id: "b3", text: "ఇప్పుడే ఆర్డర్ చేయండి" }] });
     const r = await runRewrite(p, { brand: await brand(), doc: base(), mode: { kind: "translate", targetLanguage: "te" }, contentLabel: "post" }, { workspaceId: "w" });

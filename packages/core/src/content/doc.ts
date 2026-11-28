@@ -94,6 +94,26 @@ export function mergeRewrites(doc: ContentDoc, rewrites: ReadonlyArray<{ id: str
   return { doc: { format: 1, blocks }, rewritten };
 }
 
+export type AddedBlock = { after: string; kind: "heading" | "paragraph" | "list_item"; text: string };
+
+/** Put the blocks an edit instruction asked for after the block each names (at the end if it names none). Nothing is removed. */
+export function addBlocks(doc: ContentDoc, added: readonly AddedBlock[]): { doc: ContentDoc; added: string[] } {
+  const blocks = [...doc.blocks];
+  const ids: string[] = [];
+  let n = Math.max(0, ...blocks.map((b) => Number(/^b(\d+)$/.exec(b.id)?.[1] ?? 0)));
+  const last = new Map<string, string>();   // several additions after one block keep their order
+  for (const a of added.slice(0, 20)) {
+    const text = a.text.trim();
+    if (!text) continue;
+    const id = `b${++n}`;
+    const at = blocks.findIndex((b) => b.id === (last.get(a.after) ?? a.after));
+    blocks.splice(at < 0 ? blocks.length : at + 1, 0, { id, kind: a.kind, text, origin: "ai" });
+    last.set(a.after, id);
+    ids.push(id);
+  }
+  return { doc: { format: 1, blocks }, added: ids };
+}
+
 const SCRIPTS: Record<string, RegExp> = {
   te: /\p{Script=Telugu}/u, hi: /\p{Script=Devanagari}/u, mr: /\p{Script=Devanagari}/u, ta: /\p{Script=Tamil}/u,
   kn: /\p{Script=Kannada}/u, ml: /\p{Script=Malayalam}/u, bn: /\p{Script=Bengali}/u,
