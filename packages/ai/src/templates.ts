@@ -178,7 +178,8 @@ export const blogV2 = defineTemplate({
     ["title", o.title], ["meta_description", o.meta_description], ["paragraph", o.answer], ["paragraph", o.intro],
     ...o.sections.flatMap((s): Array<[BlockKind, string]> => [["heading", s.heading], ...s.paragraphs.map((p): [BlockKind, string] => ["paragraph", p]), ...s.bullets.map((b): [BlockKind, string] => ["list_item", b])]),
     ...(o.faqs.length ? [["heading", "Frequently asked questions"] as [BlockKind, string], ...o.faqs.flatMap((f): Array<[BlockKind, string]> => [["heading", f.question], ["paragraph", f.answer]])] : []),
-    ["paragraph", o.conclusion],
+    // some models close by repeating the opening answer word for word
+    ["paragraph", o.conclusion.trim() === o.answer.trim() ? "" : o.conclusion],
   ]) }),
   maxTokens: 20000,
 });

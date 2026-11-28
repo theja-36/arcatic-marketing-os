@@ -4,7 +4,7 @@ import { buildImagePrompt, checkImagePrompt, sdxlSize } from "../src/images.js";
 import type { LlmProvider, StructuredRequest } from "../src/provider.js";
 import { runRewrite } from "../src/rewrite.js";
 import { runTemplate } from "../src/generate.js";
-import { TEMPLATES, blogV1, captionV1, emailV1, metaAdV1, videoScriptV1, xThreadV1 } from "../src/templates.js";
+import { TEMPLATES, blogV1, blogV2, captionV1, emailV1, metaAdV1, videoScriptV1, xThreadV1 } from "../src/templates.js";
 
 const brand = () => compileBrandContext({
   ...emptyKit("b1", "Annapurna Tiffins"),
@@ -66,6 +66,14 @@ describe("templates → docs", () => {
     const out = { variants: [{ hook: "Only ₹40 a plate", body: "Save 50% today", cta: "", hashtags: [], alt_text: "", cited_chunk_ids: [] }] };
     const r = await runTemplate(fake(out).p, TEMPLATES["social.post@1"]!, { brand: strict, knowledge: [{ chunkId: "c", content: "Idli ₹40 per plate" }], input: { channel: "instagram", topic: "Idli price" } }, { workspaceId: "w" });
     expect(r.validation.issues.filter((i) => i.code === "uncited_claim").map((i) => i.message)).toEqual(['"50%" needs a source.']);
+  });
+});
+
+describe("search article", () => {
+  it("doesn't close by repeating the opening answer", () => {
+    const o = { title: "T", meta_description: "M", answer: "Blend on Mondays.", intro: "I", sections: [{ heading: "H", paragraphs: ["p"], bullets: [] }], faqs: [{ question: "Q?", answer: "A." }], conclusion: "Blend on Mondays. ", cited_chunk_ids: [] };
+    const doc = blogV2.toDoc(o, blogV2.input.parse({ topic: "Tea blending" })).doc;
+    expect(doc.blocks.filter((b) => b.text === "Blend on Mondays.")).toHaveLength(1);
   });
 });
 
