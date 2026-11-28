@@ -70,6 +70,22 @@ describe("generateContentActivity", () => {
     expect(tables.content_versions!.at(-1)!.insight_ids).toEqual(["i1"]);
   });
 
+  it("uses a picked source even when search matches nothing, and never another member's private one", async () => {
+    const source = (id: string, more: Record<string, unknown> = {}) => ({ id, workspace_id: WS, brand_id: BRAND, parent_source_id: null, title: id, url: null, status: "ready", visibility: "brand", owner_id: "u1", ...more });
+    const chunk = (id: string, source_id: string, content: string) => ({ id, brand_id: BRAND, source_id, ordinal: 0, content, page_url: null });
+    const { db } = await setup({
+      sources: [source("post"), source("theirs", { visibility: "private", owner_id: "u2" }), source("mine", { visibility: "private" }), source("other", { brand_id: "b2" })],
+      knowledge_chunks: [chunk("c1", "post", "Bruno naps on the cardamom sacks."), chunk("c2", "theirs", "Secret supplier price."), chunk("c3", "mine", "My own tasting note."), chunk("c4", "other", "Another brand's text.")],
+    });
+    const { p, fn } = llm({ variants: [{ hook: "Idli", body: "Hot by 7am", cta: "Order", hashtags: [], alt_text: "", cited_chunk_ids: ["c1"] }] });
+    await generateContentActivity(db, p, null, { ...base, jobId: "j10", requestedBy: "u1", referenceSourceIds: ["post", "theirs", "mine", "other"], templateKey: "social.post@1", input: { channel: "instagram", topic: "This Monday" } });
+    const user = fn.mock.calls[0]![0].user as string;
+    expect(user).toContain("Bruno naps on the cardamom sacks.");
+    expect(user).toContain("My own tasting note.");
+    expect(user).not.toContain("Secret supplier price.");
+    expect(user).not.toContain("Another brand's text.");
+  });
+
   it("regenerate keeps human-edited blocks byte-for-byte and records what changed", async () => {
     const ai = docFrom([["hook", "Fresh idli"], ["body", "Soft and hot."], ["cta", "Order now"]]);
     const edited = markHumanEdits(ai, { format: 1, blocks: ai.blocks.map((b) => (b.id === "b2" ? { ...b, text: "Made with my grandmother's recipe." } : b)) }).doc;

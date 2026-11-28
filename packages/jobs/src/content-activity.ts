@@ -22,15 +22,48 @@ export async function activeBrandContext(db: Db, workspaceId: string, brandId: s
 }
 
 async function knowledgeFor(db: Db, embedder: Embedder | null, input: GenerateContentInput, query: string, signal: AbortSignal): Promise<RetrievedChunk[]> {
-  if (input.referenceSourceIds?.length) {
-    let emb: string | null = null;
-    if (embedder) emb = await embedder.embed([query], "query", signal).then((v) => toPgVector(v[0]!)).catch(() => null);
-    const r = await db.rpc("search_knowledge_in", { p_brand: input.brandId, p_query: query, p_source_ids: input.referenceSourceIds, p_embedding: emb, p_model: emb ? embedder!.model : null, p_limit: 8 });
-    if (r.error) throw fromDbError(r.error);
-    return ((r.data ?? []) as Array<{ chunk_id: string; source_id: string; content: string; page_url: string | null; source_url: string | null; source_title: string }>)
-      .map((x) => ({ chunkId: x.chunk_id, sourceId: x.source_id, content: x.content, url: x.page_url ?? x.source_url ?? undefined, title: x.source_title }));
-  }
+  if (input.referenceSourceIds?.length) return chosenKnowledge(db, embedder, input, input.referenceSourceIds, query, signal);
   return retrieveForGeneration(db, embedder, { brandId: input.brandId, query, requestedBy: input.requestedBy, signal });
+}
+
+/**
+ * The sources a person picked for this draft. Search ranks their passages, but a pick is used even when
+ * none of the topic's words are in it: its opening stands in. The job runs with the service key, so the
+ * brand and private-source rules are applied here.
+ */
+async function chosenKnowledge(db: Db, embedder: Embedder | null, input: GenerateContentInput, picked: string[], query: string, signal: AbortSignal): Promise<RetrievedChunk[]> {
+  type Source = { id: string; parent_source_id: string | null; title: string; url: string | null; status: string; visibility: string; owner_id: string | null };
+  const sources = () => db.from("sources").select("id, parent_source_id, title, url, status, visibility, owner_id").eq("workspace_id", input.workspaceId).eq("brand_id", input.brandId);
+  const found: Source[] = [];
+  // a picked website or account is its imported pages and posts as well
+  for (const r of [await sources().in("id", picked), await sources().in("parent_source_id", picked)]) {
+    if (r.error) throw fromDbError(r.error);
+    found.push(...((r.data ?? []) as Source[]));
+  }
+  const usable = new Map(found
+    .filter((s) => (s.status === "ready" || s.status === "stale") && (s.visibility === "brand" || (!!input.requestedBy && s.owner_id === input.requestedBy)))
+    .map((s) => [s.id, s]));
+  if (!usable.size) return [];
+
+  let emb: string | null = null;
+  if (embedder) emb = await embedder.embed([query], "query", signal).then((v) => toPgVector(v[0]!)).catch(() => null);
+  const r = await db.rpc("search_knowledge_in", { p_brand: input.brandId, p_query: query, p_source_ids: picked, p_embedding: emb, p_model: emb ? embedder!.model : null, p_limit: 8 });
+  if (r.error) throw fromDbError(r.error);
+  const hits = ((r.data ?? []) as Array<{ chunk_id: string; source_id: string; content: string; page_url: string | null; source_url: string | null; source_title: string }>)
+    .filter((x) => usable.has(x.source_id));
+
+  const idsOf = (pick: string) => [...usable.values()].filter((s) => s.id === pick || s.parent_source_id === pick).map((s) => s.id);
+  const unmatched = picked.map(idsOf).filter((ids) => ids.length && !hits.some((h) => ids.includes(h.source_id)));
+  const openings: RetrievedChunk[] = [];
+  for (const ids of unmatched) {
+    const c = await db.from("knowledge_chunks").select("id, source_id, content, page_url").eq("brand_id", input.brandId).in("source_id", ids).order("ordinal").limit(unmatched.length > 4 ? 1 : 2);
+    if (c.error) throw fromDbError(c.error);
+    for (const x of (c.data ?? []) as Array<{ id: string; source_id: string; content: string; page_url: string | null }>) {
+      const s = usable.get(x.source_id)!;
+      openings.push({ chunkId: x.id, sourceId: x.source_id, content: x.content, url: x.page_url ?? s.url ?? undefined, title: s.title });
+    }
+  }
+  return [...openings, ...hits.map((x) => ({ chunkId: x.chunk_id, sourceId: x.source_id, content: x.content, url: x.page_url ?? x.source_url ?? undefined, title: x.source_title }))].slice(0, 10);
 }
 
 /** Reference files as pictures for the model: images as they are, a video as a few still frames. */
