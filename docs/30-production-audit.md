@@ -198,19 +198,19 @@ How a status was chosen:
 
 | Status | Meaning | Count | IDs |
 |---|---|---|---|
-| V | Verified | 113 | 1-3, 6-27, 35-37, 39-41, 43, 45-54, 58-67, 69-73, 76-77, 80-98, 100-104, 106-107, 111, 134-137, 141-147, 149-151, 157, 159, 164-171, 182-184 |
+| V | Verified | 126 | 1-3, 6-27, 35-37, 39-41, 43, 45-54, 58-67, 69-73, 75-77, 80-98, 100-104, 106-107, 111, 134-147, 149-157, 159, 162-171, 176-177, 182-184 |
 | U | Implemented, unverified | 8 | 121, 125-129, 131-132 |
 | P | Partial | 1 | 34 |
 | S | Scaffold or sample only | 0 | — |
 | M | Missing | 2 | 79, 99 |
-| B | Externally blocked | 61 | 4-5, 28-33, 38, 42, 44, 55-57, 68, 74-75, 78, 105, 108-110, 112-120, 122-124, 130, 133, 138-140, 148, 152-156, 158, 160-163, 172-181, 185 |
+| B | Externally blocked | 48 | 4-5, 28-33, 38, 42, 44, 55-57, 68, 74, 78, 105, 108-110, 112-120, 122-124, 130, 133, 148, 158, 160-161, 172-175, 178-181, 185 |
 | | **Total** | **185** | |
 
 Counts of IDs, not a percentage of completeness: IDs differ greatly in size.
 
-Since 2026-11-27 a working model key is no longer what stops the other AI items marked B; they have not been re-checked one by one.
+A text model no longer stops anything by itself (checked 2026-11-28). The AI items still marked B also need an image or picture-reading model, transcription, a document reader, a real website to read, or a real Temporal server.
 
-### 3.2 Groups with mixed status (15 of 69; the other 54 share one status)
+### 3.2 Groups with mixed status (14 of 69; the other 55 share one status)
 
 The reason for each ID is in §3.3.
 
@@ -227,9 +227,8 @@ The reason for each ID is in §3.3.
 | 104-106 | Calendar, scheduled publishing, campaign scheduling | **V** 104, 106 · **B** 105 |
 | 108-111 | Multiple accounts, crossposting, short-video distribution, target toggles | **V** 111 · **B** 108-110 |
 | 133-136 | Engagement learning, edit learning, voice refinement, future adaptation | **V** 134-136 · **B** 133 |
-| 137-140 † | Brainstorming and guided text/visual creation | **V** 137 · **B** 138-140 |
 | 158-159 | Video-to-content and one-to-many generation | **V** 159 · **B** 158 |
-| 163-164 | AI document editing and projects | **V** 164 · **B** 163 |
+| 160-162 | Website/document/blog repurposing | **V** 162 · **B** 160-161 |
 | 170-172 | Credits, different generation costs, top-ups | **V** 170-171 · **B** 172 |
 
 ### 3.3 Every ID
@@ -417,7 +416,7 @@ The reason for each ID is in §3.3.
 
 | ID | Read as | St | Why |
 |---|---|---|---|
-| 75 | Static visual posts | B | Generating one with AI needs a model. Designing by hand is verified: made, edited, checked, exported and approved |
+| 75 | Static visual posts | V | A guided branded graphic became a draft, its layout drawn on screen and exported at 1080 × 1080. Real free model, local stack (2026-11-28, `docs/evidence/local-ai-real/20261128.md`) |
 
 **76-77 — Emails and blogs**
 
@@ -620,9 +619,9 @@ The reason for each ID is in §3.3.
 | ID | Read as | St | Why |
 |---|---|---|---|
 | 137 | Brainstorming | V | 6 ideas; the list was flagged for lacking the disclaimer. Real free model through the API, local stack (2026-11-27, `docs/evidence/local-ai-real/20261127.md`) |
-| 138 | Guided creation | B | The guided screen reached the model and showed its refusal; no guided draft has been finished on screen |
-| 139 | Guided text creation | B | Same; the guides' requests produced drafts through the API |
-| 140 | Guided visual creation | B | Same; the visual's layout has not been opened on screen |
+| 138 | Guided creation | V | The guided Social post screen was completed in the browser. That draft held “n/a” in empty fields; fixed afterwards (unit test only). Real free model, local stack (2026-11-28, `docs/evidence/local-ai-real/20261128.md`) |
+| 139 | Guided text creation | V | The guided Social post screen produced a text draft; other text guides’ requests ran through the API, not each guide’s screen. Real free model, local stack (2026-11-28, `docs/evidence/local-ai-real/20261128.md`) |
+| 140 | Guided visual creation | V | The guided Branded graphic screen produced a draft and its layout opened on screen. Real free model, local stack (2026-11-28, `docs/evidence/local-ai-real/20261128.md`) |
 
 **141-147 — Newsletters, press releases, case studies, briefs, landing copy, sales sheets, product copy**
 
@@ -654,11 +653,11 @@ The reason for each ID is in §3.3.
 
 | ID | Read as | St | Why |
 |---|---|---|---|
-| 152 | Profile pictures | B | Generating one with AI needs a model. By hand: made and drawn in the browser; not exported |
-| 153 | Covers | B | Generating one with AI needs a model. By hand: a Facebook cover made and exported |
-| 154 | Banners and channel art | B | Generating one with AI needs a model. By hand: layout test only, not tried in the browser |
-| 155 | Thumbnails | B | Generating one with AI needs a model. By hand: layout test only, not tried in the browser |
-| 156 | Stickers | B | Generating one with AI needs a model. By hand: round transparent PNG exported and checked |
+| 152 | Profile pictures | V | Drafted initials, kept the required disclaimer in the draft’s text (the round layout draws the initials only), exported at 400 × 400. Real free model, local stack (2026-11-28, `docs/evidence/local-ai-real/20261128.md`) |
+| 153 | Covers | V | A Facebook cover was drafted, drawn on screen and exported at 851 × 315. Real free model, local stack (2026-11-28, `docs/evidence/local-ai-real/20261128.md`) |
+| 154 | Banners and channel art | V | A LinkedIn banner (1584 × 396) and YouTube channel art (2560 × 1440) were drafted, drawn and exported. Real free model, local stack (2026-11-28, `docs/evidence/local-ai-real/20261128.md`) |
+| 155 | Thumbnails | V | A YouTube thumbnail was drafted, drawn and exported at 1280 × 720. Real free model, local stack (2026-11-28, `docs/evidence/local-ai-real/20261128.md`) |
+| 156 | Stickers | V | A round sticker was drafted, drawn and exported at 512 × 512 (PNG). Real free model, local stack (2026-11-28, `docs/evidence/local-ai-real/20261128.md`) |
 
 **157 — Mobile creation workflows**
 
@@ -679,13 +678,13 @@ The reason for each ID is in §3.3.
 |---|---|---|---|
 | 160 | Website repurposing | B | Needs a crawler and AI |
 | 161 | Document repurposing | B | Needs Docling and AI |
-| 162 | Blog repurposing | B | Needs AI |
+| 162 | Blog repurposing | V | A hand-written blog post became a LinkedIn post and an X thread from the Repurpose screen; both used only its facts and passed the brand checks. Real free model, local stack (2026-11-28, `docs/evidence/local-ai-real/20261128.md`) |
 
 **163-164 — AI document editing and projects**
 
 | ID | Read as | St | Why |
 |---|---|---|---|
-| 163 | AI document editing | B | Not run: refused by the daily request limit |
+| 163 | AI document editing | V | On the content screen: “shorten” rewrote a one-pager, and an instruction added a section without touching the others, after a fix. Real free model, local stack (2026-11-28, `docs/evidence/local-ai-real/20261128.md`) |
 | 164 | Projects | V | Created and filled on the real database |
 
 **165-167 — Brand workspaces, isolated kits, multi-brand operation**
@@ -723,8 +722,8 @@ The reason for each ID is in §3.3.
 
 | ID | Read as | St | Why |
 |---|---|---|---|
-| 176 | SEO-oriented content | B | Scoring is tested; drafting needs AI |
-| 177 | AEO-oriented content | B | Same |
+| 176 | SEO-oriented content | V | An article drafted for a target keyword and scored on screen (77/100). The checker itself flagged keyword stuffing and that 264 words is short. Real free model, local stack (2026-11-28, `docs/evidence/local-ai-real/20261128.md`) |
+| 177 | AEO-oriented content | V | The article opened with a direct answer, asked questions as headings, ended with the three FAQs requested and produced FAQPage data. Answer-engine score 95. Real free model, local stack (2026-11-28, `docs/evidence/local-ai-real/20261128.md`) |
 
 **178-180 † — Automated Google/Meta ad campaigns**
 
