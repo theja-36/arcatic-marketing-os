@@ -80,30 +80,30 @@ export function NotificationsBell({ className }: { className?: string }) {
             initial={{ opacity: 0, y: -4, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -4, scale: 0.98 }} transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
             className="fixed inset-x-2 top-16 z-50 flex max-h-[min(75dvh,560px)] origin-top flex-col overflow-hidden rounded-[14px] bg-[var(--surface)] shadow-[inset_0_0_0_1px_var(--border),var(--shadow-3)] sm:absolute sm:inset-x-auto sm:right-0 sm:top-[calc(100%+6px)] sm:w-[23rem] sm:origin-top-right">
             <div className="flex items-center gap-2 px-4 pb-2 pt-3">
-              <h2 className="font-display text-[15px] font-medium">Notifications</h2>
-              {unread > 0 && <span className="tabular rounded-[6px] bg-[var(--accent-soft)] px-1.5 text-[12px] font-medium leading-5 text-[var(--accent-ink)]">{unread} new</span>}
-              {unread > 0 && <button type="button" className="ml-auto inline-flex h-8 items-center rounded-[8px] px-2 text-[13px] font-medium text-[var(--accent-ink)] transition-colors duration-[var(--dur)] hover:bg-[var(--surface-2)]" onClick={() => void markAll()}>Mark all read</button>}
+              <h2 className="font-display text-[15px] font-semibold">Notifications</h2>
+              {unread > 0 && <span className="tabular text-[13px] text-[var(--text-muted)]">{unread} new</span>}
+              {unread > 0 && <button type="button" className="ml-auto inline-flex h-10 items-center rounded-[8px] px-2 text-[13px] font-medium text-[var(--text-muted)] transition-colors duration-[var(--dur)] hover:bg-[var(--surface-2)] hover:text-[var(--text)]" onClick={() => void markAll()}>Mark all read</button>}
             </div>
             <div className="px-1.5">
               {pushState === "off" && (
-                <button type="button" className="flex min-h-10 w-full items-center gap-2.5 rounded-[8px] px-2.5 py-2 text-left text-[13px] font-medium text-[var(--accent-ink)] transition-colors duration-[var(--dur)] hover:bg-[var(--surface-2)]" onClick={() => void enablePush()}>
+                <button type="button" className="flex min-h-10 w-full items-center gap-2.5 rounded-[8px] px-2.5 py-2 text-left text-[13px] font-medium text-[var(--text)] transition-colors duration-[var(--dur)] hover:bg-[var(--surface-2)]" onClick={() => void enablePush()}>
                   <BellRing size={16} aria-hidden className="shrink-0" />Get push notifications on this device
                 </button>
               )}
-              {pushState === "denied" && <p className="rounded-[8px] bg-[var(--bg)] px-2.5 py-2 text-[13px] text-[var(--text-muted)]">Notifications are blocked for this site in your browser settings.</p>}
+              {pushState === "denied" && <p className="px-2.5 py-2 text-[13px] text-[var(--text-muted)]">Notifications are blocked for this site in your browser settings.</p>}
               {pushState === "error" && <p className="rounded-[8px] px-2.5 py-2 text-[13px] text-[var(--danger)]">Couldn&apos;t turn on push here.</p>}
             </div>
             <ul className="mt-1 min-h-0 flex-1 overflow-y-auto border-t border-[var(--border)] p-1.5">
               {items.length === 0 && (
                 <li className="flex flex-col items-center gap-1 px-4 pb-5 pt-3 text-center">
                   <Spot name="bell" className="h-20 w-28" />
-                  <p className="font-display text-[15px] font-medium">Nothing yet</p>
+                  <p className="font-display text-[15px] font-semibold">Nothing yet</p>
                   <p className="text-[13px] text-[var(--text-muted)]">When something needs you, it shows up here.</p>
                 </li>
               )}
               {items.map((n) => (
                 <li key={n.id}>
-                  <Link href={n.link ?? "#"} className={cn("flex gap-2.5 rounded-[8px] px-2.5 py-2.5 text-sm transition-colors duration-[var(--dur)] hover:bg-[var(--surface-2)]", !n.read_at && "bg-[color-mix(in_srgb,var(--accent-soft)_55%,transparent)]")}
+                  <Link href={n.link ?? "#"} className="flex gap-2.5 rounded-[8px] px-2.5 py-2.5 text-sm transition-colors duration-[var(--dur)] hover:bg-[var(--surface-2)]"
                     onClick={() => { setOpen(false); void api("/me/notifications/read", { method: "POST", body: JSON.stringify({ ids: [n.id] }) }).then(load).catch(() => undefined); }}>
                     <span aria-hidden className={cn("mt-1.5 h-2 w-2 shrink-0 rounded-full", n.read_at ? "bg-transparent" : "bg-[var(--accent)]")} />
                     <span className="min-w-0 flex-1">

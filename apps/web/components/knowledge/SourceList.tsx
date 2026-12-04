@@ -19,11 +19,11 @@ export const TYPE_ICON: Record<string, ReactNode> = {
   url: <Globe />, crawl: <Network />, file: <FileText />, drive: <FolderOpen />, media: <Video />, text: <StickyNote />, social_reference: <MessageSquareQuote />,
 };
 
-/** The type icon on a soft tile. */
+/** The type icon, plain ink on paper (no tile). */
 export function TypeIcon({ type, size = 36, className }: { type: string; size?: number; className?: string }) {
   return (
     <span aria-hidden style={{ width: size, height: size }}
-      className={cn("grid shrink-0 place-items-center rounded-[10px] [&_svg]:size-[18px]", className ?? "bg-[var(--surface-2)] text-[var(--text-muted)]")}>
+      className={cn("grid shrink-0 place-items-center [&_svg]:size-[18px]", className ?? "text-[var(--text-muted)]")}>
       {TYPE_ICON[type] ?? <FileText />}
     </span>
   );
@@ -35,7 +35,7 @@ export function SourceList({ rows, onOpen, selected, filtered, action }: { rows:
   if (!rows.length) {
     return filtered
       ? <Card><EmptyState compact art={<Spot name="magnifier" />} title="Nothing matches this filter" body="Try another title, or show all types." /></Card>
-      : <EmptyState art={<Spot name="notebook" />} title="No knowledge yet" body="Add your website, documents, videos or notes. Arcatic uses them to write accurate, on-brand content and shows where each fact came from." action={action} />;
+      : <EmptyState art={<Spot name="notebook" />} title="No knowledge yet" body="Add your website, documents, videos or notes. Arcatic writes from them and shows where each fact came from." action={action} />;
   }
   return (
     <Card className="overflow-hidden p-0">
@@ -51,15 +51,14 @@ export function SourceList({ rows, onOpen, selected, filtered, action }: { rows:
             s.tags.length ? s.tags.join(", ") : "",
           ].filter(Boolean);
           const on = selected === s.id;
-          const tile = s.status === "failed" ? "bg-[color-mix(in_srgb,var(--danger)_12%,transparent)] text-[var(--danger)]"
-            : on ? "bg-[var(--accent-soft)] text-[var(--accent-ink)]" : undefined;
+          const tile = s.status === "failed" ? "text-[var(--danger)]" : on ? "text-[var(--text)]" : undefined;
           return (
             <li key={s.id} className={i < 6 ? "rise" : undefined} style={i < 6 ? ({ "--i": i } as CSSProperties) : undefined}>
               <button type="button" onClick={() => onOpen(s.id)} aria-current={on ? "true" : undefined}
                 className={cn("relative flex w-full items-start gap-3.5 px-4 py-3.5 text-left transition-colors duration-[var(--dur)] sm:px-5",
                   on ? "bg-[var(--surface-2)]" : "hover:bg-[var(--surface-2)]")}>
                 {on && <span aria-hidden className="absolute inset-y-3 left-0 w-[3px] rounded-r-full bg-[var(--accent)]" />}
-                <TypeIcon type={s.type} className={tile} />
+                <TypeIcon type={s.type} size={20} className={tile} />
                 <span className="flex min-w-0 flex-1 flex-col gap-1">
                   <span className="flex min-w-0 items-center gap-1.5">
                     <span className="truncate text-sm font-medium text-[var(--text)]">{s.title}</span>

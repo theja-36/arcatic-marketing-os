@@ -64,14 +64,14 @@ export function SeoPanel({ base, contentId, doc, editable, dirty, onDocChange }:
   const jsonld = report?.schemaJsonld ?? report?.schema_jsonld;
 
   const label = "flex flex-col gap-1.5 text-[13px] font-medium text-[var(--text)]";
-  const box = "rounded-[10px] bg-[var(--bg)] p-3 shadow-[inset_0_0_0_1px_var(--border)]";
+  const box = "rounded-[10px] p-3 shadow-[inset_0_0_0_1px_var(--border)]";
   const link = "font-medium text-[var(--accent-ink)] hover:underline";
 
   return (
     <Card className="flex flex-col gap-4">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <h2 className="font-display text-[17px] font-medium leading-tight">SEO & answer readiness</h2>
+          <h2 className="font-display text-[17px] font-semibold leading-tight">SEO & answer readiness</h2>
           {stale && <p className="mt-1 text-[13px] text-[var(--text-subtle)]">not analysed for this version</p>}
         </div>
         {s && <Badge tone={toneFor(s.overall)}><span className="tabular">{s.overall}/100</span></Badge>}
@@ -93,9 +93,9 @@ export function SeoPanel({ base, contentId, doc, editable, dirty, onDocChange }:
         <>
           <div className="grid grid-cols-3 gap-2">
             {([["Search", s.seo.score], ["Answer engines", s.aeo.score], ["Claims backed", s.claims.score]] as const).map(([k, n]) => (
-              <div key={k} className="rounded-[10px] bg-[var(--bg)] px-3 py-2.5">
+              <div key={k} className="rounded-[10px] bg-[var(--surface-2)] px-3 py-2.5">
                 <div className="text-xs leading-tight text-[var(--text-muted)]">{k}</div>
-                <div className="tabular font-display mt-1 text-[22px] font-medium leading-none">{n}</div>
+                <div className="tabular font-display mt-1 text-[22px] font-semibold leading-none">{n}</div>
               </div>
             ))}
           </div>
@@ -121,7 +121,7 @@ export function SeoPanel({ base, contentId, doc, editable, dirty, onDocChange }:
           )}
           {tab === "claims" && (
             <div className="flex flex-col gap-2 text-sm">
-              <p className="text-[13px] leading-relaxed text-[var(--text-muted)]">Figures, superlatives, guarantees and “studies show” sentences, matched against the knowledge this draft was written from and your Brand Kit. “No evidence found” means nothing here backs it — check it or remove it.</p>
+              <p className="text-[13px] leading-relaxed text-[var(--text-muted)]">Figures, superlatives, guarantees and “studies show” lines, matched against this draft’s knowledge and your Brand Kit. “No evidence found” means check it or remove it.</p>
               {report!.claims.length === 0 && <p className="text-[var(--text-muted)]">No checkable claims found.</p>}
               {report!.claims.map((c, i) => (
                 <div key={i} className={box}>

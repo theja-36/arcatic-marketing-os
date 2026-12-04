@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
-import { ChevronRight, ClipboardCheck, Lock, Megaphone, ShieldCheck } from "lucide-react";
+import { ChevronRight, Lock, Megaphone, ShieldCheck } from "lucide-react";
 import { Badge, Button, Card, CardHeader, EmptyState, Input, PageHeader, Skeleton, cn } from "@arcatic/ui";
 import { api } from "@/lib/api";
 import { supabase } from "@/lib/supabase";
@@ -68,35 +68,31 @@ function Ads() {
 
   if (ws.data && !canRead) return (
     <div>
-      <PageHeader eyebrow="Insights" title="Ads" art={<Spot name="speaker" />} />
+      <PageHeader title="Ads" />
       <EmptyState art={<Spot name="key" />} title="Paid campaigns are kept to a few roles" body="Your role can't see paid campaigns. Ask an owner or admin." />
     </div>
   );
 
   const campaigns = list.data?.data ?? [];
+  const waiting = (requests.data?.data.length ?? 0) > 0;
 
   return (
     <div>
-      <PageHeader eyebrow="Insights" title="Ads" art={<Spot name="speaker" />}
-        description="Turn a post or an offer into a paid campaign. Nothing spends until an owner or admin approves it." />
+      <PageHeader title="Ads" description="Turn a post or an offer into a paid campaign. Nothing spends until an owner or admin approves it." />
 
       <div className="flex flex-col gap-5">
-        <div className="flex items-start gap-3 rounded-[14px] bg-[color-mix(in_srgb,var(--warning)_8%,var(--surface))] p-4 text-sm leading-relaxed shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--warning)_30%,transparent)]">
-          <span aria-hidden className="grid h-8 w-8 shrink-0 place-items-center rounded-[10px] bg-[var(--surface)] text-[var(--warning)]"><ShieldCheck size={17} /></span>
-          <div className="min-w-0">
-            <p className="font-medium">Paid campaigns spend real money.</p>
-            <p className="text-[var(--text-muted)]">Arcatic creates campaigns <b className="font-medium text-[var(--text)]">paused</b>. Creating, turning on and changing budgets each need an approval from an owner or admin who types a confirmation; editing a campaign cancels earlier approvals. Pausing works any time. Limits per ad account are set in <Link className="font-medium text-[var(--accent-ink)] hover:underline" href={`/w/${workspaceId}/settings/ads`}>Settings → Ad accounts</Link>.</p>
-          </div>
-        </div>
-        {msg && <p className={cn("rounded-[12px] px-3.5 py-2.5 text-sm", msg.err ? "bg-[color-mix(in_srgb,var(--danger)_10%,var(--surface))] text-[var(--danger)]" : "bg-[color-mix(in_srgb,var(--success)_10%,var(--surface))] text-[var(--success)]")} role="status">{msg.text}</p>}
+        <p className="flex items-start gap-2 text-sm leading-relaxed text-[var(--text-muted)]">
+          <ShieldCheck size={16} aria-hidden className="mt-0.5 shrink-0 text-[var(--warning)]" />
+          <span className="min-w-0"><strong className="font-medium text-[var(--text)]">Paid campaigns spend real money.</strong> They start <b className="font-medium text-[var(--text)]">paused</b>; creating, turning on and budget changes each need an owner or admin to type a confirmation, and edits cancel earlier approvals. Pausing works any time. Limits are set in <Link className="font-medium text-[var(--accent-ink)] hover:underline" href={`/w/${workspaceId}/settings/ads`}>Settings → Ad accounts</Link>.</span>
+        </p>
+        {msg && <p className={cn("text-sm", msg.err ? "text-[var(--danger)]" : "text-[var(--success)]")} role="status">{msg.text}</p>}
 
-        {(requests.data?.data.length ?? 0) > 0 && (
-          <Card className="shadow-[inset_0_0_0_1.5px_var(--accent),var(--shadow-1)]">
+        {waiting && (
+          <Card panel>
             <CardHeader title="Waiting for approval" description={canApprove ? "Approving asks you to type the confirmation shown." : undefined} />
-            <ul className="flex flex-col gap-2">
+            <ul className="divide-y divide-[var(--border)]">
               {requests.data!.data.map((r) => (
-                <li key={r.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-[12px] bg-[var(--bg)] p-3 text-sm">
-                  <span aria-hidden className="grid h-9 w-9 shrink-0 place-items-center rounded-[10px] bg-[var(--accent-soft)] text-[var(--accent-ink)]"><ClipboardCheck size={17} /></span>
+                <li key={r.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 py-3 text-sm first:pt-0 last:pb-0">
                   <div className="min-w-0 flex-1">
                     <p className="flex flex-wrap items-center gap-2"><Link className="font-medium hover:underline" href={`/w/${workspaceId}/b/${brandId}/ads/${camp(r)?.id}`}>{camp(r)?.name}</Link><Badge tone="warning">{r.action.replace("_", " ")}</Badge></p>
                     <p className="mt-0.5 text-[13px] text-[var(--text-muted)]">{r.summary}</p>
@@ -111,11 +107,11 @@ function Ads() {
 
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
           {canManage && (
-            <Card className={cn("self-start lg:order-2 lg:col-span-5", promote && "shadow-[inset_0_0_0_1.5px_var(--accent),var(--shadow-1)]")}>
+            <Card panel={!waiting} className="self-start lg:order-2 lg:col-span-5">
               <CardHeader title={promote ? "Promote a post as an ad" : "New campaign"} description="Starts as a paused draft. You can edit everything before asking for approval." />
-              {accounts.data && !accounts.data.sidecar && <p className="mb-3 rounded-[10px] bg-[color-mix(in_srgb,var(--warning)_10%,var(--surface))] px-3 py-2 text-[13px] text-[var(--warning)]">The ads service isn&apos;t deployed, so campaigns can be drafted but not launched.</p>}
+              {accounts.data && !accounts.data.sidecar && <p className="mb-3 text-[13px] text-[var(--warning)]">The ads service isn&apos;t deployed, so campaigns can be drafted but not launched.</p>}
               {accounts.loading && !accounts.data ? <div className="space-y-2"><Skeleton className="h-10" /><Skeleton className="h-10" /></div> : usable.length === 0 ? (
-                <p className="rounded-[12px] bg-[var(--bg)] px-4 py-4 text-sm leading-relaxed text-[var(--text-muted)]">Connect a Google Ads or Meta ad account in Analytics → Sources first.</p>
+                <p className="text-sm leading-relaxed text-[var(--text-muted)]">Connect a Google Ads or Meta ad account in Analytics → Sources first.</p>
               ) : (
                 <form className="flex flex-col gap-3 text-sm" onSubmit={promote ? (e) => { e.preventDefault(); void promoteNow(); } : create}>
                   <label className={lbl}>Ad account
@@ -152,10 +148,10 @@ function Ads() {
             <CardHeader title="Campaigns" description={campaigns.length ? `${campaigns.length} in this brand` : undefined} />
             {list.loading && !list.data ? <div className="space-y-2" aria-busy="true"><Skeleton className="h-14" /><Skeleton className="h-14" /><Skeleton className="h-14" /></div>
               : campaigns.length === 0 ? <EmptyState compact art={<Spot name="speaker" />} title="No campaigns yet" body="Draft one with the form, or promote a top post from Analytics." /> : (
-              <ul className="flex flex-col gap-1.5">
+              <ul className="-mx-2 divide-y divide-[var(--border)]">
                 {campaigns.map((c, i) => (
                   <li key={c.id} className={i < 6 ? "rise" : undefined} style={{ "--i": i } as React.CSSProperties}>
-                    <Link href={`/w/${workspaceId}/b/${brandId}/ads/${c.id}`} className="group flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-[12px] bg-[var(--bg)] p-3 pr-4 text-sm transition-colors duration-[var(--dur)] hover:bg-[var(--surface-2)]">
+                    <Link href={`/w/${workspaceId}/b/${brandId}/ads/${c.id}`} className="group flex min-h-14 flex-wrap items-center gap-x-3 gap-y-1.5 rounded-[10px] px-2 py-3 text-sm transition-colors duration-[var(--dur)] hover:bg-[var(--surface-2)]">
                       <span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: PLATFORM_DOT[c.platform] }} />
                       <span className="min-w-0 flex-1">
                         <span className="block truncate font-medium group-hover:underline">{c.name}</span>

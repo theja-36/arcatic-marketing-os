@@ -100,7 +100,7 @@ function Create() {
   return (
     <div>
       <Link href={`/w/${workspaceId}/b/${brandId}/create`} className="-mt-2.5 mb-0.5 inline-flex items-center gap-1 rounded-[8px] py-2.5 text-[13px] text-[var(--text-muted)] transition-colors duration-[var(--dur)] hover:text-[var(--text)]"><ArrowLeft size={14} aria-hidden />Guided wizards</Link>
-      <PageHeader eyebrow="Create" title="Quick form" description="Every format on one form. Pick what to make, say what it is about, and the AI writes a first draft in your brand voice." />
+      <PageHeader title="Quick form" description="Every format on one form. The AI writes a first draft in your brand voice." />
       <div className="flex flex-col gap-5">
       <ProviderNotice workspaceId={workspaceId} need={def.category === "image" ? "comfyui" : "ai"} what="Creating this" />
       <Card className="flex flex-col gap-5">
@@ -111,7 +111,7 @@ function Create() {
               {g.types.map((t) => (
                 <button key={t} type="button" onClick={() => setType(t)} aria-pressed={type === t}
                   className={cn("inline-flex h-10 items-center rounded-[10px] px-3.5 text-sm transition-[background-color,color,box-shadow] duration-[var(--dur)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)]",
-                    type === t ? "bg-[var(--accent-soft)] font-medium text-[var(--accent-ink)] shadow-[inset_0_0_0_1.5px_var(--accent)]" : "bg-[var(--surface)] text-[var(--text-muted)] shadow-[inset_0_0_0_1px_var(--border-strong)] hover:bg-[var(--surface-2)] hover:text-[var(--text)]")}>{CONTENT_TYPE_DEFS[t].label}</button>
+                    type === t ? "bg-[var(--surface)] font-medium text-[var(--text)] shadow-[var(--panel-sm)]" : "bg-[var(--surface)] text-[var(--text-muted)] shadow-[inset_0_0_0_1px_var(--border-strong)] hover:bg-[var(--surface-2)] hover:text-[var(--text)]")}>{CONTENT_TYPE_DEFS[t].label}</button>
               ))}
             </div>
           </section>
@@ -119,8 +119,8 @@ function Create() {
         <p className="text-[13px] text-[var(--text-muted)]">Making a video from your clips, photos and music? Use the <Link href={`/w/${workspaceId}/b/${brandId}/videos`} className="font-medium text-[var(--accent-ink)] hover:underline">video editor</Link>.</p>
       </Card>
 
-      <Card>
-        <h2 className="mb-4 font-display text-[17px] font-medium leading-tight">{def.label}</h2>
+      <Card panel>
+        <h2 className="mb-4 font-display text-[17px] font-semibold leading-tight">{def.label}</h2>
         <form onSubmit={generate} className="grid gap-4 sm:grid-cols-2">
           {def.category === "image" ? (<>
             <label className="flex flex-col gap-1.5 text-sm sm:col-span-2"><span className="text-[13px] font-medium">{type === "product_photo" ? "Describe the new setting" : "Describe the image"}</span>
@@ -189,7 +189,7 @@ function Create() {
               </label>
             )}
             {text("focus", "Anything else? (optional)", "tone, things to mention or avoid", true)}
-            <details className="group rounded-[12px] bg-[var(--bg)] px-4 py-3 sm:col-span-2">
+            <details className="group rounded-[12px] bg-[var(--surface-2)] px-4 py-3 sm:col-span-2">
               <summary className="flex cursor-pointer list-none items-center justify-between gap-2 text-sm font-medium [&::-webkit-details-marker]:hidden">Sources & model<ChevronDown size={16} aria-hidden className="text-[var(--text-subtle)] transition-transform duration-[var(--dur)] group-open:rotate-180" /></summary>
               <div className="mt-3 grid gap-3 sm:grid-cols-2">
                 <label className="flex flex-col gap-1.5 text-sm"><span className="text-[13px] font-medium">Use only these knowledge sources (optional)</span>

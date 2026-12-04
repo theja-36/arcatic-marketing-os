@@ -107,7 +107,7 @@ export function Composer({ ws }: { ws: string }) {
         onUploaded={(a: MediaAsset) => { setFiles((f) => ({ ...f, [a.id]: a })); setMedia((list) => (list.includes(a.id) ? list : [...list, a.id])); }} />
 
       <Button size="lg" className="w-full" disabled={busy || empty || !dirty} onClick={() => void save()}>{busy ? "Working…" : saved && !dirty ? "Saved" : saved ? "Save changes" : "Save draft"}</Button>
-      {err && <p className="rounded-[12px] bg-[color-mix(in_srgb,var(--danger)_8%,var(--surface))] px-3.5 py-2.5 text-sm text-[var(--danger)]" role="alert">{err}</p>}
+      {err && <p className="rounded-[12px] bg-[var(--surface)] px-4 py-3 text-sm text-[var(--danger)] shadow-[inset_0_0_0_1px_var(--border)]" role="alert">{err}</p>}
 
       {saved && (
         <Card className="pop flex flex-col gap-3 p-4">

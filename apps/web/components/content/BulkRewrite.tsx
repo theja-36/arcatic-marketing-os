@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import type { Estimate } from "@arcatic/core";
-import { Check, Wand2, X } from "lucide-react";
+import { Check, X } from "lucide-react";
 import { Button, Card, Input, Skeleton } from "@arcatic/ui";
 import { api } from "@/lib/api";
 import { costLabel, shortCost } from "@/lib/credits";
@@ -53,14 +53,11 @@ export function BulkRewrite({ workspaceId, brandId, ids, title = "Rewrite drafts
   }
 
   return (
-    <Card className="rise flex flex-col gap-4">
+    <Card panel className="rise flex flex-col gap-4">
       <div className="flex items-start justify-between gap-3">
-        <div className="flex min-w-0 items-start gap-3">
-          <span aria-hidden className="grid h-9 w-9 shrink-0 place-items-center rounded-[10px] bg-[var(--accent-soft)] text-[var(--accent-ink)]"><Wand2 size={18} /></span>
-          <div className="min-w-0">
-            <h2 className="font-display text-[17px] font-medium leading-tight">{title}</h2>
-            <p className="mt-1 max-w-2xl text-[13px] leading-relaxed text-[var(--text-muted)]">The AI writes its own blocks again using the approved Brand Kit. Blocks you wrote or locked stay as they are, and approved drafts are left alone.</p>
-          </div>
+        <div className="min-w-0">
+          <h2 className="font-display text-[17px] font-semibold leading-tight">{title}</h2>
+          <p className="mt-1 max-w-2xl text-[13px] leading-relaxed text-[var(--text-muted)]">Rewrites the AI&apos;s blocks with the approved Brand Kit. Your own or locked blocks, and approved drafts, stay as they are.</p>
         </div>
         <Button type="button" variant="ghost" size="sm" onClick={onClose}><X size={15} aria-hidden />Close</Button>
       </div>
@@ -74,7 +71,7 @@ export function BulkRewrite({ workspaceId, brandId, ids, title = "Rewrite drafts
       )}
       {!wanted && <p className="text-sm text-[var(--text-muted)]">There are no drafts to rewrite.</p>}
       {preview && (
-        <ul className="divide-y divide-[var(--border)] overflow-hidden rounded-[12px] bg-[var(--bg)] text-sm shadow-[inset_0_0_0_1px_var(--border)]">
+        <ul className="divide-y divide-[var(--border)] overflow-hidden rounded-[12px] text-sm shadow-[inset_0_0_0_1px_var(--border)]">
           {preview.data.map((r) => (
             <li key={r.id} className="flex flex-col gap-0.5 px-3.5 py-2.5 sm:flex-row sm:items-center sm:gap-3">
               <Link href={`/w/${workspaceId}/b/${brandId}/content/${r.id}`} className="min-w-0 flex-1 truncate font-medium hover:underline">{r.title ?? "Untitled"}</Link>

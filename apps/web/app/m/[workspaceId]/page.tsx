@@ -34,9 +34,9 @@ const TABS: Array<{ id: Tab; label: string; icon: LucideIcon; line: string }> = 
 const dayLabel = (iso: string) => new Date(iso).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" });
 const time = (iso: string) => new Date(iso).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
 const statusTone = (s: string) => (s === "published" ? "success" : s === "failed" || s === "missed" ? "danger" : s === "publishing" ? "warning" : s === "scheduled" ? "info" : "neutral");
-const KIND = { content_approval: ["Approval", "accent"], service_delivery: ["Service delivery", "info"], ad_request: ["Ad request", "warning"] } as const;
-const note = (err?: boolean) => cn("rise rounded-[12px] px-3.5 py-2.5 text-sm",
-  err ? "bg-[color-mix(in_srgb,var(--danger)_8%,var(--surface))] text-[var(--danger)]" : "bg-[color-mix(in_srgb,var(--success)_9%,var(--surface))] text-[var(--success)]");
+const KIND = { content_approval: ["Approval", "neutral"], service_delivery: ["Service delivery", "neutral"], ad_request: ["Ad request", "neutral"] } as const;
+const note = (err?: boolean) => cn("rise rounded-[12px] bg-[var(--surface)] px-4 py-3 text-sm shadow-[inset_0_0_0_1px_var(--border)]",
+  err ? "text-[var(--danger)]" : "text-[var(--success)]");
 const big = "h-11 text-base";   // 16px text stops phones zooming into a focused field
 const stack = (n = 3, h = "h-28") => <div className="flex flex-col gap-3" aria-busy="true">{Array.from({ length: n }, (_, i) => <Skeleton key={i} className={cn(h, "rounded-[16px]")} />)}</div>;
 
@@ -49,9 +49,9 @@ function ServiceUpdate({ ws }: { ws: string }) {
   const req = useApi<{ title: string; stage: string }>(id && brand && UUID.test(id) && UUID.test(brand) ? `/workspaces/${ws}/brands/${brand}/services/${id}` : null);
   if (!req.data) return null;
   return (
-    <div role="status" className="pop mb-4 flex flex-col gap-1 rounded-[16px] bg-[var(--surface)] p-4 shadow-[inset_0_0_0_1.5px_var(--accent),var(--shadow-2)]" data-testid="service-update">
-      <p className="text-[13px] text-[var(--accent-ink)]">Service request</p>
-      <p className="font-display text-[17px] font-medium">{req.data.title}</p>
+    <div role="status" className="pop panel mb-4 flex flex-col gap-1 p-4" data-testid="service-update">
+      <p className="text-[13px] text-[var(--text-muted)]">Service request</p>
+      <p className="font-display text-[17px] font-semibold">{req.data.title}</p>
       <p className="text-sm text-[var(--text-muted)]">{req.data.stage}</p>
       <Link href={`/w/${ws}/b/${brand}/services/${id}`} className={cn(buttonClass("primary", "lg"), "mt-2 w-full")}>Open request</Link>
     </div>
@@ -76,12 +76,12 @@ function Inbox({ ws }: { ws: string }) {
   return (
     <div className="flex flex-col gap-3">
       {msg && <p className={note(msg.err)} role="status">{msg.text}</p>}
-      {data.data.length === 0 && <EmptyState art={<Spot name="stamp" />} title="You're all caught up" body="Drafts sent for approval, service deliveries and ad requests land here when they need you." />}
+      {data.data.length === 0 && <EmptyState art={<Spot name="stamp" />} title="You're all caught up" body="Approvals, service deliveries and ad requests land here when they need you." />}
       {data.data.map((it, i) => (
         <Card key={`${it.kind}:${it.id}`} className="rise flex flex-col gap-3 p-4" style={{ "--i": Math.min(i, 5) } as React.CSSProperties}>
           <div className="flex min-w-0 items-center gap-2 text-[13px] text-[var(--text-muted)]"><Badge tone={KIND[it.kind][1]}>{KIND[it.kind][0]}</Badge><span className="truncate">{it.brandName}</span></div>
           <div>
-            <p className="font-display text-[17px] font-medium leading-snug">{it.title}</p>
+            <p className="font-display text-[17px] font-semibold leading-snug">{it.title}</p>
             <p className="mt-0.5 text-sm text-[var(--text-muted)]">{it.subtitle}</p>
           </div>
           {it.kind === "content_approval" && (
@@ -158,7 +158,7 @@ function Create({ ws }: { ws: string }) {
         {([["write", "Write it yourself"], ["drafts", "My drafts"], ["generate", "Generate with AI"]] as const).map(([k, l]) => (
           <button key={k} type="button" aria-pressed={mode === k} onClick={() => setMode(k)}
             className={cn("min-h-11 rounded-[10px] px-2 text-[13px] font-medium leading-tight transition-[background-color,color,box-shadow] duration-[var(--dur)]",
-              mode === k ? "bg-[var(--surface)] text-[var(--text)] shadow-[inset_0_0_0_1px_var(--border),var(--shadow-1)]" : "text-[var(--text-muted)]")}>{l}</button>
+              mode === k ? "bg-[var(--surface)] text-[var(--text)] shadow-[inset_0_0_0_1.5px_var(--ink)]" : "text-[var(--text-muted)]")}>{l}</button>
         ))}
       </div>
       <div hidden={mode !== "write"}><Composer ws={ws} /></div>
@@ -191,12 +191,12 @@ function Agenda({ ws }: { ws: string }) {
       {cursor !== undefined && rows.length === 0 && <EmptyState art={<Spot name="calendar" />} title="Nothing scheduled in the next two weeks" body="Approved posts you schedule, here or in the full app, show up by day." />}
       {days.map(([d, list]) => (
         <section key={d}>
-          <h2 className="mb-2 font-display text-[15px] font-medium text-[var(--text-muted)]">{dayLabel(list[0]!.publish_at)}</h2>
-          <ul className="flex flex-col gap-2">
+          <h2 className="mb-2 font-display text-[15px] font-semibold">{dayLabel(list[0]!.publish_at)}</h2>
+          <ul className="flex flex-col divide-y divide-[var(--border)] overflow-hidden rounded-[var(--radius-lg)] bg-[var(--surface)] shadow-[inset_0_0_0_1px_var(--border)]">
             {list.map((s) => { const it = one(s.item); const acc = one(s.account); return (
               <li key={s.id}>
-                <Link href={`/w/${ws}/b/${s.brand_id}/content/${s.content_item_id}`} className="flex min-h-16 items-center gap-3 rounded-[14px] bg-[var(--surface)] px-3.5 py-3 text-sm shadow-[inset_0_0_0_1px_var(--border),var(--shadow-1)] transition-colors duration-[var(--dur)] active:bg-[var(--surface-2)]">
-                  <span className="tabular w-12 shrink-0 font-display text-[15px] font-medium">{time(s.publish_at)}</span>
+                <Link href={`/w/${ws}/b/${s.brand_id}/content/${s.content_item_id}`} className="flex min-h-16 items-center gap-3 px-3.5 py-3 text-sm transition-colors duration-[var(--dur)] active:bg-[var(--surface-2)]">
+                  <span className="tabular w-12 shrink-0 font-display text-[15px] font-semibold">{time(s.publish_at)}</span>
                   <span aria-hidden className="h-8 w-[3px] shrink-0 rounded-full" style={{ background: channelDot(acc?.channel) }} />
                   <span className="min-w-0 flex-1"><span className="block truncate font-medium">{it?.title ?? "Untitled"}</span><span className="block truncate text-[13px] text-[var(--text-muted)]">{channelLabel(acc?.channel)} · {acc?.display_name}</span></span>
                   <Badge tone={statusTone(s.status)}>{s.status === "dry_run" ? "dry run" : s.status}</Badge>
@@ -273,11 +273,11 @@ function Status({ ws }: { ws: string }) {
         <Card key={s.id} className="flex flex-col gap-2 p-4 text-sm">
           <div className="flex items-start gap-2"><span className="min-w-0 flex-1 font-medium leading-snug">{it?.title ?? "Untitled"}</span><Badge tone={statusTone(s.status)}>{s.status === "dry_run" ? "dry run" : s.status}</Badge></div>
           <p className="flex min-w-0 items-center gap-1.5 text-[13px] text-[var(--text-muted)]"><span aria-hidden className="h-2 w-2 shrink-0 rounded-full" style={{ background: channelDot(acc?.channel) }} /><span className="truncate">{channelLabel(acc?.channel)} · {acc?.display_name} · {new Date(s.published_at ?? s.publish_at).toLocaleString()}</span></p>
-          {s.last_error?.message && s.status === "failed" && <p className="rounded-[10px] bg-[color-mix(in_srgb,var(--danger)_8%,var(--surface))] px-3 py-2 text-[13px] text-[var(--danger)]">{s.last_error.message}</p>}
+          {s.last_error?.message && s.status === "failed" && <p className="rounded-[10px] bg-[var(--surface-2)] px-3 py-2 text-[13px] text-[var(--danger)]">{s.last_error.message}</p>}
           {(s.external_url || canRetry) && (
             <div className="flex flex-wrap gap-2 pt-1">
               {s.external_url && <a className={buttonClass("secondary")} href={s.external_url} target="_blank" rel="noreferrer"><ExternalLink size={16} aria-hidden />View post</a>}
-              {canRetry && <Button variant="soft" onClick={() => void retry(s)}><RotateCcw size={16} aria-hidden />Retry</Button>}
+              {canRetry && <Button variant="secondary" onClick={() => void retry(s)}><RotateCcw size={16} aria-hidden />Retry</Button>}
             </div>
           )}
         </Card>
@@ -315,16 +315,16 @@ function Hub() {
         <div className="mx-auto flex h-14 w-full max-w-xl items-center gap-2 px-3">
           <Link href="/m" aria-label={`${w.data?.name ?? "Workspace"}: switch workspace`} className="flex min-h-11 min-w-0 flex-1 items-center gap-2.5 rounded-[10px] px-1">
             <MugguMark size={30} />
-            {w.data ? <span className="truncate font-display text-[17px] font-medium">{w.data.name}</span> : <div aria-hidden className="skeleton h-4 w-28" />}
+            {w.data ? <span className="truncate font-display text-[17px] font-semibold">{w.data.name}</span> : <div aria-hidden className="skeleton h-4 w-28" />}
           </Link>
-          <InstallButton className={buttonClass("soft", "sm")} />
+          <InstallButton className={buttonClass("ghost", "sm")} />
           <NotificationsBell />
-          <Link href={`/w/${ws}`} className="inline-flex h-10 items-center gap-1.5 rounded-[10px] px-2.5 text-[13px] font-medium text-[var(--accent-ink)] transition-colors duration-[var(--dur)] hover:bg-[var(--surface-2)]"><Monitor size={16} aria-hidden />Full app</Link>
+          <Link href={`/w/${ws}`} className="inline-flex h-10 items-center gap-1.5 rounded-[10px] px-2.5 text-[13px] font-medium text-[var(--text-muted)] transition-colors duration-[var(--dur)] hover:bg-[var(--surface-2)] hover:text-[var(--text)]"><Monitor size={16} aria-hidden />Full app</Link>
         </div>
       </header>
       <main id="main" className="mx-auto w-full max-w-xl flex-1 px-4 pb-[calc(env(safe-area-inset-bottom)+104px)] pt-5">
         <div key={tab} className="rise mb-5">
-          <h1 className="font-display text-[28px] font-medium leading-tight tracking-[-0.02em]">{current?.label}</h1>
+          <h1 className="font-display text-[28px] font-semibold leading-tight tracking-[-0.02em]">{current?.label}</h1>
           {current && <p className="mt-1 text-[15px] text-[var(--text-muted)]">{current.line}</p>}
         </div>
         {tab === "inbox" && <><ServiceUpdate ws={ws} /><Inbox ws={ws} /></>}
@@ -342,7 +342,7 @@ function Hub() {
               <div key={t.id} className="flex justify-center pb-1.5">
                 <button type="button" aria-current={on ? "page" : undefined} onClick={() => router.replace(`/m/${ws}?tab=${t.id}`)}
                   className="flex flex-col items-center gap-1 text-[12px] font-medium text-[var(--text)]">
-                  <span className={cn("-mt-5 grid h-14 w-14 place-items-center rounded-full bg-[var(--accent)] text-[var(--accent-fg)] shadow-[0_6px_18px_color-mix(in_srgb,var(--accent)_40%,transparent)] transition-transform duration-[var(--dur)] active:scale-95", on && "shadow-[0_0_0_3px_var(--surface),0_0_0_5px_var(--accent)]")}>
+                  <span className={cn("-mt-5 grid h-14 w-14 place-items-center rounded-full bg-[var(--accent)] text-[var(--accent-fg)] shadow-[var(--panel-sm)] transition-transform duration-[var(--dur)] active:scale-95", on && "shadow-[inset_0_0_0_1.5px_var(--ink),0_0_0_3px_var(--surface),0_0_0_4.5px_var(--ink)]")}>
                     <Icon size={24} aria-hidden />
                   </span>
                   {t.label}

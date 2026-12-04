@@ -106,17 +106,17 @@ export function PublishPanel({ workspaceId, brandId, contentId, contentType, tit
   if (options.error) return null;
   const dryRun = !!options.data && options.data.mode !== "live";
   const live = (schedules.data?.data ?? []).filter((s) => s.status !== "cancelled");
-  const pill = "inline-flex h-9 cursor-pointer items-center gap-2 rounded-[10px] px-3 text-sm transition-colors duration-[var(--dur)] shadow-[inset_0_0_0_1px_var(--border-strong)] has-[:checked]:bg-[var(--accent-soft)] has-[:checked]:text-[var(--accent-ink)] has-[:checked]:shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--accent)_45%,transparent)] has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-50";
+  const pill = "inline-flex h-10 cursor-pointer items-center gap-2 rounded-[10px] px-3 text-sm transition-colors duration-[var(--dur)] shadow-[inset_0_0_0_1px_var(--border-strong)] has-[:checked]:font-medium has-[:checked]:text-[var(--text)] has-[:checked]:shadow-[var(--panel-sm)] has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-50";
   return (
     <Card className="flex flex-col gap-4">
       <CardHeader className="mb-0" title="Publish" action={options.data?.status === "approved" ? <Badge tone="success">approved</Badge> : <Badge tone="warning">needs approval</Badge>} />
 
-      {dryRun && <p className="flex items-start gap-2 rounded-[10px] bg-[color-mix(in_srgb,var(--info)_10%,transparent)] px-3 py-2 text-[13px] text-[var(--text-muted)]" role="note"><FlaskConical size={15} aria-hidden className="mt-0.5 shrink-0 text-[var(--info)]" /><span><strong className="font-medium text-[var(--text)]">Dry run is on.</strong> Posts are checked and queued as usual, but nothing is sent to any platform.</span></p>}
+      {dryRun && <p className="flex items-start gap-2 rounded-[10px] bg-[var(--surface-2)] px-3 py-2 text-[13px] text-[var(--text-muted)]" role="note"><FlaskConical size={15} aria-hidden className="mt-0.5 shrink-0 text-[var(--info)]" /><span><strong className="font-medium text-[var(--text)]">Dry run is on.</strong> Posts are checked and queued as usual, but nothing is sent to any platform.</span></p>}
 
       {live.length > 0 && (
         <ul className="flex flex-col gap-2 text-sm">
           {live.map((s) => (
-            <li key={s.id} className="flex flex-col gap-1 rounded-[12px] bg-[var(--bg)] p-3">
+            <li key={s.id} className="flex flex-col gap-1 rounded-[12px] p-3 shadow-[inset_0_0_0_1px_var(--border)]">
               <div className="flex items-center justify-between gap-2">
                 <span className="flex min-w-0 items-center gap-2"><span aria-hidden className="h-2 w-2 shrink-0 rounded-full" style={{ background: channelDot(s.account?.channel) }} /><span className="truncate font-medium">{s.account?.display_name ?? s.account?.channel}</span></span>
                 <Badge tone={tone(s.status)}>{statusLabel(s.status)}</Badge>
@@ -156,7 +156,7 @@ export function PublishPanel({ workspaceId, brandId, contentId, contentType, tit
               const p = previews[a.id];
               const errs = errors[a.id] ?? [];
               return (
-                <li key={a.id} className={cn("rounded-[12px] p-3 transition-[background-color,box-shadow] duration-[var(--dur)]", t?.on ? "bg-[var(--surface)] shadow-[inset_0_0_0_1.5px_var(--accent)]" : "bg-[var(--bg)] shadow-[inset_0_0_0_1px_var(--border)]")}>
+                <li key={a.id} className={cn("rounded-[12px] p-3 transition-[background-color,box-shadow] duration-[var(--dur)]", t?.on ? "bg-[var(--surface)] shadow-[var(--panel-sm)]" : "shadow-[inset_0_0_0_1px_var(--border)]")}>
                   <label className="flex min-h-8 cursor-pointer items-center gap-2.5 text-sm">
                     <input type="checkbox" checked={!!t?.on} onChange={(e) => toggle(a.id, e.target.checked)} />
                     {a.avatar_url ? <img src={a.avatar_url} alt="" className="h-6 w-6 rounded-full" /> : <span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: channelDot(a.channel) }} />}
@@ -197,7 +197,7 @@ export function PublishPanel({ workspaceId, brandId, contentId, contentType, tit
               <label className={pill}><input type="radio" name="when" checked={when === "now"} onChange={() => setWhen("now")} disabled={options.data.status !== "approved" && options.data.status !== "published"} /> Now</label>
             </div>
             {when === "queue" && (
-              <ul className="flex flex-col gap-1 rounded-[10px] bg-[var(--bg)] px-3 py-2 text-[13px] text-[var(--text-muted)]">
+              <ul className="flex flex-col gap-1 rounded-[10px] bg-[var(--surface-2)] px-3 py-2 text-[13px] text-[var(--text-muted)]">
                 {!queueAccounts.length && <li>Pick accounts to see their next free posting time.</li>}
                 {queueAccounts.map((a) => (
                   <li key={a.id}>
@@ -212,7 +212,7 @@ export function PublishPanel({ workspaceId, brandId, contentId, contentType, tit
               <Button variant="secondary" disabled={busy || !chosen.length} onClick={() => void run(() => check(), "Checked.")}>Check</Button>
               <Button disabled={busy || !chosen.length || queueBlocked} onClick={() => void schedule()}>{when === "now" ? "Publish" : when === "queue" ? "Queue" : "Schedule"} to {chosen.length || "…"}</Button>
             </div>
-            <p className="text-[13px] text-[var(--text-subtle)]">Posts go out only if this content is approved and unchanged at that time; otherwise they&apos;re marked missed.</p>
+            <p className="text-[13px] text-[var(--text-subtle)]">Posts go out only if still approved and unchanged; otherwise they&apos;re marked missed.</p>
           </div>
         </>
       )}

@@ -45,7 +45,7 @@ export function Files({ workspaceId, now, before, version }: { workspaceId: stri
   );
   return (
     <Card className="flex flex-col gap-3">
-      <h3 className="font-display text-[17px] font-medium leading-tight">Files to be published</h3>
+      <h3 className="font-display text-[17px] font-semibold leading-tight">Files to be published</h3>
       {before && version !== null && !added.length && !removed.length && <p className="text-sm text-[var(--text-muted)]">Same files as version {version}.</p>}
       {now.length ? grid(now, (f) => (before && !had.has(f.id) ? "new" : null)) : <p className="text-sm">This version has no files.</p>}
       {removed.length > 0 && (
@@ -76,8 +76,8 @@ export function Design({ workspaceId, brandId, design, version, baselineVersion 
   const compare = !!before && !!now && changes.length > 0;
   return (
     <Card className="flex flex-col gap-3">
-      <h3 className="font-display text-[17px] font-medium leading-tight">Design</h3>
-      {compare ? <ul className="list-disc pl-5 text-sm leading-relaxed marker:text-[var(--accent)]">{changes.map((c, i) => <li key={i} className="break-words">{c}</li>)}</ul>
+      <h3 className="font-display text-[17px] font-semibold leading-tight">Design</h3>
+      {compare ? <ul className="list-disc pl-5 text-sm leading-relaxed marker:text-[var(--text-subtle)]">{changes.map((c, i) => <li key={i} className="break-words">{c}</li>)}</ul>
         : before && now ? <p className="text-sm text-[var(--text-muted)]">The design is the same as in version {baselineVersion}.</p>
         : before ? <p className="text-sm">The design was removed after version {baselineVersion}.</p>
         : baselineVersion !== null ? <p className="text-sm">This design is new since version {baselineVersion}.</p> : null}

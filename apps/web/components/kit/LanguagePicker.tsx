@@ -13,8 +13,8 @@ export function LanguagePicker({ value, onChange, disabled }: { value: Value; on
       <div className="flex flex-wrap gap-2">
         {codes.map((code) => (
           <label key={code}
-            className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-full bg-[var(--surface)] px-3.5 text-sm text-[var(--text)] shadow-[inset_0_0_0_1px_var(--border-strong)] transition-[background-color,box-shadow] duration-[var(--dur)] hover:bg-[var(--surface-2)] has-[:checked]:bg-[var(--accent-soft)] has-[:checked]:shadow-[inset_0_0_0_1.5px_var(--accent)] has-[:disabled]:cursor-not-allowed">
-            <input type="checkbox" className="h-4 w-4 accent-[var(--accent)]" disabled={disabled} checked={value.supported.includes(code)} onChange={(e) => {
+            className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-full bg-[var(--surface)] px-3.5 text-sm text-[var(--text)] shadow-[inset_0_0_0_1px_var(--border-strong)] transition-[background-color,box-shadow] duration-[var(--dur)] hover:bg-[var(--surface-2)] has-[:checked]:font-medium has-[:checked]:shadow-[var(--panel-sm)] has-[:disabled]:cursor-not-allowed">
+            <input type="checkbox" className="h-4 w-4 accent-[var(--ink)]" disabled={disabled} checked={value.supported.includes(code)} onChange={(e) => {
               const supported = e.target.checked ? [...new Set([...value.supported, code])] : value.supported.filter((x) => x !== code);
               if (!supported.length) return;
               onChange({ primary: supported.includes(value.primary) ? value.primary : supported[0]!, supported });

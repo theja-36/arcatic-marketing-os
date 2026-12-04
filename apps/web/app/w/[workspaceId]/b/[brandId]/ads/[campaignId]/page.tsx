@@ -105,8 +105,8 @@ export default function CampaignPage() {
 
   return (
     <div>
-      <Link href={`/w/${workspaceId}/b/${brandId}/ads`} className="mb-3 inline-flex min-h-8 items-center gap-1.5 rounded-[8px] text-[13px] font-medium text-[var(--text-muted)] transition-colors duration-[var(--dur)] hover:text-[var(--text)]"><ArrowLeft size={15} aria-hidden />Ads</Link>
-      <PageHeader eyebrow={c.platform === "google" ? "Google Search campaign" : "Meta campaign"} title={c.name}
+      <Link href={`/w/${workspaceId}/b/${brandId}/ads`} className="-my-1 mb-2 inline-flex min-h-10 items-center gap-1.5 rounded-[8px] text-[13px] font-medium text-[var(--text-muted)] transition-colors duration-[var(--dur)] hover:text-[var(--text)]"><ArrowLeft size={15} aria-hidden />Ads</Link>
+      <PageHeader title={c.name}
         description={<span className="flex flex-wrap items-center gap-2 text-[13px]">
           <Badge tone={statusTone(c.status)}>{c.status}</Badge>
           <Badge>{c.platform === "google" ? "Google Search" : "Meta"}</Badge>
@@ -116,8 +116,8 @@ export default function CampaignPage() {
 
       <div className="flex flex-col gap-5">
         <ProviderNotice workspaceId={workspaceId} need="ai" what="Drafting the brief, audience and copy" />
-        {c.last_error && <p role="alert" className="rounded-[12px] bg-[color-mix(in_srgb,var(--danger)_10%,var(--surface))] px-3.5 py-2.5 text-sm text-[var(--danger)]">{c.last_error}</p>}
-        {msg && <p className={cn("rounded-[12px] px-3.5 py-2.5 text-sm", msg.err ? "bg-[color-mix(in_srgb,var(--danger)_10%,var(--surface))] text-[var(--danger)]" : "bg-[color-mix(in_srgb,var(--success)_10%,var(--surface))] text-[var(--success)]")} role="status">{msg.text}</p>}
+        {c.last_error && <p role="alert" className="flex items-start gap-2 text-sm text-[var(--danger)]"><CircleX size={16} aria-hidden className="mt-0.5 shrink-0" />{c.last_error}</p>}
+        {msg && <p className={cn("text-sm", msg.err ? "text-[var(--danger)]" : "text-[var(--success)]")} role="status">{msg.text}</p>}
         {job && <JobProgress workspaceId={workspaceId} jobId={job} label="Drafting brief, audience and copy" onDone={() => { setJob(undefined); void reload(); }} />}
 
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
@@ -126,7 +126,7 @@ export default function CampaignPage() {
               <CardHeader title="Brief" action={editable && <Button variant="soft" size="sm" onClick={() => void aiDraft()} disabled={dirty}><Sparkles size={14} aria-hidden />Draft with AI · 3 credits</Button>} />
               <div className="flex flex-col gap-3.5 text-sm">
                 {draft.brief.summary && (
-                  <div className="rounded-[12px] bg-[var(--accent-soft)] px-4 py-3 leading-relaxed">
+                  <div className="border-l-2 border-[var(--ink)] pl-3 leading-relaxed">
                     {draft.brief.summary}
                     {draft.brief.angles?.length ? <p className="mt-1.5 text-[13px] text-[var(--text-muted)]">Angles: {draft.brief.angles.join(" · ")}</p> : null}
                   </div>
@@ -156,18 +156,18 @@ export default function CampaignPage() {
                 {(draft.audience.locations.length > 0 || (c.platform === "meta" && draft.audience.interests.length > 0)) && (
                   <div className="flex flex-wrap gap-1.5">
                     {draft.audience.locations.map((l) => <span key={l.key} className={cn(chip, "bg-[var(--surface-2)]", !editable && "pr-2.5")}>{l.name}{editable && <button type="button" className="grid h-6 w-6 place-items-center rounded-[6px] text-[var(--text-subtle)] hover:bg-[var(--surface-3)] hover:text-[var(--text)]" aria-label={`Remove ${l.name}`} onClick={() => setAud({ locations: draft.audience.locations.filter((x) => x.key !== l.key) })}><X size={13} /></button>}</span>)}
-                    {c.platform === "meta" && draft.audience.interests.map((i) => <span key={i.id} className={cn(chip, "bg-[color-mix(in_srgb,var(--success)_12%,transparent)] text-[var(--success)]", !editable && "pr-2.5")}>{i.name}{editable && <button type="button" className="grid h-6 w-6 place-items-center rounded-[6px] hover:bg-[color-mix(in_srgb,var(--success)_18%,transparent)]" aria-label={`Remove ${i.name}`} onClick={() => setAud({ interests: draft.audience.interests.filter((x) => x.id !== i.id) })}><X size={13} /></button>}</span>)}
+                    {c.platform === "meta" && draft.audience.interests.map((i) => <span key={i.id} className={cn(chip, "shadow-[inset_0_0_0_1px_var(--border-strong)]", !editable && "pr-2.5")}>{i.name}{editable && <button type="button" className="grid h-6 w-6 place-items-center rounded-[6px] text-[var(--text-subtle)] hover:bg-[var(--surface-2)] hover:text-[var(--text)]" aria-label={`Remove ${i.name}`} onClick={() => setAud({ interests: draft.audience.interests.filter((x) => x.id !== i.id) })}><X size={13} /></button>}</span>)}
                   </div>
                 )}
                 {editable && (
-                  <div className="flex flex-col gap-2 rounded-[12px] bg-[var(--bg)] p-3">
+                  <div className="flex flex-col gap-2 rounded-[12px] p-3 shadow-[inset_0_0_0_1px_var(--border)]">
                     <div className="flex flex-wrap gap-2">
                       {c.platform === "meta" && <select className="field h-10 w-auto" value={search.kind} onChange={(e) => setSearch({ kind: e.target.value as "geo" | "interest", q: "", results: [] })} aria-label="Search for"><option value="geo">Locations</option><option value="interest">Interests</option></select>}
                       <Input className="min-w-0 flex-1" value={search.q} onChange={(e) => setSearch({ ...search, q: e.target.value })} placeholder={search.kind === "geo" ? "Search a city, state or country" : "Search interests"} aria-label="Search" onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void runSearch(); } }} />
                       <Button variant="secondary" onClick={() => void runSearch()}>Search</Button>
                     </div>
                     {search.results.length > 0 && <div className="flex flex-wrap gap-1.5">{search.results.slice(0, 12).map((r) => (
-                      <button type="button" key={String(r.key ?? r.id)} className="inline-flex h-7 items-center gap-1 rounded-[8px] bg-[var(--surface)] px-2.5 text-[13px] shadow-[inset_0_0_0_1px_var(--border)] transition-[box-shadow,color] duration-[var(--dur)] hover:text-[var(--accent-ink)] hover:shadow-[inset_0_0_0_1px_var(--accent)]" onClick={() => {
+                      <button type="button" key={String(r.key ?? r.id)} className="inline-flex min-h-10 items-center gap-1 rounded-full bg-[var(--surface)] px-3 text-[13px] shadow-[inset_0_0_0_1px_var(--border-strong)] transition-[box-shadow,color] duration-[var(--dur)] hover:shadow-[var(--panel-sm)]" onClick={() => {
                         if (search.kind === "interest") setAud({ interests: [...draft.audience.interests.filter((x) => x.id !== String(r.id)), { id: String(r.id), name: String(r.name) }] });
                         else setAud({ locations: [...draft.audience.locations.filter((x) => x.key !== String(r.key)), { key: String(r.key), name: String(r.name), type: (c.platform === "google" ? "geo_target" : (r.type as "country" | "region" | "city")) }] });
                       }}><Plus size={12} aria-hidden />{String(r.name)}{r.type ? <span className="text-[var(--text-subtle)]"> ({String(r.type)})</span> : ""}</button>
@@ -188,7 +188,7 @@ export default function CampaignPage() {
                       <select className="field h-10 w-auto" disabled={!editable || special} value={draft.audience.genders.join(",")} onChange={(e) => setAud({ genders: e.target.value ? [e.target.value as "male" | "female"] : [] })} aria-label="Gender"><option value="">All genders</option><option value="female">Women</option><option value="male">Men</option></select>
                     </div>
                     <fieldset className="flex flex-wrap gap-2 text-[13px]"><legend className="sr-only">Special ad categories</legend>
-                      {META_SPECIAL_CATEGORIES.map((k) => <label key={k} className="inline-flex min-h-8 items-center gap-2 rounded-[8px] bg-[var(--surface-2)] px-2.5 capitalize"><input type="checkbox" disabled={!editable} checked={draft.special_ad_categories.includes(k)} onChange={(e) => setDraft({ ...draft, special_ad_categories: e.target.checked ? [...draft.special_ad_categories, k] : draft.special_ad_categories.filter((x) => x !== k), ...(e.target.checked && { audience: { ...draft.audience, ageMin: 18, ageMax: 65, genders: [] } }) })} />{k.toLowerCase().replace(/_/g, " ")}</label>)}
+                      {META_SPECIAL_CATEGORIES.map((k) => <label key={k} className="inline-flex min-h-10 items-center gap-2 rounded-full px-3 capitalize shadow-[inset_0_0_0_1px_var(--border-strong)] has-[:checked]:shadow-[var(--panel-sm)]"><input type="checkbox" disabled={!editable} checked={draft.special_ad_categories.includes(k)} onChange={(e) => setDraft({ ...draft, special_ad_categories: e.target.checked ? [...draft.special_ad_categories, k] : draft.special_ad_categories.filter((x) => x !== k), ...(e.target.checked && { audience: { ...draft.audience, ageMin: 18, ageMax: 65, genders: [] } }) })} />{k.toLowerCase().replace(/_/g, " ")}</label>)}
                     </fieldset>
                   </div>
                 )}
@@ -223,7 +223,7 @@ export default function CampaignPage() {
                       {m.mediaAssetId && <Badge tone="success">image chosen</Badge>}
                     </div>
                     {m.alternatives && editable && (
-                      <details className="rounded-[12px] bg-[var(--bg)] px-3 py-2 text-[13px]"><summary className="cursor-pointer select-none py-1 font-medium text-[var(--text-muted)] hover:text-[var(--text)]">AI alternatives</summary>
+                      <details className="rounded-[12px] px-3 py-2 text-[13px] shadow-[inset_0_0_0_1px_var(--border)]"><summary className="cursor-pointer select-none py-1 font-medium text-[var(--text-muted)] hover:text-[var(--text)]">AI alternatives</summary>
                         {m.alternatives.primaryTexts.map((t) => <button type="button" key={t} className="mt-1.5 block text-left hover:text-[var(--accent-ink)] hover:underline" onClick={() => setCreative({ primaryText: t })}>{t}</button>)}
                         {m.alternatives.headlines.map((t) => <button type="button" key={t} className="mt-1.5 block text-left font-medium hover:text-[var(--accent-ink)] hover:underline" onClick={() => setCreative({ headline: t })}>{t}</button>)}
                       </details>
@@ -249,13 +249,13 @@ export default function CampaignPage() {
               )}
             </Card>
 
-            <Card>
+            <Card panel>
               <CardHeader title="Actions" />
               <div className="flex flex-col gap-2.5 text-sm">
-                {!c.policy?.manage_enabled && <p className="rounded-[10px] bg-[color-mix(in_srgb,var(--warning)_10%,var(--surface))] px-3 py-2 text-[13px] text-[var(--warning)]">Campaign management is off for this ad account. An owner can switch it on in Settings → Ad accounts.</p>}
-                {open && <div className="rounded-[12px] bg-[var(--bg)] p-3 text-[13px]"><Badge tone="warning">{open.action.replace("_", " ")} · {open.status}</Badge><p className="mt-1.5 leading-relaxed text-[var(--text-muted)]">{open.summary}</p></div>}
+                {!c.policy?.manage_enabled && <p className="text-[13px] text-[var(--warning)]">Campaign management is off for this ad account; an owner can turn it on in Settings → Ad accounts.</p>}
+                {open && <div className="rounded-[12px] p-3 text-[13px] shadow-[inset_0_0_0_1px_var(--border)]"><Badge tone="warning">{open.action.replace("_", " ")} · {open.status}</Badge><p className="mt-1.5 leading-relaxed text-[var(--text-muted)]">{open.summary}</p></div>}
                 {canManage && !open && c.allowedActions.map((a) => a === "budget_change" ? (
-                  <div key={a} className="flex flex-wrap items-center gap-2 rounded-[12px] bg-[var(--bg)] p-2">
+                  <div key={a} className="flex flex-wrap items-center gap-2">
                     <span className="relative block w-28"><span aria-hidden className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-subtle)]">₹</span><Input className="pl-7" type="number" min={1} placeholder="/day" value={newBudget} onChange={(e) => setNewBudget(e.target.value)} aria-label="New daily budget" /></span>
                     <Button variant="secondary" className="flex-1" disabled={!newBudget} onClick={() => void request("budget_change", { dailyBudgetMinor: Math.round(Number(newBudget) * 100) })}>{LABEL[a]}</Button>
                   </div>
@@ -285,11 +285,11 @@ export default function CampaignPage() {
 
             <Card>
               <CardHeader title="Results" description="Last 30 days" />
-              {!t ? <p className="rounded-[12px] bg-[var(--bg)] px-4 py-4 text-[13px] leading-relaxed text-[var(--text-muted)]">{report.data?.note ?? "No data yet. Numbers arrive with the next ads sync (every 2 hours)."}</p> : (
+              {!t ? <p className="text-[13px] leading-relaxed text-[var(--text-muted)]">{report.data?.note ?? "No data yet. Numbers arrive with the next ads sync (every 2 hours)."}</p> : (
                 <div className="flex flex-col gap-4">
                   <dl className="grid grid-cols-2 gap-x-4 gap-y-3">
                     {([["Spend", money(t.spendMinor, c.currency)], ["Clicks", t.clicks.toLocaleString("en-IN")], ["CTR", t.ctr == null ? "—" : `${(t.ctr * 100).toFixed(2)}%`], ["CPC", money(t.cpcMinor, c.currency)], ["Conversions", String(t.conversions)], ["Cost / conv.", money(t.cpaMinor, c.currency)]] as const).map(([k, v]) => (
-                      <div key={k}><dt className="text-xs text-[var(--text-subtle)]">{k}</dt><dd className="tabular font-display text-lg font-medium leading-tight">{v}</dd></div>
+                      <div key={k}><dt className="text-xs text-[var(--text-subtle)]">{k}</dt><dd className="tabular font-display text-lg font-semibold leading-tight">{v}</dd></div>
                     ))}
                   </dl>
                   <LineChart label="Spend per day" points={report.data!.series.map((s) => ({ date: s.date, value: s.spendMinor / 100 }))} format={(n) => `₹${n.toLocaleString("en-IN")}`} height={130} />

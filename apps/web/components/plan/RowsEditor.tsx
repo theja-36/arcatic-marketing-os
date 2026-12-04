@@ -33,9 +33,9 @@ export function RowsEditor<T extends Record<string, unknown>>({ rows, columns, o
                       const on = ((v as string[]) ?? []).includes(o);
                       return (
                         <label key={o} className={cn("inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full px-3 transition-colors duration-[var(--dur)] has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-[var(--ring)]",
-                          on ? "bg-[var(--accent-soft)] text-[var(--accent-ink)] shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--accent)_40%,transparent)]" : "bg-[var(--surface)] text-[var(--text-muted)] shadow-[inset_0_0_0_1px_var(--border-strong)] hover:text-[var(--text)]",
+                          on ? "bg-[var(--surface)] font-medium text-[var(--text)] shadow-[inset_0_0_0_1.5px_var(--ink)]" : "bg-[var(--surface)] text-[var(--text-muted)] shadow-[inset_0_0_0_1px_var(--border-strong)] hover:text-[var(--text)]",
                           readOnly && "cursor-default opacity-70")}>
-                          <input type="checkbox" className="h-3.5 w-3.5" disabled={readOnly} checked={on}
+                          <input type="checkbox" className="h-3.5 w-3.5 accent-[var(--ink)]" disabled={readOnly} checked={on}
                             onChange={(e) => set(i, col.key, e.target.checked ? [...((v as string[]) ?? []), o] : ((v as string[]) ?? []).filter((x) => x !== o))} />{o.replace(/_/g, " ")}
                         </label>
                       );

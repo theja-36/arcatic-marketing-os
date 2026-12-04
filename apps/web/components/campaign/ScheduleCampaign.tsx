@@ -25,10 +25,9 @@ export function ScheduleCampaign({ workspaceId, brandId, topics, items, reviewWi
   return (
     <Card className="min-w-0">
       <div className="flex flex-wrap items-start gap-3">
-        <span aria-hidden className="grid h-10 w-10 shrink-0 place-items-center rounded-[12px] bg-[var(--accent-soft)] text-[var(--accent-ink)]"><CalendarClock size={19} /></span>
         <div className="min-w-0 flex-1">
-          <h2 className="font-display text-[17px] font-medium leading-tight">Schedule this campaign</h2>
-          <p className="mt-1 text-[13px] text-[var(--text-muted)]">Puts each approved draft on its planned day, at one time of your choice. You see the full list first.</p>
+          <h2 className="font-display text-[17px] font-semibold leading-tight">Schedule this campaign</h2>
+          <p className="mt-1 text-[13px] text-[var(--text-muted)]">Each approved draft goes on its planned day at one time you choose. You see the list first.</p>
         </div>
         <Button variant={open ? "ghost" : "secondary"} onClick={() => setOpen((x) => !x)} aria-expanded={open}>{open ? "Close" : "Choose what to schedule"}</Button>
       </div>
@@ -97,11 +96,11 @@ function Plan({ workspaceId, brandId, topics, items, reviewWindowHours, onSchedu
         ))}
       </div>
       {options.data && options.data.mode !== "live" && <p className="rounded-[10px] bg-[color-mix(in_srgb,var(--warning)_12%,transparent)] px-3 py-2 text-sm text-[var(--warning)]">Dry run: scheduled posts are rehearsed, nothing is sent to any network.</p>}
-      <ul className="flex flex-col gap-1.5">
+      <ul className="flex flex-col divide-y divide-[var(--border)] border-y border-[var(--border)]">
         {rows.map((r) => {
           const res = done[r.topicId];
           return (
-            <li key={r.topicId} className="flex gap-3 rounded-[12px] bg-[var(--bg)] px-3.5 py-3 text-sm">
+            <li key={r.topicId} className="flex gap-3 py-3 text-sm">
               <span aria-hidden className="mt-1.5 h-2 w-2 shrink-0 rounded-full" style={{ background: channelDot(r.channel) }} />
               <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                 <span className="min-w-0 break-words font-medium">{r.title}</span>
@@ -109,17 +108,17 @@ function Plan({ workspaceId, brandId, topics, items, reviewWindowHours, onSchedu
                 {res
                   ? <span className={cn("mt-1 inline-flex items-start gap-1.5 text-[13px]", res.ok ? "text-[var(--success)]" : "text-[var(--danger)]")}>{res.ok ? <Check size={14} aria-hidden className="mt-0.5 shrink-0" /> : <CircleAlert size={14} aria-hidden className="mt-0.5 shrink-0" />}{res.text}</span>
                   : r.send
-                    ? <span className="mt-1 inline-flex items-start gap-1.5 text-[13px] text-[var(--text)]"><Clock size={14} aria-hidden className="mt-0.5 shrink-0 text-[var(--accent-ink)]" /><span>Will go out {when(r.send.publishAt)} to {usable.find((a) => a.id === r.send!.accountId)?.display_name ?? "the account"}{r.send.approveBy ? ` — only if approved first; approve by ${when(r.send.approveBy)}` : ""}.</span></span>
+                    ? <span className="mt-1 inline-flex items-start gap-1.5 text-[13px] text-[var(--text)]"><Clock size={14} aria-hidden className="mt-0.5 shrink-0 text-[var(--text-subtle)]" /><span>Will go out {when(r.send.publishAt)} to {usable.find((a) => a.id === r.send!.accountId)?.display_name ?? "the account"}{r.send.approveBy ? ` — only if approved first; approve by ${when(r.send.approveBy)}` : ""}.</span></span>
                     : <span className="mt-1 text-[13px] text-[var(--text-muted)]">Not scheduling: {r.skipped}</span>}
               </div>
             </li>
           );
         })}
-        {!rows.length && <li className="rounded-[12px] bg-[var(--bg)] px-3.5 py-3 text-sm text-[var(--text-muted)]">This campaign has no topics yet.</li>}
+        {!rows.length && <li className="py-3 text-sm text-[var(--text-muted)]">This campaign has no topics yet.</li>}
       </ul>
       <div className="flex flex-wrap items-center gap-3">
         <Button disabled={busy || !ready.length} onClick={go}><CalendarClock size={16} aria-hidden />{busy ? "Scheduling…" : `Schedule ${ready.length} post${ready.length === 1 ? "" : "s"}`}</Button>
-        <Link href={`/w/${workspaceId}/b/${brandId}/calendar`} className="group inline-flex items-center gap-1 text-sm font-medium text-[var(--accent-ink)] hover:underline">Open calendar<ArrowRight size={14} aria-hidden className="transition-transform duration-[var(--dur)] group-hover:translate-x-0.5" /></Link>
+        <Link href={`/w/${workspaceId}/b/${brandId}/calendar`} className="group inline-flex min-h-10 items-center gap-1 text-sm font-medium text-[var(--text)] hover:underline">Open calendar<ArrowRight size={14} aria-hidden className="transition-transform duration-[var(--dur)] group-hover:translate-x-0.5" /></Link>
       </div>
     </div>
   );

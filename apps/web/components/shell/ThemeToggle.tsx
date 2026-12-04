@@ -28,7 +28,7 @@ export function ThemeToggle() {
   const Icon = pref === "light" ? Sun : pref === "dark" ? Moon : SunMoon;
   return (
     <button type="button" onClick={() => set(ORDER[(ORDER.indexOf(pref) + 1) % ORDER.length]!)} aria-label={`Theme: ${pref}. Click to change.`} title={`Theme: ${pref}`}
-      className="inline-flex h-9 w-9 items-center justify-center rounded-[var(--radius-sm)] text-[var(--text-muted)] transition-colors duration-[var(--dur)] hover:bg-[var(--surface-2)] hover:text-[var(--text)]">
+      className="inline-flex h-10 w-10 items-center justify-center rounded-[var(--radius-sm)] text-[var(--text-muted)] transition-colors duration-[var(--dur)] hover:bg-[var(--surface-2)] hover:text-[var(--text)]">
       <Icon size={18} aria-hidden />
     </button>
   );

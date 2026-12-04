@@ -18,7 +18,7 @@ const STEP_INTRO = [
 ];
 const SOCIAL = CHANNELS.filter((c) => c !== "website");
 const chip = (on: boolean) => cn("inline-flex h-9 items-center gap-2 rounded-full px-3.5 text-sm font-medium transition-[background-color,color,box-shadow] duration-[var(--dur)]",
-  on ? "bg-[var(--accent-soft)] text-[var(--accent-ink)] shadow-[inset_0_0_0_1.5px_var(--accent)]" : "bg-[var(--surface)] text-[var(--text-muted)] shadow-[inset_0_0_0_1px_var(--border-strong)] hover:bg-[var(--surface-2)] hover:text-[var(--text)]");
+  on ? "bg-[var(--surface)] text-[var(--text)] shadow-[var(--panel-sm)]" : "bg-[var(--surface)] text-[var(--text-muted)] shadow-[inset_0_0_0_1px_var(--border-strong)] hover:bg-[var(--surface-2)] hover:text-[var(--text)]");
 const day = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" });
 
 type Kit = { kit: { audiences?: AnyFact[]; offers?: AnyFact[] } };
@@ -133,7 +133,7 @@ export default function NewCampaign() {
   if (waiting) {
     return (
       <div className="mx-auto w-full max-w-5xl">
-        <PageHeader eyebrow="Campaigns" title="New campaign" description="Four short steps. No AI or credits needed." />
+        <PageHeader title="New campaign" description="Four short steps. No AI or credits needed." />
         <div className="grid gap-5 lg:grid-cols-12" aria-busy="true">
           <div className="flex flex-col gap-4 lg:col-span-8"><Skeleton className="h-12 rounded-[12px]" /><Skeleton className="h-80 rounded-[16px]" /></div>
           <Skeleton className="h-56 rounded-[16px] lg:col-span-4" />
@@ -146,7 +146,7 @@ export default function NewCampaign() {
 
   return (
     <div className="mx-auto w-full max-w-5xl">
-      <PageHeader eyebrow="Campaigns" title="New campaign" description={brief ? `Filled in from “${strategy.data!.title}”. Change anything.` : "Four short steps. No AI or credits needed."} />
+      <PageHeader title="New campaign" description={brief ? `Filled in from “${strategy.data!.title}”. Change anything.` : "Four short steps. No AI or credits needed."} />
       <div className="grid gap-5 lg:grid-cols-12">
         <div className="flex min-w-0 flex-col gap-4 lg:col-span-8">
           {defaults && (
@@ -154,7 +154,7 @@ export default function NewCampaign() {
               <Info size={16} aria-hidden className="mt-0.5 shrink-0 text-[var(--text-subtle)]" />
               <span>
                 {strategyId ? "Review window and drafting settings come" : "Channels, formats, length, review window and drafting settings start"} from this brand&apos;s defaults.{" "}
-                <button type="button" className="font-medium text-[var(--accent-ink)] hover:underline" onClick={forget}>Forget these defaults</button>
+                <button type="button" className="-my-2.5 min-h-10 font-medium text-[var(--text)] underline decoration-[var(--border-strong)] underline-offset-2 hover:decoration-[var(--ink)]" onClick={forget}>Forget these defaults</button>
               </span>
             </p>
           )}
@@ -168,10 +168,10 @@ export default function NewCampaign() {
                 <li key={s} className="min-w-0">
                   <button type="button" disabled={i > step} onClick={() => setStep(i)} aria-current={cur ? "step" : undefined}
                     className="group flex w-full flex-col items-start gap-2 rounded-[10px] text-left disabled:cursor-default">
-                    <span aria-hidden className={cn("h-1 w-full rounded-full transition-colors duration-300", i <= step ? "bg-[var(--accent)]" : "bg-[var(--surface-3)]")} />
+                    <span aria-hidden className={cn("h-1 w-full rounded-full transition-colors duration-300", cur ? "bg-[var(--accent)]" : done ? "bg-[var(--ink)]" : "bg-[var(--surface-3)]")} />
                     <span className="flex min-w-0 items-center gap-2">
                       <span aria-hidden className={cn("tabular grid h-6 w-6 shrink-0 place-items-center rounded-full text-xs font-medium transition-colors duration-300",
-                        done ? "bg-[var(--accent)] text-[var(--accent-fg)]" : cur ? "bg-[var(--accent-soft)] text-[var(--accent-ink)] shadow-[inset_0_0_0_1.5px_var(--accent)]" : "bg-[var(--surface-2)] text-[var(--text-subtle)]")}>
+                        done ? "bg-[var(--ink)] text-[var(--bg)]" : cur ? "bg-[var(--accent)] text-[var(--accent-fg)] shadow-[inset_0_0_0_1.5px_var(--ink)]" : "bg-[var(--surface-2)] text-[var(--text-subtle)]")}>
                         {done ? <Check size={13} strokeWidth={2.5} /> : i + 1}
                       </span>
                       <span className={cn("truncate text-[13px]", cur ? "font-medium text-[var(--text)]" : done ? "text-[var(--text-muted)] group-hover:text-[var(--text)]" : "text-[var(--text-subtle)]")}>
@@ -184,10 +184,10 @@ export default function NewCampaign() {
             })}
           </ol>
 
-          <Card className="flex flex-col gap-5">
+          <Card panel className="flex flex-col gap-5">
             <div key={step} className="pop">
               <p className="text-[13px] text-[var(--text-subtle)]">Step {step + 1} of {STEPS.length}</p>
-              <h2 className="font-display mt-0.5 text-[22px] font-medium leading-tight">{STEPS[step]}</h2>
+              <h2 className="font-display mt-0.5 text-[22px] font-semibold leading-tight">{STEPS[step]}</h2>
               <p className="mt-1 text-[15px] text-[var(--text-muted)]">{STEP_INTRO[step]}</p>
             </div>
 
@@ -248,7 +248,7 @@ export default function NewCampaign() {
                         onClick={() => setTypes((x) => (x.includes(t) ? x.filter((y) => y !== t) : [...x, t]))}>{types.includes(t) && <Check size={14} aria-hidden />}{t.replace("_", " ")}</button>
                     ))}
                   </div>
-                  <span className="text-[13px] text-[var(--text-subtle)]">Each channel takes turns through the chosen formats it can carry. Email and blog use their own.</span>
+                  <span className="text-[13px] text-[var(--text-subtle)]">Channels rotate through the formats they can carry; email and blog use their own.</span>
                 </div>
               </div>
             )}
@@ -256,13 +256,13 @@ export default function NewCampaign() {
               <div className="flex flex-col gap-4">
                 <p className="text-sm">
                   <span className="font-medium">{kept.length} post{kept.length === 1 ? "" : "s"}</span> from {day(f.startsOn)} to {day(f.endsOn)}.
-                  <span className="text-[var(--text-muted)]"> Name the ones you already know; the rest stay as ideas to decide. Nothing is written or published.</span>
+                  <span className="text-[var(--text-muted)]"> Name the ones you know; the rest stay as ideas. Nothing is written or published.</span>
                 </p>
                 {slots.length >= MAX_WIZARD_TOPICS && <p className="rounded-[10px] bg-[color-mix(in_srgb,var(--warning)_12%,transparent)] px-3 py-2 text-sm text-[var(--warning)]">Only the first {MAX_WIZARD_TOPICS} posting slots are included.</p>}
                 {slots.length === 0 && <p className="rounded-[10px] bg-[color-mix(in_srgb,var(--warning)_12%,transparent)] px-3 py-2 text-sm text-[var(--warning)]">No posting days fall between those dates. Make the campaign longer or post more often.</p>}
-                <ul className="flex flex-col gap-2">
+                <ul className="flex flex-col divide-y divide-[var(--border)] border-y border-[var(--border)]">
                   {kept.map((s) => (
-                    <li key={s.slotKey} className="flex flex-col gap-2 rounded-[12px] bg-[var(--bg)] p-3">
+                    <li key={s.slotKey} className="flex flex-col gap-2 py-3">
                       <div className="flex items-center justify-between gap-2 text-[13px] text-[var(--text-muted)]">
                         <span className="inline-flex min-w-0 items-center gap-2">
                           <span aria-hidden className="h-2 w-2 shrink-0 rounded-full" style={{ background: channelDot(s.channel) }} />
@@ -274,7 +274,7 @@ export default function NewCampaign() {
                     </li>
                   ))}
                 </ul>
-                {removed.size > 0 && <button type="button" className="inline-flex items-center gap-1.5 self-start text-sm font-medium text-[var(--accent-ink)] hover:underline" onClick={() => setRemoved(new Set())}><RotateCcw size={14} aria-hidden />Bring back removed posts</button>}
+                {removed.size > 0 && <button type="button" className="inline-flex min-h-10 items-center gap-1.5 self-start text-sm font-medium text-[var(--text)] hover:underline" onClick={() => setRemoved(new Set())}><RotateCcw size={14} aria-hidden />Bring back removed posts</button>}
               </div>
             )}
             {err && <p role="alert" className="rounded-[10px] bg-[color-mix(in_srgb,var(--danger)_10%,transparent)] px-3 py-2 text-sm text-[var(--danger)]">{err}</p>}
@@ -291,7 +291,7 @@ export default function NewCampaign() {
         {/* a running summary, so each step shows where the campaign is heading */}
         <aside className="lg:col-span-4">
           <Card className="flex flex-col gap-4 lg:sticky lg:top-6">
-            <h2 className="font-display text-[17px] font-medium leading-tight">So far</h2>
+            <h2 className="font-display text-[17px] font-semibold leading-tight">So far</h2>
             <dl className="flex flex-col gap-3 text-sm">
               <div><dt className="text-[13px] text-[var(--text-subtle)]">Name</dt><dd className={cn("break-words", !f.name.trim() && "text-[var(--text-subtle)]")}>{f.name.trim() || "Not named yet"}</dd></div>
               <div><dt className="text-[13px] text-[var(--text-subtle)]">Runs</dt><dd className="tabular">{datesOk ? <>{day(f.startsOn)} – {day(f.endsOn)} <span className="text-[var(--text-muted)]">· about {weeks} week{weeks === 1 ? "" : "s"}</span></> : <span className="text-[var(--text-subtle)]">Check the dates</span>}</dd></div>
@@ -303,7 +303,7 @@ export default function NewCampaign() {
               <div><dt className="text-[13px] text-[var(--text-subtle)]">Formats</dt><dd className={cn(!types.length && "text-[var(--text-subtle)]")}>{types.length ? types.map((t) => t.replace("_", " ")).join(", ") : "None chosen"}</dd></div>
             </dl>
             <div className="flex items-baseline gap-2 border-t border-[var(--border)] pt-3">
-              <span className="tabular font-display text-[30px] font-medium leading-none text-[var(--accent-ink)]">{kept.length}</span>
+              <span className="tabular font-display text-[30px] font-semibold leading-none text-[var(--accent-ink)]">{kept.length}</span>
               <span className="text-[13px] text-[var(--text-muted)]">posting day{kept.length === 1 ? "" : "s"} planned</span>
             </div>
           </Card>

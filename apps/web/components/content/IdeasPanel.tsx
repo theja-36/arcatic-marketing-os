@@ -27,15 +27,15 @@ export function IdeasPanel({ workspaceId, brandId, contentId, doc }: { workspace
   return (
     <Card className="flex flex-col gap-3">
       <div>
-        <h3 className="font-display text-[17px] font-medium leading-tight">Turn ideas into drafts</h3>
+        <h3 className="font-display text-[17px] font-semibold leading-tight">Turn ideas into drafts</h3>
         <p className="mt-1 text-[13px] text-[var(--text-muted)]">Tick up to 10 and each one gets its own draft.</p>
       </div>
-      <ul className="flex flex-col gap-1.5">
+      <ul className="-mx-2.5 flex flex-col gap-0.5">
         {ideas.map((x) => {
           const on = sel.includes(x.index);
           return (
             <li key={x.index}>
-              <label className={cn("flex cursor-pointer items-start gap-2.5 rounded-[10px] p-2.5 text-sm transition-colors duration-[var(--dur)]", on ? "bg-[var(--accent-soft)]" : "bg-[var(--bg)] hover:bg-[var(--surface-2)]")}>
+              <label className={cn("flex cursor-pointer items-start gap-2.5 rounded-[10px] p-2.5 text-sm transition-colors duration-[var(--dur)]", on ? "bg-[var(--surface-2)]" : "hover:bg-[var(--surface-2)]")}>
                 <input type="checkbox" className="mt-0.5 h-4 w-4 shrink-0 accent-[var(--accent)]" checked={on} disabled={!on && sel.length >= 10} onChange={(e) => setSel(e.target.checked ? [...sel, x.index] : sel.filter((i) => i !== x.index))} />
                 <span className="min-w-0 flex-1">
                   <span className="block font-medium leading-snug">{x.idea.title}</span>

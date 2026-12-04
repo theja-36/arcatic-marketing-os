@@ -48,7 +48,7 @@ export default function BillingPage() {
   }
   const redirect = (path: string, method = "POST") => run(async () => { const r = await api<{ url: string }>(`${base}${path}`, { method }); window.location.href = r.url; }, "Opening…");
 
-  const header = <PageHeader eyebrow="Settings" title="Billing & credits" art={<Spot name="hundi" />} description="Your plan, the credits in the wallet and where they went." />;
+  const header = <PageHeader title="Billing & credits" description="Your plan, your credits and where they went." />;
   if (b.error) return <div>{header}<p role="alert" className={noteClass(true, "max-w-2xl")}>{b.error}</p></div>;
   const d = b.data;
   const days = Array.from({ length: 30 }, (_, i) => new Date(Date.now() - (29 - i) * 86_400_000).toISOString().slice(0, 10));
@@ -64,8 +64,8 @@ export default function BillingPage() {
       tone: "primary",
       body: (
         <div className="flex flex-col gap-3">
-          <div className="rounded-[12px] bg-[var(--bg)] px-4 py-3">
-            <p className="font-display text-[17px] font-medium text-[var(--text)]">{p.name}</p>
+          <div className="rounded-[12px] bg-[var(--surface-2)] px-4 py-3">
+            <p className="font-display text-[17px] font-semibold text-[var(--text)]">{p.name}</p>
             <p className="text-sm"><span className="tabular font-medium text-[var(--text)]">{money(p.price_minor, p.currency)}</span> a month · <span className="tabular">{nf(p.monthly_credits)}</span> credits a month</p>
           </div>
           <p className="text-sm">{starting ? "Credits are added when the first payment goes through." : higher ? "Takes effect now: Lago charges the prorated difference." : "Takes effect at the end of this period, once you're within the smaller plan's limits."} Prices exclude taxes.</p>
@@ -103,10 +103,10 @@ export default function BillingPage() {
         {d && (
           <>
             <section className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-              <Card className="flex flex-col gap-4 lg:col-span-8">
+              <Card panel className="flex flex-col gap-4 lg:col-span-8">
                 <div>
                   <div className="flex flex-wrap items-center gap-2.5">
-                    <h2 className="font-display text-[22px] font-medium leading-tight">{d.plan.name} plan</h2>
+                    <h2 className="font-display text-[22px] font-semibold leading-tight">{d.plan.name} plan</h2>
                     <Badge tone={d.subscription.status === "active" ? "success" : d.subscription.status === "past_due" || d.subscription.status === "cancelled" ? "danger" : "warning"}>{STATUS[d.subscription.status] ?? d.subscription.status}</Badge>
                   </div>
                   <p className="mt-1.5 text-[15px] text-[var(--text-muted)]">
@@ -120,9 +120,9 @@ export default function BillingPage() {
                     const n = d.usage[k] ?? 0;
                     const full = max !== undefined && n >= max;
                     return (
-                      <li key={k} className="flex flex-col gap-1.5 rounded-[12px] bg-[var(--bg)] p-3">
+                      <li key={k} className="flex flex-col gap-1.5">
                         <span className="text-[13px] text-[var(--text-muted)]">{label}</span>
-                        <span className={cn("tabular font-display text-[17px] font-medium", full && "text-[var(--warning)]")}>{n} of {max ?? "unlimited"}</span>
+                        <span className={cn("tabular font-display text-[17px] font-semibold", full && "text-[var(--warning)]")}>{n} of {max ?? "unlimited"}</span>
                         {typeof max === "number" && max > 0 && <ProgressBar value={(n / max) * 100} tone={full ? "warning" : "accent"} label={`${label}: ${n} of ${max}`} />}
                       </li>
                     );
@@ -140,14 +140,14 @@ export default function BillingPage() {
               </Card>
               <Card className="flex flex-col gap-1.5 lg:col-span-4">
                 <span className="text-sm text-[var(--text-muted)]">Credits available</span>
-                <span className="tabular font-display text-[40px] font-medium leading-none tracking-[-0.02em] text-[var(--accent-ink)]">{nf(d.credits.available)}</span>
-                <span className="mt-1 text-[13px] text-[var(--text-muted)]">{d.credits.held ? `${d.credits.held} on hold for running jobs · ` : ""}balance {nf(d.credits.balance)}</span>
-                <span className="mt-auto rounded-[10px] bg-[var(--bg)] px-3 py-2 text-[13px] leading-relaxed text-[var(--text-muted)]">Each job holds its maximum cost and is charged only what it used; failed jobs cost nothing.</span>
+                <span className="tabular font-display text-[40px] font-semibold leading-none tracking-[-0.02em] text-[var(--accent-ink)]">{nf(d.credits.available)}</span>
+                <span className="tabular mt-1 text-[13px] text-[var(--text-muted)]">{d.credits.held ? `${d.credits.held} on hold for running jobs · ` : ""}balance {nf(d.credits.balance)}</span>
+                <span className="mt-auto border-t border-[var(--border)] pt-3 text-[13px] leading-relaxed text-[var(--text-muted)]">A job holds its maximum cost and is charged only what it used; failed jobs cost nothing.</span>
               </Card>
             </section>
 
             <section className="flex flex-col gap-3">
-              <h2 className="font-display text-[20px] font-medium">Plans</h2>
+              <h2 className="font-display text-[20px] font-semibold">Plans</h2>
               <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
                 {d.plans.filter((p) => p.price_minor).map((p, i) => {
                   const current = p.key === d.plan.key && d.subscription.status !== "trialing" && d.subscription.status !== "cancelled";
@@ -155,19 +155,19 @@ export default function BillingPage() {
                   const verb = d.subscription.status === "trialing" || d.subscription.status === "cancelled" ? `Choose ${p.name}` : higher ? `Upgrade to ${p.name}` : `Downgrade to ${p.name}`;
                   return (
                     <div key={p.key} style={{ "--i": Math.min(i, 5) } as React.CSSProperties}
-                      className={cn("rise flex flex-col gap-4 rounded-[16px] p-5 sm:p-6", current ? "bg-[var(--surface)] shadow-[inset_0_0_0_1.5px_var(--accent),var(--shadow-2)]" : "bg-[var(--surface)] shadow-[inset_0_0_0_1px_var(--border),var(--shadow-1)]")}>
+                      className={cn("rise flex flex-col gap-4 rounded-[var(--radius-lg)] bg-[var(--surface)] p-5 sm:p-6", current ? "shadow-[var(--panel-sm)]" : "shadow-[inset_0_0_0_1px_var(--border)]")}>
                       <div className="flex items-start justify-between gap-2">
-                        <h3 className="font-display text-[19px] font-medium leading-tight">{p.name}</h3>
+                        <h3 className="font-display text-[19px] font-semibold leading-tight">{p.name}</h3>
                         {current && <Badge tone="accent">Current plan</Badge>}
                       </div>
                       <p className="flex items-baseline gap-1">
-                        <span className="tabular font-display text-[32px] font-medium leading-none tracking-[-0.02em]">{money(p.price_minor, p.currency)}</span>
+                        <span className="tabular font-display text-[32px] font-semibold leading-none tracking-[-0.02em]">{money(p.price_minor, p.currency)}</span>
                         <span className="text-sm text-[var(--text-muted)]">/month</span>
                       </p>
-                      <p className="rounded-[10px] bg-[var(--accent-soft)] px-3 py-2 text-sm font-medium text-[var(--accent-ink)]"><span className="tabular">{nf(p.monthly_credits)}</span> credits a month</p>
-                      <ul className="flex flex-col gap-2 text-sm text-[var(--text-muted)]">
-                        {Object.entries(LIMIT).map(([k, l]) => <li key={k} className="flex items-center gap-2"><Check size={15} aria-hidden className="shrink-0 text-[var(--success)]" />{String(p.limits[k] ?? "Unlimited")} {l.toLowerCase()}</li>)}
-                        <li className="flex items-center gap-2">{p.limits.video ? <Check size={15} aria-hidden className="shrink-0 text-[var(--success)]" /> : <Minus size={15} aria-hidden className="shrink-0 text-[var(--text-subtle)]" />}{p.limits.video ? "Video rendering included" : "No final video rendering"}</li>
+                      <ul className="flex flex-col gap-2 border-t border-[var(--border)] pt-4 text-sm text-[var(--text-muted)]">
+                        <li className="flex items-center gap-2 font-medium text-[var(--text)]"><Check size={15} aria-hidden className="shrink-0" /><span><span className="tabular">{nf(p.monthly_credits)}</span> credits a month</span></li>
+                        {Object.entries(LIMIT).map(([k, l]) => <li key={k} className="flex items-center gap-2"><Check size={15} aria-hidden className="shrink-0 text-[var(--text)]" />{String(p.limits[k] ?? "Unlimited")} {l.toLowerCase()}</li>)}
+                        <li className="flex items-center gap-2">{p.limits.video ? <Check size={15} aria-hidden className="shrink-0 text-[var(--text)]" /> : <Minus size={15} aria-hidden className="shrink-0 text-[var(--text-subtle)]" />}{p.limits.video ? "Video rendering included" : "No final video rendering"}</li>
                       </ul>
                       {owner && d.billingConfigured && !current && (
                         <Button className="mt-auto w-full" variant={higher || d.subscription.status === "trialing" ? "primary" : "secondary"} disabled={busy} onClick={() => void choosePlan(p, verb, higher)}>
@@ -178,17 +178,17 @@ export default function BillingPage() {
                   );
                 })}
               </div>
-              <p className="text-[13px] text-[var(--text-muted)]">Upgrades take effect now (Lago charges the prorated difference). Downgrades take effect at the end of the period, once you&apos;re within the smaller plan&apos;s limits. Prices exclude taxes.</p>
+              <p className="text-[13px] text-[var(--text-muted)]">Upgrades apply now (Lago charges the prorated difference); downgrades at period end, once you&apos;re within the smaller plan&apos;s limits. Prices exclude taxes.</p>
             </section>
 
             {d.packs.length > 0 && (
               <section className="flex flex-col gap-3">
-                <h2 className="font-display text-[20px] font-medium">Credit packs</h2>
+                <h2 className="font-display text-[20px] font-semibold">Credit packs</h2>
                 <div className="grid grid-cols-1 gap-5 sm:grid-cols-3">
                   {d.packs.map((p) => (
                     <Card key={p.key} className="flex items-center justify-between gap-3">
                       <div className="min-w-0">
-                        <p className="font-display text-[17px] font-medium">{p.name}</p>
+                        <p className="font-display text-[17px] font-semibold">{p.name}</p>
                         <p className="text-sm text-[var(--text-muted)]"><span className="tabular">{money(p.price_minor, p.currency)}</span> · never expire</p>
                       </div>
                       {owner && d.billingConfigured && <Button variant="secondary" size="sm" disabled={busy || !d.state.canSpend || d.subscription.status === "trialing"} onClick={() => void buyPack(p)}>Buy</Button>}

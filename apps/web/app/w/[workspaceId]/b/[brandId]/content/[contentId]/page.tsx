@@ -70,7 +70,7 @@ function GeneratedImages({ workspaceId, ids }: { workspaceId: string; ids: strin
 
 /** A card's title, the same everywhere on this screen. */
 const Title = ({ children, icon }: { children: React.ReactNode; icon?: React.ReactNode }) => (
-  <h3 className="flex items-center gap-2 font-display text-[17px] font-medium leading-tight">{icon && <span aria-hidden className="text-[var(--text-subtle)] [&_svg]:size-[17px]">{icon}</span>}{children}</h3>
+  <h3 className="flex items-center gap-2 font-display text-[17px] font-semibold leading-tight">{icon && <span aria-hidden className="text-[var(--text-subtle)] [&_svg]:size-[17px]">{icon}</span>}{children}</h3>
 );
 
 /** Long-form types that get the SEO / answer-engine panel. */
@@ -178,7 +178,7 @@ export default function Editor() {
   return (
     <div>
       <Link href={`${B}/content`} className="mb-3 inline-flex items-center gap-1 rounded-[8px] text-[13px] text-[var(--text-muted)] transition-colors duration-[var(--dur)] hover:text-[var(--text)]"><ArrowLeft size={14} aria-hidden />Content</Link>
-      <PageHeader eyebrow={def?.label ?? data.type} title={data.title ?? "Untitled"}
+      <PageHeader title={data.title ?? "Untitled"}
         description={
           <div className="flex flex-col gap-3">
             <div className="flex flex-wrap items-center gap-1.5">
@@ -186,11 +186,11 @@ export default function Editor() {
               {data.channel && <span className={cn(chip, "bg-[var(--surface-2)] text-[var(--text-muted)]")}><span aria-hidden className="h-2 w-2 rounded-full" style={{ background: channelDot(data.channel) }} />{channelName(data.channel)}</span>}
               <Badge>{LANGUAGES[data.language as keyof typeof LANGUAGES] ?? data.language}</Badge>
               {v && <span className={cn(chip, "tabular bg-[var(--surface-2)] text-[var(--text-muted)]")}>v{v.version}</span>}
-              {data.source_item_id && !data.source_ref && <Link href={`${B}/content/${data.source_item_id}`} className="rounded-[7px] hover:opacity-80"><Badge tone="accent">{data.metadata?.adapted_from_version ? "copied from another channel" : "translation of original"}</Badge></Link>}
+              {data.source_item_id && !data.source_ref && <Link href={`${B}/content/${data.source_item_id}`} className="rounded-[7px] hover:opacity-80"><Badge>{data.metadata?.adapted_from_version ? "copied from another channel" : "translation of original"}</Badge></Link>}
               {data.source_ref && (data.source_ref.kind === "content"
-                ? <Link href={`${B}/content/${data.source_ref.id}`} className="rounded-[7px] hover:opacity-80"><Badge tone="accent">made from “{data.source_ref.title}”</Badge></Link>
-                : <Link href={`${B}/knowledge?source=${data.source_ref.id}`} className="rounded-[7px] hover:opacity-80"><Badge tone="accent">made from “{data.source_ref.title}”</Badge></Link>)}
-              {data.translations.map((t) => <Link key={t.id} href={`${B}/content/${t.id}`} className="rounded-[7px] hover:opacity-80"><Badge tone="accent">{t.language === data.language && t.channel ? `${channelName(t.channel)} version` : `${LANGUAGES[t.language as keyof typeof LANGUAGES] ?? t.language} version`}</Badge></Link>)}
+                ? <Link href={`${B}/content/${data.source_ref.id}`} className="rounded-[7px] hover:opacity-80"><Badge>made from “{data.source_ref.title}”</Badge></Link>
+                : <Link href={`${B}/knowledge?source=${data.source_ref.id}`} className="rounded-[7px] hover:opacity-80"><Badge>made from “{data.source_ref.title}”</Badge></Link>)}
+              {data.translations.map((t) => <Link key={t.id} href={`${B}/content/${t.id}`} className="rounded-[7px] hover:opacity-80"><Badge>{t.language === data.language && t.channel ? `${channelName(t.channel)} version` : `${LANGUAGES[t.language as keyof typeof LANGUAGES] ?? t.language} version`}</Badge></Link>)}
             </div>
             {!isImage && v && (
               <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 text-[13px]">
@@ -198,7 +198,7 @@ export default function Editor() {
                 {(["md", "txt", "json"] as const).map((f) => (
                   <Button key={f} variant="secondary" size="sm" className="px-2.5!" onClick={() => void downloadFromApi(`${base}/content/${contentId}/export?format=${f}`).catch((e: Error) => setMsg({ err: true, text: e.message }))}>.{f}</Button>
                 ))}
-                <span className="text-xs text-[var(--text-subtle)]">Saved version v{v.version}; unsaved edits are not included.</span>
+                <span className="text-xs text-[var(--text-subtle)]">Saved v{v.version} only, not unsaved edits.</span>
               </div>
             )}
           </div>
@@ -230,21 +230,23 @@ export default function Editor() {
               onChange={(ids, added) => { if (added) setPicked((p) => ({ ...p, ...Object.fromEntries(added.map((a) => [a.id, a])) })); setMedia(ids); }}
               onUploaded={(a) => { setPicked((p) => ({ ...p, [a.id]: a })); setMedia((list) => (list.includes(a.id) ? list : [...list, a.id])); }} />}
             {editable && dirty && (
-              <div className="pop sticky bottom-4 z-10 flex flex-wrap items-center justify-end gap-2 rounded-[14px] bg-[var(--surface)] p-2.5 pl-4 shadow-[inset_0_0_0_1px_var(--border-strong),var(--shadow-3)]">
+              <div className="pop sticky bottom-4 z-10 flex flex-wrap items-center justify-end gap-2 rounded-[14px] bg-[var(--surface)] p-2.5 pl-4 shadow-[var(--panel)]">
                 <span className="mr-auto inline-flex items-center gap-2 text-sm font-medium"><span aria-hidden className="h-2 w-2 rounded-full bg-[var(--warning)]" />Unsaved changes</span>
                 <Button variant="ghost" onClick={() => { setDoc(v?.body?.doc); setScene(v?.body?.scene); setMedia(attachedFiles(v)); setDiscards((n) => n + 1); }}>Discard</Button>
                 <Button onClick={() => save()}>Save version</Button>
               </div>
             )}
             {v?.body?.variants?.length ? (
-              <Card className="flex flex-col gap-3">
+              <Card className="flex flex-col gap-1">
                 <Title icon={<Layers />}>Other versions the AI wrote</Title>
+                <div className="divide-y divide-[var(--border)]">
                 {v.body.variants.map((d, i) => (
-                  <div key={i} className="rounded-[12px] bg-[var(--bg)] p-3.5 text-sm shadow-[inset_0_0_0_1px_var(--border)]">
+                  <div key={i} className="py-3 text-sm">
                     <p className="whitespace-pre-wrap leading-relaxed">{docText(d)}</p>
                     {editable && <Button variant="soft" size="sm" className="mt-2.5" onClick={() => run(() => api(`${base}/content/${contentId}/variants/${i}/use`, { method: "POST" }), "Switched to that version.")}>Use this one</Button>}
                   </div>
                 ))}
+                </div>
               </Card>
             ) : null}
 
@@ -315,7 +317,7 @@ export default function Editor() {
                       <Button variant="ghost" onClick={() => decide("rejected", "Rejected.")}>Reject</Button>
                     </div>
                   </>
-                ) : <p className="flex items-center gap-2 rounded-[10px] bg-[var(--accent-soft)] px-3 py-2.5 text-sm text-[var(--text)]"><Clock size={16} aria-hidden className="shrink-0 text-[var(--accent-ink)]" />Waiting for review.</p>
+                ) : <p className="flex items-center gap-2 rounded-[10px] bg-[var(--surface-2)] px-3 py-2.5 text-sm text-[var(--text)]"><Clock size={16} aria-hidden className="shrink-0 text-[var(--text-muted)]" />Waiting for review.</p>
               ) : data.status === "approved" ? <p className="flex items-start gap-2 rounded-[10px] bg-[color-mix(in_srgb,var(--success)_11%,var(--surface))] px-3 py-2.5 text-sm"><CircleCheck size={16} aria-hidden className="mt-0.5 shrink-0 text-[var(--success)]" />Approved. Any new edit sends it back to draft.</p>
                 : canEdit && v ? (
                   <>
@@ -339,8 +341,8 @@ export default function Editor() {
 
             {canEdit && !isImage && v && otherChannels.length > 0 && (
               <Card className="flex flex-col gap-2.5">
-                <h3 className="font-display text-[17px] font-medium leading-tight">Other channels</h3>
-                <p className="text-[13px] leading-relaxed text-[var(--text-muted)]">Copies this saved version into its own draft, checked against that channel&apos;s limits. Edit, approve and schedule it separately.</p>
+                <h3 className="font-display text-[17px] font-semibold leading-tight">Other channels</h3>
+                <p className="text-[13px] leading-relaxed text-[var(--text-muted)]">Copies this saved version into a separate draft, checked against that channel&apos;s limits.</p>
                 <div className="flex flex-wrap gap-1.5">
                   {otherChannels.map((c) => (
                     <Button key={c} variant="secondary" size="sm" disabled={dirty} onClick={() => void api<{ id: string }>(`${base}/content/${contentId}/adapt`, { method: "POST", body: JSON.stringify({ channel: c }) })
@@ -370,7 +372,7 @@ export default function Editor() {
             </Card>
 
             {v && (
-              <details className="group rounded-[16px] bg-[var(--surface)] p-5 text-sm shadow-[inset_0_0_0_1px_var(--border),var(--shadow-1)]">
+              <details className="group rounded-[var(--radius-lg)] bg-[var(--surface)] p-5 text-sm shadow-[inset_0_0_0_1px_var(--border)]">
                 <summary className="flex cursor-pointer list-none items-center justify-between gap-2 font-medium [&::-webkit-details-marker]:hidden">How this was made<ChevronDown size={16} aria-hidden className="text-[var(--text-subtle)] transition-transform duration-[var(--dur)] group-open:rotate-180" /></summary>
                 <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-[13px]">
                   <dt className="text-[var(--text-muted)]">Model</dt><dd className="break-words">{v.model ?? "—"}</dd>

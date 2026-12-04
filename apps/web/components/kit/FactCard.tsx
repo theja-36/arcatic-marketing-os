@@ -17,7 +17,7 @@ export function renderValue(kind: FieldDef["kind"], v: unknown) {
       <div className="flex flex-wrap gap-2">
         {(v as Color[]).map((c) => (
           <span key={c.hex + c.role} className="inline-flex items-center gap-2 rounded-[10px] bg-[var(--surface-2)] py-1 pl-1 pr-2.5 text-xs">
-            <span className="h-6 w-6 rounded-[7px] shadow-[inset_0_0_0_1px_rgb(0_0_0/10%)]" style={{ background: c.hex }} aria-hidden />
+            <span className="h-6 w-6 rounded-[7px] shadow-[inset_0_0_0_1px_var(--border-strong)]" style={{ background: c.hex }} aria-hidden />
             <span className="tabular font-medium text-[var(--text)]">{c.hex}</span><span className="capitalize text-[var(--text-muted)]">{c.role}</span>
           </span>
         ))}
@@ -91,7 +91,7 @@ export function Sources({ fact }: { fact: Pick<AnyFact, "sources" | "unverified"
         <li key={i} className="text-xs leading-relaxed text-[var(--text-muted)]">
           {s.quote && <span className="italic">“{s.quote}” </span>}
           {s.url && (
-            <a className="font-medium text-[var(--accent-ink)] underline-offset-2 hover:underline" href={s.url} target="_blank" rel="noreferrer noopener">
+            <a className="font-medium text-[var(--text)] underline decoration-[var(--border-strong)] underline-offset-2 hover:decoration-[var(--ink)]" href={s.url} target="_blank" rel="noreferrer noopener">
               {s.kind === "page" ? pageLabel(s.url) : s.kind}<ExternalLink size={11} aria-hidden className="ml-0.5 inline align-[-1px]" />
             </a>
           )}
@@ -119,11 +119,11 @@ export function FactCard({ def, fact, canEdit, onOps, library }: { def: FieldDef
 
   return (
     <div className={cn("flex flex-col rounded-[16px] p-5 transition-[box-shadow,background-color] duration-[var(--dur)]",
-      status === "suggested" ? "bg-[color-mix(in_srgb,var(--accent)_5%,var(--surface))] shadow-[inset_0_0_0_1.5px_color-mix(in_srgb,var(--accent)_45%,transparent)]"
-        : empty ? "bg-[color-mix(in_srgb,var(--surface)_55%,var(--bg))] shadow-[inset_0_0_0_1px_var(--border)]"
-        : "bg-[var(--surface)] shadow-[inset_0_0_0_1px_var(--border),var(--shadow-1)]")}>
+      status === "suggested" ? "border border-dashed border-[var(--border-strong)] bg-[var(--surface)]"
+        : empty ? "bg-[var(--bg)] shadow-[inset_0_0_0_1px_var(--border)]"
+        : "bg-[var(--surface)] shadow-[inset_0_0_0_1px_var(--border)]")}>
       <div className="mb-2.5 flex flex-wrap items-center gap-2">
-        <h3 className="mr-auto font-display text-[15px] font-medium leading-snug text-[var(--text)]">{def.label}</h3>
+        <h3 className="mr-auto font-display text-[15px] font-semibold leading-snug text-[var(--text)]">{def.label}</h3>
         {status === "approved" && <Badge tone="success">approved</Badge>}
         {status === "suggested" && <Badge tone="accent">AI suggestion</Badge>}
         {status === "rejected" && <Badge tone="danger">rejected</Badge>}
@@ -155,8 +155,8 @@ export function FactCard({ def, fact, canEdit, onOps, library }: { def: FieldDef
       {fact && !editing && <Sources fact={fact} />}
 
       {fact?.suggestion && (
-        <div className="mt-4 rounded-[12px] bg-[var(--bg)] p-3.5 shadow-[inset_0_0_0_1px_var(--border)]">
-          <p className="mb-2 flex items-center gap-1.5 text-[13px] font-medium text-[var(--accent-ink)]"><Sparkles size={14} aria-hidden />Website analysis suggests ({Math.round(fact.suggestion.confidence * 100)}%):</p>
+        <div className="mt-4 rounded-[12px] bg-[var(--surface-2)] p-3.5">
+          <p className="mb-2 flex items-center gap-1.5 text-[13px] font-medium text-[var(--text)]"><Sparkles size={14} aria-hidden className="text-[var(--text-subtle)]" />Website analysis suggests ({Math.round(fact.suggestion.confidence * 100)}%):</p>
           <div className="text-sm text-[var(--text)]">{renderValue(def.kind, fact.suggestion.value)}</div>
           <Sources fact={{ sources: fact.suggestion.sources }} />
           {canEdit && (

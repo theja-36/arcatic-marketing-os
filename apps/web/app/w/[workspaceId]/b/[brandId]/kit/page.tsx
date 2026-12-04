@@ -35,8 +35,8 @@ type KitResponse = {
 };
 type Job = { status: string; progress: number; error: { message: string } | null; events: Array<{ message: string | null }> };
 
-const DANGER_PANEL = "bg-[color-mix(in_srgb,var(--danger)_9%,var(--surface))] text-[var(--danger)] shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--danger)_25%,transparent)]";
-const SUCCESS_PANEL = "bg-[color-mix(in_srgb,var(--success)_9%,var(--surface))] text-[var(--success)] shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--success)_25%,transparent)]";
+const DANGER_PANEL = "bg-[var(--surface)] text-[var(--danger)] shadow-[inset_0_0_0_1px_var(--border)]";
+const SUCCESS_PANEL = "bg-[var(--surface)] text-[var(--success)] shadow-[inset_0_0_0_1px_var(--border)]";
 
 export default function BrandKitPage() {
   const { workspaceId, brandId } = useParams<{ workspaceId: string; brandId: string }>();
@@ -139,7 +139,6 @@ export default function BrandKitPage() {
   return (
     <div className="flex flex-col gap-5 pb-4">
       <PageHeader
-        eyebrow="Brand Kit"
         title={data.brand.name}
         description={
           <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-sm">
@@ -147,7 +146,7 @@ export default function BrandKitPage() {
             {data.active && !isActive && <span>Generation uses v{data.active.version} until you approve this draft.</span>}
             {!data.active && data.version > 0 && <span>Approve a version before generating content.</span>}
             {data.version === 0 && <span>The voice, look and facts every draft for this brand is written from.</span>}
-            <Link href={`/w/${workspaceId}/brands`} className="inline-flex min-h-6 items-center gap-1 text-[13px] font-medium text-[var(--accent-ink)] hover:underline"><ArrowLeft size={13} aria-hidden />Brands</Link>
+            <Link href={`/w/${workspaceId}/brands`} className="-my-2 inline-flex min-h-10 items-center gap-1 text-[13px] font-medium text-[var(--text-muted)] hover:text-[var(--text)]"><ArrowLeft size={13} aria-hidden />Brands</Link>
           </div>
         }
         actions={<>
@@ -180,15 +179,15 @@ export default function BrandKitPage() {
       {analysisJob && <AnalysisProgress workspaceId={workspaceId} jobId={analysisJob} onDone={() => { setAnalysisJob(null); void reload(); }} />}
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-        <Card className={cn("flex flex-col gap-4", canEdit ? "lg:col-span-7" : "lg:col-span-12")}>
+        <Card panel className={cn("flex flex-col gap-4", canEdit ? "lg:col-span-7" : "lg:col-span-12")}>
           <div className="flex items-end justify-between gap-4">
             <div>
               <p className="text-[13px] text-[var(--text-muted)]">Brand Kit complete</p>
-              <p className="tabular mt-1 font-display text-[34px] font-medium leading-none text-[var(--text)]">{score}<span className="text-[22px] text-[var(--text-muted)]">%</span></p>
+              <p className="tabular mt-1 font-display text-[34px] font-semibold leading-none text-[var(--text)]">{score}<span className="text-[22px] text-[var(--text-muted)]">%</span></p>
               <span className="sr-only">Brand Kit {score}% complete</span>
             </div>
             {data.completeness.pendingSuggestions > 0 && (
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--accent-soft)] px-3 py-1 text-[13px] font-medium text-[var(--accent-ink)]">
+              <span className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[13px] font-medium text-[var(--text)] shadow-[inset_0_0_0_1px_var(--border-strong)]">
                 <Sparkles size={14} aria-hidden />{data.completeness.pendingSuggestions} suggestion(s) to review
               </span>
             )}
@@ -252,7 +251,7 @@ export default function BrandKitPage() {
       {tab === "history" && <History base={base} onChanged={reload} />}
 
       {pending.length > 0 && (
-        <div className="rise sticky bottom-4 z-10 flex flex-wrap items-center justify-between gap-3 rounded-[16px] bg-[var(--surface)] p-3 pl-4 shadow-[inset_0_0_0_1px_var(--border-strong),var(--shadow-3)]">
+        <div className="rise sticky bottom-4 z-10 flex flex-wrap items-center justify-between gap-3 rounded-[16px] bg-[var(--surface)] p-3 pl-4 shadow-[var(--panel-sm)]">
           <span className="flex items-center gap-2.5 text-sm font-medium text-[var(--text)]"><span aria-hidden className="h-2 w-2 rounded-full bg-[var(--accent)]" />{pending.length} unsaved change(s)</span>
           <div className="flex gap-2">
             <Button variant="ghost" onClick={() => setPending([])}>Discard</Button>
@@ -310,11 +309,11 @@ function AnalyzeButton({ base, defaultUrl, onStarted }: { base: string; defaultU
   if (!open) return <Button variant="secondary" onClick={() => setOpen(true)}><ScanSearch size={16} aria-hidden />Analyse website</Button>;
   return (
     <div className="fixed inset-0 z-20 flex items-end justify-center bg-[var(--overlay)] p-4 sm:items-center" role="dialog" aria-modal="true" aria-label="Analyse website">
-      <div className="rise w-full max-w-md rounded-[20px] bg-[var(--surface)] p-6 shadow-[inset_0_0_0_1px_var(--border),var(--shadow-3)]">
+      <div className="rise w-full max-w-md rounded-[20px] bg-[var(--surface)] p-6 shadow-[var(--panel)]">
         <form onSubmit={start} className="flex flex-col gap-4">
           <div>
-            <h2 className="font-display text-xl font-medium leading-snug text-[var(--text)]">Analyse website</h2>
-            <p className="mt-2 text-sm leading-relaxed text-[var(--text-muted)]">Reads your home, about, services, pricing, FAQ and contact pages and suggests Brand Kit facts with the quote each one came from. Nothing you've approved is overwritten.</p>
+            <h2 className="font-display text-xl font-semibold leading-snug text-[var(--text)]">Analyse website</h2>
+            <p className="mt-2 text-sm leading-relaxed text-[var(--text-muted)]">Reads your home, about, services, pricing, FAQ and contact pages and suggests facts, each with its source quote. Nothing approved is overwritten.</p>
           </div>
           <Input type="url" required value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://yourbusiness.in" aria-label="Website URL" />
           <label className="flex flex-wrap items-center gap-2 text-sm text-[var(--text)]">Pages to read
@@ -382,7 +381,7 @@ function AnalysisProgress({ workspaceId, jobId, onDone }: { workspaceId: string;
         {stopped
           ? <CircleAlert size={20} aria-hidden className={failed ? "text-[var(--danger)]" : "text-[var(--warning)]"} />
           : <MugguLoader size={28} label="Analysing website" />}
-        <span className="flex-1 font-display text-[17px] font-medium text-[var(--text)]">{failed ? "Website analysis failed" : job.status === "cancelled" ? "Analysis cancelled" : "Analysing website…"}</span>
+        <span className="flex-1 font-display text-[17px] font-semibold text-[var(--text)]">{failed ? "Website analysis failed" : job.status === "cancelled" ? "Analysis cancelled" : "Analysing website…"}</span>
         <span className="tabular text-[13px] text-[var(--text-muted)]">{job.progress}%</span>
       </div>
       <ProgressBar value={job.progress} tone={stopped ? "warning" : "accent"} label="Website analysis progress" />

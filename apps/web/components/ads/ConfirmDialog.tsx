@@ -23,9 +23,9 @@ export function ConfirmDialog({ title, summary, phrase, actionLabel, danger, onC
     <div role="dialog" aria-modal="true" aria-labelledby="confirm-title" className="fixed inset-0 z-50 grid place-items-center p-4" onKeyDown={(e) => e.key === "Escape" && onClose()}>
       <motion.div aria-hidden className="absolute inset-0 bg-[var(--overlay)]" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.18 }} onClick={() => !busy && onClose()} />
       <motion.div initial={{ opacity: 0, y: 8, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-        className="relative flex w-full max-w-md flex-col gap-4 rounded-[20px] bg-[var(--surface)] p-6 shadow-[inset_0_0_0_1px_var(--border),var(--shadow-3)]">
+        className="relative flex w-full max-w-md flex-col gap-4 rounded-[20px] bg-[var(--surface)] p-6 shadow-[var(--panel)]">
         <div>
-          <h2 id="confirm-title" className="font-display text-xl font-medium leading-snug">{title}</h2>
+          <h2 id="confirm-title" className="font-display text-xl font-semibold leading-snug">{title}</h2>
           <p className="mt-2 text-[15px] leading-relaxed text-[var(--text-muted)]">{summary}</p>
         </div>
         {phrase && (
@@ -34,7 +34,7 @@ export function ConfirmDialog({ title, summary, phrase, actionLabel, danger, onC
             <Input autoFocus value={typed} onChange={(e) => setTyped(e.target.value)} aria-label="Confirmation" autoComplete="off" spellCheck={false} aria-invalid={typed.length > 0 && !ok ? true : undefined} />
           </label>
         )}
-        {err && <p className="rounded-[10px] bg-[color-mix(in_srgb,var(--danger)_10%,var(--surface))] px-3 py-2 text-sm text-[var(--danger)]" role="alert">{err}</p>}
+        {err && <p className="text-sm text-[var(--danger)]" role="alert">{err}</p>}
         <div className="mt-2 flex justify-end gap-2">
           <Button ref={cancelRef} variant="secondary" onClick={onClose} disabled={busy}>Cancel</Button>
           <Button variant={danger ? "danger" : "primary"} disabled={!ok || busy} onClick={async () => {

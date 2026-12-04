@@ -32,7 +32,7 @@ export function PostingTimesEditor({ account, value, canEdit, busy, onSave }: { 
         <Clock size={14} aria-hidden className="shrink-0 text-[var(--text-subtle)]" />
         <span className="min-w-0">{value?.times.length ? `Posting times: ${summary(value)}` : "No posting times, so posts can't be added to a queue."}</span>
         {canEdit && (
-          <Button variant="ghost" size="sm" className="text-[var(--accent-ink)]" aria-label={`Edit posting times for ${account}`}
+          <Button variant="ghost" size="sm" aria-label={`Edit posting times for ${account}`}
             onClick={() => setDraft(value?.times.length ? value : { timezone: local, times: [{ time: "09:00", days: [1, 2, 3, 4, 5] }] })}>
             {value?.times.length ? "Edit times" : "Set posting times"}
           </Button>
@@ -41,7 +41,7 @@ export function PostingTimesEditor({ account, value, canEdit, busy, onSave }: { 
     );
   }
   return (
-    <form className="flex flex-col gap-3 rounded-[12px] bg-[var(--bg)] p-4 text-[13px] shadow-[inset_0_0_0_1px_var(--border)]" aria-label={`Posting times for ${account}`}
+    <form className="flex flex-col gap-3 rounded-[12px] p-4 text-[13px] shadow-[inset_0_0_0_1px_var(--border)]" aria-label={`Posting times for ${account}`}
       onSubmit={(e) => { e.preventDefault(); void onSave(draft).then((saved) => saved && setDraft(undefined)); }}>
       <label className="flex flex-wrap items-center gap-2 font-medium">Time zone
         <select className="field field-sm w-auto max-w-full font-normal" value={draft.timezone} onChange={(e) => setDraft({ ...draft, timezone: e.target.value })}>
@@ -49,7 +49,7 @@ export function PostingTimesEditor({ account, value, canEdit, busy, onSave }: { 
         </select>
       </label>
       {draft.times.map((t, k) => (
-        <div key={k} className="flex flex-wrap items-center gap-2 rounded-[10px] bg-[var(--surface)] p-2 shadow-[inset_0_0_0_1px_var(--border)]">
+        <div key={k} className="flex flex-wrap items-center gap-2 rounded-[10px] bg-[var(--surface-2)] p-2">
           <div className="w-32"><Input type="time" required value={t.time} onChange={(e) => setRow(k, { time: e.target.value.slice(0, 5) })} aria-label={`Time ${k + 1}`} className="tabular" /></div>
           <div className="flex flex-wrap gap-1" role="group" aria-label={`Days for time ${k + 1}`}>
             {DAYS.map(([d, label]) => {
@@ -57,7 +57,7 @@ export function PostingTimesEditor({ account, value, canEdit, busy, onSave }: { 
               return (
                 <button key={d} type="button" aria-pressed={on} onClick={() => setRow(k, { days: on ? t.days.filter((x) => x !== d) : [...t.days, d] })}
                   className={cn("h-8 min-w-10 rounded-[8px] px-2 font-medium transition-colors duration-[var(--dur)]",
-                    on ? "bg-[var(--accent-soft)] text-[var(--accent-ink)] shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--accent)_40%,transparent)]" : "text-[var(--text-muted)] shadow-[inset_0_0_0_1px_var(--border-strong)] hover:text-[var(--text)]")}>
+                    on ? "bg-[var(--ink)] text-[var(--bg)]" : "text-[var(--text-muted)] shadow-[inset_0_0_0_1px_var(--border-strong)] hover:text-[var(--text)]")}>
                   {label}
                 </button>
               );

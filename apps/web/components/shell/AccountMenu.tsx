@@ -12,7 +12,7 @@ import { ThemeChoice } from "./ThemeToggle";
  * Who is signed in, and everything that belongs to the person rather than the workspace:
  * switching workspace, day/night, the phone app, the service desk for staff, and signing out.
  */
-export function AccountMenu({ workspaceId, staff, compact, side = "top" }: { workspaceId: string; staff?: boolean; compact?: boolean; side?: "top" | "bottom" }) {
+export function AccountMenu({ workspaceId, staff, compact, side = "top", sub }: { workspaceId: string; staff?: boolean; compact?: boolean; side?: "top" | "bottom"; sub?: string }) {
   const [email, setEmail] = useState<string>("");
   const [name, setName] = useState<string>("");
   useEffect(() => {
@@ -37,7 +37,7 @@ export function AccountMenu({ workspaceId, staff, compact, side = "top" }: { wor
         {!compact && (
           <span className="min-w-0 flex-1">
             <span className="block truncate text-sm font-medium leading-tight text-[var(--text)]">{who}</span>
-            {email && <span className="block truncate text-xs text-[var(--text-subtle)]">{email}</span>}
+            {(sub || email) && <span className="tabular block truncate text-xs text-[var(--text-subtle)]">{sub ?? email}</span>}
           </span>
         )}
       </button>
@@ -46,7 +46,7 @@ export function AccountMenu({ workspaceId, staff, compact, side = "top" }: { wor
         <>
           <div className="flex items-center gap-3 px-2.5 pb-3 pt-2">
             <Avatar name={who} size={36} />
-            <div className="min-w-0"><p className="truncate text-sm font-medium">{who}</p>{email && <p className="truncate text-xs text-[var(--text-subtle)]">{email}</p>}</div>
+            <div className="min-w-0"><p className="truncate font-display text-[15px] font-semibold">{who}</p>{email && <p className="truncate text-xs text-[var(--text-subtle)]">{email}</p>}</div>
           </div>
           {(spaces.data?.data.length ?? 0) > 1 && (
             <>

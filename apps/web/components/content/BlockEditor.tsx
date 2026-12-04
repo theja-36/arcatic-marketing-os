@@ -31,12 +31,12 @@ export function BlockEditor({ doc, type, onChange, issues, selected, onSelect, r
         const name = KIND_LABEL[b.kind] ?? b.kind;
         const picked = selected.has(b.id);
         return (
-          <div key={b.id} className={cn("group/block rounded-[14px] bg-[var(--surface)] px-4 pb-3 pt-3 transition-shadow duration-[var(--dur)] focus-within:shadow-[inset_0_0_0_1px_var(--border-strong),var(--shadow-2)]", phone && "[&_.ProseMirror]:text-base [&_button]:min-h-9",
-            blockIssues.some((i) => i.severity === "error") ? "shadow-[inset_0_0_0_1.5px_var(--danger),var(--shadow-1)]" : picked ? "shadow-[inset_0_0_0_1.5px_var(--accent),var(--shadow-1)]" : "shadow-[inset_0_0_0_1px_var(--border),var(--shadow-1)]")}>
+          <div key={b.id} className={cn("group/block rounded-[14px] bg-[var(--surface)] px-4 pb-3 pt-3 transition-shadow duration-[var(--dur)] focus-within:shadow-[inset_0_0_0_1.5px_var(--ink)]", phone && "[&_.ProseMirror]:text-base [&_button]:min-h-9",
+            blockIssues.some((i) => i.severity === "error") ? "shadow-[inset_0_0_0_1.5px_var(--danger)]" : picked ? "shadow-[var(--panel-sm)]" : "shadow-[inset_0_0_0_1px_var(--border)]")}>
             <div className="mb-1.5 flex flex-wrap items-center gap-2 text-xs">
               {!readOnly && !phone && <input type="checkbox" className="h-4 w-4 accent-[var(--accent)]" aria-label={`Select ${KIND_LABEL[b.kind] ?? b.kind}`} checked={picked} onChange={(e) => { const n = new Set(selected); if (e.target.checked) n.add(b.id); else n.delete(b.id); onSelect(n); }} />}
               <span className="text-[13px] font-medium text-[var(--text)]">{KIND_LABEL[b.kind] ?? b.kind}{b.meta?.slide ? ` ${b.meta.slide}` : b.meta?.index ? ` ${b.meta.index}` : b.meta?.scene ? ` ${b.meta.scene}` : ""}</span>
-              <Badge tone={b.origin === "human" ? "accent" : "neutral"}>{b.origin === "human" ? "yours" : "AI"}</Badge>
+              <Badge>{b.origin === "human" ? "yours" : "AI"}</Badge>
               {b.locked && <Badge tone="warning">locked</Badge>}
               <span className="tabular ml-auto text-[var(--text-subtle)]">{[...new Intl.Segmenter().segment(rich ? parseInline(b.text).map((r) => r.text).join("") : b.text)].length} chars</span>
             </div>
@@ -45,7 +45,7 @@ export function BlockEditor({ doc, type, onChange, issues, selected, onSelect, r
             ) : (
               <textarea
                 disabled={readOnly}
-                className={cn("-mx-2 block min-h-12 w-[calc(100%+1rem)] resize-y rounded-[10px] border bg-transparent px-2 py-1.5 leading-relaxed text-[var(--text)] outline-none transition-[border-color,box-shadow,background-color] duration-[var(--dur)] placeholder:text-[var(--text-subtle)] hover:bg-[var(--bg)] focus:border-[var(--accent)] focus:bg-transparent focus:shadow-[0_0_0_3px_color-mix(in_srgb,var(--accent)_18%,transparent)] disabled:cursor-default disabled:hover:bg-transparent",
+                className={cn("-mx-2 block min-h-12 w-[calc(100%+1rem)] resize-y rounded-[10px] border bg-transparent px-2 py-1.5 leading-relaxed text-[var(--text)] outline-none transition-[border-color,box-shadow,background-color] duration-[var(--dur)] placeholder:text-[var(--text-subtle)] hover:bg-[var(--bg)] focus:border-[var(--border-strong)] focus:bg-transparent disabled:cursor-default disabled:hover:bg-transparent",
                   phone ? "border-[var(--border)] text-base" : "border-transparent text-[15px]")}
                 rows={Math.min(12, Math.max(phone ? 2 : 1, Math.ceil(b.text.length / (phone ? 36 : 80))))}
                 value={b.text}
@@ -56,7 +56,7 @@ export function BlockEditor({ doc, type, onChange, issues, selected, onSelect, r
             {options?.length ? (
               <div className="mt-2 flex flex-wrap items-center gap-1.5 text-xs">
                 <span className="text-[var(--text-subtle)]">Alternatives:</span>
-                {options.map((o) => <button key={o} type="button" disabled={readOnly} className="rounded-[8px] bg-[var(--surface-2)] px-2.5 py-1 text-left text-[var(--text-muted)] transition-colors duration-[var(--dur)] hover:bg-[var(--accent-soft)] hover:text-[var(--accent-ink)] disabled:opacity-60" onClick={() => set(b.id, { text: o })}>{o}</button>)}
+                {options.map((o) => <button key={o} type="button" disabled={readOnly} className="rounded-[8px] bg-[var(--surface-2)] px-2.5 py-1 text-left text-[var(--text-muted)] transition-colors duration-[var(--dur)] hover:bg-[var(--surface-3)] hover:text-[var(--text)] disabled:opacity-60" onClick={() => set(b.id, { text: o })}>{o}</button>)}
               </div>
             ) : null}
             {blockIssues.map((i) => <p key={i.message} className={cn("mt-1.5 flex gap-1.5 text-[13px]", i.severity === "error" ? "text-[var(--danger)]" : "text-[var(--warning)]")}>{i.severity === "error" ? <CircleX size={14} aria-hidden className="mt-0.5 shrink-0" /> : <TriangleAlert size={14} aria-hidden className="mt-0.5 shrink-0" />}{i.message}</p>)}

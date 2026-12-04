@@ -50,7 +50,7 @@ const fmt = (d: string | null) => (d ? new Date(`${d}T12:00:00`).toLocaleDateStr
 const Chan = ({ c }: { c: string | null }) => <span className="inline-flex items-center gap-1.5"><span aria-hidden className="h-2 w-2 shrink-0 rounded-full" style={{ background: channelDot(c) }} />{channelLabel(c)}</span>;
 const softMsg = (err?: boolean) => cn("flex items-start gap-2 rounded-[12px] px-3.5 py-2.5 text-sm", err ? "bg-[color-mix(in_srgb,var(--danger)_10%,transparent)] text-[var(--danger)]" : "bg-[color-mix(in_srgb,var(--success)_11%,transparent)] text-[var(--success)]");
 const pick = (on: boolean) => cn("inline-flex h-9 cursor-pointer items-center gap-2 rounded-full px-3.5 text-sm transition-[background-color,color,box-shadow] duration-[var(--dur)] has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-[var(--ring)] has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-55",
-  on ? "bg-[var(--accent-soft)] font-medium text-[var(--accent-ink)] shadow-[inset_0_0_0_1.5px_var(--accent)]" : "bg-[var(--surface)] text-[var(--text-muted)] shadow-[inset_0_0_0_1px_var(--border-strong)] hover:text-[var(--text)]");
+  on ? "bg-[var(--surface)] font-medium text-[var(--text)] shadow-[var(--panel-sm)]" : "bg-[var(--surface)] text-[var(--text-muted)] shadow-[inset_0_0_0_1px_var(--border-strong)] hover:text-[var(--text)]");
 
 export default function CampaignPage() {
   const { workspaceId, brandId, campaignId } = useParams<{ workspaceId: string; brandId: string; campaignId: string }>();
@@ -181,9 +181,8 @@ export default function CampaignPage() {
   return (
     <div>
       <PageHeader
-        eyebrow={`Campaign · ${fmt(data.starts_on)} – ${fmt(data.ends_on)}${dayNo ? ` · day ${dayNo} of ${days}` : ""}`}
         title={data.name}
-        description={data.goal ?? undefined}
+        description={<>{data.goal && <>{data.goal} </>}<span className="tabular whitespace-nowrap text-[var(--text-subtle)]">{fmt(data.starts_on)} – {fmt(data.ends_on)}{dayNo ? ` · day ${dayNo} of ${days}` : ""}</span></>}
         actions={<>
           <Badge tone={campaignTone(data.status)}>{sentence(data.status)}</Badge>
           {canEdit && ACTIONS.filter((a) => canTransition(data.status, a.to) && !(a.action === "start" && data.status === "paused") && !(a.action === "resume" && data.status !== "paused")).map((a) => (
@@ -236,7 +235,7 @@ export default function CampaignPage() {
                         <span className="tabular w-14 shrink-0 text-[13px] text-[var(--text-muted)]">{fmt(t.planned_for)}</span>
                         <span className="min-w-0 flex-1 truncate">{t.title}</span>
                         <span className="hidden text-[13px] text-[var(--text-muted)] sm:inline-flex"><Chan c={t.channel} /></span>
-                        <button type="button" className="inline-flex min-h-6 items-center text-[13px] font-medium text-[var(--accent-ink)] hover:underline" onClick={() => setTab("topics")}>{t.content_item_id ? "Continue" : "Start"}</button>
+                        <button type="button" className="-my-2 inline-flex min-h-10 items-center text-[13px] font-medium text-[var(--text)] hover:underline" onClick={() => setTab("topics")}>{t.content_item_id ? "Continue" : "Start"}</button>
                       </li>
                     ))}
                   </ul>
@@ -249,16 +248,16 @@ export default function CampaignPage() {
           <Card className="flex min-w-0 flex-col lg:col-span-4">
             <CardHeader title="What needs attention" />
             {blockers.length === 0 ? (
-              <p className="flex items-center gap-2.5 rounded-[12px] bg-[var(--bg)] p-3 text-sm text-[var(--text-muted)]">
-                <span aria-hidden className="grid h-8 w-8 shrink-0 place-items-center rounded-[10px] bg-[color-mix(in_srgb,var(--success)_13%,transparent)] text-[var(--success)]"><Check size={16} /></span>
+              <p className="flex items-center gap-2 text-sm text-[var(--text-muted)]">
+                <Check size={16} aria-hidden className="shrink-0 text-[var(--success)]" />
                 Nothing blocking this campaign.
               </p>
             ) : (
-              <ul className="flex flex-col gap-2">
+              <ul className="-mt-1 divide-y divide-[var(--border)]">
                 {blockers.map((b, i) => (
-                  <li key={b.title} className={cn("flex gap-3 rounded-[12px] bg-[var(--bg)] p-3 text-sm", i < 6 && "rise")} style={i < 6 ? ({ "--i": i } as React.CSSProperties) : undefined}>
-                    <span aria-hidden className="grid h-8 w-8 shrink-0 place-items-center rounded-[10px] bg-[var(--surface-3)] text-[var(--text-muted)]">{b.icon}</span>
-                    <div className="min-w-0"><p className="font-medium">{b.title}</p><p className="mt-0.5 text-[13px] text-[var(--text-muted)]">{b.body}{b.href && <> <Link href={b.href} className="font-medium text-[var(--accent-ink)] hover:underline">{b.cta}</Link></>}</p></div>
+                  <li key={b.title} className={cn("flex gap-2.5 py-3 text-sm", i < 6 && "rise")} style={i < 6 ? ({ "--i": i } as React.CSSProperties) : undefined}>
+                    <span aria-hidden className="mt-0.5 shrink-0 text-[var(--text-subtle)]">{b.icon}</span>
+                    <div className="min-w-0"><p className="font-medium">{b.title}</p><p className="mt-0.5 text-[13px] text-[var(--text-muted)]">{b.body}{b.href && <> <Link href={b.href} className="font-medium text-[var(--text)] underline decoration-[var(--border-strong)] underline-offset-2 hover:decoration-[var(--ink)]">{b.cta}</Link></>}</p></div>
                   </li>
                 ))}
               </ul>
@@ -278,7 +277,7 @@ export default function CampaignPage() {
           </Card>
 
           <Card className="flex min-w-0 flex-col lg:col-span-5">
-            <CardHeader title="Brief" action={<button type="button" onClick={() => setTab("settings")} className="inline-flex min-h-6 items-center gap-1 font-medium text-[var(--accent-ink)] hover:underline"><Pencil size={13} aria-hidden />Edit brief</button>} />
+            <CardHeader title="Brief" action={<button type="button" onClick={() => setTab("settings")} className="-my-2.5 inline-flex min-h-10 items-center gap-1 font-medium text-[var(--text-muted)] hover:text-[var(--text)]"><Pencil size={13} aria-hidden />Edit brief</button>} />
             <dl className="flex flex-col gap-3 text-sm">
               {([["Theme", data.brief.theme], ["Key message", data.brief.keyMessage], ["Audience", data.brief.audience], ["Offer", data.brief.offer], ["Call to action", data.brief.cta]] as const).map(([k, v]) => (
                 <div key={k}><dt className="text-[13px] text-[var(--text-subtle)]">{k}</dt><dd className={cn("mt-0.5 leading-relaxed", !v && "text-[var(--text-subtle)]")}>{v || "Not set"}</dd></div>
@@ -305,18 +304,18 @@ export default function CampaignPage() {
           )}
           {adding && <Card className="pop"><CardHeader title="New topic" description="One post, email or article in this campaign" /><TopicForm channels={data.channels.length ? data.channels : [...CHANNELS]} onSubmit={(t) => run(() => api(`${base}/campaigns/${campaignId}/topics`, { method: "POST", body: JSON.stringify(t) }).then(() => setAdding(false)), "Topic added.")} /></Card>}
           {!closed && undrafted.length > 0 && <p className="text-sm text-[var(--text-muted)]">Drafting the {undrafted.length} topic{undrafted.length === 1 ? "" : "s"} without a draft with AI would use {costLabel(sumEstimates(undrafted.map(priceOf)))}. Writing them by hand uses none.</p>}
-          {weeks.length === 0 && <EmptyState art={<Spot name="kites" />} title="No topics yet" body="Topics are the individual posts, emails and articles in this campaign. Plan weeks from Strategy or add one here." action={canEdit && !closed ? <Button onClick={() => setAdding(true)}><Plus size={16} aria-hidden />Add topic</Button> : undefined} />}
+          {weeks.length === 0 && <EmptyState art={<Spot name="kites" />} title="No topics yet" body="Topics are the posts, emails and articles in this campaign. Plan weeks from Strategy or add one here." action={canEdit && !closed ? <Button onClick={() => setAdding(true)}><Plus size={16} aria-hidden />Add topic</Button> : undefined} />}
           {weeks.map(([week, topics]) => (
             <section key={week} className="flex flex-col gap-2">
-              <h3 className="flex items-baseline gap-2 font-display text-[15px] font-medium">{week === "unscheduled" ? "Unscheduled" : `Week of ${fmt(week)}`}<span className="tabular font-sans text-[13px] font-normal text-[var(--text-subtle)]">{topics.length} topic{topics.length === 1 ? "" : "s"}</span></h3>
+              <h3 className="flex items-baseline gap-2 font-display text-[15px] font-semibold">{week === "unscheduled" ? "Unscheduled" : `Week of ${fmt(week)}`}<span className="tabular font-sans text-[13px] font-normal text-[var(--text-subtle)]">{topics.length} topic{topics.length === 1 ? "" : "s"}</span></h3>
               <Card className="divide-y divide-[var(--border)] p-0">
                 {topics.map((t) => {
                   const it = t.content_item_id ? items.get(t.content_item_id) : undefined;
                   return editing === t.id ? (
                     <div key={t.id} className="bg-[var(--bg)] p-4 first:rounded-t-[16px] last:rounded-b-[16px] sm:p-5"><TopicForm initial={t} channels={data.channels.length ? data.channels : [...CHANNELS]} onCancel={() => setEditing(undefined)} onSubmit={(v) => run(() => api(`${base}/topics/${t.id}`, { method: "PATCH", body: JSON.stringify(v) }).then(() => setEditing(undefined)), "Saved.")} /></div>
                   ) : (
-                    <div key={t.id} className={cn("flex flex-col gap-2 px-4 py-3.5 sm:flex-row sm:items-start sm:gap-3", selected.has(t.id) && "bg-[var(--accent-soft)]", t.status === "dropped" && "opacity-60")}>
-                      {canEdit && !closed && <input type="checkbox" className="mt-1" aria-label={`Select ${t.title}`} checked={selected.has(t.id)} onChange={(e) => setSelected((s) => { const n = new Set(s); if (e.target.checked) n.add(t.id); else n.delete(t.id); return n; })} />}
+                    <div key={t.id} className={cn("flex flex-col gap-2 px-4 py-3.5 sm:flex-row sm:items-start sm:gap-3", selected.has(t.id) && "bg-[var(--surface-2)]", t.status === "dropped" && "opacity-60")}>
+                      {canEdit && !closed && <input type="checkbox" className="mt-1 accent-[var(--ink)]" aria-label={`Select ${t.title}`} checked={selected.has(t.id)} onChange={(e) => setSelected((s) => { const n = new Set(s); if (e.target.checked) n.add(t.id); else n.delete(t.id); return n; })} />}
                       <div className="flex min-w-0 flex-1 flex-col gap-1">
                         <div className="flex flex-wrap items-center gap-2">
                           <span className="font-medium">{t.title}</span>
@@ -337,7 +336,7 @@ export default function CampaignPage() {
                       {canEdit && !closed && (
                         <div className="flex shrink-0 flex-wrap gap-1">
                           {["idea", "approved", "failed", "blocked"].includes(t.status) && <Button variant="ghost" size="sm" onClick={() => setEditing(t.id)}>Edit</Button>}
-                          {t.content_item_id && <Link href={`${bb}/content/${t.content_item_id}`} className={cn(buttonClass("ghost", "sm"), "text-[var(--accent-ink)] hover:text-[var(--accent-ink)]")}><ExternalLink size={14} aria-hidden />Open draft</Link>}
+                          {t.content_item_id && <Link href={`${bb}/content/${t.content_item_id}`} className={buttonClass("ghost", "sm")}><ExternalLink size={14} aria-hidden />Open draft</Link>}
                           {!t.content_item_id && ["idea", "approved", "failed", "blocked"].includes(t.status) && HAND_TYPES.includes(t.content_type) && (
                             <Button variant="secondary" size="sm" onClick={() => run(async () => { const r = await api<{ id: string }>(`${base}/content/draft`, { method: "POST", body: JSON.stringify({ type: t.content_type, channel: t.channel ?? undefined, title: t.title, topicId: t.id }) }); router.push(`${bb}/content/${r.id}`); }, "Draft created.")}><PenLine size={14} aria-hidden />Write by hand</Button>
                           )}
@@ -439,7 +438,7 @@ export default function CampaignPage() {
           </Card>
 
           <Card className="grid content-start gap-3 lg:col-span-6">
-            <CardHeader className="mb-0" title="Knowledge references" description="Sources writers should draw on for this campaign. Drafts cite them; nothing else is invented." />
+            <CardHeader className="mb-0" title="Knowledge references" description="Sources drafts draw on and cite. Nothing else is invented." />
             <div className="flex flex-wrap gap-2">
               {(sources.data?.data ?? []).map((s) => {
                 const on = (draft.reference_source_ids ?? []).includes(s.id);
@@ -448,12 +447,12 @@ export default function CampaignPage() {
                     <input type="checkbox" className="sr-only" disabled={off} checked={on} onChange={(e) => setDraft({ ...draft, reference_source_ids: e.target.checked ? [...(draft.reference_source_ids ?? []), s.id] : (draft.reference_source_ids ?? []).filter((x) => x !== s.id) })} />{on && <Check size={14} aria-hidden />}{s.title}</label>
                 );
               })}
-              {sources.data && sources.data.data.length === 0 && <p className="text-sm text-[var(--text-muted)]">No knowledge sources yet. <Link className="font-medium text-[var(--accent-ink)] hover:underline" href={`${bb}/knowledge`}>Add one</Link>.</p>}
+              {sources.data && sources.data.data.length === 0 && <p className="text-sm text-[var(--text-muted)]">No knowledge sources yet. <Link className="font-medium text-[var(--text)] underline decoration-[var(--border-strong)] underline-offset-2 hover:decoration-[var(--ink)]" href={`${bb}/knowledge`}>Add one</Link>.</p>}
             </div>
           </Card>
 
           <Card className="grid content-start gap-3 lg:col-span-6">
-            <CardHeader className="mb-0" title="Reference images and video" description="Up to 4 files that AI drafting looks at: images (under 5 MB) and one video (under 100 MB), which it sees as a few still frames without the sound. They are not attached to posts." />
+            <CardHeader className="mb-0" title="Reference images and video" description="Up to 4 files AI drafting looks at: images under 5 MB and one video under 100 MB (seen as a few still frames, no sound). Not attached to posts." />
             <div className="flex flex-wrap gap-2">
               {[...(images.data?.data ?? []), ...(videos.data?.data ?? [])].filter((a) => canReference(a, brandId)).map((a) => {
                 const chosen = draft.reference_media_ids ?? [];
@@ -464,7 +463,7 @@ export default function CampaignPage() {
                     <input type="checkbox" className="sr-only" disabled={off || secondVideo || (!on && chosen.length >= 4)} checked={on} onChange={(e) => setDraft({ ...draft, reference_media_ids: e.target.checked ? [...chosen, a.id] : chosen.filter((x) => x !== a.id) })} />{on && <Check size={14} aria-hidden />}{a.title ?? "Untitled file"}{a.kind === "video" && " (video)"}</label>
                 );
               })}
-              {images.data?.data.length === 0 && videos.data?.data.length === 0 && <p className="text-sm text-[var(--text-muted)]">No images or videos in the library yet. <Link className="font-medium text-[var(--accent-ink)] hover:underline" href={`/w/${workspaceId}/media`}>Add one</Link>.</p>}
+              {images.data?.data.length === 0 && videos.data?.data.length === 0 && <p className="text-sm text-[var(--text-muted)]">No images or videos in the library yet. <Link className="font-medium text-[var(--text)] underline decoration-[var(--border-strong)] underline-offset-2 hover:decoration-[var(--ink)]" href={`/w/${workspaceId}/media`}>Add one</Link>.</p>}
             </div>
           </Card>
 
@@ -482,7 +481,7 @@ export default function CampaignPage() {
                 <Input type="number" min={1} max={50} disabled={off} className="tabular" value={draft.generation_schedule.maxPerDay} onChange={(e) => setDraft({ ...draft, generation_schedule: { ...draft.generation_schedule, maxPerDay: Number(e.target.value) } })} aria-label="Max per day" />
               </div>
             </div>
-            <label className="flex flex-col gap-1.5 text-[13px] font-medium">Review window (hours)<Input type="number" min={0} max={336} disabled={off} className="tabular" value={draft.review_window_hours} onChange={(e) => setDraft({ ...draft, review_window_hours: Number(e.target.value) })} /><span className="font-normal text-[var(--text-subtle)]">How long before a post goes out it should be approved. People who can approve get a notification when that time starts (planned and active campaigns). 0 turns this off.</span></label>
+            <label className="flex flex-col gap-1.5 text-[13px] font-medium">Review window (hours)<Input type="number" min={0} max={336} disabled={off} className="tabular" value={draft.review_window_hours} onChange={(e) => setDraft({ ...draft, review_window_hours: Number(e.target.value) })} /><span className="font-normal text-[var(--text-subtle)]">How long before a post it should be approved. Approvers are notified when it starts (planned and active campaigns). 0 turns it off.</span></label>
           </Card>
           {canEdit && (
             <div className="flex flex-wrap items-center gap-3 text-sm lg:col-span-12">
@@ -491,7 +490,7 @@ export default function CampaignPage() {
             </div>
           )}
           {canEdit && !closed && dirty && (
-            <div className="pop sticky bottom-4 z-10 flex flex-wrap items-center justify-end gap-2 rounded-[16px] bg-[var(--surface)] p-3 pl-4 shadow-[inset_0_0_0_1px_var(--border-strong),var(--shadow-3)] lg:col-span-12">
+            <div className="pop sticky bottom-4 z-10 flex flex-wrap items-center justify-end gap-2 rounded-[16px] bg-[var(--surface)] p-3 pl-4 shadow-[var(--panel)] lg:col-span-12">
               <span className="mr-auto inline-flex items-center gap-2 text-sm font-medium"><span aria-hidden className="h-2 w-2 rounded-full bg-[var(--accent)]" />Unsaved changes</span>
               <Button variant="ghost" onClick={() => { setDraft(data); setKpiText((data.brief.kpis ?? []).join(", ")); }}>Discard</Button>
               <Button onClick={saveSettings}>Save</Button>

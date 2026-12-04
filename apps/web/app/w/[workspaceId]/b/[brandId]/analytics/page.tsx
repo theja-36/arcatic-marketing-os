@@ -59,36 +59,33 @@ export default function AnalyticsPage() {
 
   return (
     <div>
-      <PageHeader eyebrow="Insights" title="Analytics" description="Results from your published posts, website, email and ads. Every figure says where it came from, and what's missing says why."
+      <PageHeader title="Analytics" description="Posts, website, email and ads. Every figure says where it came from."
         actions={<Button variant="secondary" onClick={() => api(`/workspaces/${workspaceId}/analytics/sync`, { method: "POST" }).then(() => setMsg("Sync requested. It runs at most once an hour; refresh in a minute.")).catch((e) => setMsg((e as Error).message))}><RefreshCw size={16} aria-hidden />Sync now</Button>} />
 
       <div className="flex flex-col gap-5">
-        <div role="status" className={cn("flex items-start gap-3 rounded-[14px] p-4 text-sm leading-relaxed",
-          demo ? "bg-[color-mix(in_srgb,var(--art-marigold)_14%,var(--surface))] shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--art-marigold)_35%,transparent)]" : "bg-[var(--surface)] shadow-[inset_0_0_0_1px_var(--border)]")}>
-          <span aria-hidden className={cn("grid h-8 w-8 shrink-0 place-items-center rounded-[10px]", demo ? "bg-[var(--surface)] text-[var(--accent-2)]" : "bg-[var(--surface-2)] text-[var(--text-muted)]")}>
-            {demo ? <FlaskConical size={17} /> : <Database size={17} />}
-          </span>
-          <p className="min-w-0 self-center">
-            {demo ? <><strong className="font-medium">Sample data.</strong> These figures come from a demo fixture attached to a disabled sample account. They are not from a real channel and are not attributed to any real campaign.</>
-              : realAccounts.length ? <><strong className="font-medium">{realAccounts.length} connected channel{realAccounts.length > 1 ? "s" : ""}.</strong> Figures come from the last sync{lastRun ? ` (${new Date(lastRun.started_at).toLocaleString()})` : ", which hasn't run yet"}.</>
+        <p role="status" className="flex items-start gap-2 text-sm leading-relaxed text-[var(--text-muted)]">
+          {demo ? <FlaskConical size={16} aria-hidden className="mt-0.5 shrink-0 text-[var(--text)]" /> : <Database size={16} aria-hidden className="mt-0.5 shrink-0" />}
+          <span className="min-w-0">
+            {demo ? <><strong className="font-medium text-[var(--text)]">Sample data</strong> from a disabled demo account, not a real channel or campaign.</>
+              : realAccounts.length ? <><strong className="font-medium text-[var(--text)]">{realAccounts.length} connected channel{realAccounts.length > 1 ? "s" : ""}.</strong> Figures come from the last sync{lastRun ? ` (${new Date(lastRun.started_at).toLocaleString()})` : ", which hasn't run yet"}.</>
               : !accts.data ? <>Checking which channels are connected…</>
-              : collected ? <><strong className="font-medium">No channel is connected now.</strong> Figures below were collected earlier or come from other sources; nothing new arrives from a social or email channel until one is connected.</>
-              : <><strong className="font-medium">No channel is connected.</strong> There is nothing to measure yet, so empty figures below mean “not connected”, not zero.</>}{" "}
+              : collected ? <><strong className="font-medium text-[var(--text)]">No channel is connected now.</strong> These figures were collected earlier or come from other sources; nothing new arrives until one is connected.</>
+              : <><strong className="font-medium text-[var(--text)]">No channel is connected.</strong> Empty figures mean “not connected”, not zero.</>}{" "}
             <Link className={link} href={`${bb}/community`}>What each channel can report</Link>
-          </p>
-        </div>
+          </span>
+        </p>
 
         <div className="flex flex-wrap items-center gap-3">
-          <div className="inline-flex gap-1 rounded-[12px] bg-[var(--surface-2)] p-1" role="group" aria-label="Period">
+          <div className="inline-flex gap-1" role="group" aria-label="Period">
             {PERIODS.map(([p, l]) => (
               <button key={p} type="button" onClick={() => setPeriod(p)} aria-pressed={period === p}
-                className={cn("inline-flex h-8 items-center rounded-[8px] px-3 text-[13px] font-medium transition-[background-color,color,box-shadow] duration-[var(--dur)]",
-                  period === p ? "bg-[var(--surface)] text-[var(--text)] shadow-[inset_0_0_0_1px_var(--border),var(--shadow-1)]" : "text-[var(--text-muted)] hover:text-[var(--text)]")}>{l}</button>
+                className={cn("inline-flex h-10 items-center rounded-full px-4 text-[13px] font-medium transition-[background-color,color,box-shadow] duration-[var(--dur)]",
+                  period === p ? "bg-[var(--surface)] text-[var(--text)] shadow-[var(--panel-sm)]" : "text-[var(--text-muted)] hover:bg-[var(--surface-2)] hover:text-[var(--text)]")}>{l}</button>
             ))}
           </div>
           <span className="ml-auto text-[13px] text-[var(--text-subtle)]">{lastRun ? `Last sync ${new Date(lastRun.started_at).toLocaleString()}` : "Not synced yet"}</span>
         </div>
-        {msg && <p className="rounded-[10px] bg-[var(--surface-2)] px-3 py-2 text-sm" role="status">{msg}</p>}
+        {msg && <p className="text-sm text-[var(--text-muted)]" role="status">{msg}</p>}
         {o.error && <p role="alert" className="rounded-[10px] bg-[color-mix(in_srgb,var(--danger)_10%,var(--surface))] px-3 py-2 text-sm text-[var(--danger)]">{o.error}</p>}
 
         {!d && o.loading && (
@@ -122,7 +119,7 @@ export default function AnalyticsPage() {
             </Card>
 
             {/* the one main chart */}
-            <Card className="rise lg:col-span-8" style={{ "--i": 1 } as React.CSSProperties}>
+            <Card panel className="rise lg:col-span-8" style={{ "--i": 1 } as React.CSSProperties}>
               <CardHeader title="Seen per day" description="By publish date" />
               <LineChart label="Seen" height={240} points={d.series.map((s) => ({ date: s.date, value: s.seen }))}
                 previous={prevAvg != null ? { label: `Daily average, ${vs}`, values: d.series.map(() => Math.round(prevAvg)) } : undefined} />
@@ -136,10 +133,10 @@ export default function AnalyticsPage() {
               {d.trends.some((t) => t.significant) && (
                 <Card className="rise" style={{ "--i": 3 } as React.CSSProperties}>
                   <CardHeader title="Trends" />
-                  <ul className="flex flex-col gap-3">
+                  <ul className="divide-y divide-[var(--border)]">
                     {d.trends.filter((t) => t.significant).map((t) => (
-                      <li key={t.metric} className="flex gap-3 text-sm leading-relaxed">
-                        <span aria-hidden className={cn("mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-[8px]", t.direction === "up" ? "bg-[color-mix(in_srgb,var(--success)_13%,transparent)] text-[var(--success)]" : "bg-[color-mix(in_srgb,var(--danger)_12%,transparent)] text-[var(--danger)]")}>
+                      <li key={t.metric} className="flex gap-2.5 py-2.5 text-sm leading-relaxed first:pt-0 last:pb-0">
+                        <span aria-hidden className={cn("mt-0.5 shrink-0", t.direction === "up" ? "text-[var(--success)]" : "text-[var(--danger)]")}>
                           {t.direction === "up" ? <ArrowUpRight size={16} /> : <ArrowDownRight size={16} />}
                         </span>
                         <p>{t.metric === "seen" ? "Reach of posts" : "Website visits"} {t.direction} {Math.abs(Math.round((t.change ?? 0) * 100))}% vs the previous period <span className="tabular text-[var(--text-muted)]">({t.current.toLocaleString("en-IN")} vs {t.previous.toLocaleString("en-IN")})</span>.</p>
@@ -155,7 +152,7 @@ export default function AnalyticsPage() {
             {([["Top posts", d.top, "lg:col-span-7"], ["Underperformers", d.bottom, "lg:col-span-5"]] as const).map(([title, list, span]) => (
               <Card key={title} className={span}>
                 <CardHeader title={title} description={title === "Top posts" ? "Engagement compared with the channel's typical post" : "Posts that fell below their channel's typical post"} />
-                {list.length === 0 ? <p className="rounded-[12px] bg-[var(--bg)] px-4 py-5 text-[13px] leading-relaxed text-[var(--text-muted)]">{d.ranked < 3 ? "Needs at least 3 posts per channel that are 2+ days old with audience figures." : "Nothing stands out from the channel's typical post."}</p> : (
+                {list.length === 0 ? <p className="py-2 text-[13px] leading-relaxed text-[var(--text-muted)]">{d.ranked < 3 ? "Needs at least 3 posts per channel that are 2+ days old with audience figures." : "Nothing stands out from the channel's typical post."}</p> : (
                   <ul className="divide-y divide-[var(--border)]">
                     {list.map((p) => (
                       <li key={p.scheduleId} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2.5 text-sm first:pt-0 last:pb-0">
@@ -164,7 +161,7 @@ export default function AnalyticsPage() {
                           <Link href={`${bb}/content/${p.contentItemId}`} className="block truncate font-medium hover:underline">{p.title ?? "Untitled"}</Link>
                           <span className="block text-xs text-[var(--text-subtle)]">{channelLabel(p.channel)}{p.vsChannel != null && <> · {p.vsChannel.toFixed(1)}× typical</>}</span>
                         </span>
-                        <span className="tabular font-display text-[17px] font-medium">{pctFmt(p.engagementRate)}</span>
+                        <span className="tabular font-display text-[17px] font-semibold">{pctFmt(p.engagementRate)}</span>
                         <span className="flex items-center gap-3 text-[13px]">
                           {p.url && <a href={p.url} target="_blank" rel="noreferrer" className={cn(link, "inline-flex items-center gap-1")}>View<ExternalLink size={12} aria-hidden /></a>}
                           {title === "Top posts" && <Link href={`${bb}/ads?promote=${p.contentItemId}`} className={cn(link, "inline-flex items-center gap-1")} title="Turn this post into a paid ad (draft; nothing spends without approval)"><Megaphone size={13} aria-hidden />Promote</Link>}
@@ -190,7 +187,7 @@ export default function AnalyticsPage() {
                       // a row of emails only has no post figures: dashes, never zeros
                       const none = !r.posts && !!r.email;
                       return (
-                      <tr key={r.key} className="border-b border-[var(--border)] transition-colors duration-[var(--dur)] last:border-b-0 hover:bg-[var(--bg)]">
+                      <tr key={r.key} className="border-b border-[var(--border)] transition-colors duration-[var(--dur)] last:border-b-0 hover:bg-[var(--surface-2)]">
                         <td className="max-w-64 truncate py-2.5 pr-3">
                           {by === "channel" && <span aria-hidden className="mr-2 inline-block h-2 w-2 rounded-full align-middle" style={{ background: channelDot(r.key) }} />}
                           {by === "content" && r.key !== "none" ? <Link className="hover:underline" href={`${bb}/content/${r.key}`}>{r.label}</Link> : r.label}

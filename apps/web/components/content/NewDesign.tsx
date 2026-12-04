@@ -10,7 +10,6 @@ import { useApi } from "@/lib/use-api";
 import type { MediaAsset } from "@/lib/media";
 import { MediaPicker } from "@/components/media/MediaPicker";
 import { MediaThumb } from "@/components/media/MediaThumb";
-import { Spot } from "@/components/art/Spots";
 
 const labelCls = "flex flex-col gap-1.5 text-[13px] font-medium text-[var(--text)]";
 
@@ -54,15 +53,12 @@ export function NewDesign({ workspaceId, brandId }: { workspaceId: string; brand
 
   return (
     <Card className="flex h-full flex-col gap-4">
-      <div className="flex items-start gap-4">
-        <Spot name="palette" className="hidden h-[72px] w-[100px] shrink-0 sm:block" />
-        <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-2">
-            <h2 className="font-display text-[20px] font-medium leading-tight">Design it yourself</h2>
-            <Badge tone="success">no AI needed</Badge>
-          </div>
-          <p className="mt-1.5 text-sm leading-relaxed text-[var(--text-muted)]">A graphic, cover, thumbnail, profile picture or sticker in your Brand Kit&apos;s colours and fonts. Your words are checked against its rules; you can move and edit them before exporting.</p>
+      <div className="min-w-0">
+        <div className="flex flex-wrap items-center gap-2">
+          <h2 className="font-display text-[20px] font-semibold leading-tight">Design it yourself</h2>
+          <Badge>no AI needed</Badge>
         </div>
+        <p className="mt-1.5 text-sm leading-relaxed text-[var(--text-muted)]">A graphic, cover, thumbnail, profile picture or sticker in your Brand Kit&apos;s colours and fonts, checked against its rules.</p>
       </div>
       {needsKit && (
         <p role="status" className="flex gap-2 rounded-[12px] bg-[color-mix(in_srgb,var(--warning)_12%,var(--surface))] px-3.5 py-2.5 text-sm">
@@ -87,7 +83,7 @@ export function NewDesign({ workspaceId, brandId }: { workspaceId: string; brand
           {wants.cta && text("cta", "Button text (optional)", 40, "Order a bag")}
         </div>
         {wants.photo && (
-          <div className="flex flex-wrap items-center gap-3 rounded-[12px] bg-[var(--bg)] p-3">
+          <div className="flex flex-wrap items-center gap-3 rounded-[12px] bg-[var(--surface-2)] p-3">
             {photo ? <MediaThumb workspaceId={workspaceId} asset={photo} className="h-14 w-14 rounded-[10px]" /> : <span aria-hidden className="grid h-14 w-14 place-items-center rounded-[10px] border border-dashed border-[var(--border-strong)] text-[var(--text-subtle)]"><ImageIcon size={18} /></span>}
             <span className="min-w-0 flex-1 text-[13px] text-[var(--text-muted)]">{photo ? photo.title : "This layout needs a photo from your media library."}</span>
             <Button type="button" variant="secondary" size="sm" onClick={() => setPicking(true)}>{photo ? "Change photo" : "Choose photo"}</Button>

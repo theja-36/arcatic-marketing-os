@@ -37,7 +37,7 @@ export function IdentityPreview({ facts, name }: { facts: Facts; name: string })
     return (
       <Card>
         <EmptyState compact art={<Spot name="palette" />} title={`${brandName}'s look and voice show here`}
-          body="Add colours in Visuals and tone or personality in Voice, or read them from your website. This preview fills in as you go." />
+          body="Add colours in Visuals and tone in Voice, or read them from your website. The preview fills in as you go." />
       </Card>
     );
   }
@@ -49,30 +49,30 @@ export function IdentityPreview({ facts, name }: { facts: Facts; name: string })
           {/* voice */}
           <div className="flex flex-col gap-5 p-5 sm:p-7">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <h2 className="font-display text-[20px] font-medium leading-tight text-[var(--text)]">How {brandName} sounds</h2>
+              <h2 className="font-display text-[20px] font-semibold leading-tight text-[var(--text)]">How {brandName} sounds</h2>
               <span className="text-xs text-[var(--text-subtle)]">from your Brand Kit facts</span>
             </div>
 
             {positioning && (
               <blockquote className="relative pl-8">
-                <Quote size={22} aria-hidden className="absolute left-0 top-0.5 text-[var(--accent)]" />
+                <Quote size={22} aria-hidden className="absolute left-0 top-0.5 text-[var(--text-subtle)]" />
                 <p className="font-display text-[19px] leading-snug text-[var(--text)] sm:text-[21px]">{positioning}</p>
               </blockquote>
             )}
 
             <div className="flex flex-wrap gap-2">
-              {traits.map((t) => <span key={t} className="rounded-full bg-[var(--accent-soft)] px-3.5 py-1.5 text-[13px] font-medium capitalize text-[var(--accent-ink)]">{t}</span>)}
+              {traits.map((t) => <span key={t} className="rounded-full bg-[var(--surface-2)] px-3.5 py-1.5 text-[13px] font-medium capitalize text-[var(--text)]">{t}</span>)}
               {!traits.length && <span className="text-sm text-[var(--text-muted)]">No voice traits yet. Add tone and personality in the Voice tab.</span>}
             </div>
 
             <div className="grid gap-3 sm:grid-cols-2">
-              <div className="rounded-[14px] bg-[color-mix(in_srgb,var(--success)_7%,var(--surface))] p-4">
+              <div className="rounded-[14px] bg-[var(--surface-2)] p-4">
                 <p className="mb-2.5 flex items-center gap-2 text-[13px] font-medium text-[var(--success)]"><Check size={15} aria-hidden />Do</p>
                 <ul className="flex flex-col gap-1.5 text-sm text-[var(--text)]">
                   {doL.length ? doL.map((d) => <li key={d} className="leading-snug">{d}</li>) : <li className="text-[var(--text-subtle)]">Nothing listed yet</li>}
                 </ul>
               </div>
-              <div className="rounded-[14px] bg-[color-mix(in_srgb,var(--danger)_6%,var(--surface))] p-4">
+              <div className="rounded-[14px] bg-[var(--surface-2)] p-4">
                 <p className="mb-2.5 flex items-center gap-2 text-[13px] font-medium text-[var(--danger)]"><X size={15} aria-hidden />Avoid</p>
                 <ul className="flex flex-col gap-1.5 text-sm text-[var(--text)]">
                   {dontL.length ? dontL.map((d) => <li key={d} className="leading-snug">{d}</li>) : <li className="text-[var(--text-subtle)]">Nothing listed yet</li>}
@@ -86,20 +86,20 @@ export function IdentityPreview({ facts, name }: { facts: Facts; name: string })
                   {preferred.map((w) => <Badge key={w} tone="success">{w}</Badge>)}
                   {banned.map((w) => <Badge key={w} tone="danger"><s>{w}</s> blocked</Badge>)}
                 </div>
-                <p className="flex items-start gap-1.5 text-xs text-[var(--text-subtle)]"><Ban size={13} aria-hidden className="mt-px shrink-0" />Preferred words are encouraged; blocked words fail validation before anything can be submitted.</p>
+                <p className="flex items-start gap-1.5 text-xs text-[var(--text-subtle)]"><Ban size={13} aria-hidden className="mt-px shrink-0" />Preferred words are encouraged; blocked words fail validation before submission.</p>
               </div>
             )}
           </div>
 
           {/* look */}
           <div className="flex flex-col gap-5 border-t border-[var(--border)] bg-[var(--bg)] p-5 sm:p-7 lg:border-l lg:border-t-0">
-            <h2 className="font-display text-[20px] font-medium leading-tight text-[var(--text)]">How it looks</h2>
+            <h2 className="font-display text-[20px] font-semibold leading-tight text-[var(--text)]">How it looks</h2>
 
             {colors.length ? (
               <ul aria-label="Colours" className="grid grid-cols-3 gap-2.5 sm:grid-cols-4 lg:grid-cols-3">
                 {colors.map((c) => (
                   <li key={c.hex + c.role} className="min-w-0">
-                    <div className="grid h-16 items-end rounded-[12px] p-2 shadow-[inset_0_0_0_1px_rgb(0_0_0/8%)]" style={{ background: c.hex, color: readable(c.hex) }}>
+                    <div className="grid h-16 items-end rounded-[12px] p-2 shadow-[inset_0_0_0_1px_var(--border)]" style={{ background: c.hex, color: readable(c.hex) }}>
                       <span aria-hidden className="tabular text-xs font-medium opacity-90">{c.hex}</span>
                     </div>
                     <p className="mt-1.5 truncate text-xs font-medium capitalize text-[var(--text)]">{c.role}</p>
@@ -130,7 +130,7 @@ export function IdentityPreview({ facts, name }: { facts: Facts; name: string })
             {imagery && <p className="text-[13px] leading-relaxed text-[var(--text-muted)]"><span className="font-medium text-[var(--text)]">Imagery:</span> {imagery}</p>}
 
             {/* layout preview with the brand's own colours; text is the brand's one-liner, not generated copy */}
-            <div className="overflow-hidden rounded-[16px] shadow-[inset_0_0_0_1px_rgb(0_0_0/8%),var(--shadow-2)]" style={{ background: bg }}>
+            <div className="overflow-hidden rounded-[16px] shadow-[inset_0_0_0_1px_var(--border)]" style={{ background: bg }}>
               <div aria-hidden className="h-1.5" style={{ background: accent }} />
               <div className="px-5 py-6">
                 <p className="text-xs font-medium" style={{ color: accent }}>{brandName}</p>

@@ -31,12 +31,10 @@ function BillingBanner({ workspaceId }: { workspaceId: string }) {
 /** Slim strip on every page of a workspace flagged as demo: everything in it is sample data and nothing is connected. */
 function DemoStrip({ workspaceId }: { workspaceId: string }) {
   return (
-    <div role="status" className="flex items-center gap-2.5 bg-[color-mix(in_srgb,var(--art-marigold)_16%,var(--bg))] px-4 py-2 text-[13px] text-[var(--text-muted)] md:px-6">
-      <FlaskConical size={16} aria-hidden className="shrink-0 text-[var(--accent-2)]" />
-      <p className="min-w-0">
-        <span className="font-medium text-[var(--text)]">Demo workspace.</span> Sample data only: no real customers, posts, metrics or payments, and nothing is connected.{" "}
-        <Link className="font-medium text-[var(--accent-ink)] hover:underline" href={`/w/${workspaceId}/settings/integrations`}>What&apos;s set up</Link>
-      </p>
+    <div role="status" className="flex h-8 items-center justify-center gap-2 border-b border-[var(--border)] bg-[var(--surface-2)] px-4 text-[12.5px] text-[var(--text-muted)]">
+      <FlaskConical size={14} aria-hidden className="shrink-0" />
+      <p className="min-w-0 truncate"><span className="font-medium text-[var(--text)]">Demo workspace</span><span className="hidden sm:inline"> · sample data, nothing is connected</span></p>
+      <Link className="shrink-0 font-medium text-[var(--accent-ink)] hover:underline" href={`/w/${workspaceId}/settings/integrations`}>What&apos;s set up</Link>
     </div>
   );
 }
@@ -47,11 +45,11 @@ function NavRow({ s, href, active, count, onClick }: { s: Section; href: string;
   return (
     <Link href={href} onClick={onClick} aria-current={active ? "page" : undefined} title={s.label}
       className={cn("relative flex h-9 items-center gap-3 rounded-[10px] px-2.5 text-sm transition-colors duration-[var(--dur)]",
-        active ? "bg-[var(--surface)] font-medium text-[var(--text)] shadow-[inset_0_0_0_1px_var(--border),var(--shadow-1)]" : "text-[var(--text-muted)] hover:bg-[var(--surface-2)] hover:text-[var(--text)]")}>
-      {active && <motion.span layoutId="nav-marker" aria-hidden className="absolute -left-4 top-2 h-5 w-[3px] rounded-r-full bg-[var(--accent)]" transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }} />}
-      <Icon size={18} strokeWidth={1.7} aria-hidden className={active ? "text-[var(--accent)]" : undefined} />
-      <span className="truncate">{s.label}</span>
-      {!!count && <span className="ml-auto rounded-[6px] bg-[var(--accent-soft)] px-1.5 text-xs font-medium leading-5 text-[var(--accent-ink)]" aria-label={`${count} waiting`}>{count}</span>}
+        active ? "font-semibold text-[var(--text)]" : "font-medium text-[var(--text-muted)] hover:bg-[var(--surface-2)] hover:text-[var(--text)]")}>
+      {active && <motion.span layoutId="nav-marker" aria-hidden className="absolute inset-0 rounded-[10px] bg-[var(--surface)] shadow-[var(--panel-sm)]" transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }} />}
+      <Icon size={18} strokeWidth={1.7} aria-hidden className="relative" />
+      <span className="relative truncate">{s.label}</span>
+      {!!count && <span className="tabular relative ml-auto text-xs text-[var(--text-subtle)]" aria-label={`${count} waiting`}>{count}</span>}
     </Link>
   );
 }
@@ -61,8 +59,8 @@ function NavGroups({ hrefOf, active, counts, onNavigate }: { hrefOf: (s: Section
   return (
     <>
       {groups.map((g) => (
-        <div key={g.label ?? "main"} className={g.label ? "mt-6" : undefined}>
-          {g.label && <p className="mb-2 px-2.5 text-xs text-[var(--text-subtle)]">{g.label}</p>}
+        <div key={g.label ?? "main"} className={g.label ? "mt-5" : undefined}>
+          {g.label && <p className="mb-1.5 px-2.5 text-xs text-[var(--text-subtle)]">{g.label}</p>}
           <div className="flex flex-col gap-0.5">
             {SECTIONS.filter((s) => s.group === g.key).map((s) => <NavRow key={s.key} s={s} href={hrefOf(s)} active={active === s.key} count={counts[s.key]} onClick={onNavigate} />)}
           </div>
@@ -113,7 +111,7 @@ export default function WorkspaceLayout({ children }: { children: React.ReactNod
       {ws?.settings?.demo && <DemoStrip workspaceId={workspaceId} />}
       <div className="flex min-h-dvh">
         {/* sidebar (lg), rail (md) */}
-        <aside aria-label="Primary" className="sticky top-0 hidden h-dvh w-[76px] shrink-0 flex-col border-r border-[var(--border)] bg-[var(--sidebar)] md:flex lg:w-[256px]">
+        <aside aria-label="Primary" className="sticky top-0 hidden h-dvh w-[76px] shrink-0 flex-col border-r border-[var(--border)] bg-[var(--sidebar)] md:flex lg:w-[240px]">
           <div className="flex h-16 shrink-0 items-center px-5">
             <Link href={`/w/${workspaceId}`} aria-label="Arcatic home" className="rounded-[8px]">
               <Wordmark className="hidden lg:inline-flex" /><MugguMark size={32} className="lg:hidden" />
@@ -125,13 +123,7 @@ export default function WorkspaceLayout({ children }: { children: React.ReactNod
             <nav className="min-h-0 flex-1 overflow-y-auto px-4 pb-4"><NavGroups hrefOf={hrefOf} active={section?.key} counts={counts} /></nav>
             <div className="space-y-1 border-t border-[var(--border)] px-4 py-3">
               <NavRow s={settings} href={hrefOf(settings)} active={section?.key === "settings"} />
-              {credits.data && (
-                <Link href={`/w/${workspaceId}/settings/billing`} className="flex items-center justify-between rounded-[10px] px-2.5 py-2 text-[13px] text-[var(--text-muted)] transition-colors duration-[var(--dur)] hover:bg-[var(--surface-2)]">
-                  <span>Credits</span>
-                  <span className="tabular font-display text-[15px] font-medium text-[var(--text)]">{credits.data.available.toLocaleString("en-IN")}</span>
-                </Link>
-              )}
-              <AccountMenu workspaceId={workspaceId} staff={!!desk.data} />
+              <AccountMenu workspaceId={workspaceId} staff={!!desk.data} sub={credits.data ? `${Math.floor(credits.data.available).toLocaleString("en-IN")} credits` : undefined} />
             </div>
           </div>
           {/* icon rail */}
@@ -140,7 +132,7 @@ export default function WorkspaceLayout({ children }: { children: React.ReactNod
               const Icon = s.icon, on = section?.key === s.key;
               return (
                 <Link key={s.key} href={hrefOf(s)} aria-current={on ? "page" : undefined} title={s.label} aria-label={s.label}
-                  className={cn("grid h-10 w-10 place-items-center rounded-[10px] transition-colors duration-[var(--dur)]", on ? "bg-[var(--surface)] text-[var(--accent)] shadow-[inset_0_0_0_1px_var(--border)]" : "text-[var(--text-muted)] hover:bg-[var(--surface-2)] hover:text-[var(--text)]")}>
+                  className={cn("grid h-10 w-10 place-items-center rounded-[10px] transition-colors duration-[var(--dur)]", on ? "bg-[var(--surface)] text-[var(--text)] shadow-[var(--panel-sm)]" : "text-[var(--text-muted)] hover:bg-[var(--surface-2)] hover:text-[var(--text)]")}>
                   <Icon size={19} strokeWidth={1.7} aria-hidden />
                 </Link>
               );
@@ -151,30 +143,30 @@ export default function WorkspaceLayout({ children }: { children: React.ReactNod
 
         <div className="min-w-0 flex-1 pb-24 md:pb-0">
           {/* top bar */}
-          <header className="sticky top-0 z-30 border-b border-[var(--border)] bg-[color-mix(in_srgb,var(--bg)_86%,transparent)] backdrop-blur-md">
+          <header className="sticky top-0 z-30 bg-[color-mix(in_srgb,var(--bg)_88%,transparent)] backdrop-blur-md">
             <div className="flex h-16 items-center gap-3 px-4 md:px-8">
               <Link href={`/w/${workspaceId}`} aria-label="Arcatic home" className="md:hidden"><MugguMark size={30} /></Link>
               <div className="min-w-0 flex-1 lg:hidden">{brands.data ? <BrandSwitcher ws={workspaceId} brands={list} current={brand} compact /> : <div aria-busy="true" aria-label="Loading brands"><Skeleton className="h-9 w-40 rounded-[10px]" /></div>}</div>
               {section && (
                 <div className="hidden min-w-0 flex-1 items-center gap-1 lg:flex">
                   {section.tabs ? (
-                    <nav className="flex min-w-0 gap-1 overflow-x-auto" aria-label={`${section.label} sections`}>
+                    <nav className="flex min-w-0 gap-0.5 overflow-x-auto rounded-[12px] bg-[var(--surface-2)] p-[3px]" aria-label={`${section.label} sections`}>
                       {section.tabs.map((t) => {
                         const on = t.match.test(path);
                         return (
                           <Link key={t.label} href={brand || !section.needsBrand ? t.href(ctx) : "#"} aria-current={on ? "page" : undefined}
-                            className={cn("relative whitespace-nowrap rounded-[9px] px-3 py-2 text-sm transition-colors duration-[var(--dur)]", on ? "font-medium text-[var(--text)]" : "text-[var(--text-muted)] hover:bg-[var(--surface-2)] hover:text-[var(--text)]")}>
-                            {on && <motion.span layoutId="tab-pill" aria-hidden className="absolute inset-0 rounded-[9px] bg-[var(--surface)] shadow-[inset_0_0_0_1px_var(--border),var(--shadow-1)]" transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }} />}
+                            className={cn("relative whitespace-nowrap rounded-[9px] px-3.5 py-1.5 text-sm font-medium transition-colors duration-[var(--dur)]", on ? "text-[var(--text)]" : "text-[var(--text-muted)] hover:text-[var(--text)]")}>
+                            {on && <motion.span layoutId="tab-pill" aria-hidden className="absolute inset-0 rounded-[9px] bg-[var(--surface)] shadow-[0_0_0_1px_var(--border),var(--shadow-1)]" transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }} />}
                             <span className="relative">{t.label}</span>
                           </Link>
                         );
                       })}
                     </nav>
-                  ) : <span className="font-display text-[17px] font-medium">{section.label}</span>}
+                  ) : <span className="font-display text-[17px] font-semibold">{section.label}</span>}
                 </div>
               )}
               <div className="ml-auto flex shrink-0 items-center gap-1.5">
-                {canCreate && <Link href={createHref} className={cn(buttonClass("primary"), "h-9 px-3.5")}><Plus size={17} aria-hidden /><span className="hidden sm:inline">Create</span></Link>}
+                {canCreate && <Link href={createHref} className={cn(buttonClass("primary"), "mr-1.5 hidden h-9 px-3.5 md:inline-flex")}><Plus size={17} aria-hidden />Create</Link>}
                 <NotificationsBell />
                 <div className="hidden md:block lg:hidden"><AccountMenu workspaceId={workspaceId} staff={!!desk.data} compact side="bottom" /></div>
               </div>
@@ -207,7 +199,7 @@ export default function WorkspaceLayout({ children }: { children: React.ReactNod
         <div className="mx-auto grid max-w-md grid-cols-5 items-end px-2">
           {(["home", "studio"] as const).map((k) => <BottomItem key={k} s={SECTIONS.find((s) => s.key === k)!} href={hrefOf(SECTIONS.find((s) => s.key === k)!)} active={section?.key === k} count={counts[k]} />)}
           <div className="flex justify-center pb-2">
-            <Link href={createHref} aria-label="Create" className={cn("-mt-5 grid h-14 w-14 place-items-center rounded-full bg-[var(--accent)] text-[var(--accent-fg)] shadow-[0_6px_18px_color-mix(in_srgb,var(--accent)_40%,transparent)] transition-transform duration-[var(--dur)] active:scale-95", !canCreate && "pointer-events-none opacity-40")}>
+            <Link href={createHref} aria-label="Create" className={cn("-mt-5 grid h-14 w-14 place-items-center rounded-full bg-[var(--accent)] text-[var(--accent-fg)] shadow-[var(--panel-sm)] transition-transform duration-[var(--dur)] active:translate-x-0.5 active:translate-y-0.5", !canCreate && "pointer-events-none opacity-40")}>
               <Plus size={24} aria-hidden />
             </Link>
           </div>
@@ -219,7 +211,7 @@ export default function WorkspaceLayout({ children }: { children: React.ReactNod
             return (
               <button type="button" onClick={() => setMore(true)} aria-expanded={more} aria-current={here ? "page" : undefined} aria-label={here ? `${here.label}, more sections` : "More sections"}
                 className={cn("flex min-w-0 flex-col items-center gap-1 pb-2 pt-2.5 text-xs", more || here ? "font-medium text-[var(--text)]" : "text-[var(--text-muted)]")}>
-                <Icon size={21} strokeWidth={1.7} aria-hidden className={here ? "text-[var(--accent)]" : undefined} /><span aria-hidden className="max-w-full truncate">{here?.label ?? "More"}</span>
+                <Icon size={21} strokeWidth={here ? 2.2 : 1.7} aria-hidden /><span aria-hidden className="max-w-full truncate">{here?.label ?? "More"}</span>
               </button>
             );
           })()}
@@ -241,8 +233,8 @@ export default function WorkspaceLayout({ children }: { children: React.ReactNod
                   const Icon = s.icon, on = section?.key === s.key;
                   return (
                     <Link key={s.key} href={hrefOf(s)} aria-current={on ? "page" : undefined}
-                      className={cn("flex flex-col items-center gap-2 rounded-[14px] px-2 py-4 text-[13px] transition-colors", on ? "bg-[var(--surface)] font-medium text-[var(--text)] shadow-[inset_0_0_0_1px_var(--border)]" : "text-[var(--text-muted)] hover:bg-[var(--surface-2)]")}>
-                      <Icon size={22} strokeWidth={1.6} aria-hidden className={on ? "text-[var(--accent)]" : undefined} />{s.label}
+                      className={cn("flex flex-col items-center gap-2 rounded-[14px] px-2 py-4 text-[13px] transition-colors", on ? "bg-[var(--surface)] font-semibold text-[var(--text)] shadow-[var(--panel-sm)]" : "text-[var(--text-muted)] hover:bg-[var(--surface-2)]")}>
+                      <Icon size={22} strokeWidth={1.6} aria-hidden />{s.label}
                     </Link>
                   );
                 })}
@@ -259,7 +251,7 @@ function BottomItem({ s, href, active, count }: { s: Section; href: string; acti
   const Icon = s.icon;
   return (
     <Link href={href} aria-current={active ? "page" : undefined} className={cn("relative flex flex-col items-center gap-1 pb-2 pt-2.5 text-xs", active ? "font-medium text-[var(--text)]" : "text-[var(--text-muted)]")}>
-      <Icon size={21} strokeWidth={1.7} aria-hidden className={active ? "text-[var(--accent)]" : undefined} />
+      <Icon size={21} strokeWidth={active ? 2.2 : 1.7} aria-hidden />
       {s.label}
       {!!count && <span className="absolute right-[22%] top-1.5 h-2 w-2 rounded-full bg-[var(--accent)]" aria-label={`${count} waiting`} />}
     </Link>

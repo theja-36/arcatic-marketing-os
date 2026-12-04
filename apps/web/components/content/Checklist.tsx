@@ -15,12 +15,11 @@ export function Checklist({ report, dirty, passedTitle = "Ready to submit" }: { 
     <Card className="flex flex-col gap-3">
       <div className="flex items-start justify-between gap-3">
         <div className="flex min-w-0 items-center gap-2.5">
-          <span aria-hidden className={cn("grid h-8 w-8 shrink-0 place-items-center rounded-[10px] [&_svg]:size-[18px]",
-            ok ? "bg-[color-mix(in_srgb,var(--success)_13%,transparent)] text-[var(--success)]" : "bg-[color-mix(in_srgb,var(--danger)_12%,transparent)] text-[var(--danger)]")}>
+          <span aria-hidden className={cn("shrink-0 [&_svg]:size-[18px]", ok ? "text-[var(--success)]" : "text-[var(--danger)]")}>
             {ok ? <CircleCheck /> : <CircleAlert />}
           </span>
           {/* older callers pass a title with a tick in it; the icon says that now */}
-          <h3 className="font-display text-[17px] font-medium leading-tight">{ok ? passedTitle.replace(/^✓\s*/, "") : "Needs fixes"}</h3>
+          <h3 className="font-display text-[17px] font-semibold leading-tight">{ok ? passedTitle.replace(/^✓\s*/, "") : "Needs fixes"}</h3>
         </div>
         {report.stats?.limit ? <span className={cn("tabular shrink-0 pt-1.5 text-xs", over ? "font-medium text-[var(--danger)]" : "text-[var(--text-subtle)]")}>{report.stats.length} / {report.stats.limit}</span> : null}
       </div>
@@ -31,7 +30,7 @@ export function Checklist({ report, dirty, passedTitle = "Ready to submit" }: { 
           {warnings.map((i) => <li key={i.message} className="flex gap-2 text-sm leading-snug text-[var(--warning)]"><TriangleAlert size={16} aria-hidden className="mt-0.5 shrink-0" />{i.message}</li>)}
         </ul>
       )}
-      {!all.length && <p className="text-sm leading-relaxed text-[var(--text-muted)]">Brand words, platform limits, disclaimers and claims all check out.</p>}
+      {!all.length && <p className="text-sm leading-relaxed text-[var(--text-muted)]">Brand words, limits, disclaimers and claims all check out.</p>}
     </Card>
   );
 }

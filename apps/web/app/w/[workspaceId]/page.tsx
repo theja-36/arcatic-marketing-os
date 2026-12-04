@@ -3,14 +3,13 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { ArrowRight, CalendarDays, Check, CircleAlert, ClipboardCheck, Plug, Sparkles, TriangleAlert, Wand2 } from "lucide-react";
-import { Badge, Button, Card, CardHeader, EmptyState, Metric, PageHeader, Skeleton, buttonClass, cn } from "@arcatic/ui";
+import { Card, CardHeader, EmptyState, Metric, Skeleton, buttonClass, cn } from "@arcatic/ui";
 import { api } from "@/lib/api";
 import { useApi } from "@/lib/use-api";
 import { channelDot, channelLabel } from "@/lib/channels";
-import { DoorstepScene } from "@/components/art/Doorstep";
+import { Mascot } from "@/components/art/Doorstep";
 import { MugguTrack } from "@/components/art/Muggu";
 import { Spot } from "@/components/art/Spots";
-import { BrandTile } from "@/components/shell/BrandSwitcher";
 
 type Brand = { id: string; name: string; kit_completeness?: number | null };
 type Approval = { id: string; created_at: string; item: { id: string; title: string | null; type: string; channel: string | null } };
@@ -27,7 +26,6 @@ const ago = (iso: string) => {
   const m = Math.round((Date.now() - new Date(iso).getTime()) / 60_000);
   return m < 60 ? `${Math.max(1, m)} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`;
 };
-const stateTone = (s: string) => (s === "published" ? "success" : s === "approved" || s === "scheduled" ? "info" : s === "changes_requested" || s === "failed" ? "warning" : "neutral") as "success" | "info" | "warning" | "neutral";
 
 const More = ({ href, children }: { href: string; children: React.ReactNode }) => (
   <Link href={href} className="group -my-2.5 inline-flex min-h-10 items-center gap-1 font-medium text-[var(--accent-ink)]">{children}<ArrowRight size={14} aria-hidden className="transition-transform duration-[var(--dur)] group-hover:translate-x-0.5" /></Link>
@@ -42,7 +40,6 @@ export default function Home() {
   useEffect(() => { try { setStored(localStorage.getItem(`arcatic:brand:${workspaceId}`)); } catch { /* ignore */ } }, [workspaceId]);
   const list = brands.data?.data ?? [];
   const brand = list.find((b) => b.id === stored) ?? list[0];
-  const brandIndex = brand ? list.indexOf(brand) : 0;
   const B = brand ? `${W}/brands/${brand.id}` : null;
   const base = `/w/${workspaceId}`;
   const bb = brand ? `${base}/b/${brand.id}` : base;
@@ -104,18 +101,24 @@ export default function Home() {
     catch { setCheck("failed"); }
   };
 
+  const dateLine = now ? new Intl.DateTimeFormat(undefined, { weekday: "long", day: "numeric", month: "long" }).format(now) : "\u00a0";
+
   return (
     <div>
-      <PageHeader
-        eyebrow={now ? new Intl.DateTimeFormat(undefined, { weekday: "long", day: "numeric", month: "long" }).format(now) : undefined}
-        title={brand ? `This week at ${brand.name}` : ws.data ? ws.data.name : "Home"}
-        actions={brand && <Link href={`${bb}/calendar`} className={buttonClass("secondary")}><CalendarDays size={16} aria-hidden /> Open calendar</Link>}
-      />
+      <header className="mb-7 flex flex-wrap items-end justify-between gap-4">
+        <div className="min-w-0">
+          <p className="mb-1 text-sm text-[var(--text-subtle)]">{dateLine}</p>
+          <h1 className="font-display text-[30px] font-semibold leading-[1.1] tracking-[-0.025em] sm:text-[36px]">
+            {brand ? <>This week at <span className="hl">{brand.name}</span></> : ws.data ? ws.data.name : "Home"}
+          </h1>
+        </div>
+        {brand && <Link href={`${bb}/calendar`} className={buttonClass("secondary")}><CalendarDays size={16} aria-hidden /> Calendar</Link>}
+      </header>
 
       {!brands.data && (
         <div aria-busy="true" aria-label="Loading" className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-          <Skeleton className="h-[320px] rounded-[16px] lg:col-span-12" />
-          <Skeleton className="h-56 rounded-[16px] lg:col-span-8" /><Skeleton className="h-56 rounded-[16px] lg:col-span-4" />
+          <Skeleton className="h-[340px] rounded-[18px] lg:col-span-7" /><Skeleton className="h-[340px] rounded-[18px] lg:col-span-5" />
+          <Skeleton className="h-40 rounded-[18px] lg:col-span-12" />
         </div>
       )}
 
@@ -126,157 +129,122 @@ export default function Home() {
 
       {brand && (
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-          {/* what to do next, beside the doorstep */}
-          <Card className="overflow-hidden p-0 lg:col-span-12">
-            <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,520px)]">
-              <div className="p-6 sm:p-8">
-                <h2 className="font-display text-[22px] font-medium leading-tight">{actions.length ? (actions.length === 1 ? "One thing to do next" : `${Math.min(actions.length, 4)} things to do next`) : "You're all caught up"}</h2>
-                <p className="mt-1.5 max-w-md text-[15px] text-[var(--text-muted)]">{actions.length ? "In order of what unblocks the most. Each one opens the right place." : "Nothing is waiting on you. New drafts and reviews will show up here."}</p>
-                {approvals.loading && cal.loading ? <div className="mt-5 space-y-2"><Skeleton className="h-14" /><Skeleton className="h-14" /><Skeleton className="h-14" /></div> : actions.length > 0 && (
-                  <ul className="mt-5 flex flex-col gap-2">
-                    {actions.slice(0, 4).map((a, i) => (
-                      <li key={a.title} className="rise" style={{ "--i": i } as React.CSSProperties}>
-                        <Link href={a.href} className="group flex items-center gap-3.5 rounded-[12px] bg-[var(--bg)] p-3 pr-4 transition-colors duration-[var(--dur)] hover:bg-[var(--surface-2)]">
-                          <span className={cn("grid h-9 w-9 shrink-0 place-items-center rounded-[10px] [&_svg]:size-[18px]",
-                            a.tone === "accent" ? "bg-[var(--accent-soft)] text-[var(--accent-ink)]" : a.tone === "warning" ? "bg-[color-mix(in_srgb,var(--warning)_15%,transparent)] text-[var(--warning)]" : "bg-[var(--surface-3)] text-[var(--text-muted)]")}>{a.icon}</span>
-                          <span className="min-w-0 flex-1"><span className="block text-sm font-medium">{a.title}</span><span className="block truncate text-[13px] text-[var(--text-muted)]">{a.body}</span></span>
-                          <span className="hidden shrink-0 items-center gap-1 text-[13px] font-medium text-[var(--accent-ink)] sm:inline-flex">{a.cta}<ArrowRight size={14} aria-hidden className="transition-transform duration-[var(--dur)] group-hover:translate-x-0.5" /></span>
-                        </Link>
-                      </li>
-                    ))}
-                  </ul>
-                )}
+          {/* the one comic panel on the page: what to do next */}
+          <section className="panel p-6 sm:p-7 lg:col-span-7">
+            <div className="flex items-start justify-between gap-4">
+              <div className="min-w-0">
+                <h2 className="font-display text-[21px] font-semibold leading-tight">{actions.length ? (actions.length === 1 ? "One thing to do next" : `${Math.min(actions.length, 4)} things to do next`) : "You're all caught up"}</h2>
+                <p className="mt-1 text-sm text-[var(--text-muted)]">{actions.length ? "In the order that unblocks the most" : "New drafts and reviews will show up here"}</p>
               </div>
-              <DoorstepScene className="h-[240px] w-full lg:h-full lg:min-h-[320px]" />
+              <svg viewBox="0 0 140 110" aria-hidden className="-mr-2 -mt-3 hidden w-[150px] shrink-0 sm:block"><Mascot mood={actions.length ? "happy" : "calm"} /></svg>
             </div>
-          </Card>
+            {approvals.loading && cal.loading ? <div className="mt-5 space-y-2"><Skeleton className="h-12" /><Skeleton className="h-12" /><Skeleton className="h-12" /></div> : actions.length > 0 && (
+              <ol className="mt-4">
+                {actions.slice(0, 4).map((a, i) => (
+                  <li key={a.title} className="rise border-t border-[var(--border)]" style={{ "--i": i } as React.CSSProperties}>
+                    <Link href={a.href} className="group flex min-h-[60px] items-center gap-3.5 py-3">
+                      <span className={cn("tabular grid h-7 w-7 shrink-0 place-items-center rounded-full text-[13px] font-semibold shadow-[inset_0_0_0_1.5px_var(--ink)]", i === 0 && "bg-[var(--accent)] text-[var(--accent-fg)]")}>{i + 1}</span>
+                      <span className="min-w-0 flex-1"><span className="block text-[15px] font-semibold">{a.title}</span><span className="block truncate text-[13px] text-[var(--text-muted)]">{a.body}</span></span>
+                      <ArrowRight size={17} aria-hidden className="shrink-0 text-[var(--text-subtle)] transition-transform duration-[var(--dur)] group-hover:translate-x-1 group-hover:text-[var(--text)]" />
+                    </Link>
+                  </li>
+                ))}
+              </ol>
+            )}
+          </section>
+
+          <div className="flex flex-col gap-5 lg:col-span-5">
+            {/* reviews waiting */}
+            <Card className="p-5">
+              <CardHeader className="mb-2" title="Waiting for review" action={pending.length > 0 && <More href={`${bb}/review`}>See all</More>} />
+              {approvals.loading ? <div className="space-y-3"><Skeleton className="h-9" /><Skeleton className="h-9" /></div> : pending.length === 0 ? (
+                <p className="py-3 text-sm text-[var(--text-muted)]">Nothing waiting. Drafts sent for approval show up here.</p>
+              ) : (
+                <ul className="divide-y divide-[var(--border)]">
+                  {pending.slice(0, 4).map((a) => (
+                    <li key={a.id}>
+                      <Link href={`${bb}/review`} className="group flex min-h-11 items-center gap-3 py-2">
+                        <span aria-hidden className="h-2 w-2 shrink-0 rounded-full" style={{ background: channelDot(a.item.channel) }} />
+                        <span className="min-w-0 flex-1 truncate text-sm font-medium group-hover:underline">{a.item.title ?? "Untitled"}</span>
+                        <span className="shrink-0 text-xs text-[var(--text-subtle)]">{ago(a.created_at)}</span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </Card>
+
+            {/* performance */}
+            <Card className="p-5">
+              <CardHeader className="mb-3" title="Last 30 days" description={demo ? "Sample figures" : undefined} action={<More href={`${bb}/analytics`}>Insights</More>} />
+              {overview.loading ? <Skeleton className="h-14" /> : !cur || cur.posts === 0 ? (
+                <p className="text-sm text-[var(--text-muted)]">No results yet. Once posts go out on a connected channel, reach and engagement show here.</p>
+              ) : (
+                <div className="grid grid-cols-3 gap-4">
+                  <Metric label="Posts" value={nf.format(cur.posts)} />
+                  <Metric label="Reached" value={cur.seen >= 10000 ? `${(cur.seen / 1000).toFixed(1)}k` : nf.format(cur.seen)} hint={delta == null ? undefined : `${delta >= 0 ? "+" : "−"}${Math.abs(delta)}% vs last 30 days`} />
+                  <Metric label="Engaged" value={pct(cur.engagementRate)} />
+                </div>
+              )}
+            </Card>
+          </div>
 
           {/* the week ahead */}
-          <Card className="lg:col-span-8">
-            <CardHeader title="Coming up" description={now ? "The next seven days" : undefined} action={<More href={`${bb}/calendar`}>Calendar</More>} />
-            {cal.loading || !now ? <Skeleton className="h-40" /> : entries.length === 0 ? (
-              <EmptyState compact art={<Spot name="calendar" />} title="Nothing planned for the next two weeks" body="Plan topics in a campaign, or schedule a finished draft from Studio."
+          <Card className="p-5 lg:col-span-8">
+            <CardHeader className="mb-3" title="Coming up" description={now ? "The next seven days" : undefined} action={<More href={`${bb}/calendar`}>Calendar</More>} />
+            {cal.loading || !now ? <Skeleton className="h-28" /> : entries.length === 0 ? (
+              <EmptyState compact art={<Spot name="calendar" />} title="Nothing planned yet" body="Plan topics in a campaign, or schedule a finished draft from Studio."
                 action={<Link href={`${bb}/campaigns`} className={buttonClass("secondary", "sm")}>Plan a campaign</Link>} />
             ) : (
               <>
                 <ol className="-mx-1 flex snap-x gap-2 overflow-x-auto px-1 pb-1 sm:grid sm:grid-cols-7 sm:overflow-visible">
                   {week.map(({ d, key, items }, i) => (
-                    <li key={key} className={cn("flex min-h-36 w-32 shrink-0 snap-start flex-col gap-1.5 rounded-[12px] p-2.5 sm:w-auto", i === 0 ? "bg-[var(--surface)] shadow-[inset_0_0_0_1.5px_var(--accent)]" : "bg-[var(--bg)]")}>
-                      <div className="flex items-baseline justify-between text-xs text-[var(--text-subtle)]">
-                        <span>{i === 0 ? "Today" : d.toLocaleDateString(undefined, { weekday: "short" })}</span>
-                        <span className={cn("tabular font-display text-lg font-medium", i === 0 ? "text-[var(--accent-ink)]" : "text-[var(--text)]")}>{d.getDate()}</span>
-                      </div>
-                      {items.slice(0, 3).map((e) => (
+                    <li key={key} className={cn("flex min-h-28 w-28 shrink-0 snap-start flex-col gap-1.5 rounded-[12px] bg-[var(--surface)] p-2.5 sm:w-auto", i === 0 ? "shadow-[var(--panel-sm)]" : "shadow-[inset_0_0_0_1px_var(--border)]")}>
+                      <div className="text-xs text-[var(--text-subtle)]">{i === 0 ? "Today" : d.toLocaleDateString(undefined, { weekday: "short" })}</div>
+                      <div className="tabular -mt-1 font-display text-lg font-semibold">{d.getDate()}</div>
+                      {items.slice(0, 2).map((e) => (
                         <Link key={e.key} href={e.contentItemId ? `${bb}/content/${e.contentItemId}` : `${bb}/planner`} title={`${e.title} · ${channelLabel(e.channel)} · ${e.state.replace("_", " ")}`}
-                          className="flex gap-1.5 rounded-[8px] bg-[var(--surface)] px-2 py-1.5 text-xs leading-snug shadow-[inset_0_0_0_1px_var(--border)] transition-colors hover:bg-[var(--surface-2)]">
+                          className="flex items-start gap-1.5 text-xs leading-snug text-[var(--text-muted)] hover:text-[var(--text)]">
                           <span aria-hidden className="mt-[5px] h-1.5 w-1.5 shrink-0 rounded-full" style={{ background: channelDot(e.channel) }} />
-                          <span className="line-clamp-3 min-w-0">{e.title}</span>
+                          <span className="line-clamp-2 min-w-0">{e.title}</span>
                         </Link>
                       ))}
-                      {items.length > 3 && <Link href={`${bb}/calendar`} className="px-1 text-xs text-[var(--text-subtle)] hover:text-[var(--text)]">+{items.length - 3} more</Link>}
+                      {items.length > 2 && <Link href={`${bb}/calendar`} className="text-xs font-medium text-[var(--text-subtle)] hover:text-[var(--text)]">+{items.length - 2} more</Link>}
                     </li>
                   ))}
                 </ol>
-                {laterCount > 0 && <p className="mt-3 text-[13px] text-[var(--text-subtle)]">{laterCount} more in the following week</p>}
+                {laterCount > 0 && <p className="mt-3 text-[13px] text-[var(--text-subtle)]">{laterCount} more the week after</p>}
               </>
             )}
           </Card>
 
-          {/* reviews waiting */}
-          <Card className="lg:col-span-4">
-            <CardHeader title="Waiting for review" action={pending.length > 0 && <More href={`${bb}/review`}>Review all</More>} />
-            {approvals.loading ? <div className="space-y-3"><Skeleton className="h-12" /><Skeleton className="h-12" /></div> : pending.length === 0 ? (
-              <EmptyState compact art={<Spot name="stamp" />} title="Nothing waiting" body="Drafts sent for approval show up here." />
-            ) : (
-              <ul className="divide-y divide-[var(--border)]">
-                {pending.slice(0, 4).map((a, i) => (
-                  <li key={a.id}>
-                    <Link href={`${bb}/review`} className="group flex items-center gap-3 py-3 first:pt-0">
-                      <span aria-hidden className="grid h-11 w-11 shrink-0 place-items-center rounded-[10px] text-white" style={{ background: ["var(--accent)", "var(--art-door)", "var(--art-leaf)", "var(--art-clay)"][i % 4] }}>
-                        <ClipboardCheck size={18} />
-                      </span>
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate text-sm font-medium group-hover:underline">{a.item.title ?? "Untitled"}</span>
-                        <span className="block truncate text-xs text-[var(--text-subtle)]">{a.item.type.replace(/_/g, " ")} · {channelLabel(a.item.channel)} · {ago(a.created_at)}</span>
-                      </span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </Card>
-
-          {/* campaigns: the lead one drawn as a muggu line */}
-          <Card className="lg:col-span-5">
-            <CardHeader title={lead ? lead.name : "Campaigns"} description={lead ? `${lead.status === "active" ? "Running" : lead.status.replace("_", " ")}${lead.ends_on ? ` · until ${new Date(`${lead.ends_on}T12:00:00`).toLocaleDateString(undefined, { day: "numeric", month: "short" })}` : ""}` : undefined}
+          {/* the lead campaign */}
+          <Card className="p-5 lg:col-span-4">
+            <CardHeader className="mb-3" title={lead ? lead.name : "Campaigns"} description={lead ? `${lead.status === "active" ? "Running" : lead.status.replace("_", " ")}${lead.ends_on ? ` · until ${new Date(`${lead.ends_on}T12:00:00`).toLocaleDateString(undefined, { day: "numeric", month: "short" })}` : ""}` : undefined}
               action={<More href={lead ? `${bb}/campaigns/${lead.id}` : `${bb}/campaigns`}>{lead ? "Open" : "All"}</More>} />
-            {camps.loading ? <Skeleton className="h-24" /> : !lead ? (
-              <EmptyState compact art={<Spot name="kites" />} title="No campaigns yet" body="A campaign plans a few weeks of posts around one goal, like a festival offer."
-                action={<Link href={`${bb}/campaigns/new`} className={buttonClass("secondary", "sm")}>New campaign</Link>} />
+            {camps.loading ? <Skeleton className="h-20" /> : !lead ? (
+              <div className="flex flex-col items-start gap-3"><p className="text-sm text-[var(--text-muted)]">A campaign plans a few weeks of posts around one goal, like a festival offer.</p><Link href={`${bb}/campaigns/new`} className={buttonClass("secondary", "sm")}>New campaign</Link></div>
             ) : (() => {
               const t = lead.topicCounts ?? {};
-              const total = Object.entries(t).filter(([k]) => k !== "dropped").reduce((s, [, v]) => s + v, 0);
+              const total = Object.entries(t).filter(([k]) => k !== "dropped").reduce((n, [, v]) => n + v, 0);
               const making = (t.in_production ?? 0) + (t.done ?? 0);
               const done = t.done ?? 0;
-              const stages = [{ label: "Planned", count: total }, { label: "In production", count: making }, { label: "Done", count: done }];
               const reached = total === 0 ? 0 : done > 0 ? 3 : making > 0 ? 2 : 1;
-              return (
-                <>
-                  <MugguTrack stages={stages} done={reached} />
-                  {campaigns.length > 1 && (
-                    <ul className="mt-5 space-y-1 border-t border-[var(--border)] pt-3">
-                      {campaigns.filter((c) => c.id !== lead.id).slice(0, 3).map((c) => (
-                        <li key={c.id} className="flex items-center justify-between gap-2 text-sm">
-                          <Link href={`${bb}/campaigns/${c.id}`} className="truncate hover:underline">{c.name}</Link>
-                          <Badge tone={c.status === "active" ? "success" : "neutral"}>{c.status.replace("_", " ")}</Badge>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </>
-              );
+              return <MugguTrack stages={[{ label: "Planned", count: total }, { label: "Making", count: making }, { label: "Done", count: done }]} done={reached} />;
             })()}
           </Card>
 
-          {/* performance */}
-          <Card className="lg:col-span-7">
-            <CardHeader title="Last 30 days" description={demo ? "Sample figures in this demo workspace" : undefined} action={<More href={`${bb}/analytics`}>Insights</More>} />
-            {overview.loading ? <Skeleton className="h-20" /> : !cur || cur.posts === 0 ? (
-              <EmptyState compact art={<Spot name="plant" />} title="No results yet" body="Once a channel is connected and posts go out, reach and engagement appear here. Zero here means no data, not poor results." />
-            ) : (
-              <div className="grid grid-cols-2 gap-6 sm:grid-cols-4">
-                <Metric label="Posts" value={nf.format(cur.posts)} sample={demo} />
-                <Metric label="People reached" value={nf.format(cur.seen)} sample={demo} hint={delta == null ? undefined : `${delta >= 0 ? "+" : "−"}${Math.abs(delta)}% vs previous 30 days`} />
-                <Metric label="Interactions" value={nf.format(cur.interactions)} sample={demo} />
-                <Metric label="Engagement rate" value={pct(cur.engagementRate)} sample={demo} />
-              </div>
-            )}
-          </Card>
-
-          {/* channels and readiness */}
-          <Card className="lg:col-span-12">
-            <div className="flex flex-wrap items-center gap-x-8 gap-y-4">
-              <div className="flex items-center gap-3">
-                <BrandTile name={brand.name} index={brandIndex} size={40} />
-                <div><p className="font-display text-[17px] font-medium leading-tight">Set-up</p><p className="text-[13px] text-[var(--text-muted)]">What {brand.name} can do right now</p></div>
-              </div>
-              <ul className="flex flex-1 flex-wrap gap-2 text-[13px]">
-                <li className="inline-flex items-center gap-2 rounded-[10px] bg-[var(--bg)] px-3 py-2"><Sparkles size={15} aria-hidden className="text-[var(--text-subtle)]" />AI model <Badge tone={aiOff ? "warning" : "success"}>{aiOff ? "not set up" : "ready"}</Badge></li>
-                <li className="inline-flex items-center gap-2 rounded-[10px] bg-[var(--bg)] px-3 py-2"><Plug size={15} aria-hidden className="text-[var(--text-subtle)]" />Channels <Badge tone={realAccounts.length ? "success" : "warning"}>{realAccounts.length ? `${realAccounts.length} connected` : "none yet"}</Badge></li>
-                {(accounts.data?.data ?? []).filter((a) => a.settings?.demo).slice(0, 3).map((a) => (
-                  <li key={a.id} className="inline-flex items-center gap-2 rounded-[10px] bg-[var(--bg)] px-3 py-2"><span aria-hidden className="h-2 w-2 rounded-full" style={{ background: channelDot(a.channel) }} />{a.display_name ?? channelLabel(a.channel)} <Badge>demo history</Badge></li>
-                ))}
-                <li className="inline-flex items-center gap-2 rounded-[10px] bg-[var(--bg)] px-3 py-2">Credits <span className="tabular font-medium">{credits.data ? nf.format(Math.round(credits.data.available)) : "—"}</span></li>
-              </ul>
-              <div className="flex items-center gap-2">
-                <span role="status" className="text-[13px] text-[var(--text-muted)]">
-                  {check === "started" ? <span className="inline-flex items-center gap-1 text-[var(--success)]"><Check size={14} aria-hidden />Check started; follow it in Activity</span> : check === "failed" ? <span className="text-[var(--danger)]">The check couldn&apos;t start</span> : null}
-                </span>
-                <Button variant="ghost" size="sm" disabled={check === "running"} onClick={() => void runCheck()}>{check === "running" ? "Starting…" : "Run system check"}</Button>
-                <More href={`${base}/settings/integrations`}>Integrations</More>
-              </div>
-            </div>
-          </Card>
+          {/* set-up, one quiet line */}
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-2 px-1 text-[13px] text-[var(--text-muted)] lg:col-span-12">
+            <span className="inline-flex items-center gap-1.5"><Sparkles size={14} aria-hidden />AI {aiOff ? <span className="text-[var(--warning)]">not set up</span> : "ready"}</span>
+            <span className="inline-flex items-center gap-1.5"><Plug size={14} aria-hidden />{realAccounts.length ? `${realAccounts.length} channel${realAccounts.length > 1 ? "s" : ""} connected` : <span className="text-[var(--warning)]">no channel connected</span>}</span>
+            <span className="tabular">{credits.data ? `${nf.format(Math.floor(credits.data.available))} credits` : ""}</span>
+            <span className="ml-auto inline-flex items-center gap-3">
+              <span role="status">{check === "started" ? <span className="inline-flex items-center gap-1 text-[var(--success)]"><Check size={14} aria-hidden />Check started; follow it in Activity</span> : check === "failed" ? <span className="text-[var(--danger)]">The check couldn&apos;t start</span> : null}</span>
+              <button type="button" disabled={check === "running"} onClick={() => void runCheck()} className="-my-2 min-h-10 font-medium hover:text-[var(--text)] disabled:opacity-50">{check === "running" ? "Starting…" : "Run system check"}</button>
+              <More href={`${base}/settings/integrations`}>Integrations</More>
+            </span>
+          </div>
         </div>
       )}
     </div>

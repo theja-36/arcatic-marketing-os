@@ -28,14 +28,14 @@ export default function Desk() {
   const list = useApi<{ data: Row[] }>(me.data && effective !== "ops" ? `/desk/requests?scope=${effective}` : null);
   const ops = useApi<Ops>(me.data?.role === "manager" && scope === "ops" ? "/desk/ops" : null);
   // only a refusal means "not staff"; a failing server must not say that
-  if (me.error && (me.status === undefined || me.status >= 500)) return <Shell><h1 className="font-display text-[28px] font-medium leading-tight">Service desk</h1><p role="alert" className="rounded-[12px] bg-[color-mix(in_srgb,var(--danger)_10%,var(--surface))] px-4 py-3 text-sm text-[var(--danger)]">The service desk couldn&rsquo;t be loaded. Reload to try again.</p></Shell>;
+  if (me.error && (me.status === undefined || me.status >= 500)) return <Shell><h1 className="font-display text-[28px] font-semibold leading-tight">Service desk</h1><p role="alert" className="rounded-[12px] bg-[var(--surface)] px-4 py-3 text-sm text-[var(--danger)] shadow-[inset_0_0_0_1px_var(--border)]">The service desk couldn&rsquo;t be loaded. Reload to try again.</p></Shell>;
   if (me.error) return <Shell><h1 className="sr-only">Service desk</h1><EmptyState art={<Spot name="key" />} title="Service desk" body="This area is for Arcatic's service team." /></Shell>;
   const now = Date.now();
   const rows = list.data?.data ?? [];
   return (
     <Shell>
       <div className="[&>header]:mb-0">
-        <PageHeader title="Service desk" description="Requests from customers: triage, make, check and deliver."
+        <PageHeader title="Service desk" description="Customer requests: triage, make, check, deliver."
           actions={me.data && <span className="inline-flex items-center gap-2 rounded-[10px] bg-[var(--surface)] py-1 pl-1 pr-3 text-[13px] shadow-[inset_0_0_0_1px_var(--border)]"><Avatar name={me.data.display_name} size={26} /><span className="font-medium">{me.data.display_name}</span><Badge>{me.data.role}</Badge></span>} />
       </div>
       {me.loading && !me.data && <div className="flex flex-col gap-2" aria-busy="true"><Skeleton className="h-10 w-80" /><Skeleton className="h-14" /><Skeleton className="h-14" /><Skeleton className="h-14" /></div>}
@@ -59,7 +59,7 @@ export default function Desk() {
                 return (
                   <div key={l} className="bg-[var(--surface)] px-4 py-3.5">
                     <dt className="text-xs text-[var(--text-subtle)]">{l}</dt>
-                    <dd className={cn("tabular font-display text-2xl font-medium leading-tight", bad && "text-[var(--danger)]")}>{v}</dd>
+                    <dd className={cn("tabular font-display text-2xl font-semibold leading-tight", bad && "text-[var(--danger)]")}>{v}</dd>
                   </div>
                 );
               })}
@@ -83,7 +83,7 @@ export default function Desk() {
             <div className="-mx-5 overflow-x-auto px-5 sm:-mx-6 sm:px-6">
               <table className="w-full min-w-[720px]"><thead><tr className="text-left text-[13px] text-[var(--text-subtle)]"><th className={th}>Request</th><th className={th}>SLA</th><th className={th}>Assignee</th><th className={th}>Due</th><th className={cn(th, "pr-3 text-right")}>Held</th><th className={cn(th, "pl-3")}>Hold expires</th></tr></thead>
                 <tbody className="border-t border-[var(--border)]">{ops.data.requests.map((r) => (
-                  <tr key={r.id} className="border-b border-[var(--border)] transition-colors duration-[var(--dur)] last:border-b-0 hover:bg-[var(--bg)]">
+                  <tr key={r.id} className="border-b border-[var(--border)] transition-colors duration-[var(--dur)] last:border-b-0 hover:bg-[var(--surface-2)]">
                     <td className="py-2 pr-3"><Link className="font-medium hover:underline" href={`/desk/${r.id}`}>{r.title}</Link> <span className="text-xs text-[var(--text-subtle)]">{r.brand_name}</span></td>
                     <td className="py-2"><Badge tone={r.sla === "overdue" ? "danger" : r.sla === "due_soon" ? "warning" : "neutral"}>{r.sla.replace(/_/g, " ")}</Badge></td><td className="py-2">{r.assignee_name ?? "—"}</td><td className="py-2 text-xs text-[var(--text-muted)]">{r.due_at ? new Date(r.due_at).toLocaleString() : "—"}</td>
                     <td className="tabular py-2 pr-3 text-right">{r.credits_held}</td><td className={cn("py-2 pl-3 text-xs", r.holds_lost > 0 ? "font-medium text-[var(--danger)]" : "text-[var(--text-muted)]")}>{r.holds_lost > 0 ? "lost" : r.hold_expires_at ? new Date(r.hold_expires_at).toLocaleDateString() : "—"}</td>
@@ -103,7 +103,7 @@ export default function Desk() {
                 const late = r.due_at && Date.parse(r.due_at) < now && !["delivered", "approved", "cancelled"].includes(r.status);
                 return (
                   <li key={r.id} className={cn(i > 0 && "border-t border-[var(--border)]")}>
-                    <Link href={`/desk/${r.id}`} className="group flex flex-wrap items-center gap-x-3 gap-y-1 rounded-[10px] px-3 py-2.5 text-sm transition-colors duration-[var(--dur)] hover:bg-[var(--bg)]">
+                    <Link href={`/desk/${r.id}`} className="group flex min-h-11 flex-wrap items-center gap-x-3 gap-y-1 rounded-[10px] px-3 py-2.5 text-sm transition-colors duration-[var(--dur)] hover:bg-[var(--surface-2)]">
                       <span className="min-w-0 flex-1"><span className="font-medium group-hover:underline">{r.title}</span> <span className="text-xs text-[var(--text-subtle)]">{r.brandName}</span></span>
                       <Badge tone={r.status === "in_review" || r.status === "submitted" ? "warning" : "neutral"}>{STATUS_LABEL[r.status] ?? r.status}</Badge>
                       {r.revisions_used > 0 && <Badge>revision {r.revisions_used}</Badge>}

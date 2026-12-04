@@ -78,7 +78,7 @@ export function LineChart({ points, label, format = (n) => n.toLocaleString("en-
             <li className="inline-flex items-center gap-1.5"><svg aria-hidden width="16" height="4"><path d="M0 2H16" stroke="var(--text-subtle)" strokeWidth="1.5" strokeDasharray="4 3" /></svg>{previous.label}</li>
           </ul>
         ) : <span />}
-        <button type="button" className="inline-flex min-h-6 items-center rounded-[6px] text-xs font-medium text-[var(--text-muted)] transition-colors duration-[var(--dur)] hover:text-[var(--accent-ink)]" onClick={() => setTable(!table)}>{table ? "Show chart" : "Show table"}</button>
+        <button type="button" className="-my-2 inline-flex min-h-10 items-center rounded-[6px] text-xs font-medium text-[var(--text-muted)] transition-colors duration-[var(--dur)] hover:text-[var(--accent-ink)]" onClick={() => setTable(!table)}>{table ? "Show chart" : "Show table"}</button>
       </div>
       {table ? (
         <div className="max-h-64 overflow-auto rounded-[12px] shadow-[inset_0_0_0_1px_var(--border)]">
@@ -88,7 +88,7 @@ export function LineChart({ points, label, format = (n) => n.toLocaleString("en-
           </table>
         </div>
       ) : empty ? (
-        <div className="flex flex-col items-center justify-center gap-2 rounded-[12px] bg-[var(--bg)] text-[13px] text-[var(--text-muted)]" style={{ height }}>
+        <div className="flex flex-col items-center justify-center gap-2 rounded-[12px] bg-[var(--surface-2)] text-[13px] text-[var(--text-muted)]" style={{ height }}>
           <svg aria-hidden width="64" height="20" viewBox="0 0 64 20"><path d="M2 16C14 16 18 6 30 8s18 8 32 2" fill="none" stroke="var(--border-strong)" strokeWidth="2" strokeLinecap="round" strokeDasharray="3 5" /></svg>
           No data in this period yet.
         </div>
@@ -99,7 +99,7 @@ export function LineChart({ points, label, format = (n) => n.toLocaleString("en-
             onPointerMove={(e) => { const r = e.currentTarget.getBoundingClientRect(); const px = ((e.clientX - r.left) / r.width) * W; const i = Math.round(((px - PAD.l) / (W - PAD.l - PAD.r)) * (points.length - 1)); setHover(Math.max(0, Math.min(points.length - 1, i))); }}>
             <defs>
               <linearGradient id={`area-${gid}`} x1="0" x2="0" y1="0" y2="1">
-                <stop offset="0%" stopColor="var(--accent)" stopOpacity={0.2} />
+                <stop offset="0%" stopColor="var(--accent)" stopOpacity={0.14} />
                 <stop offset="100%" stopColor="var(--accent)" stopOpacity={0} />
               </linearGradient>
             </defs>
@@ -124,7 +124,7 @@ export function LineChart({ points, label, format = (n) => n.toLocaleString("en-
             )}
           </svg>
           {h && hover !== null && (
-            <div className="pointer-events-none absolute top-0 z-10 min-w-28 rounded-[10px] bg-[var(--surface)] px-3 py-2 text-xs shadow-[inset_0_0_0_1px_var(--border),var(--shadow-2)]"
+            <div className="pointer-events-none absolute top-0 z-10 min-w-28 rounded-[10px] bg-[var(--surface)] px-3 py-2 text-xs shadow-[var(--panel-sm)]"
               style={{ left: `${(x(hover) / W) * 100}%`, transform: hover > points.length / 2 ? "translateX(calc(-100% - 10px))" : "translateX(10px)" }}>
               <div className="text-[var(--text-subtle)]">{shortDate(h.date)}</div>
               <div className="tabular mt-0.5 text-[13px] font-medium text-[var(--text)]">{format(h.value)} <span className="font-normal text-[var(--text-muted)]">{label.toLowerCase()}</span></div>

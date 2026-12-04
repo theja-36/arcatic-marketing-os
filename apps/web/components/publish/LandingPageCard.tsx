@@ -47,7 +47,7 @@ export function LandingPageCard({ workspaceId, brandId, contentId, status, versi
       <CardHeader className="mb-0" title="Web page" description="An approved landing page, open to anyone with the address"
         action={<Badge tone={page?.live ? "success" : page ? "warning" : "neutral"}>{page?.live ? "live" : page ? "taken down" : "not published"}</Badge>} />
       {page?.live && (
-        <div className="flex flex-col gap-2.5 rounded-[12px] bg-[var(--bg)] p-3.5">
+        <div className="flex flex-col gap-2.5 rounded-[12px] bg-[var(--surface-2)] p-3.5">
           <a className="inline-flex items-start gap-1.5 break-all font-medium text-[var(--accent-ink)] hover:underline" href={url} target="_blank" rel="noreferrer"><ExternalLink size={14} aria-hidden className="mt-[3px] shrink-0" />{url}</a>
           <div className="flex flex-wrap items-center gap-2">
             <Button variant="secondary" size="sm" onClick={() => void navigator.clipboard.writeText(url).then(() => setCopied(true), () => setMsg({ err: true, text: "Couldn't copy. Select the address instead." }))}>{copied ? <Check size={14} aria-hidden /> : <Copy size={14} aria-hidden />}{copied ? "Copied" : "Copy address"}</Button>
@@ -64,7 +64,7 @@ export function LandingPageCard({ workspaceId, brandId, contentId, status, versi
             </label>
           )}
           <label className="flex min-h-8 cursor-pointer items-center gap-2"><input type="checkbox" checked={indexable} onChange={(e) => setIndexable(e.target.checked)} />Let search engines list this page</label>
-          <p className="text-[13px] text-[var(--text-muted)]">Anyone with the address can open the page without signing in. It shows the approved words and attached pictures.</p>
+          <p className="text-[13px] text-[var(--text-muted)]">Anyone with the address can open it without signing in. It shows the approved words and pictures.</p>
           <div className="flex flex-wrap gap-2">
             <Button disabled={busy || !approved || (hasButton && !ctaUrl.trim())} onClick={() => void publish()}>{page?.live ? "Update page" : "Publish page"}</Button>
             {page?.live && <Button variant="secondary" disabled={busy} onClick={() => void takeDown()}>Take down</Button>}

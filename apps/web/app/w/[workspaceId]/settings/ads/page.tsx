@@ -97,14 +97,13 @@ export default function AdAccountsSettings() {
   const loading = (!ws.data && !ws.error) || (canRead && !accounts.data && !accounts.error);
   return (
     <div>
-      <PageHeader eyebrow="Settings" title="Ad accounts" art={<Spot name="speaker" />}
-        description="Connected Google Ads and Meta ad accounts report results to Analytics." />
+      <PageHeader title="Ad accounts" description="Google Ads and Meta accounts that report to Analytics." />
       <div className="flex max-w-3xl flex-col gap-5">
-        <p className={calmClass()}>Campaign management is off until an owner or admin switches it on here; switching it on or raising a limit asks you to type the account id. Every change is recorded in the audit log.</p>
+        <p className={calmClass()}>Management stays off until an owner or admin turns it on; turning it on or raising a limit asks for the account id. Every change is audited.</p>
         {ws.error && <p role="alert" className={noteClass(true)}>{ws.error}</p>}
         {accounts.error && <p role="alert" className={noteClass(true)}>The ad accounts couldn&apos;t be loaded: {accounts.error}</p>}
         {ws.data && !canRead && <p className={calmClass()}>Your role can&apos;t see ad accounts.</p>}
-        {accounts.data && !accounts.data.sidecar && <p className={warnClass()}>The ads service (ADS_SYNC_URL) isn&apos;t configured: reporting and campaign management are unavailable.</p>}
+        {accounts.data && !accounts.data.sidecar && <p className={warnClass()}>The ads service (ADS_SYNC_URL) isn&apos;t configured, so reporting and management are unavailable.</p>}
         {loading && (
           <Card className="flex flex-col gap-4">
             <div aria-hidden className="skeleton h-6 w-1/2" />
@@ -113,7 +112,7 @@ export default function AdAccountsSettings() {
           </Card>
         )}
         {accounts.data?.data.length === 0 && (
-          <EmptyState art={<Spot name="speaker" />} title="No ad accounts yet" body="Connect one under a brand's Analytics → Sources. It reports here first; management stays off until you switch it on." />
+          <EmptyState art={<Spot name="speaker" />} title="No ad accounts yet" body="Connect one under a brand's Analytics → Sources. Management stays off until you turn it on." />
         )}
         {accounts.data?.data.map((a, i) => (
           <div key={a.id} className="rise" style={{ "--i": Math.min(i, 5) } as React.CSSProperties}>

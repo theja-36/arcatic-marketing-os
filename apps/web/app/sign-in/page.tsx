@@ -41,31 +41,31 @@ export default function SignIn() {
 
   return (
     <main id="main" className="grid min-h-dvh lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
-      {/* the doorstep: day or night with the theme */}
-      <div className="relative order-first h-56 overflow-hidden sm:h-72 lg:order-last lg:h-auto">
-        <DoorstepScene className="!absolute inset-0 lg:!hidden" label="A shop doorway at festival time, a marigold garland over the door and lit diyas on the steps" />
-        <DoorstepScene tall className="!absolute inset-0 !hidden lg:!block" label="A shop doorway at festival time, a marigold garland over the door and lit diyas on the steps" />
+      {/* the one hero: the mascot among a few sample posts */}
+      <div className="relative order-first h-56 overflow-hidden border-b border-[var(--border)] sm:h-72 lg:order-last lg:h-auto lg:border-b-0 lg:border-l">
+        <DoorstepScene className="!absolute inset-0 lg:!hidden" />
+        <DoorstepScene tall className="!absolute inset-0 !hidden lg:!block" />
       </div>
 
       <div className="flex flex-col px-6 py-8 sm:px-12 lg:py-10">
         <Wordmark />
         <div className="my-auto w-full max-w-[26rem] py-10">
-          <h1 className="rise font-display text-[34px] font-medium leading-[1.08] tracking-[-0.025em] sm:text-[42px]">Plan, write and publish your brand&apos;s posts</h1>
-          <p className="rise mt-3 text-[16px] leading-relaxed text-[var(--text-muted)]" style={{ "--i": 1 } as React.CSSProperties}>In English and Telugu, in your brand&apos;s own voice, with your team approving every post before it goes out.</p>
+          <h1 className="rise font-display text-[34px] font-semibold leading-[1.08] tracking-[-0.025em] sm:text-[42px]">Plan, write and publish your brand&apos;s <span className="hl">posts</span></h1>
+          <p className="rise mt-3 text-[16px] leading-relaxed text-[var(--text-muted)]" style={{ "--i": 1 } as React.CSSProperties}>In English and Telugu, in your brand&apos;s voice, approved by your team before anything goes out.</p>
 
           <div className="rise mt-8" style={{ "--i": 2 } as React.CSSProperties}>
             {state === "sent" ? (
-              <div role="status" className="pop flex gap-3.5 rounded-[16px] bg-[var(--surface)] p-5 shadow-[inset_0_0_0_1px_var(--border),var(--shadow-1)]">
-                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[color-mix(in_srgb,var(--success)_14%,transparent)] text-[var(--success)]"><MailCheck size={20} aria-hidden /></span>
+              <div role="status" className="pop panel flex gap-3.5 p-5">
+                <MailCheck size={22} aria-hidden className="mt-0.5 shrink-0 text-[var(--success)]" />
                 <div>
-                  <p className="font-medium">Check your inbox</p>
+                  <p className="font-display text-[17px] font-semibold">Check your inbox</p>
                   <p className="mt-1 text-sm text-[var(--text-muted)]">We sent a sign-in link to <strong className="font-medium text-[var(--text)]">{email}</strong>. It works once and expires soon.</p>
-                  <button type="button" className="mt-3 text-sm font-medium text-[var(--accent-ink)] hover:underline" onClick={() => setState("idle")}>Use a different email</button>
+                  <button type="button" className="-mb-2.5 mt-1 min-h-10 text-sm font-medium text-[var(--accent-ink)] hover:underline" onClick={() => setState("idle")}>Use a different email</button>
                 </div>
               </div>
             ) : (
               <form onSubmit={send} className="flex flex-col gap-4">
-                {expired && <p role="alert" className="rounded-[12px] bg-[color-mix(in_srgb,var(--warning)_12%,var(--surface))] px-4 py-3 text-sm text-[var(--text)]">That sign-in link has expired or was already used. Send yourself a new one.</p>}
+                {expired && <p role="alert" className="rounded-[12px] bg-[var(--surface)] px-4 py-3 text-sm text-[var(--warning)] shadow-[inset_0_0_0_1px_var(--border-strong)]">That sign-in link has expired or was already used. Send yourself a new one.</p>}
                 <Field label="Work email" htmlFor="email" error={state === "error" ? error : undefined}>
                   <Input id="email" type="email" required autoComplete="email" placeholder="you@yourbusiness.in" value={email} onChange={(e) => setEmail(e.target.value)} className="h-12 text-[15px]" />
                 </Field>
@@ -81,7 +81,7 @@ export default function SignIn() {
               <p className="mb-3 mt-1 text-[13px] text-[var(--text-muted)]">Sample users on this machine only. No email is sent.</p>
               <div className="grid gap-2 sm:grid-cols-2">
                 {[["Customer owner", "demo-owner@arcatic.test"], ["Editor", "demo-editor@arcatic.test"], ["Reviewer / approver", "demo-reviewer@arcatic.test"], ["Service desk manager (staff)", "demo-manager@arcatic.test"], ["Service desk specialist (staff)", "demo-specialist@arcatic.test"]].map(([label, email]) => (
-                  <Button key={email} type="button" variant="secondary" size="sm" className="h-auto min-h-9 justify-start !whitespace-normal py-2 text-left" disabled={state === "sending"} onClick={() => demoSignIn(email!)}>Sign in as {label}</Button>
+                  <Button key={email} type="button" variant="secondary" size="sm" className="h-auto min-h-10 justify-start !whitespace-normal py-2 text-left" disabled={state === "sending"} onClick={() => demoSignIn(email!)}>Sign in as {label}</Button>
                 ))}
               </div>
             </section>

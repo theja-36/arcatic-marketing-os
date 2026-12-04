@@ -15,9 +15,9 @@ export default function StyleGuide() {
   return (
     <main id="main" className="mx-auto max-w-[1200px] space-y-10 px-8 py-10">
       <div className="flex items-center justify-between"><Wordmark /><ThemeToggle /></div>
-      <PageHeader eyebrow="Design review" title="Arcatic style guide" description="The festive doorstep: warm paper by day, lamps lit by night." art={<Spot name="lamps" />}
+      <PageHeader title="Arcatic style guide" description="Ink and paper: neutral chrome, one accent, a comic panel for the focal thing."
         actions={<><Button variant="secondary">Secondary</Button><Button onClick={(e) => celebrate({ x: e.clientX, y: e.clientY })}>Celebrate</Button></>} />
-      <Card className="overflow-hidden p-0"><DoorstepScene className="h-[300px] w-full" /></Card>
+      <Card panel className="overflow-hidden p-0"><DoorstepScene className="h-[300px] w-full" /></Card>
       <section className="grid grid-cols-2 gap-4 md:grid-cols-4 lg:grid-cols-6">
         {SPOT_NAMES.map((n) => (
           <Card key={n} className="flex flex-col items-center gap-2 p-4">

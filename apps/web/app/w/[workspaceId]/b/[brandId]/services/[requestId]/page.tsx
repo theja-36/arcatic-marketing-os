@@ -26,7 +26,7 @@ type Detail = {
 /** Where a request stands, as four steps on the muggu line. Cancelled requests show no line. */
 const STAGES = [{ label: "Submitted" }, { label: "Being made" }, { label: "Delivered" }, { label: "Approved" }];
 const reached = (s: string) => (s === "approved" ? 4 : s === "delivered" ? 3 : ["in_progress", "in_review", "revision_requested"].includes(s) ? 2 : ["submitted", "assigned"].includes(s) ? 1 : 0);
-const panel = "flex flex-col gap-3 rounded-[14px] bg-[var(--bg)] p-4";
+const box = "flex flex-col gap-3 rounded-[14px] p-4 shadow-[inset_0_0_0_1px_var(--border)]";
 
 export default function ServiceRequestPage() {
   const { workspaceId, brandId, requestId } = useParams<{ workspaceId: string; brandId: string; requestId: string }>();
@@ -58,8 +58,8 @@ export default function ServiceRequestPage() {
 
   return (
     <div>
-      <Link href={`${svc}/services`} className="mb-3 inline-flex min-h-8 items-center gap-1.5 rounded-[8px] text-[13px] font-medium text-[var(--text-muted)] transition-colors duration-[var(--dur)] hover:text-[var(--text)]"><ArrowLeft size={15} aria-hidden />Services</Link>
-      <PageHeader eyebrow={d.offering?.name ?? "Service request"} title={d.title}
+      <Link href={`${svc}/services`} className="-my-1 mb-2 inline-flex min-h-10 items-center gap-1.5 rounded-[8px] text-[13px] font-medium text-[var(--text-muted)] transition-colors duration-[var(--dur)] hover:text-[var(--text)]"><ArrowLeft size={15} aria-hidden />Services</Link>
+      <PageHeader title={d.title}
         description={<span className="flex flex-wrap items-center gap-2 text-[13px]">
           <Badge tone={stageTone(d.status)}>{d.stage}</Badge>
           {d.offering && <Badge>{d.offering.name}</Badge>}
@@ -67,7 +67,7 @@ export default function ServiceRequestPage() {
         </span>} />
 
       <div className="flex flex-col gap-5">
-        {msg && <p className={cn("rounded-[12px] px-3.5 py-2.5 text-sm", msg.err ? "bg-[color-mix(in_srgb,var(--danger)_10%,var(--surface))] text-[var(--danger)]" : "bg-[color-mix(in_srgb,var(--success)_10%,var(--surface))] text-[var(--success)]")} role="status">{msg.text}</p>}
+        {msg && <p className={cn("text-sm", msg.err ? "text-[var(--danger)]" : "text-[var(--success)]")} role="status">{msg.text}</p>}
 
         {d.status !== "cancelled" && (
           <Card className="px-4 py-5 sm:px-8">
@@ -79,23 +79,23 @@ export default function ServiceRequestPage() {
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
           <div className="flex min-w-0 flex-col gap-5 lg:col-span-8">
             {d.status === "draft" && canRequest && (
-              <Card className="flex flex-wrap items-center gap-3 shadow-[inset_0_0_0_1.5px_var(--accent),var(--shadow-1)]">
+              <Card panel className="flex flex-wrap items-center gap-3">
                 <span className="min-w-0 flex-1 text-sm leading-relaxed">This is a draft. Submitting holds {d.offering?.credits ?? "…"} credits; you&apos;re charged only when you approve the delivery.</span>
                 <Button onClick={() => void run(() => api(`${base}/services/${d.id}/submit`, { method: "POST", body: "{}" }), "Submitted. The team will pick it up shortly.")}><Send size={16} aria-hidden />Submit</Button>
               </Card>
             )}
 
             {latest && (
-              <Card>
+              <Card panel={d.status === "delivered"}>
                 <CardHeader title={`Delivery ${latest.round > 1 ? `(round ${latest.round})` : ""}`.trim()} action={latest.status === "accepted" && <Badge tone="success">accepted</Badge>} />
                 <div className="flex flex-col gap-4 text-sm">
-                  {latest.note && <p className="whitespace-pre-wrap rounded-[12px] bg-[var(--accent-soft)] px-4 py-3 leading-relaxed">{latest.note}</p>}
+                  {latest.note && <p className="whitespace-pre-wrap border-l-2 border-[var(--ink)] pl-3 leading-relaxed">{latest.note}</p>}
                   {latest.doc && <DocPreview doc={latest.doc} />}
                   {latest.files.length > 0 && (
-                    <ul className="flex flex-col gap-1.5">
+                    <ul className="divide-y divide-[var(--border)] border-y border-[var(--border)]">
                       {latest.files.map((f) => (
-                        <li key={f.name} className="flex items-center gap-3 rounded-[12px] bg-[var(--bg)] px-3 py-2.5">
-                          <span aria-hidden className="grid h-8 w-8 shrink-0 place-items-center rounded-[8px] bg-[var(--surface)] text-[var(--text-muted)] shadow-[inset_0_0_0_1px_var(--border)]"><FileText size={16} /></span>
+                        <li key={f.name} className="flex min-h-11 items-center gap-3 py-2">
+                          <FileText size={16} aria-hidden className="shrink-0 text-[var(--text-muted)]" />
                           <span className="min-w-0 flex-1 truncate">{f.url ? <a className="font-medium text-[var(--accent-ink)] hover:underline" href={f.url} target="_blank" rel="noreferrer">{f.name}</a> : f.name}</span>
                           <span className="tabular shrink-0 text-xs text-[var(--text-subtle)]">{fileSize(f.size)}</span>
                         </li>
@@ -109,9 +109,9 @@ export default function ServiceRequestPage() {
                     </div>
                   )}
                   {mode === "approve" && (
-                    <div className={cn(panel, "pop")}>
+                    <div className={cn(box, "pop")}>
                       <p className="leading-relaxed">Approving charges {d.credits ?? d.offering?.credits} credits{d.revisions_used > d.revisions_included ? " plus the paid revisions" : ""} and adds the work to {latest.doc ? "Content" : "your media library"}.</p>
-                      <label className="flex items-center gap-2 text-[13px] font-medium"><Star size={14} aria-hidden className="text-[var(--art-marigold-2)]" />Rating<select className="field field-sm w-auto font-normal" value={rating} onChange={(e) => setRating(Number(e.target.value))}>{[5, 4, 3, 2, 1].map((n) => <option key={n} value={n}>{"★".repeat(n)}</option>)}</select></label>
+                      <label className="flex items-center gap-2 text-[13px] font-medium"><Star size={14} aria-hidden className="text-[var(--text-subtle)]" />Rating<select className="field field-sm w-auto font-normal" value={rating} onChange={(e) => setRating(Number(e.target.value))}>{[5, 4, 3, 2, 1].map((n) => <option key={n} value={n}>{"★".repeat(n)}</option>)}</select></label>
                       <Input placeholder="Feedback for the team (optional)" aria-label="Feedback for the team" value={feedback} onChange={(e) => setFeedback(e.target.value)} />
                       <div className="flex flex-wrap gap-2">
                         <Button onClick={() => void run(async () => { await api(`${base}/services/${d.id}/approve`, { method: "POST", body: JSON.stringify({ rating, feedback: feedback || undefined }) }); celebrate(); }, "Approved — it's in your library now.")}>Approve & charge</Button>
@@ -120,7 +120,7 @@ export default function ServiceRequestPage() {
                     </div>
                   )}
                   {mode === "revise" && (
-                    <div className={cn(panel, "pop")}>
+                    <div className={cn(box, "pop")}>
                       <p className="leading-relaxed">{d.nextRevisionCredits ? `This revision costs ${d.nextRevisionCredits} credits (held now, charged on approval).` : `Included (${d.revisions_included - d.revisions_used} of ${d.revisions_included} left).`}</p>
                       <textarea className="field min-h-24 py-2.5 leading-relaxed" placeholder="What should change?" aria-label="What should change?" value={note} onChange={(e) => setNote(e.target.value)} maxLength={5000} />
                       <div className="flex flex-wrap gap-2">
@@ -130,7 +130,7 @@ export default function ServiceRequestPage() {
                     </div>
                   )}
                   {d.status === "approved" && (d.result_content_item_id || d.result_asset_ids.length > 0) && (
-                    <p className="flex flex-wrap gap-x-4 gap-y-1 rounded-[12px] bg-[color-mix(in_srgb,var(--success)_10%,var(--surface))] px-4 py-3 text-[var(--success)]">
+                    <p className="flex flex-wrap gap-x-4 gap-y-1 text-[var(--success)]">
                       {d.result_content_item_id && <Link className="inline-flex items-center gap-1 font-medium hover:underline" href={`${svc}/content/${d.result_content_item_id}`}>Open it in Content<ArrowRight size={14} aria-hidden /></Link>}
                       {d.result_asset_ids.length > 0 && <Link className="inline-flex items-center gap-1 font-medium hover:underline" href={`/w/${workspaceId}/media`}>{d.result_asset_ids.length} file(s) in Media<ArrowRight size={14} aria-hidden /></Link>}
                     </p>
@@ -151,9 +151,9 @@ export default function ServiceRequestPage() {
               <CardHeader title="Request" />
               <div className="flex flex-col gap-3 text-sm">
                 {d.offering?.intake_fields.filter((f) => d.intake[f.key]).map((f) => <div key={f.key}><p className="text-xs text-[var(--text-subtle)]">{f.label}</p><p className="mt-0.5 whitespace-pre-wrap leading-relaxed">{d.intake[f.key]}</p></div>)}
-                <dl className="grid grid-cols-2 gap-3 rounded-[12px] bg-[var(--bg)] p-3">
-                  <div><dt className="text-xs text-[var(--text-subtle)]">Credits</dt><dd className="tabular font-display text-lg font-medium">{d.credits != null ? d.credits : d.offering?.credits ?? "…"}</dd><dd className="text-xs text-[var(--text-muted)]">{d.credits != null ? "held" : "on submit"}</dd></div>
-                  <div><dt className="text-xs text-[var(--text-subtle)]">Revisions</dt><dd className="tabular font-display text-lg font-medium">{d.revisions_used}/{d.revisions_included}</dd><dd className="text-xs text-[var(--text-muted)]">included</dd></div>
+                <dl className="grid grid-cols-2 gap-3 border-t border-[var(--border)] pt-3">
+                  <div><dt className="text-xs text-[var(--text-subtle)]">Credits</dt><dd className="tabular font-display text-lg font-semibold">{d.credits != null ? d.credits : d.offering?.credits ?? "…"}</dd><dd className="text-xs text-[var(--text-muted)]">{d.credits != null ? "held" : "on submit"}</dd></div>
+                  <div><dt className="text-xs text-[var(--text-subtle)]">Revisions</dt><dd className="tabular font-display text-lg font-semibold">{d.revisions_used}/{d.revisions_included}</dd><dd className="text-xs text-[var(--text-muted)]">included</dd></div>
                 </dl>
                 {d.due_at && !["approved", "cancelled", "draft"].includes(d.status) && <p className="text-[13px] text-[var(--text-muted)]">Due {new Date(d.due_at).toLocaleString()}</p>}
                 {["draft", "submitted", "assigned"].includes(d.status) && canRequest && <Button variant="ghost" size="sm" className="self-start" onClick={() => void run(() => api(`${base}/services/${d.id}/cancel`, { method: "POST", body: "{}" }), "Cancelled; the credits were released.")}>Cancel request</Button>}

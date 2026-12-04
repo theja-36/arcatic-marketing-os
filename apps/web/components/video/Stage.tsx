@@ -125,7 +125,7 @@ export function Stage({ workspaceId, t, playhead, playing, onPlayhead, onPlaying
   const portrait = t.height > t.width;
   return (
     <div className="flex flex-col items-center gap-3">
-      <div ref={box} className="relative w-full overflow-hidden rounded-[12px] shadow-[0_0_0_1px_rgb(0_0_0/12%),var(--shadow-2)]" style={{ aspectRatio: `${t.width} / ${t.height}`, maxWidth: portrait ? 300 : 640, background: t.background }}>
+      <div ref={box} className="relative w-full overflow-hidden rounded-[12px] shadow-[0_0_0_1px_var(--border-strong)]" style={{ aspectRatio: `${t.width} / ${t.height}`, maxWidth: portrait ? 300 : 640, background: t.background }}>
         <ClipLayer workspaceId={workspaceId} t={t} playhead={playhead} playing={playing} />
         {t.overlays.filter((o) => playhead >= o.startMs && playhead < o.endMs).map((o) => (
           <OverlayView key={o.id} workspaceId={workspaceId} o={o} scale={width / t.width} selected={selectedId === o.id} onPointerDown={(e) => drag(o, e)} />

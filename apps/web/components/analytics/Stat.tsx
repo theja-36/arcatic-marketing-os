@@ -20,7 +20,7 @@ export function Stat({ label, value, previous, format = (n: number) => n.toLocal
         <span className="truncate">{label}</span>
         {sample && <span className="shrink-0 rounded-[5px] bg-[var(--surface-3)] px-1.5 text-xs text-[var(--text-muted)]">sample</span>}
       </span>
-      <span className="tabular font-display text-[26px] font-medium leading-tight tracking-[-0.02em] text-[var(--text)]">{value == null ? "—" : format(value)}</span>
+      <span className="tabular font-display text-[26px] font-semibold leading-tight tracking-[-0.02em] text-[var(--text)]">{value == null ? "—" : format(value)}</span>
       <span className="text-xs text-[var(--text-subtle)]">
         {change == null ? (previous === 0 && value ? "new this period" : hint ?? "no earlier data") : (
           <span className={cn("inline-flex items-center gap-0.5", flat ? "text-[var(--text-muted)]" : good ? "text-[var(--success)]" : "text-[var(--danger)]")}>

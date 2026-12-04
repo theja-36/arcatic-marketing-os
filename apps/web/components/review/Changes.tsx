@@ -15,7 +15,7 @@ const STATUS: Record<BlockDiff["status"], { label: string; tone: "accent" | "suc
 
 function Block({ block }: { block: BlockDiff }) {
   return (
-    <li className="flex flex-col gap-1.5 rounded-[12px] bg-[var(--bg)] p-3.5 shadow-[inset_0_0_0_1px_var(--border)]">
+    <li className="flex flex-col gap-1.5 rounded-[12px] p-3.5 shadow-[inset_0_0_0_1px_var(--border)]">
       <div className="flex items-center justify-between gap-2">
         <span className="text-[13px] font-medium text-[var(--text-muted)]">{KIND_LABEL[block.kind] ?? block.kind}</span>
         <Badge tone={STATUS[block.status].tone}>{STATUS[block.status].label}</Badge>
@@ -40,9 +40,9 @@ export function Changes({ baseline, diff, otherChanges }: { baseline: Baseline |
   const nothing = diff && !changed.length && !diff.moved && !otherChanges.length;
   return (
     <Card className="flex flex-col gap-3">
-      <div className="flex items-center gap-2.5">
-        <span aria-hidden className="grid h-8 w-8 shrink-0 place-items-center rounded-[10px] bg-[var(--accent-soft)] text-[var(--accent-ink)]"><GitCompareArrows size={17} /></span>
-        <h3 className="font-display text-[17px] font-medium leading-tight">What changed</h3>
+      <div className="flex items-center gap-2">
+        <GitCompareArrows size={17} aria-hidden className="shrink-0 text-[var(--text-subtle)]" />
+        <h3 className="font-display text-[17px] font-semibold leading-tight">What changed</h3>
       </div>
       {!baseline ? <p className="text-sm text-[var(--text-muted)]">First review: there is no earlier decision to compare with.</p> : (
         <>

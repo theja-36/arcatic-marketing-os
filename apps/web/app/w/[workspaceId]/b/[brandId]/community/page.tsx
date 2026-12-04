@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useMemo, useState } from "react";
-import { BookmarkPlus, CheckCheck, CircleX, EyeOff, Hand, MessageSquareReply, Plus, RotateCcw, Search, Sparkles, Trash2, X } from "lucide-react";
+import { BookmarkPlus, CheckCheck, CircleX, EyeOff, MessageSquareReply, Plus, RotateCcw, Search, Sparkles, Trash2, X } from "lucide-react";
 import { CHANNEL_CAPABILITIES, CHANNEL_LIMITS, METRIC_KEYS, graphemeLength, type Channel, type ChannelCapability } from "@arcatic/core";
 import { Avatar, Badge, Button, Card, CardHeader, EmptyState, Input, PageHeader, Skeleton, cn } from "@arcatic/ui";
 import { api } from "@/lib/api";
@@ -53,38 +53,35 @@ export default function CommunityPage() {
 
   return (
     <div>
-      <PageHeader eyebrow="Engage" title="Community" description="Comments on your posts and the replies you draft. Replies are checked against your Brand Kit before you record them as sent." art={<Spot name="tincans" />} />
+      <PageHeader title="Community" description="Comments on your posts and your draft replies, checked against your Brand Kit." />
       <div className="mb-5 flex gap-1 overflow-x-auto border-b border-[var(--border)]" role="tablist" aria-label="Community sections">
         {TABS.map(([k, label]) => (
           <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)}
             className={cn("relative inline-flex min-h-10 items-center whitespace-nowrap px-3 text-sm font-medium transition-colors duration-[var(--dur)]",
               tab === k ? "text-[var(--text)] after:absolute after:inset-x-3 after:bottom-0 after:h-0.5 after:rounded-full after:bg-[var(--accent)]" : "text-[var(--text-muted)] hover:text-[var(--text)]")}>
-            {label}{k === "inbox" && <span className={cn("tabular ml-2 rounded-[6px] px-1.5 text-xs leading-5", (counts.open ?? 0) > 0 ? "bg-[var(--accent-soft)] text-[var(--accent-ink)]" : "bg-[var(--surface-2)] text-[var(--text-subtle)]")}>{counts.open ?? 0} open</span>}
+            {label}{k === "inbox" && <span className={cn("tabular ml-2 rounded-[6px] bg-[var(--surface-2)] px-1.5 text-xs leading-5", (counts.open ?? 0) > 0 ? "font-semibold text-[var(--text)]" : "text-[var(--text-subtle)]")}>{counts.open ?? 0} open</span>}
           </button>
         ))}
       </div>
       {msg && (
-        <p role="status" className={cn("mb-4 flex items-center gap-2 rounded-[12px] px-3.5 py-2.5 text-sm", msg.err ? "bg-[color-mix(in_srgb,var(--danger)_10%,var(--surface))] text-[var(--danger)]" : "bg-[color-mix(in_srgb,var(--success)_10%,var(--surface))] text-[var(--success)]")}>
+        <p role="status" className={cn("mb-4 flex items-center gap-2 text-sm", msg.err ? "text-[var(--danger)]" : "text-[var(--success)]")}>
           {msg.err ? <CircleX size={16} aria-hidden /> : <CheckCheck size={16} aria-hidden />}{msg.text}
         </p>
       )}
 
       {tab === "inbox" && (
         <div className="flex flex-col gap-5">
-          <div role="status" className="flex items-start gap-3 rounded-[14px] bg-[var(--surface)] p-4 text-sm leading-relaxed shadow-[inset_0_0_0_1px_var(--border)]">
-            <span aria-hidden className="grid h-8 w-8 shrink-0 place-items-center rounded-[10px] bg-[var(--surface-2)] text-[var(--text-muted)]"><Hand size={17} /></span>
-            <p className="min-w-0 text-[var(--text-muted)]"><strong className="font-medium text-[var(--text)]">Comments are added by hand for now.</strong> {caps.data?.commentSync.reason ?? "No integration reads comments from a social network yet."} Replies are saved as drafts; Arcatic does not send them. Use <em>I sent this</em> after you reply on the platform. <button type="button" className={cn(link, "inline-flex min-h-6 items-center")} onClick={() => setTab("channels")}>What each channel supports</button></p>
-          </div>
+          <p role="status" className="text-sm leading-relaxed text-[var(--text-muted)]"><strong className="font-medium text-[var(--text)]">Comments are added by hand for now.</strong> {caps.data?.commentSync.reason ?? "No integration reads comments from a social network yet."} Arcatic saves replies as drafts and doesn&apos;t send them; use <em>I sent this</em> once you&apos;ve replied on the platform. <button type="button" className={cn(link, "-my-2 inline-flex min-h-10 items-center")} onClick={() => setTab("channels")}>What each channel supports</button></p>
 
           {/* a messaging app: conversations on the left, the open one on the right */}
-          <Card className="grid min-h-[560px] grid-cols-1 overflow-hidden p-0 lg:grid-cols-[minmax(0,360px)_minmax(0,1fr)]">
+          <Card panel className="grid min-h-[560px] grid-cols-1 overflow-hidden p-0 lg:grid-cols-[minmax(0,360px)_minmax(0,1fr)]">
             <div className="flex min-w-0 flex-col border-b border-[var(--border)] lg:border-b-0 lg:border-r">
               <div className="flex flex-col gap-3 border-b border-[var(--border)] p-4">
                 <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Status filter">
                   {([["open", "Open"], ["replied", "Replied"], ["ignored", "Ignored"], ["", "All"]] as const).map(([k, label]) => (
                     <button key={k || "all"} type="button" aria-pressed={status === k} onClick={() => setStatus(k)}
-                      className={cn("inline-flex h-8 items-center gap-1.5 rounded-[8px] px-2.5 text-[13px] font-medium transition-colors duration-[var(--dur)]",
-                        status === k ? "bg-[var(--accent-soft)] text-[var(--accent-ink)]" : "text-[var(--text-muted)] hover:bg-[var(--surface-2)] hover:text-[var(--text)]")}>
+                      className={cn("inline-flex h-10 items-center gap-1.5 rounded-full px-3 text-[13px] font-medium transition-[background-color,color,box-shadow] duration-[var(--dur)]",
+                        status === k ? "bg-[var(--surface)] text-[var(--text)] shadow-[var(--panel-sm)]" : "text-[var(--text-muted)] hover:bg-[var(--surface-2)] hover:text-[var(--text)]")}>
                       {label}{k && <span className="tabular text-xs opacity-80">{counts[k] ?? 0}</span>}</button>
                   ))}
                 </div>
@@ -97,7 +94,7 @@ export default function CommunityPage() {
                 </div>
                 {canWrite && <Button variant={adding ? "ghost" : "secondary"} onClick={() => setAdding((x) => !x)}>{adding ? <X size={16} aria-hidden /> : <Plus size={16} aria-hidden />}{adding ? "Close" : "Add a comment"}</Button>}
                 {adding && (
-                  <form className="pop flex flex-col gap-2 rounded-[12px] bg-[var(--bg)] p-3" onSubmit={(e) => { e.preventDefault(); void run(async () => { await api(`${B}/community/import`, { method: "POST", body: JSON.stringify({ comments: [{ channel: form.channel, authorName: form.authorName, body: form.body, postLabel: form.postLabel || undefined }] }) }); setForm({ ...form, authorName: "", body: "", postLabel: "" }); setAdding(false); }, "Comment added."); }}>
+                  <form className="pop flex flex-col gap-2 rounded-[12px] p-3 shadow-[inset_0_0_0_1px_var(--border)]" onSubmit={(e) => { e.preventDefault(); void run(async () => { await api(`${B}/community/import`, { method: "POST", body: JSON.stringify({ comments: [{ channel: form.channel, authorName: form.authorName, body: form.body, postLabel: form.postLabel || undefined }] }) }); setForm({ ...form, authorName: "", body: "", postLabel: "" }); setAdding(false); }, "Comment added."); }}>
                     <select aria-label="Channel" className="field h-10" value={form.channel} onChange={(e) => setForm({ ...form, channel: e.target.value })}>{Object.keys(CHANNEL_CAPABILITIES).filter((c) => !["email", "wordpress"].includes(c)).map((c) => <option key={c} value={c}>{channelLabel(c)}</option>)}</select>
                     <Input required placeholder="Author name" value={form.authorName} onChange={(e) => setForm({ ...form, authorName: e.target.value })} aria-label="Author name" />
                     <Input placeholder="Which post (optional)" value={form.postLabel} onChange={(e) => setForm({ ...form, postLabel: e.target.value })} aria-label="Post" />
@@ -117,7 +114,7 @@ export default function CommunityPage() {
                     return (
                       <li key={c.id} className={i < 6 ? "rise" : undefined} style={{ "--i": i } as React.CSSProperties}>
                         <button type="button" onClick={() => { setSel(c.id); setDraft(""); }} aria-current={on}
-                          className={cn("relative flex w-full gap-3 rounded-[12px] px-3 py-2.5 text-left transition-colors duration-[var(--dur)]", on ? "bg-[var(--accent-soft)]" : "hover:bg-[var(--surface-2)]")}>
+                          className={cn("relative flex w-full gap-3 rounded-[12px] px-3 py-2.5 text-left transition-colors duration-[var(--dur)]", on ? "bg-[var(--surface-2)]" : "hover:bg-[var(--surface-2)]")}>
                           {on && <span aria-hidden className="absolute bottom-3 left-0 top-3 w-[3px] rounded-r-full bg-[var(--accent)]" />}
                           <span className="relative shrink-0">
                             <Avatar name={c.author_name} size={36} />
@@ -155,7 +152,7 @@ export default function CommunityPage() {
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-[var(--border)] px-5 py-4">
                     <Avatar name={current.author_name} size={40} />
                     <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-baseline gap-x-2"><h2 className="font-display text-lg font-medium leading-tight">{current.author_name}</h2>{current.author_handle && <span className="text-sm text-[var(--text-muted)]">{current.author_handle}</span>}</div>
+                      <div className="flex flex-wrap items-baseline gap-x-2"><h2 className="font-display text-lg font-semibold leading-tight">{current.author_name}</h2>{current.author_handle && <span className="text-sm text-[var(--text-muted)]">{current.author_handle}</span>}</div>
                       <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-[var(--text-subtle)]">
                         <span className="inline-flex items-center gap-1.5"><Dot channel={current.channel} />{channelLabel(current.channel)}</span>
                         <span>· {new Date(current.commented_at).toLocaleString()}</span>
@@ -173,7 +170,7 @@ export default function CommunityPage() {
                     {/* the replies drafted here, as outgoing messages */}
                     {current.replies.map((r) => (
                       <div key={r.id} className="flex max-w-[88%] flex-col items-end gap-1.5 self-end">
-                        <div className={cn("rounded-[16px] rounded-br-[6px] px-4 py-3 text-sm leading-relaxed", r.status === "sent_manually" ? "bg-[var(--accent-soft)]" : "border border-dashed border-[var(--border-strong)] bg-[var(--surface)]")}>
+                        <div className={cn("rounded-[16px] rounded-br-[6px] px-4 py-3 text-sm leading-relaxed", r.status === "sent_manually" ? "bg-[var(--surface-2)]" : "border border-dashed border-[var(--border-strong)] bg-[var(--surface)]")}>
                           <p className="whitespace-pre-wrap">{r.body}</p>
                           {r.validation_report && !r.validation_report.passed && r.status === "draft" && (
                             <ul className="mt-2 flex flex-col gap-1 border-t border-[var(--border)] pt-2 text-[13px] text-[var(--danger)]">{r.validation_report.issues.map((i) => <li key={i.message} className="flex gap-1.5"><CircleX size={14} aria-hidden className="mt-0.5 shrink-0" />{i.message}</li>)}</ul>
@@ -206,7 +203,7 @@ export default function CommunityPage() {
                         <span className={cn("tabular text-xs", len > limit ? "font-medium text-[var(--danger)]" : "text-[var(--text-subtle)]")}>{len} / {limit}</span>
                         <Button className="ml-auto" disabled={!draft.trim()} onClick={() => run(async () => { await api(`${B}/community/${current.id}/replies`, { method: "POST", body: JSON.stringify({ body: draft }) }); setDraft(""); }, "Draft saved. Checked against your Brand Kit.")}><MessageSquareReply size={16} aria-hidden />Save draft</Button>
                       </div>
-                      <p className="text-xs text-[var(--text-subtle)]">Arcatic doesn&apos;t post replies. Copy the draft to the platform, then record it with “I sent this”.</p>
+
                     </div>
                   )}
                   {canWrite && (current.status !== "replied" || draft.trim()) && (
@@ -225,9 +222,7 @@ export default function CommunityPage() {
 
       {tab === "channels" && (
         <div className="flex flex-col gap-5">
-          <div className="rounded-[14px] bg-[var(--surface)] p-4 text-sm leading-relaxed text-[var(--text-muted)] shadow-[inset_0_0_0_1px_var(--border)]">
-            <p><strong className="font-medium text-[var(--text)]">What this page is for.</strong> Before relying on a channel, see what it can really provide. Facts come from the Postiz provider code in this repository (<code className="rounded-[5px] bg-[var(--surface-2)] px-1 font-mono text-[13px]">analytics()</code> and <code className="rounded-[5px] bg-[var(--surface-2)] px-1 font-mono text-[13px]">comment()</code>). “Not provided” never means zero. Reading incoming comments is <strong className="font-medium text-[var(--text)]">not integrated for any channel yet</strong>: Postiz cannot read comments, and a direct integration needs each platform&apos;s own review and permissions.</p>
-          </div>
+          <p className="text-sm leading-relaxed text-[var(--text-muted)]">What each channel really provides, from the Postiz provider code (<code className="rounded-[5px] bg-[var(--surface-2)] px-1 font-mono text-[13px]">analytics()</code>, <code className="rounded-[5px] bg-[var(--surface-2)] px-1 font-mono text-[13px]">comment()</code>). “Not provided” never means zero. Reading comments is <strong className="font-medium text-[var(--text)]">not integrated for any channel yet</strong>: Postiz can&apos;t, and a direct integration needs each platform&apos;s review.</p>
           <Card className="overflow-x-auto p-0">
             <table className="w-full min-w-[760px] text-left text-sm">
               <thead><tr className="border-b border-[var(--border)] text-[13px] text-[var(--text-subtle)]"><th className="px-5 py-3 font-normal">Channel</th><th className="px-2 py-3 font-normal">Account</th><th className="px-2 py-3 font-normal">Metrics available</th><th className="px-2 py-3 font-normal">Reply</th><th className="px-2 py-3 pr-5 font-normal">Read comments</th></tr></thead>
@@ -237,11 +232,11 @@ export default function CommunityPage() {
                   const real = acc.filter((a) => !a.settings?.demo && a.enabled);
                   const st = real.length ? (real.every((a) => a.status !== "active") ? "needs reconnect" : "connected") : acc.some((a) => a.settings?.demo) ? "demo history only" : "not connected";
                   return (
-                    <tr key={c.channel} className="align-top transition-colors duration-[var(--dur)] hover:bg-[var(--bg)]">
+                    <tr key={c.channel} className="align-top transition-colors duration-[var(--dur)] hover:bg-[var(--surface-2)]">
                       <td className="px-5 py-3.5"><p className="flex items-center gap-2 font-medium"><Dot channel={c.channel} />{c.label}</p><p className="mt-1 max-w-xs text-xs leading-relaxed text-[var(--text-muted)]">{c.metricNote}</p></td>
                       <td className="px-2 py-3.5"><Badge tone={st === "connected" ? "success" : st === "needs reconnect" ? "warning" : "neutral"}>{st}</Badge></td>
-                      <td className="px-2 py-3.5"><div className="flex max-w-[280px] flex-wrap gap-1">{METRIC_KEYS.map((m) => <span key={m} className={cn("rounded-[6px] px-1.5 py-0.5 text-xs", c.metrics.includes(m) ? "bg-[color-mix(in_srgb,var(--success)_13%,transparent)] text-[var(--success)]" : "bg-[var(--surface-2)] text-[var(--text-subtle)] line-through")} title={c.metrics.includes(m) ? "Provided" : "Not provided by this channel's adapter"}>{m.replace("_", " ")}</span>)}</div>{c.postMetrics && <p className="mt-1.5 text-xs text-[var(--text-subtle)]">+ per-post metrics</p>}</td>
-                      <td className="px-2 py-3.5"><Badge tone={c.reply === "via_postiz" ? "accent" : "neutral"}>{c.reply === "via_postiz" ? "via Postiz" : "unsupported"}</Badge><p className="mt-1.5 max-w-[200px] text-xs leading-relaxed text-[var(--text-muted)]">{c.commentsNote}</p></td>
+                      <td className="px-2 py-3.5"><div className="flex max-w-[280px] flex-wrap gap-1">{METRIC_KEYS.map((m) => <span key={m} className={cn("rounded-[6px] px-1.5 py-0.5 text-xs", c.metrics.includes(m) ? "text-[var(--text)] shadow-[inset_0_0_0_1px_var(--border-strong)]" : "text-[var(--text-subtle)] line-through")} title={c.metrics.includes(m) ? "Provided" : "Not provided by this channel's adapter"}>{m.replace("_", " ")}</span>)}</div>{c.postMetrics && <p className="mt-1.5 text-xs text-[var(--text-subtle)]">+ per-post metrics</p>}</td>
+                      <td className="px-2 py-3.5"><Badge tone="neutral">{c.reply === "via_postiz" ? "via Postiz" : "unsupported"}</Badge><p className="mt-1.5 max-w-[200px] text-xs leading-relaxed text-[var(--text-muted)]">{c.commentsNote}</p></td>
                       <td className="px-2 py-3.5 pr-5"><Badge tone="neutral">not integrated</Badge></td>
                     </tr>
                   );
@@ -276,19 +271,21 @@ function SavedReplies({ W, canWrite, data, reload, loading }: { W: string; canWr
         {loading && !data ? <div className="grid gap-3 sm:grid-cols-2" aria-busy="true"><Skeleton className="h-28" /><Skeleton className="h-28" /></div> : (data ?? []).length === 0 ? (
           <EmptyState art={<Spot name="notebook" />} title="No saved replies yet" body="Save the answers you give often, like delivery times or returns, and insert them from the inbox." />
         ) : (
-          <ul className="grid gap-3 sm:grid-cols-2">
+          <Card className="p-0">
+          <ul className="divide-y divide-[var(--border)]">
             {data!.map((s, i) => (
-              <li key={s.id} className={i < 6 ? "rise" : undefined} style={{ "--i": i } as React.CSSProperties}>
-                <Card className="flex h-full flex-col gap-1.5 p-4 sm:p-5">
+              <li key={s.id} className={cn("px-5 py-4", i < 6 && "rise")} style={{ "--i": i } as React.CSSProperties}>
+                <div className="flex flex-col gap-1">
                   <div className="flex items-start justify-between gap-2">
-                    <h3 className="font-display text-[17px] font-medium leading-snug">{s.title}</h3>
-                    {canWrite && <button type="button" aria-label={`Delete ${s.title}`} className="-m-1.5 grid h-8 w-8 shrink-0 place-items-center rounded-[8px] text-[var(--text-subtle)] transition-colors duration-[var(--dur)] hover:bg-[color-mix(in_srgb,var(--danger)_10%,transparent)] hover:text-[var(--danger)]" onClick={async () => { await api(`${W}/saved-replies/${s.id}`, { method: "DELETE" }); await reload(); }}><Trash2 size={15} /></button>}
+                    <h3 className="font-display text-[16px] font-semibold leading-snug">{s.title}</h3>
+                    {canWrite && <button type="button" aria-label={`Delete ${s.title}`} className="-m-2 grid h-10 w-10 shrink-0 place-items-center rounded-[8px] text-[var(--text-subtle)] transition-colors duration-[var(--dur)] hover:bg-[color-mix(in_srgb,var(--danger)_10%,transparent)] hover:text-[var(--danger)]" onClick={async () => { await api(`${W}/saved-replies/${s.id}`, { method: "DELETE" }); await reload(); }}><Trash2 size={15} /></button>}
                   </div>
                   <p className="whitespace-pre-wrap text-sm leading-relaxed text-[var(--text-muted)]">{s.body}</p>
-                </Card>
+                </div>
               </li>
             ))}
           </ul>
+          </Card>
         )}
       </div>
     </div>

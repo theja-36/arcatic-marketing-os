@@ -12,13 +12,14 @@ export interface BrandLite { id: string; name: string; industry?: string | null 
 /** Sent on `window` when a brand is added or renamed. */
 export const BRANDS_CHANGED = "arcatic:brands-changed";
 
-const TILE = ["var(--art-marigold)", "var(--accent)", "var(--art-door)", "var(--art-leaf)", "var(--art-clay)"];
 /** The brand's initial on a tile whose colour stays the same for that brand. */
 export function BrandTile({ name, index = 0, size = 32 }: { name: string; index?: number; size?: number }) {
-  const ink = index % TILE.length === 0 ? "#3b2506" : "#fff";
+  // ink tiles, comic style: the first brand is solid ink, the others paper with an ink ring and a tint
+  const tints = ["var(--ink)", "var(--accent-soft)", "color-mix(in srgb, var(--hl) 50%, var(--surface))", "var(--surface-2)"];
+  const solid = index % tints.length === 0;
   return (
-    <span aria-hidden className="grid shrink-0 place-items-center rounded-[9px] font-display font-semibold"
-      style={{ width: size, height: size, fontSize: Math.round(size * 0.46), background: TILE[index % TILE.length], color: ink }}>
+    <span aria-hidden className="grid shrink-0 place-items-center rounded-[9px] font-display font-semibold shadow-[inset_0_0_0_1.5px_var(--ink)]"
+      style={{ width: size, height: size, fontSize: Math.round(size * 0.46), background: tints[index % tints.length], color: solid ? "var(--bg)" : "var(--text)" }}>
       {[...name.trim()][0]?.toUpperCase() ?? "?"}
     </span>
   );

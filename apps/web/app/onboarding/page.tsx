@@ -40,8 +40,8 @@ export default function Onboarding() {
       <div className="mx-auto my-auto grid w-full max-w-5xl items-center gap-12 py-10 md:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]">
         <div className="order-last md:order-first">
           <p className="eyebrow rise mb-2">Step 1 of 2 · then add your first brand</p>
-          <h1 className="rise font-display text-[34px] font-medium leading-[1.1] tracking-[-0.025em] sm:text-[40px]" style={{ "--i": 1 } as React.CSSProperties}>Set up your workspace</h1>
-          <p className="rise mt-3 max-w-md text-[16px] leading-relaxed text-[var(--text-muted)]" style={{ "--i": 2 } as React.CSSProperties}>A workspace holds your brands, team, connected channels and credits. Agencies can add more brands later.</p>
+          <h1 className="rise font-display text-[34px] font-semibold leading-[1.1] tracking-[-0.025em] sm:text-[40px]" style={{ "--i": 1 } as React.CSSProperties}>Set up your workspace</h1>
+          <p className="rise mt-3 max-w-md text-[16px] leading-relaxed text-[var(--text-muted)]" style={{ "--i": 2 } as React.CSSProperties}>It holds your brands, team, channels and credits. Agencies can add more brands later.</p>
           <form onSubmit={submit} className="rise mt-8 flex max-w-md flex-col gap-5" style={{ "--i": 3 } as React.CSSProperties}>
             <Field label="Business or agency name" htmlFor="org">
               <Input id="org" required placeholder="Annapurna Tiffins" value={org} onChange={(e) => { setOrg(e.target.value); if (!slugTouched) setSlug(slugify(ws || e.target.value)); }} />
@@ -58,7 +58,7 @@ export default function Onboarding() {
             </div>
           </form>
         </div>
-        <div aria-hidden className="pop mx-auto w-full max-w-[22rem] overflow-hidden rounded-[24px] shadow-[inset_0_0_0_1px_var(--border),var(--shadow-2)]">
+        <div aria-hidden className="pop mx-auto w-full max-w-[22rem] overflow-hidden rounded-[var(--radius-lg)] shadow-[var(--panel)]">
           <DoorstepScene tall className="h-[320px] w-full md:h-[440px]" />
         </div>
       </div>

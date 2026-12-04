@@ -32,7 +32,7 @@ export default function RichField({ value, onChange, label, readOnly }: { value:
     editorProps: {
       attributes: {
         role: "textbox", "aria-multiline": "true", "aria-label": label,
-        class: "-mx-2 min-h-12 w-[calc(100%+1rem)] rounded-[10px] border border-transparent px-2 py-1.5 text-[15px] leading-relaxed text-[var(--text)] outline-none transition-[border-color,box-shadow,background-color] duration-[var(--dur)] hover:bg-[var(--bg)] focus:border-[var(--accent)] focus:bg-transparent focus:shadow-[0_0_0_3px_color-mix(in_srgb,var(--accent)_18%,transparent)] [&_a]:text-[var(--accent-ink)] [&_a]:underline [&_a]:underline-offset-2 [&_p+p]:mt-3 [&_strong]:font-semibold",
+        class: "-mx-2 min-h-12 w-[calc(100%+1rem)] rounded-[10px] border border-transparent px-2 py-1.5 text-[15px] leading-relaxed text-[var(--text)] outline-none transition-[border-color,box-shadow,background-color] duration-[var(--dur)] hover:bg-[var(--bg)] focus:border-[var(--ink)] focus:bg-transparent [&_a]:text-[var(--accent-ink)] [&_a]:underline [&_a]:underline-offset-2 [&_p+p]:mt-3 [&_strong]:font-semibold",
       },
     },
     onUpdate: ({ editor: e }) => {
@@ -78,7 +78,7 @@ export default function RichField({ value, onChange, label, readOnly }: { value:
   const tool = (name: string, active: boolean | undefined, act: () => void, face: React.ReactNode) => (
     <button type="button" aria-label={name} aria-pressed={!!active} title={name}
       className={cn("inline-flex h-8 min-w-8 items-center justify-center gap-1 rounded-[8px] px-2 text-[13px] transition-colors duration-[var(--dur)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--ring)]",
-        active ? "bg-[var(--accent-soft)] text-[var(--accent-ink)]" : "text-[var(--text-muted)] hover:bg-[var(--surface-2)] hover:text-[var(--text)]")}
+        active ? "bg-[var(--surface-3)] font-medium text-[var(--text)]" : "text-[var(--text-muted)] hover:bg-[var(--surface-2)] hover:text-[var(--text)]")}
       onMouseDown={(e) => e.preventDefault()}   // keeps the selected words selected
       onClick={act}>{face}</button>
   );

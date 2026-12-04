@@ -36,8 +36,7 @@ export default function Planner() {
 
   return (
     <div className="flex flex-col gap-5">
-      <PageHeader eyebrow="Plan" title="Planner" description="Four weeks of planned topics from every campaign, with the festivals and dates they work around."
-        art={<Spot name="notebook" />}
+      <PageHeader title="Planner" description="Four weeks of topics from every campaign, around festivals and your dates."
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <Button variant="secondary" className="w-10 px-0!" onClick={() => setStart(addDays(start, -28))} aria-label="Previous 4 weeks"><ChevronLeft size={16} aria-hidden /></Button>
@@ -48,7 +47,7 @@ export default function Planner() {
         } />
 
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-[13px] text-[var(--text-muted)]">
-        {data?.strategy && <span>Strategy: <Link href={`/w/${workspaceId}/b/${brandId}/strategy?s=${data.strategy.id}`} className="font-medium text-[var(--accent-ink)] hover:underline">{data.strategy.title}</Link></span>}
+        {data?.strategy && <span>Strategy: <Link href={`/w/${workspaceId}/b/${brandId}/strategy?s=${data.strategy.id}`} className="-my-2.5 inline-flex min-h-10 items-center font-medium text-[var(--text)] underline decoration-[var(--border-strong)] underline-offset-2 hover:decoration-[var(--ink)]">{data.strategy.title}</Link></span>}
         <ul className="flex flex-wrap items-center gap-x-3 gap-y-1 sm:ml-auto" aria-label="Outline key">
           {LEGEND.map(([s, l]) => <li key={s} className="inline-flex items-center gap-1.5"><span aria-hidden className={cn("h-3 w-4 rounded-[4px]", chip(s))} />{l}</li>)}
         </ul>
@@ -66,7 +65,7 @@ export default function Planner() {
         return (
           <Card key={w} className={cn("flex flex-col gap-3 p-4 sm:p-5", wi < 6 && "rise")} style={{ "--i": wi } as React.CSSProperties}>
             <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-              <h2 className="font-display text-[17px] font-medium">Week of {label(w, { day: "numeric", month: "short" })}</h2>
+              <h2 className="font-display text-[17px] font-semibold">Week of {label(w, { day: "numeric", month: "short" })}</h2>
               {theme?.theme && <span className="text-sm text-[var(--text-muted)]">{theme.theme}</span>}
               <span className="tabular ml-auto text-[13px] text-[var(--text-subtle)]">{count} topic{count === 1 ? "" : "s"}</span>
             </div>
@@ -77,12 +76,12 @@ export default function Planner() {
                 const moments = data.moments.filter((m) => m.date === date);
                 const isToday = date === today;
                 return (
-                  <div key={date} className={cn("flex flex-col gap-1.5 rounded-[12px] p-2.5 sm:min-h-32", isToday ? "bg-[var(--surface)] shadow-[inset_0_0_0_1.5px_var(--accent)]" : "bg-[var(--bg)]", !items.length && !moments.length && "max-sm:hidden")}>
+                  <div key={date} className={cn("flex flex-col gap-1.5 rounded-[12px] p-2.5 sm:min-h-32", isToday ? "bg-[var(--surface)] shadow-[var(--panel-sm)]" : "bg-[var(--bg)]", !items.length && !moments.length && "max-sm:hidden")}>
                     <div className="flex items-baseline justify-between text-xs text-[var(--text-subtle)]">
                       <span>{isToday ? "Today" : d}</span>
-                      <span className={cn("tabular font-display text-[17px] font-medium", isToday ? "text-[var(--accent-ink)]" : "text-[var(--text)]")}>{Number(date.slice(8))}</span>
+                      <span className="tabular font-display text-[17px] font-semibold text-[var(--text)]">{Number(date.slice(8))}</span>
                     </div>
-                    {moments.map((m) => <p key={m.name} className="flex items-start gap-1 text-xs font-medium text-[var(--accent-ink)]"><Sparkle size={12} aria-hidden className="mt-px shrink-0" />{m.name}</p>)}
+                    {moments.map((m) => <p key={m.name} className="flex items-start gap-1 text-xs font-medium text-[var(--text)]"><Sparkle size={12} aria-hidden className="mt-px shrink-0" />{m.name}</p>)}
                     <div className="flex flex-col gap-1">
                       {items.map((t) => (
                         <Link key={t.id} href={`/w/${workspaceId}/b/${brandId}/campaigns/${t.campaign_id}`} className={cn("flex gap-1.5 rounded-[8px] bg-[var(--surface)] px-2 py-1.5 text-xs leading-snug transition-colors duration-[var(--dur)] hover:bg-[var(--surface-2)]", chip(t.status))} title={`${t.campaign?.name ?? ""} · ${t.status}`}>
@@ -101,14 +100,14 @@ export default function Planner() {
       })}
 
       <Card className="flex flex-col gap-4">
-        <CardHeader className="mb-0" title="Your important dates" description="Fixed national days are built in. Add festivals for the year (Ugadi, Diwali, Bathukamma…), store anniversaries and launches so strategies plan around them." />
+        <CardHeader className="mb-0" title="Your important dates" description="National days are built in. Add festivals (Ugadi, Diwali…), anniversaries and launches so strategies plan around them." />
         <form className="flex flex-wrap gap-2" onSubmit={(e) => { e.preventDefault(); api(`/workspaces/${workspaceId}/seasonal-events`, { method: "POST", body: JSON.stringify({ name: evName, onDate: evDate }) }).then(() => { setEvName(""); setEvDate(""); setMsg("Added."); }).catch((x: Error) => setMsg(x.message)); }}>
           <Input required placeholder="Name" value={evName} onChange={(e) => setEvName(e.target.value)} aria-label="Event name" className="min-w-0 flex-1 basis-48 sm:max-w-xs" />
           <Input required type="date" value={evDate} onChange={(e) => setEvDate(e.target.value)} aria-label="Event date" className="w-auto max-w-[12rem]" />
           <Button type="submit" variant="secondary">Add date</Button>
         </form>
         {msg && <p role="status" className={cn("text-[13px]", msg === "Added." ? "text-[var(--success)]" : "text-[var(--danger)]")}>{msg}</p>}
-        {!!data?.moments.length && <div className="flex flex-wrap gap-2">{data.moments.map((m) => <Badge key={m.name + m.date} tone="accent">{label(m.date, { day: "numeric", month: "short" })} · {m.name}</Badge>)}</div>}
+        {!!data?.moments.length && <div className="flex flex-wrap gap-2">{data.moments.map((m) => <Badge key={m.name + m.date}>{label(m.date, { day: "numeric", month: "short" })} · {m.name}</Badge>)}</div>}
       </Card>
     </div>
   );

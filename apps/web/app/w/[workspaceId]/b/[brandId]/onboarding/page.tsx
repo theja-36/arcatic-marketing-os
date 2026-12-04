@@ -1,14 +1,13 @@
 "use client";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { ArrowLeft, ArrowRight, Check, Sparkles } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check } from "lucide-react";
 import { CHANNELS, GOALS, MATURITY, TONES, type OnboardingAnswers } from "@arcatic/core";
 import { Button, Card, Input, PageHeader, Textarea, cn } from "@arcatic/ui";
 import { api } from "@/lib/api";
 import { useApi } from "@/lib/use-api";
 import { channelDot, channelLabel } from "@/lib/channels";
 import { MugguTrack } from "@/components/art/Muggu";
-import { Spot } from "@/components/art/Spots";
 import { LanguagePicker } from "@/components/kit/LanguagePicker";
 import { SITE_READ_HASH } from "@/components/kit/SiteRead";
 
@@ -34,7 +33,7 @@ function Chips<T extends string>({ options, value, onChange, labels, max, dot }:
           <button type="button" key={o} aria-pressed={on}
             onClick={() => onChange(on ? v.filter((x) => x !== o) : max && v.length >= max ? v : [...v, o])}
             className={cn("inline-flex h-10 items-center gap-2 rounded-full px-4 text-sm transition-[background-color,color,box-shadow] duration-[var(--dur)] ease-[var(--ease)]",
-              on ? "bg-[var(--accent-soft)] font-medium text-[var(--accent-ink)] shadow-[inset_0_0_0_1.5px_var(--accent)]"
+              on ? "bg-[var(--surface)] font-medium text-[var(--text)] shadow-[var(--panel-sm)]"
                 : cn("bg-[var(--surface)] text-[var(--text)] shadow-[inset_0_0_0_1px_var(--border-strong)] hover:bg-[var(--surface-2)]", full && "text-[var(--text-muted)]"))}>
             {on ? <Check size={15} aria-hidden className="-ml-1" /> : dot ? <span aria-hidden className="h-2 w-2 rounded-full" style={{ background: dot(o) }} /> : null}
             {labels?.[o] ?? o}
@@ -114,14 +113,12 @@ export default function Onboarding() {
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-5">
       <PageHeader
-        eyebrow={`Brand set-up · Step ${step + 1} of ${STEPS.length}`}
         title={STEPS[step]!.title}
-        description={STEPS[step]!.about}
-        art={<Spot name="door" />}
+        description={<>{STEPS[step]!.about} <span className="tabular text-[var(--text-subtle)]">Step {step + 1} of {STEPS.length}.</span></>}
       />
 
-      <Card className="overflow-hidden p-0">
-        <div className="border-b border-[var(--border)] bg-[var(--bg)] px-4 pb-3 pt-2 sm:px-8">
+      <Card panel className="overflow-hidden p-0">
+        <div className="border-b border-[var(--border)] px-4 pb-3 pt-2 sm:px-8">
           <MugguTrack stages={STEPS.map((s) => ({ label: s.short }))} done={step + 1} />
         </div>
 
@@ -158,13 +155,10 @@ export default function Onboarding() {
           {step === 4 && (<>
             <Field group label="Where do you want to show up?"><Chips options={CHANNELS} value={a.channels} onChange={(v) => set("channels", v)} labels={Object.fromEntries(CHANNELS.map((c) => [c, channelLabel(c)]))} dot={channelDot} /></Field>
             <Field group label="How much marketing do you do today?"><Chips options={MATURITY} value={a.maturity ? [a.maturity] : []} onChange={(v) => set("maturity", v.at(-1))} labels={MATURITY_LABEL} /></Field>
-            <div className="flex items-start gap-3 rounded-[14px] bg-[var(--accent-soft)] p-4">
-              <Sparkles size={18} aria-hidden className="mt-0.5 shrink-0 text-[var(--accent-ink)]" />
-              <p className="text-sm leading-relaxed text-[var(--text)]">Finishing creates a Brand Kit draft from your answers.{a.website?.trim() ? " Next you can have your website read for contact details, social channels, logo and colours. It uses no AI, and nothing is kept until you tick it." : ""}</p>
-            </div>
+            <p className="border-t border-[var(--border)] pt-4 text-sm leading-relaxed text-[var(--text-muted)]">Finishing creates a Brand Kit draft from your answers.{a.website?.trim() ? " Next, your website can be read for contacts, channels, logo and colours: no AI, and nothing is kept until you tick it." : ""}</p>
           </>)}
           {err && (
-            <p role="alert" className="rounded-[12px] bg-[color-mix(in_srgb,var(--danger)_9%,var(--surface))] px-4 py-3 text-sm text-[var(--danger)] shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--danger)_25%,transparent)]">{err}</p>
+            <p role="alert" className="rounded-[12px] bg-[var(--surface)] px-4 py-3 text-sm text-[var(--danger)] shadow-[inset_0_0_0_1px_var(--border)]">{err}</p>
           )}
         </div>
 

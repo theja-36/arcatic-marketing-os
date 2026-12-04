@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useState } from "react";
-import { ArrowRight, Check, Lightbulb, RefreshCw } from "lucide-react";
+import { ArrowRight, Check, RefreshCw } from "lucide-react";
 import { Badge, Button, Card, CardHeader, EmptyState, PageHeader, Skeleton, cn } from "@arcatic/ui";
 import { api } from "@/lib/api";
 import { useApi } from "@/lib/use-api";
@@ -49,28 +49,20 @@ export default function InsightsPage() {
 
   return (
     <div>
-      <PageHeader eyebrow="Insights" title="Recommendations" description="Suggestions drawn from your results and from how your team edits and reviews drafts. Nothing is applied automatically."
-        art={<Spot name="parrot" />}
+      <PageHeader title="Recommendations" description="Suggestions from your results and how your team edits drafts. Nothing applies until someone accepts it."
         actions={<Button variant="secondary" onClick={() => void act("refresh", async () => { await api(`${base}/insights/refresh`, { method: "POST" }); return "Recalculating in the background; refresh in a minute."; })}><RefreshCw size={16} aria-hidden />Recalculate</Button>} />
 
       <div className="flex flex-col gap-5">
-        <div className="flex items-start gap-3 rounded-[14px] bg-[var(--surface)] p-4 text-sm leading-relaxed text-[var(--text-muted)] shadow-[inset_0_0_0_1px_var(--border)]">
-          <span aria-hidden className="grid h-8 w-8 shrink-0 place-items-center rounded-[10px] bg-[var(--accent-soft)] text-[var(--accent-ink)]"><Lightbulb size={17} /></span>
-          <p className="min-w-0">
-            Insights come from your published posts, website and ad figures, and from how your team edits and reviews drafts. Each one shows its evidence.
-            Nothing changes how Arcatic writes until someone accepts it: accepted guidance is added to future prompts, and vocabulary changes go through a Brand Kit draft for approval.
-          </p>
-        </div>
-
         <div className="flex flex-wrap items-center gap-3">
-          <div className="inline-flex gap-1 rounded-[12px] bg-[var(--surface-2)] p-1" role="group" aria-label="Show">
+          <div className="inline-flex gap-1" role="group" aria-label="Show">
             {STATUS.map(([k, l]) => (
               <button key={k} type="button" onClick={() => setStatus(k)} aria-pressed={status === k}
-                className={cn("inline-flex h-8 items-center rounded-[8px] px-3 text-[13px] font-medium transition-[background-color,color,box-shadow] duration-[var(--dur)]",
-                  status === k ? "bg-[var(--surface)] text-[var(--text)] shadow-[inset_0_0_0_1px_var(--border),var(--shadow-1)]" : "text-[var(--text-muted)] hover:text-[var(--text)]")}>{l}</button>
+                className={cn("inline-flex h-10 items-center rounded-full px-4 text-[13px] font-medium transition-[background-color,color,box-shadow] duration-[var(--dur)]",
+                  status === k ? "bg-[var(--surface)] text-[var(--text)] shadow-[var(--panel-sm)]" : "text-[var(--text-muted)] hover:bg-[var(--surface-2)] hover:text-[var(--text)]")}>{l}</button>
             ))}
           </div>
-          {msg && <p className={cn("rounded-[10px] px-3 py-1.5 text-sm", msg.err ? "bg-[color-mix(in_srgb,var(--danger)_10%,var(--surface))] text-[var(--danger)]" : "bg-[color-mix(in_srgb,var(--success)_10%,var(--surface))] text-[var(--success)]")} role="status">{msg.text}</p>}
+          {msg && <p className={cn("text-sm", msg.err ? "text-[var(--danger)]" : "text-[var(--success)]")} role="status">{msg.text}</p>}
+          <p className="w-full text-[13px] text-[var(--text-subtle)] sm:ml-auto sm:w-auto">Accepted guidance goes into future prompts; vocabulary changes go through a Brand Kit draft.</p>
         </div>
 
         {list.loading && !list.data ? (
@@ -82,18 +74,18 @@ export default function InsightsPage() {
             {items.map((i, n) => (
               <Card key={i.id} className={cn("flex flex-col gap-3", n < 6 && "rise")} style={{ "--i": n } as React.CSSProperties}>
                 <div className="flex flex-wrap items-center gap-2">
-                  <Badge tone={i.kind === "underperformer" ? "warning" : i.kind === "voice_refinement" ? "accent" : "neutral"}>{KIND[i.kind] ?? i.kind}</Badge>
+                  <Badge tone={i.kind === "underperformer" ? "warning" : "neutral"}>{KIND[i.kind] ?? i.kind}</Badge>
                   {i.applies_to?.channel && <span className="inline-flex items-center gap-1.5 text-xs text-[var(--text-muted)]"><span aria-hidden className="h-2 w-2 rounded-full" style={{ background: channelDot(i.applies_to.channel) }} />{channelLabel(i.applies_to.channel)}</span>}
                   {(i.evidence as { demo?: boolean }).demo && <Badge tone="warning">sample, not from real data</Badge>}
                   {i.status !== "new" && <Badge tone={i.status === "dismissed" ? "neutral" : "success"}>{i.status}</Badge>}
                   {i.confidence != null && <span className="tabular ml-auto text-xs text-[var(--text-subtle)]">confidence {Math.round(i.confidence * 100)}%</span>}
                 </div>
                 <div>
-                  <h3 className="font-display text-[17px] font-medium leading-snug">{i.title}</h3>
+                  <h3 className="font-display text-[17px] font-semibold leading-snug">{i.title}</h3>
                   <p className="mt-1.5 text-sm leading-relaxed text-[var(--text-muted)]">{i.body}</p>
                 </div>
                 {i.guidance && (
-                  <blockquote className="rounded-[12px] border-l-[3px] border-[var(--accent)] bg-[var(--accent-soft)] px-3.5 py-2.5 text-[13px] leading-relaxed">
+                  <blockquote className="border-l-2 border-[var(--ink)] pl-3 text-[13px] leading-relaxed">
                     <span className="font-medium">If accepted, future drafts get: </span>“{i.guidance}”
                   </blockquote>
                 )}
@@ -134,10 +126,10 @@ export default function InsightsPage() {
             <Card className="lg:col-span-5">
               <CardHeader title="Learnings in use" />
               {L.learningsInUse.length === 0 ? <p className="text-sm leading-relaxed text-[var(--text-muted)]">None yet. Accepted recommendations with guidance appear here and are added to new drafts.</p> :
-                <ul className="flex flex-col gap-2 text-sm">{L.learningsInUse.map((x) => <li key={x.id} className="flex gap-2.5 rounded-[10px] bg-[var(--bg)] px-3 py-2.5 leading-relaxed"><Check size={15} aria-hidden className="mt-0.5 shrink-0 text-[var(--success)]" />{x.guidance}</li>)}</ul>}
+                <ul className="divide-y divide-[var(--border)] text-sm">{L.learningsInUse.map((x) => <li key={x.id} className="flex gap-2.5 py-2.5 leading-relaxed first:pt-0 last:pb-0"><Check size={15} aria-hidden className="mt-0.5 shrink-0 text-[var(--success)]" />{x.guidance}</li>)}</ul>}
             </Card>
             <Card className="lg:col-span-12">
-              <CardHeader title="AI drafts by prompt and model" description="The same scores are attached to each generation in Langfuse (when configured) to compare prompt and model versions." />
+              <CardHeader title="AI drafts by prompt and model" description="The same scores go to Langfuse, when configured, to compare versions." />
               {L.quality.length === 0 ? <p className="text-sm text-[var(--text-muted)]">No AI-generated drafts in this period.</p> : (
                 <div className="-mx-5 overflow-x-auto px-5 sm:-mx-6 sm:px-6">
                   <table className="w-full min-w-[640px] text-sm">

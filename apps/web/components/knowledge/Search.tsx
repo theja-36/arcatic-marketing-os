@@ -50,7 +50,7 @@ export function KnowledgeSearch({ base }: { base: string }) {
 
       {!res && !busy && (
         <EmptyState art={<Spot name="magnifier" />} title="Ask in your own words"
-          body="Search looks through every source in this library and shows the passages that answer you, each with where it came from." />
+          body="Search reads every source here and shows the passages that answer you, with where each came from." />
       )}
 
       {res && (
@@ -72,7 +72,7 @@ export function KnowledgeSearch({ base }: { base: string }) {
                           {h.heading_path?.length ? <span className="text-[var(--text-subtle)]">› {h.heading_path.join(" › ")}</span> : null}
                           {h.start_ms != null && <Badge>{ts(h.start_ms)}</Badge>}
                           {link && (
-                            <a className="ml-auto inline-flex min-h-6 items-center gap-1 font-medium text-[var(--accent-ink)] hover:underline" href={link} target="_blank" rel="noreferrer noopener">
+                            <a className="-my-2 ml-auto inline-flex min-h-10 items-center gap-1 font-medium text-[var(--text)] hover:underline" href={link} target="_blank" rel="noreferrer noopener">
                               Open<ExternalLink size={13} aria-hidden />
                             </a>
                           )}

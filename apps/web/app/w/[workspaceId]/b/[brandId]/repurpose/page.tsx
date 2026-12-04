@@ -24,7 +24,7 @@ const tone = (s: string) => (s === "succeeded" ? "success" : s === "failed" ? "d
 /** A step's title with its number in a small round tile. */
 const Step = ({ n, children }: { n: number; children: React.ReactNode }) => (
   <span className="flex items-center gap-2.5">
-    <span aria-hidden className="tabular grid h-7 w-7 shrink-0 place-items-center rounded-full bg-[var(--accent-soft)] font-display text-sm font-medium text-[var(--accent-ink)]">{n}</span>
+    <span aria-hidden className="tabular grid h-7 w-7 shrink-0 place-items-center rounded-full font-display text-[13px] font-semibold shadow-[inset_0_0_0_1.5px_var(--ink)]">{n}</span>
     {children}
   </span>
 );
@@ -82,7 +82,7 @@ function Repurpose() {
   }
   const choice = (kind: "source" | "content", id: string, title: string, sub: string) => (
     <label key={id} className={cn("flex min-h-11 cursor-pointer items-center gap-3 rounded-[10px] px-3 py-2 text-sm transition-[background-color,box-shadow] duration-[var(--dur)] ease-[var(--ease)]",
-      pick?.id === id ? "bg-[var(--accent-soft)] shadow-[inset_0_0_0_1.5px_var(--accent)]" : "hover:bg-[var(--surface-2)]")}>
+      pick?.id === id ? "bg-[var(--surface)] shadow-[var(--panel-sm)]" : "hover:bg-[var(--surface-2)]")}>
       <input type="radio" name="src" checked={pick?.id === id} onChange={() => setPick({ kind, id })} />
       <span className="min-w-0 flex-1 truncate font-medium">{title}</span><span className="shrink-0 text-xs capitalize text-[var(--text-subtle)]">{sub}</span>
     </label>
@@ -92,8 +92,8 @@ function Repurpose() {
 
   return (
     <div>
-      <PageHeader title="Repurpose" art={<Spot name="lamps" />}
-        description="One video, document, web page or article becomes many channel-specific pieces. Arcatic reads the source once, then writes each piece from it; every piece links back to the source and cites the passages it used." />
+      <PageHeader title="Repurpose"
+        description="Turn one video, document, page or article into pieces for each channel, each citing the source." />
       <div className="flex flex-col gap-5">
         <ProviderNotice workspaceId={workspaceId} need="ai" what="Repurposing" />
 
@@ -120,11 +120,11 @@ function Repurpose() {
             </div>
           </Card>
 
-          <Card className="min-w-0 space-y-4 lg:col-span-5 lg:self-start">
-            <CardHeader title={<Step n={2}>What to make</Step>} description="Each piece is written for its channel from the same reading of the source." />
+          <Card panel className="min-w-0 space-y-4 lg:col-span-5 lg:self-start">
+            <CardHeader title={<Step n={2}>What to make</Step>} description="Each piece is written for its own channel." />
             <div className="grid grid-cols-1 gap-1 sm:grid-cols-2">
               {o ? o.outputs.map((x) => (
-                <label key={x.id} className={cn("flex min-h-10 cursor-pointer items-center gap-2.5 rounded-[10px] px-2.5 py-1.5 text-sm transition-colors duration-[var(--dur)]", outputs.includes(x.id) ? "bg-[var(--bg)]" : "hover:bg-[var(--surface-2)]")}>
+                <label key={x.id} className={cn("flex min-h-10 cursor-pointer items-center gap-2.5 rounded-[10px] px-2.5 py-1.5 text-sm transition-colors duration-[var(--dur)]", outputs.includes(x.id) ? "bg-[var(--surface-2)]" : "hover:bg-[var(--surface-2)]")}>
                   <input type="checkbox" checked={outputs.includes(x.id)} onChange={(e) => setOutputs(e.target.checked ? [...outputs, x.id] : outputs.filter((y) => y !== x.id))} />
                   <span className="min-w-0 flex-1 truncate">{x.label}</span> <span className="tabular shrink-0 text-xs text-[var(--text-subtle)]">{price(x.cost).estimate}</span>
                 </label>
@@ -144,8 +144,8 @@ function Repurpose() {
                 </Select>
               </div>
             </div>
-            <div className="flex flex-col gap-3 rounded-[12px] bg-[var(--bg)] p-3.5 sm:flex-row sm:items-center">
-              <p className="tabular min-w-0 flex-1 text-[13px] text-[var(--text-muted)]">{outputs.length} piece{outputs.length === 1 ? "" : "s"} · about {cost ? price(cost).estimate : "…"} credits (up to {cost ? price(cost).max : "…"} held; you're charged only for pieces that get written).</p>
+            <div className="flex flex-col gap-3 border-t border-[var(--border)] pt-4 sm:flex-row sm:items-center">
+              <p className="tabular min-w-0 flex-1 text-[13px] text-[var(--text-muted)]">{outputs.length} piece{outputs.length === 1 ? "" : "s"} · about {cost ? price(cost).estimate : "…"} credits (up to {cost ? price(cost).max : "…"} held; only written pieces are charged).</p>
               <Button disabled={busy || !pick || !outputs.length || !!job} onClick={() => void start()}>Repurpose</Button>
             </div>
             {!pick && o && <p className="text-[13px] text-[var(--text-subtle)]">Pick a source to start.</p>}
@@ -159,21 +159,22 @@ function Repurpose() {
         {job && <JobProgress workspaceId={workspaceId} jobId={job} label="Repurposing" onDone={(j) => { setJob(undefined); if (j.status !== "succeeded") setMsg({ err: true, text: j.error?.message ?? (j.status === "cancelled" ? "Cancelled." : "It didn't finish.") }); void runs.reload(); }} />}
 
         <section className="flex flex-col gap-3" aria-labelledby="runs-title">
-          <h2 id="runs-title" className="font-display text-[22px] font-medium leading-tight">Runs</h2>
+          <h2 id="runs-title" className="font-display text-[22px] font-semibold leading-tight">Runs</h2>
           {runs.error && <p role="alert" className="flex items-start gap-2 text-sm text-[var(--danger)]"><CircleX size={16} aria-hidden className="mt-0.5 shrink-0" />Earlier runs couldn&apos;t be loaded: {runs.error}. Reload the page to try again.</p>}
-          {runs.loading && !runs.data && <div className="flex flex-col gap-3"><Skeleton className="h-28 rounded-[16px]" /><Skeleton className="h-28 rounded-[16px]" /></div>}
-          {runs.data && list.length === 0 && <EmptyState art={<Spot name="lamps" />} title="Nothing repurposed yet" body="Pick a source and the pieces to make. Each run shows here, with a link to every draft it wrote." />}
+          {runs.loading && !runs.data && <div className="flex flex-col gap-3"><Skeleton className="h-28 rounded-[var(--radius-lg)]" /><Skeleton className="h-28 rounded-[var(--radius-lg)]" /></div>}
+          {runs.data && list.length === 0 && <EmptyState art={<Spot name="lamps" />} title="Nothing repurposed yet" body="Pick a source and the pieces to make. Each run shows here with links to its drafts." />}
+          {list.length > 0 && <Card className="divide-y divide-[var(--border)] p-0">
           {list.map((r, i) => (
-            <Card key={r.id} className={cn("flex flex-col gap-3 p-5", i < 6 && "rise")} style={i < 6 ? ({ "--i": i } as React.CSSProperties) : undefined}>
+            <div key={r.id} className={cn("flex flex-col gap-3 p-5", i < 6 && "rise")} style={i < 6 ? ({ "--i": i } as React.CSSProperties) : undefined}>
               <div className="flex flex-wrap items-center gap-2">
-                <span className="min-w-0 font-display text-[17px] font-medium leading-snug">{r.source_ref.title}</span><Badge>{KIND[r.source_ref.sourceType ?? ""] ?? r.source_ref.sourceType ?? r.source_ref.kind}</Badge>
+                <span className="min-w-0 font-display text-[17px] font-semibold leading-snug">{r.source_ref.title}</span><Badge>{KIND[r.source_ref.sourceType ?? ""] ?? r.source_ref.sourceType ?? r.source_ref.kind}</Badge>
                 <Badge tone={tone(r.status)}>{r.status}</Badge><span className="tabular ml-auto text-xs text-[var(--text-subtle)]">{new Date(r.created_at).toLocaleString()}</span>
               </div>
               {r.digest && <p className="max-w-3xl text-sm leading-relaxed text-[var(--text-muted)]">{r.digest.summary}</p>}
               <ul className="flex flex-wrap gap-2 text-[13px]">
                 {r.outputs.map((x, i) => (
                   <li key={i}>{x.contentItemId ? (
-                    <Link className="group inline-flex h-8 items-center gap-1.5 rounded-[8px] bg-[var(--surface)] px-2.5 font-medium shadow-[inset_0_0_0_1px_var(--border-strong)] transition-[background-color,box-shadow] duration-[var(--dur)] hover:bg-[var(--accent-soft)] hover:text-[var(--accent-ink)] hover:shadow-[inset_0_0_0_1px_var(--accent)]" href={`/w/${workspaceId}/b/${brandId}/content/${x.contentItemId}`}>
+                    <Link className="group inline-flex h-8 items-center gap-1.5 rounded-[8px] bg-[var(--surface)] px-2.5 font-medium shadow-[inset_0_0_0_1px_var(--border-strong)] transition-[background-color,box-shadow] duration-[var(--dur)] hover:bg-[var(--surface-2)] hover:shadow-[inset_0_0_0_1px_var(--ink)]" href={`/w/${workspaceId}/b/${brandId}/content/${x.contentItemId}`}>
                       {label(x.outputId)}<ArrowRight size={13} aria-hidden className="transition-transform duration-[var(--dur)] group-hover:translate-x-0.5" />
                     </Link>
                   ) : (
@@ -182,8 +183,9 @@ function Repurpose() {
                 ))}
               </ul>
               {[...new Set(r.outputs.flatMap((x) => (x.error ? [x.error] : [])))].map((e) => <p key={e} className="flex items-start gap-2 text-sm text-[var(--danger)]"><CircleX size={16} aria-hidden className="mt-0.5 shrink-0" />{e}</p>)}
-            </Card>
+            </div>
           ))}
+          </Card>}
         </section>
       </div>
     </div>

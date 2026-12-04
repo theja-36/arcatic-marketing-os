@@ -8,7 +8,8 @@ export type Selection = { type: "clip" | "overlay" | "audio"; id: string } | und
 
 const OVERLAY_LABEL = { text: "Text", image: "Image", logo: "Logo", rect: "Shape" } as const;
 // lane colours come from the festival palette, dark enough for white labels in both themes
-const LANE = { video: "bg-[var(--art-door)]", image: "bg-[var(--art-leaf)]", overlay: "bg-[var(--art-clay)]", audio: "bg-[var(--art-wood)]" } as const;
+// kinds read apart by fill alone, in ink, paper, highlighter and grey, so they work in light and dark
+const LANE = { video: "border border-[var(--ink)] bg-[var(--ink)] text-[var(--bg)]", image: "border-[1.5px] border-[var(--ink)] bg-[var(--surface)] text-[var(--text)]", overlay: "bg-[var(--hl)] text-[#141414]", audio: "bg-[var(--text-muted)] text-[var(--bg)]" } as const;
 const ON = "z-10 shadow-[0_0_0_2px_var(--surface-2),0_0_0_4px_var(--accent)]";
 
 /** Clips laid end to end, then one lane per overlay and per audio track, with a shared ruler. */
@@ -27,7 +28,7 @@ export function TimelineStrip({ t, playhead, onPlayhead, selection, onSelect }: 
     onPlayhead(Math.max(0, Math.min(dur, Math.round(((e.clientX - r.left) / pxPerSec) * 1000))));
   };
   const sel = (type: "clip" | "overlay" | "audio", id: string) => selection?.type === type && selection.id === id;
-  const block = "absolute top-1 bottom-1 overflow-hidden whitespace-nowrap rounded-[6px] px-1.5 text-left text-xs leading-tight text-white transition-[box-shadow] duration-[var(--dur)] focus-visible:outline-offset-1";
+  const block = "absolute top-1 bottom-1 overflow-hidden whitespace-nowrap rounded-[6px] px-1.5 text-left text-xs leading-tight transition-[box-shadow] duration-[var(--dur)] focus-visible:outline-offset-1";
   const ticks = Array.from({ length: Math.floor(end / 1000) + 1 }, (_, s) => s).filter((s) => pxPerSec >= 20 || s % 5 === 0);
 
   return (
@@ -52,7 +53,7 @@ export function TimelineStrip({ t, playhead, onPlayhead, selection, onSelect }: 
           <div className="relative h-14" aria-label="Clips">
             {t.clips.map((c, i) => (
               <button key={c.id} type="button" onClick={() => onSelect({ type: "clip", id: c.id })}
-                className={cn(block, "border border-black/15", c.kind === "video" ? LANE.video : LANE.image, sel("clip", c.id) && ON)}
+                className={cn(block, c.kind === "video" ? LANE.video : LANE.image, sel("clip", c.id) && ON)}
                 style={{ left: x(starts[i]!) + 1, width: Math.max(4, x(clipDuration(c)) - 2) }}>
                 {i + 1}. {c.kind === "video" ? "Video" : "Image"} · {(clipDuration(c) / 1000).toFixed(1)}s{c.muted && c.hasAudio ? " · muted" : ""}
               </button>

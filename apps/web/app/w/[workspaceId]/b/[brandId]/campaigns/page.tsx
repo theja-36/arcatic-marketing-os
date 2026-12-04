@@ -22,8 +22,6 @@ function timing(c: Campaign) {
   return c.ends_on ? `${days(today, c.ends_on)} day${days(today, c.ends_on) === 1 ? "" : "s"} left` : "Running";
 }
 
-// a portfolio, not a spreadsheet: wide and narrow cards alternate on large screens
-const span = (i: number) => (i % 4 === 0 || i % 4 === 3 ? "lg:col-span-7" : "lg:col-span-5");
 
 export default function Campaigns() {
   const { workspaceId, brandId } = useParams<{ workspaceId: string; brandId: string }>();
@@ -36,18 +34,17 @@ export default function Campaigns() {
 
   return (
     <div>
-      <PageHeader eyebrow="Plan" title="Campaigns" description="Each campaign connects a brief, a weekly cadence, topics, drafts and their review status."
-        art={<Spot name="kite-tree" />} actions={create} />
+      <PageHeader title="Campaigns" description="A brief, a weekly cadence, topics and drafts, in one place." actions={create} />
       {list.loading && !list.data && (
-        <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-12" aria-busy="true">
-          {[0, 1, 2].map((i) => <Skeleton key={i} className={cn("h-60 rounded-[16px]", span(i))} />)}
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2" aria-busy="true">
+          {[0, 1, 2].map((i) => <Skeleton key={i} className="h-56 rounded-[16px]" />)}
         </div>
       )}
       {list.data?.data.length === 0 && (
         <EmptyState art={<Spot name="kites" />} title="No campaigns yet" body="Build one step by step, or activate a strategy to create all of its campaigns."
           action={<>{create}<Link href={`${here}/strategy`} className={buttonClass("secondary")}>Open strategy</Link></>} />
       )}
-      <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-12">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         {list.data?.data.map((c, i) => {
           const t = c.topicCounts ?? {};
           const total = Object.entries(t).filter(([k]) => k !== "dropped").reduce((a, [, b]) => a + b, 0);
@@ -57,11 +54,11 @@ export default function Campaigns() {
           const reached = total === 0 ? 0 : done > 0 ? 3 : making > 0 ? 2 : 1;
           const dates = fmt(c.starts_on) && `${fmt(c.starts_on)} – ${fmt(c.ends_on) ?? "open-ended"}`;
           return (
-            <Link key={c.id} href={`${here}/campaigns/${c.id}`} className={cn("group min-w-0 rounded-[16px]", span(i), i < 6 && "rise")} style={i < 6 ? ({ "--i": i } as React.CSSProperties) : undefined}>
+            <Link key={c.id} href={`${here}/campaigns/${c.id}`} className={cn("group min-w-0 rounded-[16px]", i < 6 && "rise")} style={i < 6 ? ({ "--i": i } as React.CSSProperties) : undefined}>
               <Card interactive className="flex h-full flex-col gap-4">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <h2 className="font-display text-[19px] font-medium leading-snug group-hover:underline">{c.name}</h2>
+                    <h2 className="font-display text-[18px] font-semibold leading-snug group-hover:underline">{c.name}</h2>
                     <p className="mt-1 flex flex-wrap items-center gap-x-1.5 text-[13px] text-[var(--text-muted)]">
                       <CalendarRange size={14} aria-hidden className="text-[var(--text-subtle)]" />
                       {[dates, timing(c), c.plan_key === "__always_on" && "always-on"].filter(Boolean).join(" · ")}
@@ -69,7 +66,7 @@ export default function Campaigns() {
                   </div>
                   <Badge tone={statusTone(c.status)}>{sentence(c.status)}</Badge>
                 </div>
-                {(c.goal || c.brief?.theme) && <p className="line-clamp-2 text-sm text-[var(--text)]">{c.goal ?? c.brief?.theme}</p>}
+                {(c.goal || c.brief?.theme) && <p className="line-clamp-2 text-sm text-[var(--text-muted)]">{c.goal ?? c.brief?.theme}</p>}
                 <div className="mt-auto flex flex-col gap-3">
                   <MugguTrack stages={[{ label: "Planned", count: total }, { label: "In production", count: making }, { label: "Done", count: done }]} done={reached} />
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 border-t border-[var(--border)] pt-3 text-[13px] text-[var(--text-muted)]">

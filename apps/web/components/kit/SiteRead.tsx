@@ -80,9 +80,8 @@ export function SiteRead({ base, defaultUrl, facts, onOps, unsaved }: { base: st
     return (
       <Card className="flex flex-col gap-4 lg:col-span-5">
         <div className="flex items-start gap-3">
-          <span aria-hidden className="grid h-10 w-10 shrink-0 place-items-center rounded-[10px] bg-[var(--accent-soft)] text-[var(--accent-ink)]"><Globe size={18} /></span>
           <div className="min-w-0">
-            <h2 className="font-display text-[17px] font-medium leading-tight text-[var(--text)]">From your website</h2>
+            <h2 className="font-display text-[17px] font-semibold leading-tight text-[var(--text)]">From your website</h2>
             <p className={cn("mt-1 text-[13px]", added ? "text-[var(--success)]" : "text-[var(--text-muted)]")} role="status">{note}</p>
           </div>
         </div>
@@ -95,7 +94,7 @@ export function SiteRead({ base, defaultUrl, facts, onOps, unsaved }: { base: st
     <div ref={top} className="lg:col-span-12">
       <Card className="rise flex flex-col gap-5">
         <CardHeader className="mb-0" title="Read details from your website"
-          description="Reads up to five of your pages and lists what they state: description, contacts, location, social channels, logo, colours and fonts. Nothing is written for you, and nothing is kept until you tick it." />
+          description="Reads up to five pages for your description, contacts, location, social channels, logo, colours and fonts. Nothing is written for you or kept until you tick it." />
         <form onSubmit={read} className="flex flex-col gap-3">
           <div className="relative max-w-xl">
             <Globe size={16} aria-hidden className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-subtle)]" />
@@ -132,14 +131,14 @@ export function SiteRead({ base, defaultUrl, facts, onOps, unsaved }: { base: st
                   <li key={f.path} className="min-w-0">
                     <label className={cn("flex h-full items-start gap-3 rounded-[14px] p-4 transition-[background-color,box-shadow] duration-[var(--dur)]",
                       unchanged ? "bg-[var(--bg)] shadow-[inset_0_0_0_1px_var(--border)]"
-                        : "cursor-pointer bg-[var(--surface)] shadow-[inset_0_0_0_1px_var(--border-strong)] hover:bg-[var(--surface-2)] has-[:checked]:bg-[color-mix(in_srgb,var(--accent)_6%,var(--surface))] has-[:checked]:shadow-[inset_0_0_0_1.5px_var(--accent)]")}>
+                        : "cursor-pointer bg-[var(--surface)] shadow-[inset_0_0_0_1px_var(--border-strong)] hover:bg-[var(--surface-2)] has-[:checked]:bg-[var(--surface)] has-[:checked]:shadow-[var(--panel-sm)]")}>
                       <input type="checkbox" className="mt-0.5 h-4 w-4 shrink-0 accent-[var(--accent)]" disabled={unchanged} checked={!unchanged && picked.has(f.path)}
                         onChange={(e) => setPicked((p) => { const n = new Set(p); if (e.target.checked) n.add(f.path); else n.delete(f.path); return n; })} />
                       <span className="flex min-w-0 flex-1 flex-col gap-1.5 break-words text-sm text-[var(--text)]">
                         <span className="font-medium">{def.label}</span>
                         {renderValue(def.kind, value)}
                         <span className="text-xs text-[var(--text-muted)]">
-                          Found in {f.how} · <a className="font-medium text-[var(--accent-ink)] hover:underline" href={f.from} target="_blank" rel="noreferrer noopener">{pageName(f.from)}<ExternalLink size={11} aria-hidden className="ml-0.5 inline align-[-1px]" /></a>
+                          Found in {f.how} · <a className="font-medium text-[var(--text)] underline decoration-[var(--border-strong)] underline-offset-2 hover:decoration-[var(--ink)]" href={f.from} target="_blank" rel="noreferrer noopener">{pageName(f.from)}<ExternalLink size={11} aria-hidden className="ml-0.5 inline align-[-1px]" /></a>
                         </span>
                         {unchanged && <span className="text-xs text-[var(--text-muted)]">Already in your Brand Kit.</span>}
                         {!unchanged && current !== undefined && (onlyAdds

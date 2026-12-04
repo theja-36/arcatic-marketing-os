@@ -45,7 +45,7 @@ export function JobProgress({ workspaceId, jobId, label, onDone }: { workspaceId
   const stopped = job.status === "cancelled";
   const running = !failed && !stopped;
   return (
-    <Card className={cn("flex flex-col gap-3", failed && "shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--danger)_35%,transparent),var(--shadow-1)]")}>
+    <Card className={cn("flex flex-col gap-3", failed && "shadow-[inset_0_0_0_1px_var(--danger)]")}>
       <div className="flex items-center gap-3">
         {running ? <MugguLoader size={28} label={label} /> : (
           <span aria-hidden className={cn("grid h-7 w-7 shrink-0 place-items-center rounded-full", failed ? "bg-[color-mix(in_srgb,var(--danger)_12%,transparent)] text-[var(--danger)]" : "bg-[var(--surface-2)] text-[var(--text-muted)]")}>
@@ -53,7 +53,7 @@ export function JobProgress({ workspaceId, jobId, label, onDone }: { workspaceId
           </span>
         )}
         <span className="min-w-0 flex-1 text-sm font-medium">{failed ? `${label} failed` : stopped ? `${label} cancelled` : `${label}…`}</span>
-        <span className="tabular font-display text-[17px] font-medium text-[var(--text-muted)]">{job.progress}%</span>
+        <span className="tabular font-display text-[17px] font-semibold text-[var(--text-muted)]">{job.progress}%</span>
       </div>
       <ProgressBar value={job.progress} tone={failed ? "warning" : "accent"} label={label} />
       {(job.error?.message ?? last) && <p className={cn("text-[13px]", failed ? "text-[var(--danger)]" : "text-[var(--text-muted)]")}>{job.error?.message ?? last}</p>}

@@ -20,8 +20,8 @@ function Frame({ preset }: { preset: ExportPreset }) {
   const r = p ? p.width / p.height : 1;
   const w = r >= 1 ? 30 : Math.round(30 * r), h = r >= 1 ? Math.round(30 / r) : 30;
   return (
-    <span aria-hidden className="grid h-11 w-11 shrink-0 place-items-center rounded-[10px] bg-[var(--surface-2)]">
-      <span className="grid place-items-center rounded-[4px] bg-[var(--art-door)] text-white" style={{ width: w, height: h }}><Film size={12} /></span>
+    <span aria-hidden className="grid h-11 w-11 shrink-0 place-items-center">
+      <span className="grid place-items-center rounded-[4px] text-[var(--text-muted)] shadow-[inset_0_0_0_1.5px_var(--ink)]" style={{ width: w, height: h }}><Film size={12} /></span>
     </span>
   );
 }
@@ -54,11 +54,10 @@ export default function Videos() {
   const list = data?.data ?? [];
   return (
     <div>
-      <PageHeader title="Videos" art={<Spot name="clapper" />}
-        description="Combine your clips, product photos, logo, text and music into a branded video sized for each platform." />
+      <PageHeader title="Videos" description="Clips, photos, logo, text and music, made into a branded video for each platform." />
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-        <Card className="lg:col-span-5 lg:self-start">
+        <Card panel className="lg:col-span-5 lg:self-start">
           <CardHeader title="New video" description="Name it, pick a size, and open the editor." />
           <form className="flex flex-col gap-4" onSubmit={create}>
             <Field label="Title" htmlFor="video-title">
@@ -69,7 +68,7 @@ export default function Videos() {
                 {Object.entries(EXPORT_PRESETS).map(([k, p]) => <option key={k} value={k}>{p.label} · {p.width}×{p.height}{p.maxSeconds ? ` · up to ${p.maxSeconds}s` : ""}</option>)}
               </Select>
             </Field>
-            <div className="flex flex-col gap-2 rounded-[12px] bg-[var(--bg)] p-3 sm:flex-row sm:items-center">
+            <div className="flex flex-col gap-2 rounded-[12px] bg-[var(--surface-2)] p-3 sm:flex-row sm:items-center">
               <Button type="button" variant="secondary" onClick={() => setPicking(true)}><Images size={16} aria-hidden />Choose clips &amp; images</Button>
               <span className="text-[13px] text-[var(--text-muted)]">{picked.length ? `${picked.length} file(s), in this order` : "Optional: you can add clips in the editor."}</span>
             </div>
@@ -84,7 +83,7 @@ export default function Videos() {
           ) : loading && !data ? (
             <Card className="flex flex-col gap-3">{[0, 1, 2].map((i) => <div key={i} className="flex items-center gap-3"><div aria-hidden className="skeleton h-11 w-11 shrink-0" /><div aria-hidden className="skeleton h-4 flex-1" /><div aria-hidden className="skeleton h-6 w-20" /></div>)}</Card>
           ) : list.length === 0 ? (
-            <EmptyState art={<Spot name="clapper" />} title="No videos yet" body="Combine your clips, product photos, logo, text and music into a branded video sized for each platform." />
+            <EmptyState art={<Spot name="clapper" />} title="No videos yet" body="Start one on the left. Each video is sized for its platform." />
           ) : (
             <Card className="p-2 sm:p-2">
               <ul className="divide-y divide-[var(--border)]">
@@ -98,7 +97,7 @@ export default function Videos() {
                       </span>
                       <span className="flex shrink-0 flex-wrap justify-end gap-1.5">
                         <Badge tone={tone(p.status)}>{p.status === "rendered" && p.rendered_revision !== p.revision ? "edited since render" : p.status}</Badge>
-                        {p.content_item_id && <Badge tone="accent">sent to content</Badge>}
+                        {p.content_item_id && <Badge>sent to content</Badge>}
                       </span>
                       <ChevronRight size={16} aria-hidden className="hidden shrink-0 text-[var(--text-subtle)] transition-transform duration-[var(--dur)] group-hover:translate-x-0.5 sm:block" />
                     </Link>

@@ -60,10 +60,10 @@ export default function Jobs() {
 
   return (
     <div>
-      <PageHeader eyebrow="Settings" title="Activity" art={<Spot name="kettle" />}
-        description={data && live > 0 ? `${live} ${live === 1 ? "job is" : "jobs are"} running or waiting. This list updates by itself.` : "Drafts, imports, renders and checks this workspace has run. This list updates by itself."} />
+      <PageHeader title="Activity"
+        description={data && live > 0 ? `${live} ${live === 1 ? "job is" : "jobs are"} running or waiting. Updates live.` : "Drafts, imports, renders and checks. Updates live."} />
 
-      {error && <p role="alert" className="mb-5 max-w-3xl rounded-[12px] bg-[color-mix(in_srgb,var(--danger)_8%,var(--surface))] px-4 py-3 text-sm text-[var(--danger)]">The activity couldn&apos;t be loaded: {error}</p>}
+      {error && <p role="alert" className="mb-5 max-w-3xl rounded-[12px] bg-[var(--surface)] px-4 py-3 text-sm text-[var(--danger)] shadow-[inset_0_0_0_1px_var(--border)]">The activity couldn&apos;t be loaded: {error}</p>}
 
       {!data && !error && (
         <Card className="flex max-w-4xl flex-col gap-4">
@@ -72,7 +72,7 @@ export default function Jobs() {
       )}
 
       {data && list.length === 0 && (
-        <EmptyState art={<Spot name="kettle" />} title="Nothing has run yet" body="Drafts written with AI, website reads, imports and video renders show up here while they run, with what each one cost." />
+        <EmptyState art={<Spot name="kettle" />} title="Nothing has run yet" body="AI drafts, website reads, imports and renders show up here with what each cost." />
       )}
 
       {list.length > 0 && (

@@ -23,7 +23,7 @@ export default function MobileStart() {
     <main id="main" className="mx-auto flex min-h-dvh max-w-md flex-col gap-6 bg-[var(--bg)] px-4 pb-[calc(env(safe-area-inset-bottom)+24px)] pt-[max(1.25rem,env(safe-area-inset-top))]">
       <Wordmark />
       <div>
-        <h1 className="font-display text-[28px] font-medium leading-tight tracking-[-0.02em]">Choose a workspace</h1>
+        <h1 className="font-display text-[28px] font-semibold leading-tight tracking-[-0.02em]">Choose a workspace</h1>
         <p className="mt-1.5 text-[15px] text-[var(--text-muted)]">Approvals, quick posts and what&apos;s going out, on your phone.</p>
       </div>
 
@@ -43,19 +43,19 @@ export default function MobileStart() {
 
       {me.data && list.length === 0 && (
         <EmptyState art={<Spot name="door" />} title="No workspace yet"
-          body="A workspace holds your brands, posts and team. Set one up first; it takes a few minutes, and the phone app opens it from then on."
+          body="A workspace holds your brands, posts and team. Set one up first; the phone app opens it from then on."
           action={<><Link href="/onboarding" className={buttonClass("primary", "lg")}>Set up a workspace</Link><Link href="/sign-in" className={buttonClass("ghost", "lg")}>Use another account</Link></>} />
       )}
 
       {list.length > 0 && (
-        <ul className="flex flex-col gap-2">
+        <ul className="flex flex-col divide-y divide-[var(--border)] overflow-hidden rounded-[var(--radius-lg)] bg-[var(--surface)] shadow-[inset_0_0_0_1px_var(--border)]">
           {list.map((m, i) => (
             <li key={m.workspace!.id} className="rise" style={{ "--i": Math.min(i, 5) } as React.CSSProperties}>
               <Link href={`/m/${m.workspace!.id}`}
-                className="flex min-h-[68px] items-center gap-3.5 rounded-[16px] bg-[var(--surface)] px-4 py-3 shadow-[inset_0_0_0_1px_var(--border),var(--shadow-1)] transition-[background-color,transform] duration-[var(--dur)] active:scale-[.99] active:bg-[var(--surface-2)]">
+                className="flex min-h-[68px] items-center gap-3.5 px-4 py-3 transition-colors duration-[var(--dur)] hover:bg-[var(--surface-2)] active:bg-[var(--surface-2)]">
                 <Avatar name={m.workspace!.name} size={40} />
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate font-display text-[17px] font-medium">{m.workspace!.name}</span>
+                  <span className="block truncate font-display text-[17px] font-semibold">{m.workspace!.name}</span>
                   <span className="block text-[13px] text-[var(--text-muted)]">{m.role.charAt(0).toUpperCase() + m.role.slice(1)}</span>
                 </span>
                 <ChevronRight size={20} aria-hidden className="shrink-0 text-[var(--text-subtle)]" />

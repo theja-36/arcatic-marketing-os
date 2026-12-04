@@ -51,31 +51,31 @@ function Services() {
 
   return (
     <div>
-      <PageHeader eyebrow="Done for you" title="Services" art={<Spot name="tiffin" />}
-        description="Hand work to Arcatic's service team when it needs a human touch. You see the price before you submit; credits are held and only charged when you approve the delivery. Cancel any time before work starts." />
+      <PageHeader title="Services"
+        description="Hand work to Arcatic's service team. Credits are held on submit and charged only when you approve; cancel any time before work starts." />
 
       <div className="flex flex-col gap-5">
         <section aria-label="Services you can request">
           {offerings.loading && !offerings.data ? (
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-busy="true">{[0, 1, 2].map((i) => <Card key={i} className="space-y-3"><Skeleton className="h-5 w-2/3" /><Skeleton className="h-12" /><Skeleton className="h-4 w-1/2" /></Card>)}</div>
           ) : offerings.data && offerings.data.data.length === 0 ? (
-            <p className="rounded-[14px] bg-[var(--surface)] px-4 py-3 text-sm text-[var(--text-muted)] shadow-[inset_0_0_0_1px_var(--border)]">No services are offered in this workspace yet.</p>
+            <p className="text-sm text-[var(--text-muted)]">No services are offered in this workspace yet.</p>
           ) : (
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {offerings.data?.data.map((x, i) => {
                 const on = pick === x.key;
                 return (
                   <button key={x.key} type="button" aria-pressed={on} onClick={() => { setPick(x.key); setValues({}); setErrors({}); }}
-                    className={cn("group flex h-full flex-col gap-2 rounded-[16px] bg-[var(--surface)] p-5 text-left transition-[box-shadow,transform] duration-200 ease-[var(--ease)] hover:-translate-y-0.5",
-                      on ? "shadow-[inset_0_0_0_2px_var(--accent),var(--shadow-2)]" : "shadow-[inset_0_0_0_1px_var(--border),var(--shadow-1)] hover:shadow-[inset_0_0_0_1px_var(--border-strong),var(--shadow-2)]", i < 6 && "rise")}
+                    className={cn("group flex h-full flex-col gap-2 rounded-[16px] bg-[var(--surface)] p-5 text-left transition-[box-shadow] duration-200 ease-[var(--ease)]",
+                      on ? "shadow-[var(--panel-sm)]" : "shadow-[inset_0_0_0_1px_var(--border)] hover:shadow-[inset_0_0_0_1px_var(--border-strong)]", i < 6 && "rise")}
                     style={{ "--i": i } as React.CSSProperties}>
                     <span className="flex items-start justify-between gap-2">
-                      <span className="font-display text-[17px] font-medium leading-snug">{x.name}</span>
+                      <span className="font-display text-[17px] font-semibold leading-snug">{x.name}</span>
                       {on ? <span aria-hidden className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-[var(--accent)] text-[var(--accent-fg)]"><Check size={14} /></span> : <Badge>{x.category}</Badge>}
                     </span>
                     <span className="text-sm leading-relaxed text-[var(--text-muted)]">{x.description}</span>
                     <span className="mt-auto flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-[var(--border)] pt-3 text-[13px] text-[var(--text-muted)]">
-                      <span className="tabular font-display text-[17px] font-medium text-[var(--text)]">{x.credits} <span className="font-sans text-[13px] font-normal text-[var(--text-muted)]">credits</span></span>
+                      <span className="tabular font-display text-[17px] font-semibold text-[var(--text)]">{x.credits} <span className="font-sans text-[13px] font-normal text-[var(--text-muted)]">credits</span></span>
                       <span className="inline-flex items-center gap-1"><Clock size={13} aria-hidden />about {turnaround(x.turnaround_hours)}</span>
                       <span className="inline-flex items-center gap-1"><RotateCcw size={13} aria-hidden />{x.included_revisions} revision{x.included_revisions === 1 ? "" : "s"} included</span>
                     </span>
@@ -88,7 +88,7 @@ function Services() {
 
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
           {o && (
-            <Card className="pop self-start lg:col-span-7">
+            <Card panel className="pop self-start lg:col-span-7">
               <CardHeader title={o.name} description={`${o.credits} credits held on submit · about ${turnaround(o.turnaround_hours)} · ${o.included_revisions} revision${o.included_revisions === 1 ? "" : "s"} included`} />
               <div className="flex flex-col gap-3.5 text-sm">
                 <label className={lbl}>Title<Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder={o.name} maxLength={200} /></label>
@@ -113,12 +113,12 @@ function Services() {
                   <Button variant="secondary" onClick={() => setPicker(true)}><Paperclip size={16} aria-hidden />Attach reference files</Button>
                   {refs.map((r) => <Badge key={r.id}>{r.title ?? "file"}</Badge>)}
                 </div>
-                <p className="rounded-[12px] bg-[var(--bg)] px-3.5 py-2.5 text-[13px] leading-relaxed text-[var(--text-muted)]">The team sees this form, your Brand Kit essentials and the files you attach — not the rest of your workspace.</p>
+                <p className="text-[13px] leading-relaxed text-[var(--text-muted)]">The team sees this form, your Brand Kit essentials and attached files, nothing else in your workspace.</p>
                 <div className="flex flex-wrap gap-2 border-t border-[var(--border)] pt-4">
                   <Button disabled={busy} onClick={() => void create(true)}><Send size={16} aria-hidden />Submit · {o.credits} credits held</Button>
                   <Button variant="ghost" disabled={busy} onClick={() => void create(false)}>Save as draft</Button>
                 </div>
-                {msg && <p className={cn("rounded-[10px] px-3 py-2 text-sm", msg.err ? "bg-[color-mix(in_srgb,var(--danger)_10%,var(--surface))] text-[var(--danger)]" : "bg-[color-mix(in_srgb,var(--success)_10%,var(--surface))] text-[var(--success)]")} role="status">{msg.text}</p>}
+                {msg && <p className={cn("text-sm", msg.err ? "text-[var(--danger)]" : "text-[var(--success)]")} role="status">{msg.text}</p>}
               </div>
             </Card>
           )}
@@ -127,10 +127,10 @@ function Services() {
             <CardHeader title="Requests" description={requests.length ? "Open one to follow its progress and talk to the team" : undefined} />
             {list.loading && !list.data ? <div className="space-y-2" aria-busy="true"><Skeleton className="h-14" /><Skeleton className="h-14" /></div>
               : requests.length === 0 ? <EmptyState compact art={<Spot name="tiffin" />} title="No requests yet" body={(offerings.data?.data.length ?? 0) > 0 ? "Pick a service above to send your first request." : "Requests you send to the service team show up here."} /> : (
-              <ul className="flex flex-col gap-1.5">
+              <ul className="-mx-2 divide-y divide-[var(--border)]">
                 {requests.map((r, i) => (
                   <li key={r.id} className={i < 6 ? "rise" : undefined} style={{ "--i": i } as React.CSSProperties}>
-                    <Link href={`/w/${workspaceId}/b/${brandId}/services/${r.id}`} className="group flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-[12px] bg-[var(--bg)] p-3 pr-4 text-sm transition-colors duration-[var(--dur)] hover:bg-[var(--surface-2)]">
+                    <Link href={`/w/${workspaceId}/b/${brandId}/services/${r.id}`} className="group flex min-h-14 flex-wrap items-center gap-x-3 gap-y-1.5 rounded-[10px] px-2 py-3 text-sm transition-colors duration-[var(--dur)] hover:bg-[var(--surface-2)]">
                       <span className="min-w-0 flex-1">
                         <span className="block truncate font-medium group-hover:underline">{r.title}</span>
                         <span className="block truncate text-xs text-[var(--text-subtle)]">

@@ -43,7 +43,7 @@ export default function Review() {
 
   return (
     <div>
-      <PageHeader eyebrow="Studio" title="Review" description="Approve drafts, or send them back with a note on what to change." />
+      <PageHeader title="Review" description="Approve drafts, or send them back with a note." />
 
       <div className="flex flex-col gap-5">
         <div className="flex flex-wrap items-center gap-3">
@@ -51,7 +51,7 @@ export default function Review() {
             {([["pending", "Waiting"], ["decided", "Decided"]] as const).map(([k, label]) => (
               <button key={k} type="button" aria-pressed={tab === k} onClick={() => show(k)}
                 className={cn("inline-flex h-9 items-center rounded-[9px] px-4 text-sm font-medium transition-[background-color,color,box-shadow] duration-[var(--dur)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--ring)]",
-                  tab === k ? "bg-[var(--surface)] text-[var(--text)] shadow-[inset_0_0_0_1px_var(--border),var(--shadow-1)]" : "text-[var(--text-muted)] hover:text-[var(--text)]")}>{label}</button>
+                  tab === k ? "bg-[var(--surface)] text-[var(--text)] shadow-[var(--panel-sm)]" : "text-[var(--text-muted)] hover:text-[var(--text)]")}>{label}</button>
             ))}
           </div>
           {tab === "pending" && data && !loading && rows.length > 0 && <p className="tabular text-[13px] text-[var(--text-subtle)]">{plural(rows.length, "draft")} waiting</p>}
@@ -64,7 +64,7 @@ export default function Review() {
           : !data || (loading && !rows.length) ? (
             <div aria-busy="true" className="grid gap-5 lg:grid-cols-[21rem_minmax(0,1fr)] lg:items-start">
               <Card className="flex flex-col gap-4 p-4">{[0, 1, 2].map((i) => <div key={i} className="space-y-2"><Skeleton className="h-4 w-3/4" /><Skeleton className="h-5 w-32" /><Skeleton className="h-3 w-1/2" /></div>)}</Card>
-              <div className="hidden flex-col gap-4 lg:flex"><Skeleton className="h-8 w-1/2" /><Skeleton className="h-40 rounded-[16px]" /><Skeleton className="h-64 rounded-[16px]" /></div>
+              <div className="hidden flex-col gap-4 lg:flex"><Skeleton className="h-8 w-1/2" /><Skeleton className="h-40 rounded-[var(--radius-lg)]" /><Skeleton className="h-64 rounded-[var(--radius-lg)]" /></div>
             </div>
           )
           : !rows.length ? (tab === "pending"
@@ -80,7 +80,7 @@ export default function Review() {
                       <li key={a.id} className={i < 6 ? "rise" : undefined} style={i < 6 ? ({ "--i": i } as React.CSSProperties) : undefined}>
                         <button type="button" aria-current={on ? "true" : undefined} onClick={() => setSelected(a.id)}
                           className={cn("relative flex w-full flex-col gap-1.5 px-4 py-3.5 text-left transition-colors duration-[var(--dur)] focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--ring)]",
-                            on ? "lg:bg-[var(--accent-soft)]" : "hover:bg-[var(--surface-2)]")}>
+                            on ? "lg:bg-[var(--surface-2)]" : "hover:bg-[var(--surface-2)]")}>
                           {on && <span aria-hidden className="absolute inset-y-3 left-0 hidden w-[3px] rounded-r-full bg-[var(--accent)] lg:block" />}
                           <span className="truncate font-medium">{a.item!.title ?? "Untitled"}</span>
                           <span className="flex flex-wrap items-center gap-1.5">

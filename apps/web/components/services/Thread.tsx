@@ -22,7 +22,7 @@ export function Thread({ messages, me, onSend, allowInternal, disabled }: { mess
       <ul ref={list} className="flex max-h-[28rem] flex-col gap-3 overflow-auto rounded-[14px] bg-[var(--bg)] p-3 sm:p-4">
         {messages.length === 0 && (
           <li className="flex flex-col items-center gap-2 py-8 text-center text-[var(--text-muted)]">
-            <span aria-hidden className="grid h-10 w-10 place-items-center rounded-full bg-[var(--surface)] text-[var(--text-subtle)] shadow-[inset_0_0_0_1px_var(--border)]"><MessageCircle size={18} /></span>
+            <MessageCircle size={18} aria-hidden className="text-[var(--text-subtle)]" />
             No messages yet.
           </li>
         )}
@@ -40,7 +40,7 @@ export function Thread({ messages, me, onSend, allowInternal, disabled }: { mess
               <div className={cn("flex min-w-0 flex-col gap-1", mine && "items-end")}>
                 <div className={cn("rounded-[16px] px-3.5 py-2.5 leading-relaxed",
                   note ? "border border-dashed border-[color-mix(in_srgb,var(--warning)_60%,transparent)] bg-[color-mix(in_srgb,var(--warning)_7%,var(--surface))]"
-                    : mine ? "rounded-br-[6px] bg-[var(--accent-soft)] text-[var(--text)]" : "rounded-bl-[6px] bg-[var(--surface)] shadow-[inset_0_0_0_1px_var(--border)]")}>
+                    : mine ? "rounded-br-[6px] bg-[var(--surface-3)] text-[var(--text)]" : "rounded-bl-[6px] bg-[var(--surface)] shadow-[inset_0_0_0_1px_var(--border)]")}>
                   <p className="whitespace-pre-wrap break-words">{m.body}</p>
                 </div>
                 <div className="flex items-center gap-1.5 px-1 text-xs text-[var(--text-subtle)]">
@@ -56,7 +56,7 @@ export function Thread({ messages, me, onSend, allowInternal, disabled }: { mess
           <textarea className={cn("field min-h-20 py-2.5 leading-relaxed", internal && "bg-[color-mix(in_srgb,var(--warning)_6%,var(--surface))]")} value={text} onChange={(e) => setText(e.target.value)} maxLength={5000} aria-label="Message" placeholder="Write a message…" />
           <div className="flex flex-wrap items-center justify-between gap-2">
             {allowInternal ? (
-              <label className="inline-flex min-h-8 items-center gap-2 text-[13px] text-[var(--text-muted)]">
+              <label className="inline-flex min-h-10 items-center gap-2 text-[13px] text-[var(--text-muted)]">
                 <input type="checkbox" checked={internal} onChange={(e) => setInternal(e.target.checked)} />
                 <Lock size={13} aria-hidden />Internal note (customer won&apos;t see it)
               </label>

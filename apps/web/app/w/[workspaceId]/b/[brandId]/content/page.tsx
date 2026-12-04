@@ -33,8 +33,7 @@ export default function ContentList() {
   const create = `/w/${workspaceId}/b/${brandId}/create`;
   return (
     <div>
-      <PageHeader eyebrow="Studio" title="Content" art={<Spot name="folders" />}
-        description="Every post, email, article and design for this brand, newest first."
+      <PageHeader title="Content" description="Every post, email, article and design, newest first."
         actions={<Link href={create} className={buttonClass("primary")}><Plus size={16} aria-hidden />Create</Link>} />
 
       <div className="flex flex-col gap-5">
@@ -56,8 +55,8 @@ export default function ContentList() {
         </div>
 
         {canRewrite && selected.length > 0 && !rewriting && (
-          <div role="region" aria-label="Selected drafts" className="pop flex flex-wrap items-center gap-2 rounded-[14px] bg-[var(--accent-soft)] px-4 py-2.5 text-sm">
-            <span className="tabular mr-1 font-medium text-[var(--accent-ink)]">{selected.length} selected</span>
+          <div role="region" aria-label="Selected drafts" className="pop flex flex-wrap items-center gap-2 rounded-[14px] bg-[var(--surface)] px-4 py-2.5 text-sm shadow-[var(--panel-sm)]">
+            <span className="tabular mr-1 font-medium">{selected.length} selected</span>
             <Button variant="secondary" size="sm" onClick={() => setRewriting(selected)}><Wand2 size={14} aria-hidden />Rewrite with AI…</Button>
             <Button variant="ghost" size="sm" onClick={() => setPicked(new Set())}>Clear</Button>
           </div>
@@ -72,7 +71,7 @@ export default function ContentList() {
           </Card>
         ) : data.data.length === 0 ? (
           filtered
-            ? <EmptyState art={<Spot name="magnifier" />} title="Nothing matches these filters" body="Try another word or status, or clear the filters to see everything that is active."
+            ? <EmptyState art={<Spot name="magnifier" />} title="Nothing matches these filters" body="Try another word or status, or clear the filters."
                 action={<Button variant="secondary" onClick={() => { setQ(""); setType(""); setStatus(""); }}>Clear filters</Button>} />
             : <EmptyState art={<Spot name="signboard" />} title="Nothing here yet" body="Create a post, email, blog, visual or image, or generate drafts from a campaign."
                 action={<Link href={create} className={buttonClass("primary")}><Plus size={16} aria-hidden />Create</Link>} />
@@ -82,7 +81,7 @@ export default function ContentList() {
               const checked = picked.has(c.id);
               const def = CONTENT_TYPE_DEFS[c.type as keyof typeof CONTENT_TYPE_DEFS];
               return (
-                <div key={c.id} className={cn("flex items-start transition-colors duration-[var(--dur)] sm:items-center", i < 6 && "rise", checked ? "bg-[var(--accent-soft)]" : "hover:bg-[var(--surface-2)]")} style={i < 6 ? ({ "--i": i } as React.CSSProperties) : undefined}>
+                <div key={c.id} className={cn("flex items-start transition-colors duration-[var(--dur)] sm:items-center", i < 6 && "rise", checked ? "bg-[var(--surface-2)]" : "hover:bg-[var(--surface-2)]")} style={i < 6 ? ({ "--i": i } as React.CSSProperties) : undefined}>
                   {canRewrite && (
                     <label className="flex cursor-pointer self-stretch py-3.5 pl-4 sm:items-center">
                       <input type="checkbox" className="mt-1 h-4 w-4 accent-[var(--accent)] sm:mt-0" aria-label={`Select ${c.title ?? "Untitled"}`} checked={checked}

@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import { botContact } from "../../lib/bot-contact";
 import { botUserAgent, MAX_CRAWL_DELAY_S, publicSiteUrl } from "@arcatic/core";
 import { Wordmark } from "@/components/art/Muggu";
-import { Spot } from "@/components/art/Spots";
+
 
 export const metadata = { title: "ArcaticBot · Arcatic", description: "What ArcaticBot reads, how it behaves and how to keep it off your site." };
 
@@ -16,17 +16,14 @@ export default function BotPage() {
   const home = publicSiteUrl(process.env.PUBLIC_SITE_URL);
   const contact = botContact(process.env.BOT_CONTACT_EMAIL);
   if (!contact) notFound();
-  const heading = "mt-10 font-display text-xl font-medium";
+  const heading = "mt-10 font-display text-xl font-semibold";
   const text = "mt-2 text-[15px] leading-relaxed text-[var(--text-muted)]";
   const code = "mt-3 whitespace-pre-wrap break-words rounded-[12px] bg-[var(--surface)] p-4 font-mono text-[13px] shadow-[inset_0_0_0_1px_var(--border)]";
 
   return (
     <main id="main" className="mx-auto max-w-2xl px-6 py-10">
       <Wordmark />
-      <div className="mt-12 flex items-center gap-5">
-        <Spot name="magnifier" className="h-20 w-28 shrink-0" />
-        <h1 className="font-display text-[36px] font-medium tracking-[-0.02em]">ArcaticBot</h1>
-      </div>
+      <h1 className="mt-12 font-display text-[36px] font-semibold tracking-[-0.02em]">ArcaticBot</h1>
       <p className={text}>ArcaticBot is how Arcatic Marketing OS reads public web pages for the people who use it. It identifies itself with this user agent:</p>
       <pre className={code}>{agent}</pre>
 

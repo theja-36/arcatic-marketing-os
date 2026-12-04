@@ -41,7 +41,7 @@ export function History({ base, onChanged }: { base: string; onChanged: () => vo
               return (
                 <li key={v.id} className="relative flex gap-4 pb-5 last:pb-0">
                   {i < rows.length - 1 && <span aria-hidden className="absolute left-[5px] top-4 h-full w-px bg-[var(--border-strong)]" />}
-                  <span aria-hidden className={cn("relative mt-1.5 h-[11px] w-[11px] shrink-0 rounded-full", active ? "bg-[var(--accent)] shadow-[0_0_0_4px_var(--accent-soft)]" : "bg-[var(--surface)] shadow-[inset_0_0_0_2px_var(--border-strong)]")} />
+                  <span aria-hidden className={cn("relative mt-1.5 h-[11px] w-[11px] shrink-0 rounded-full", active ? "bg-[var(--accent)] shadow-[inset_0_0_0_1.5px_var(--ink)]" : "bg-[var(--surface)] shadow-[inset_0_0_0_2px_var(--border-strong)]")} />
                   <div className="flex min-w-0 flex-1 flex-col gap-2 sm:flex-row sm:items-start sm:gap-4">
                     <div className="min-w-0 flex-1">
                       <p className="text-sm font-medium text-[var(--text)]">Version {v.version} <span className="font-normal text-[var(--text-muted)]">· {v.origin.replace("_", " ")} · {new Date(v.created_at).toLocaleString()}</span></p>

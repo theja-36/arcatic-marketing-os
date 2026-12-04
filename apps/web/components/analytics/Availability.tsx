@@ -33,7 +33,7 @@ export function Availability({ rows, accounts, sample }: { rows: ChannelRow[]; a
   return (
     <Card>
       <CardHeader title="What each channel can report"
-        description={<>Same period, per channel. “Not provided” means the channel&apos;s adapter doesn&apos;t supply that figure; it is not a zero. “No data yet” means supported but nothing collected.{sample && " Values here are sample data."}</>} />
+        description={<>“Not provided” means the channel doesn&apos;t supply that figure (not a zero); “No data yet” means nothing collected so far.{sample && " Sample data."}</>} />
       <div className="-mx-5 overflow-x-auto px-5 sm:-mx-6 sm:px-6">
         <table className="w-full min-w-[520px] text-sm">
           <thead>
@@ -46,7 +46,7 @@ export function Availability({ rows, accounts, sample }: { rows: ChannelRow[]; a
             {channels.map((ch) => {
               const row = rows.find((r) => r.channel === ch);
               return (
-                <tr key={ch} className="transition-colors duration-[var(--dur)] hover:bg-[var(--bg)]">
+                <tr key={ch} className="transition-colors duration-[var(--dur)] hover:bg-[var(--surface-2)]">
                   <td className="py-2.5 pr-3 font-medium"><span className="inline-flex items-center gap-2"><span aria-hidden className="h-2 w-2 shrink-0 rounded-full" style={{ background: channelDot(ch) }} /><span className="capitalize">{CHANNEL_CAPABILITIES[ch]?.label ?? ch}</span></span></td>
                   <td className="tabular py-2.5 text-right">{row ? row.current.posts : <span className="text-[var(--text-subtle)]">—</span>}</td>
                   {COLS.map((c) => <td key={c.key} className="py-2.5 pl-3 text-right"><StateCell s={colState(ch, c, row ? row.current[c.key] : null, accounts, sample)} /></td>)}

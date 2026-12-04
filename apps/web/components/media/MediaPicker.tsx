@@ -30,9 +30,9 @@ export function MediaPicker({ workspaceId, kinds, multiple, title, onPick, onClo
   };
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-[var(--overlay)] p-0 sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-label={title}>
-      <div className="pop flex max-h-[92dvh] w-full max-w-3xl flex-col overflow-hidden rounded-t-[20px] bg-[var(--surface)] shadow-[inset_0_0_0_1px_var(--border),var(--shadow-3)] sm:max-h-[88vh] sm:rounded-[20px]">
+      <div className="pop flex max-h-[92dvh] w-full max-w-3xl flex-col overflow-hidden rounded-t-[20px] bg-[var(--surface)] shadow-[var(--panel)] sm:max-h-[88vh] sm:rounded-[20px]">
         <div className="flex items-center justify-between gap-3 px-5 pb-3 pt-5 sm:px-6">
-          <h2 className="font-display text-xl font-medium leading-snug">{title}</h2>
+          <h2 className="font-display text-xl font-semibold leading-snug">{title}</h2>
           <Button variant="ghost" size="sm" onClick={onClose}><X size={16} aria-hidden />Close</Button>
         </div>
         <div className="flex flex-col gap-2 px-5 pb-4 sm:flex-row sm:items-center sm:px-6">
@@ -49,7 +49,7 @@ export function MediaPicker({ workspaceId, kinds, multiple, title, onPick, onClo
           {loading && !data ? (
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">{Array.from({ length: 8 }, (_, i) => <Skeleton key={i} className="h-32 rounded-[12px]" />)}</div>
           ) : !loading && rows.length === 0 ? (
-            <EmptyState compact art={<Spot name="photos" />} title="Nothing to choose yet" body={`No ready ${kinds.join(" / ")} files. Upload some in the media library first.`} />
+            <EmptyState compact art={<Spot name="photos" />} title="Nothing to choose yet" body={`No ready ${kinds.join(" / ")} files. Upload some in the media library.`} />
           ) : (
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
               {rows.map((a) => {
@@ -57,10 +57,10 @@ export function MediaPicker({ workspaceId, kinds, multiple, title, onPick, onClo
                 return (
                   <button key={a.id} type="button" onClick={() => toggle(a)} aria-pressed={multiple ? i >= 0 : undefined}
                     className={cn("group relative flex flex-col gap-1.5 rounded-[14px] p-1.5 text-left transition-[background-color,box-shadow] duration-[var(--dur)] ease-[var(--ease)]",
-                      i >= 0 ? "bg-[var(--accent-soft)] shadow-[inset_0_0_0_2px_var(--accent)]" : "hover:bg-[var(--surface)] hover:shadow-[inset_0_0_0_1px_var(--border-strong)]")}>
+                      i >= 0 ? "bg-[var(--surface)] shadow-[var(--panel-sm)]" : "hover:bg-[var(--surface)] hover:shadow-[inset_0_0_0_1px_var(--border-strong)]")}>
                     <MediaThumb workspaceId={workspaceId} asset={a} className="h-24 w-full sm:h-28" />
                     <span className="truncate px-0.5 text-[13px]">{a.title}</span>
-                    {i >= 0 && <span className="tabular absolute left-3 top-3 grid h-6 min-w-6 place-items-center rounded-full bg-[var(--accent)] px-1.5 text-xs font-medium text-[var(--accent-fg)] shadow-[0_0_0_2px_var(--surface)]">{i + 1}</span>}
+                    {i >= 0 && <span className="tabular absolute left-3 top-3 grid h-6 min-w-6 place-items-center rounded-full bg-[var(--accent)] px-1.5 text-xs font-medium text-[var(--accent-fg)] shadow-[inset_0_0_0_1.5px_var(--ink)]">{i + 1}</span>}
                   </button>
                 );
               })}

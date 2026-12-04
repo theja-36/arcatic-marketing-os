@@ -102,7 +102,7 @@ export function Attachments({ workspaceId, brandId, channel, ids, files, readOnl
     <Card className="flex flex-col gap-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <h3 className="font-display text-[17px] font-medium leading-tight">Images and video</h3>
+          <h3 className="font-display text-[17px] font-semibold leading-tight">Images and video</h3>
           <p className="mt-1 text-[13px] leading-relaxed text-[var(--text-muted)]">
             {intro ?? (afterDesign ? "The exported design is sent first, then these files in this order." : "Sent with the post, in this order.")}
             {rule && ` ${rule.label}: ${rule.media}`}
@@ -123,12 +123,12 @@ export function Attachments({ workspaceId, brandId, channel, ids, files, readOnl
           <p className="text-sm">Nothing attached.</p>
         </div>
       ) : (
-        <ol className="flex flex-col gap-2">
+        <ol className="-my-1 divide-y divide-[var(--border)]">
           {ids.map((id, i) => {
             const f = files[id];
             const name = f?.title ?? `File ${i + 1}`;
             return (
-              <li key={id} className="flex items-start gap-3 rounded-[12px] bg-[var(--bg)] p-2.5 shadow-[inset_0_0_0_1px_var(--border)]">
+              <li key={id} className="flex items-start gap-3 py-3">
                 <span className="relative shrink-0">
                   {f ? <MediaThumb workspaceId={workspaceId} asset={f as MediaAsset} className="h-16 w-16 rounded-[10px]" /> : <div className="h-16 w-16 rounded-[10px] bg-[var(--surface-2)]" />}
                   {ids.length > 1 && <span aria-hidden className="tabular absolute -left-1.5 -top-1.5 grid h-5 min-w-5 place-items-center rounded-full bg-[var(--surface)] px-1 text-xs font-medium text-[var(--text-muted)] shadow-[inset_0_0_0_1px_var(--border-strong)]">{i + 1}</span>}
@@ -178,7 +178,7 @@ export function Attachments({ workspaceId, brandId, channel, ids, files, readOnl
         </ul>
       )}
       {error && <p className="text-[13px] text-[var(--danger)]" role="alert">{error}</p>}
-      {!readOnly && channel === "instagram" && ids.some((id) => canMakeJpeg(files[id]?.mime_type)) && <p className="text-[13px] leading-relaxed text-[var(--text-subtle)]">A JPEG copy is added to the media library and takes the original&apos;s place here; transparent areas become white. Save the draft to keep it.</p>}
+      {!readOnly && channel === "instagram" && ids.some((id) => canMakeJpeg(files[id]?.mime_type)) && <p className="text-[13px] leading-relaxed text-[var(--text-subtle)]">A JPEG copy is saved to the media library and replaces the original here; transparency turns white. Save to keep it.</p>}
       {issues.length > 0 && (
         <div className="flex flex-col gap-1.5">
           {issues.map((i) => <p key={i.message} className={i.severity === "error" ? "flex gap-2 text-[13px] text-[var(--danger)]" : "flex gap-2 text-[13px] text-[var(--warning)]"} role="note">{i.severity === "error" ? <CircleX size={15} aria-hidden className="mt-0.5 shrink-0" /> : <TriangleAlert size={15} aria-hidden className="mt-0.5 shrink-0" />}<span>{i.message}</span></p>)}

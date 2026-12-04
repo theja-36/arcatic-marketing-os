@@ -7,7 +7,6 @@ import { supabase } from "@/lib/supabase";
 import { useApi } from "@/lib/use-api";
 import { ProviderNotice } from "@/components/ProviderNotice";
 import { BrandTabs } from "@/components/BrandTabs";
-import { Spot } from "@/components/art/Spots";
 import { AddSource } from "@/components/knowledge/AddSource";
 import { KnowledgeSearch } from "@/components/knowledge/Search";
 import { SourceDetail } from "@/components/knowledge/SourceDetail";
@@ -25,7 +24,6 @@ export default function KnowledgePage() {
   const list = useApi<{ data: SourceRow[] }>(`${base}/sources?${params}`);
   const ws = useApi<{ role: string }>(`/workspaces/${workspaceId}`);
   const canEdit = ["owner", "admin", "editor", "contributor"].includes(ws.data?.role ?? "");
-  const brand = useApi<{ name: string }>(`${base}`);
 
   // live status: Realtime on sources (RLS-filtered), with a slow poll as a fallback
   const reload = list.reload;
@@ -47,10 +45,8 @@ export default function KnowledgePage() {
   return (
     <div className="flex flex-col gap-5">
       <PageHeader
-        eyebrow={brand.data?.name ?? "Brand"}
         title="Knowledge"
-        description="What Arcatic reads before it writes for this brand: your website, documents, recordings and notes, each kept with where it came from."
-        art={<Spot name="notebook" />}
+        description="What Arcatic reads before it writes: your website, documents, recordings and notes, with their sources."
         actions={canEdit && (
           <Button variant={adding ? "secondary" : "primary"} onClick={() => setAdding((a) => !a)}>
             {adding ? <X size={16} aria-hidden /> : <Plus size={16} aria-hidden />}{adding ? "Close" : "Add knowledge"}
@@ -84,7 +80,7 @@ export default function KnowledgePage() {
               </Select>
             </div>
             {list.error && (
-              <p role="alert" className="rounded-[12px] bg-[color-mix(in_srgb,var(--danger)_9%,var(--surface))] px-4 py-3 text-sm text-[var(--danger)] shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--danger)_25%,transparent)]">
+              <p role="alert" className="rounded-[12px] bg-[var(--surface)] px-4 py-3 text-sm text-[var(--danger)] shadow-[inset_0_0_0_1px_var(--border)]">
                 The library couldn&apos;t be loaded: {list.error}
               </p>
             )}

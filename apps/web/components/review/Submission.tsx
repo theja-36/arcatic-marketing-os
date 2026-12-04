@@ -40,7 +40,7 @@ export function Submission({ workspaceId, brandId, base, contentBase, approvalId
   if (error) return <p role="alert" className="rounded-[14px] bg-[color-mix(in_srgb,var(--danger)_9%,var(--surface))] px-4 py-3 text-sm text-[var(--danger)]">This submission couldn’t be opened: {error}</p>;
   if (!data || data.approval.id !== approvalId) return (
     <div aria-busy="true" aria-label="Opening the submission" className="flex flex-col gap-4">
-      <Skeleton className="h-7 w-2/3" /><Skeleton className="h-5 w-48" /><Skeleton className="h-40 rounded-[16px]" /><Skeleton className="h-72 rounded-[16px]" />
+      <Skeleton className="h-7 w-2/3" /><Skeleton className="h-5 w-48" /><Skeleton className="h-40 rounded-[var(--radius-lg)]" /><Skeleton className="h-72 rounded-[var(--radius-lg)]" />
     </div>
   );
   const { approval: a, item, version } = data;
@@ -69,7 +69,7 @@ export function Submission({ workspaceId, brandId, base, contentBase, approvalId
     <article aria-label={title} className="flex min-w-0 flex-col gap-5">
       <header className="flex flex-col gap-2.5">
         <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
-          <h2 className="min-w-0 break-words font-display text-[24px] font-medium leading-tight tracking-[-0.01em]">{title}</h2>
+          <h2 className="min-w-0 break-words font-display text-[24px] font-semibold leading-tight tracking-[-0.01em]">{title}</h2>
           <Link className={buttonClass("secondary", "sm")} href={`${contentBase}/${item.id}`}>Open draft<ArrowUpRight size={14} aria-hidden /></Link>
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
@@ -96,9 +96,9 @@ export function Submission({ workspaceId, brandId, base, contentBase, approvalId
       {(!version.doc || def?.category === "image") && !data.design?.now && !data.files.now.length && <Card><p className="text-sm text-[var(--text-muted)]">There is nothing to preview here. Open the draft to see it before deciding.</p></Card>}
       <Checklist report={version.validation_report} dirty={false} passedTitle="Checklist passed" />
 
-      <Card className={cn("flex flex-col gap-3", a.status === "pending" && data.canDecide && "shadow-[inset_0_0_0_1.5px_var(--accent),var(--shadow-2)]")}>
+      <Card panel={a.status === "pending" && data.canDecide} className="flex flex-col gap-3">
         <div>
-          <h3 className="font-display text-[17px] font-medium leading-tight">Decision</h3>
+          <h3 className="font-display text-[17px] font-semibold leading-tight">Decision</h3>
           {a.status === "pending" && data.canDecide && <p className="mt-1 text-[13px] text-[var(--text-muted)]">Approve it as it is, or say what needs to change and send it back.</p>}
         </div>
         {a.status !== "pending" ? (
@@ -124,7 +124,7 @@ export function Submission({ workspaceId, brandId, base, contentBase, approvalId
 
       {data.history.length > 0 && (
         <Card className="flex flex-col gap-3">
-          <h3 className="font-display text-[17px] font-medium leading-tight">Earlier decisions</h3>
+          <h3 className="font-display text-[17px] font-semibold leading-tight">Earlier decisions</h3>
           <ol className="flex flex-col gap-3 border-l border-[var(--border-strong)] pl-4">
             {data.history.map((h) => (
               <li key={h.id} className="relative text-sm">

@@ -19,8 +19,8 @@ const STATE: Record<string, { label: string; tone: Tone; bar: string }> = {
   in_review: { label: "In review", tone: "accent", bar: "var(--accent)" },
   changes_requested: { label: "Changes requested", tone: "warning", bar: "var(--warning)" },
   approved: { label: "Approved", tone: "success", bar: "var(--success)" },
-  scheduled: { label: "Scheduled", tone: "info", bar: "var(--info)" },
-  publishing: { label: "Publishing", tone: "info", bar: "var(--info)" },
+  scheduled: { label: "Scheduled", tone: "neutral", bar: "var(--ink)" },
+  publishing: { label: "Publishing", tone: "neutral", bar: "var(--ink)" },
   published: { label: "Published", tone: "success", bar: "var(--success)" },
   failed: { label: "Failed", tone: "danger", bar: "var(--danger)" },
   missed: { label: "Missed", tone: "danger", bar: "var(--danger)" },
@@ -111,12 +111,12 @@ export default function CalendarPage() {
 
   const days = Array.from({ length: 42 }, (_, i) => new Date(gridStart.getTime() + i * DAY));
   const agendaDays = [...byDay.keys()].sort();
-  const toggle = "inline-flex h-9 cursor-pointer items-center gap-2 rounded-full bg-[var(--surface)] px-3 text-[13px] text-[var(--text-muted)] shadow-[inset_0_0_0_1px_var(--border-strong)] transition-colors duration-[var(--dur)] has-[:checked]:bg-[var(--accent-soft)] has-[:checked]:text-[var(--accent-ink)] has-[:checked]:shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--accent)_40%,transparent)] has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-[var(--ring)]";
+  const toggle = "inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-full bg-[var(--surface)] px-3 text-[13px] text-[var(--text-muted)] shadow-[inset_0_0_0_1px_var(--border-strong)] transition-colors duration-[var(--dur)] has-[:checked]:font-medium has-[:checked]:text-[var(--text)] has-[:checked]:shadow-[var(--panel-sm)] has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-[var(--ring)]";
 
   return (
     <div>
-      <PageHeader eyebrow="Publishing" title="Calendar" art={<Spot name="calendar" />}
-        description={view === "queue" ? <>Every post in time order. Times are shown in <strong className="font-medium text-[var(--text)]">{TZ}</strong>.</> : <>Plans, drafts and scheduled posts in one place. Times are shown in <strong className="font-medium text-[var(--text)]">{TZ}</strong>. Drag an item to move it, or use the date field in Agenda view.</>}
+      <PageHeader title="Calendar"
+        description={view === "queue" ? <>Every post in time order. Times in <strong className="font-medium text-[var(--text)]">{TZ}</strong>.</> : <>Times in <strong className="font-medium text-[var(--text)]">{TZ}</strong>. Drag an item to move it, or pick a date in Agenda.</>}
         actions={
           <Segmented label="View" value={view} onChange={setView}
             options={([["month", "Month", CalendarDays], ["agenda", "Agenda", List], ["queue", "Queue", Send]] as const).map(([k, label, Icon]) => ({ value: k, label: <><Icon aria-hidden />{label}</> }))} />
@@ -126,7 +126,7 @@ export default function CalendarPage() {
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <div className="flex items-center gap-1">
           <Button variant="secondary" className="w-10 px-0!" onClick={() => setMonth(new Date(month.getFullYear(), month.getMonth() - 1, 1))} aria-label="Previous month"><ChevronLeft size={16} aria-hidden /></Button>
-          <h2 className="font-display min-w-40 text-center text-[19px] font-medium">{month.toLocaleString(undefined, { month: "long", year: "numeric" })}</h2>
+          <h2 className="font-display min-w-40 text-center text-[19px] font-semibold">{month.toLocaleString(undefined, { month: "long", year: "numeric" })}</h2>
           <Button variant="secondary" className="w-10 px-0!" onClick={() => setMonth(new Date(month.getFullYear(), month.getMonth() + 1, 1))} aria-label="Next month"><ChevronRight size={16} aria-hidden /></Button>
         </div>
         <Button variant="ghost" onClick={() => { const d = new Date(); setMonth(new Date(d.getFullYear(), d.getMonth(), 1)); }}>Today</Button>
@@ -139,7 +139,15 @@ export default function CalendarPage() {
           ))}
         </div>
       </div>
-      {Object.keys(counts).length > 0 && <div className="mb-4 flex flex-wrap gap-1.5">{Object.entries(counts).map(([s, n]) => <Badge key={s} tone={STATE[s]?.tone ?? "neutral"}>{STATE[s]?.label ?? s} · <span className="tabular">{n}</span></Badge>)}</div>}
+      {Object.keys(counts).length > 0 && (
+        <p className="mb-4 flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-[var(--text-muted)]">
+          {Object.entries(counts).map(([s, n]) => (
+            <span key={s} className={cn("inline-flex items-center gap-1.5", STATE[s]?.tone === "danger" && "text-[var(--danger)]")}>
+              <span aria-hidden className="h-2 w-2 rounded-full" style={{ background: STATE[s]?.bar ?? "var(--border-strong)" }} />{STATE[s]?.label ?? s} <span className="tabular font-medium text-[var(--text)]">{n}</span>
+            </span>
+          ))}
+        </p>
+      )}
       {msg && <p role="status" className={cn("mb-4 flex items-start gap-2 rounded-[12px] px-3.5 py-2.5 text-sm", msg.err ? "bg-[color-mix(in_srgb,var(--danger)_10%,transparent)] text-[var(--danger)]" : "bg-[color-mix(in_srgb,var(--success)_11%,transparent)] text-[var(--success)]")}>{msg.err ? <CircleAlert size={16} aria-hidden className="mt-0.5 shrink-0" /> : <Check size={16} aria-hidden className="mt-0.5 shrink-0" />}{msg.text}</p>}
       {error && <p role="alert" className="mb-4 rounded-[12px] bg-[color-mix(in_srgb,var(--danger)_10%,transparent)] px-3.5 py-2.5 text-sm text-[var(--danger)]">The calendar couldn&apos;t be loaded: {error}</p>}
 
@@ -153,7 +161,7 @@ export default function CalendarPage() {
                   action={<Link href={`/w/${workspaceId}/b/${brandId}/campaigns`} className={buttonClass("secondary")}>Open campaigns</Link>} />
               </Card>
             )}
-            <Card className={cn("overflow-x-auto p-0 transition-opacity duration-[var(--dur)]", loading && "opacity-70")} aria-busy={loading || undefined}>
+            <Card panel className={cn("overflow-x-auto p-[1.5px] transition-opacity duration-[var(--dur)]", loading && "opacity-70")} aria-busy={loading || undefined}>
               <div className="grid min-w-[760px] grid-cols-7 gap-px bg-[var(--border)]">
                 {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((d) => <div key={d} className="bg-[var(--surface)] px-2.5 py-2 text-xs font-medium text-[var(--text-subtle)]">{d}</div>)}
                 {days.map((d) => {
@@ -164,10 +172,10 @@ export default function CalendarPage() {
                     <div key={k} onDragOver={(ev) => { if (drag) { ev.preventDefault(); setOver(k); } }} onDragLeave={() => setOver((o) => (o === k ? null : o))}
                       onDrop={(ev) => { ev.preventDefault(); const e = byKey.get(ev.dataTransfer.getData("text/plain")); setOver(null); setDrag(null); if (e) void move(e, k); }}
                       className={cn("relative flex min-h-[124px] flex-col gap-1.5 p-1.5 transition-colors duration-[var(--dur)]", inMonth ? "bg-[var(--surface)]" : "bg-[var(--bg)]",
-                        isToday && "shadow-[inset_0_0_0_1.5px_var(--accent)]", over === k && "bg-[var(--accent-soft)] shadow-[inset_0_0_0_2px_var(--accent)]")}>
+                        isToday && "shadow-[inset_0_0_0_1.5px_var(--ink)]", over === k && "bg-[var(--accent-soft)] shadow-[inset_0_0_0_2px_var(--accent)]")}>
                       <div className="flex items-baseline justify-between px-1 pt-0.5">
                         {isToday ? <span className="text-xs font-medium text-[var(--accent-ink)]">Today</span> : <span />}
-                        <span className={cn("tabular font-display text-[15px] font-medium", isToday ? "text-[var(--accent-ink)]" : inMonth ? "text-[var(--text)]" : "text-[var(--text-subtle)]")}>{d.getDate()}</span>
+                        <span className={cn("tabular font-display text-[15px] font-semibold", isToday ? "text-[var(--accent-ink)]" : inMonth ? "text-[var(--text)]" : "text-[var(--text-subtle)]")}>{d.getDate()}</span>
                       </div>
                       <div className="flex flex-col gap-1">
                         {(openDay === k ? items : items.slice(0, 4)).map((e) => chip(e))}
@@ -180,7 +188,7 @@ export default function CalendarPage() {
             </Card>
             </>)
           ) : (
-            <Card className="p-0">
+            <Card panel className="p-0">
               {loading ? <div className="flex flex-col gap-3 p-5" aria-busy="true"><Skeleton className="h-12" /><Skeleton className="h-12" /><Skeleton className="h-12" /></div> : agendaDays.length === 0 ? (
                 <div className="p-2"><EmptyState compact art={<Spot name="calendar" />} title="Nothing in this view" body="Plan topics in a campaign, or change the filters." action={<Link href={`/w/${workspaceId}/b/${brandId}/campaigns`} className={buttonClass("secondary")}>Open campaigns</Link>} /></div>
               ) : (
@@ -191,7 +199,7 @@ export default function CalendarPage() {
                     return (
                       <li key={k} className="grid gap-3 p-4 sm:grid-cols-[120px_1fr] sm:p-5">
                         <p className={cn("flex items-baseline gap-2 sm:flex-col sm:gap-0", isToday && "text-[var(--accent-ink)]")}>
-                          <span className="tabular font-display text-[22px] font-medium leading-none">{d.getDate()}</span>
+                          <span className="tabular font-display text-[22px] font-semibold leading-none">{d.getDate()}</span>
                           <span className={cn("text-[13px]", isToday ? "font-medium" : "text-[var(--text-muted)]")}>{isToday ? "Today" : d.toLocaleDateString(undefined, { weekday: "short", month: "short" })}</span>
                         </p>
                         <ul className="flex flex-col gap-2">
@@ -215,11 +223,11 @@ export default function CalendarPage() {
         <Card className="flex h-fit flex-col">
           <CardHeader title="Not scheduled yet" description={unscheduled.length ? `${unscheduled.length > 40 ? "40+" : unscheduled.length} without a date` : undefined} />
           {unscheduled.length === 0 ? (
-            <p className="flex items-center gap-2 rounded-[12px] bg-[var(--bg)] px-3 py-2.5 text-sm text-[var(--text-muted)]"><Check size={15} aria-hidden className="text-[var(--success)]" />Nothing waiting.</p>
+            <p className="flex items-center gap-2 py-1 text-sm text-[var(--text-muted)]"><Check size={15} aria-hidden className="text-[var(--success)]" />Nothing waiting.</p>
           ) : (
             <ul className="flex flex-col gap-1.5">{unscheduled.slice(0, 40).map((e) => <li key={e.key}>{chip(e, false)}</li>)}</ul>
           )}
-          <p className="mt-4 border-t border-[var(--border)] pt-3 text-[13px] text-[var(--text-subtle)]">Delivery to a social network needs a connected channel (<Link href={`/w/${workspaceId}/settings/channels`} className="font-medium text-[var(--accent-ink)] hover:underline">Settings → Channels</Link>). Until then plans and drafts are organised here, and publishing stays off.</p>
+          <p className="mt-4 border-t border-[var(--border)] pt-3 text-[13px] text-[var(--text-subtle)]">Posting needs a connected channel (<Link href={`/w/${workspaceId}/settings/channels`} className="font-medium text-[var(--accent-ink)] hover:underline">Settings → Channels</Link>); until then publishing stays off.</p>
         </Card>
       </div>
       </>}

@@ -51,9 +51,9 @@ function NewStrategy({ base, defaultChannels, onStarted, onClose }: { base: stri
     }
   }
   return (
-    <Card className="pop">
+    <Card panel className="pop">
       <form onSubmit={go} className="grid gap-4 sm:grid-cols-2">
-        <CardHeader className="mb-0 sm:col-span-2" title="New marketing strategy" description="Written from your Brand Kit, knowledge and goals. You can change every part before activating it."
+        <CardHeader className="mb-0 sm:col-span-2" title="New marketing strategy" description="Written from your Brand Kit, knowledge and goals. Edit any part before activating."
           action={<Button type="button" variant="ghost" size="sm" onClick={onClose} aria-label="Close"><X size={16} aria-hidden /></Button>} />
         <label className="flex flex-col gap-1.5 text-[13px] font-medium">Start (Monday)<Input type="date" value={startsOn} onChange={(e) => setStartsOn(e.target.value)} /></label>
         <label className="flex flex-col gap-1.5 text-[13px] font-medium">Length
@@ -67,7 +67,7 @@ function NewStrategy({ base, defaultChannels, onStarted, onClose }: { base: stri
             return (
               <button type="button" key={c} aria-pressed={on} onClick={() => setChannels((x) => (x.includes(c) ? x.filter((y) => y !== c) : [...x, c]))}
                 className={cn("inline-flex h-9 items-center gap-2 rounded-full px-3.5 text-sm transition-[background-color,color,box-shadow] duration-[var(--dur)]",
-                  on ? "bg-[var(--accent-soft)] font-medium text-[var(--accent-ink)] shadow-[inset_0_0_0_1.5px_var(--accent)]" : "bg-[var(--surface)] text-[var(--text-muted)] shadow-[inset_0_0_0_1px_var(--border-strong)] hover:text-[var(--text)]")}>
+                  on ? "bg-[var(--surface)] font-medium text-[var(--text)] shadow-[var(--panel-sm)]" : "bg-[var(--surface)] text-[var(--text-muted)] shadow-[inset_0_0_0_1px_var(--border-strong)] hover:text-[var(--text)]")}>
                 <span aria-hidden className="h-2 w-2 rounded-full" style={{ background: channelDot(c) }} />{channelLabel(c)}
               </button>
             );
@@ -195,7 +195,7 @@ function Editor({ base, workspaceId, strategy, canEdit, onSaved }: { base: strin
           {canEdit && !dirty && open.length > 0 && (
             <p className="mt-4 border-t border-[var(--border)] pt-4 text-sm text-[var(--text-muted)]">Or set one up step by step, choosing its dates and posts:{" "}
               {open.map((c, i) => (
-                <span key={c.key}>{i > 0 && " · "}<Link className="font-medium text-[var(--accent-ink)] hover:underline" href={`/w/${workspaceId}/b/${brandId}/campaigns/new?strategy=${strategy.id}&key=${c.key}`}>{c.name || c.key}</Link></span>
+                <span key={c.key}>{i > 0 && " · "}<Link className="font-medium text-[var(--text)] underline decoration-[var(--border-strong)] underline-offset-2 hover:decoration-[var(--ink)]" href={`/w/${workspaceId}/b/${brandId}/campaigns/new?strategy=${strategy.id}&key=${c.key}`}>{c.name || c.key}</Link></span>
               ))}
             </p>
           )}
@@ -219,7 +219,7 @@ function Editor({ base, workspaceId, strategy, canEdit, onSaved }: { base: strin
 
         {strategy.status === "active" && canEdit && (
           <Card className="flex min-w-0 flex-col gap-4 lg:col-span-12">
-            <CardHeader className="mb-0" title="Plan topics" description="Arcatic decides the posting slots from your channel mix and campaign dates, then writes a topic for each. Existing topics are never duplicated." />
+            <CardHeader className="mb-0" title="Plan topics" description="Slots come from your channel mix and campaign dates, with one topic written for each. Existing topics are never duplicated." />
             <div className="flex flex-wrap items-center gap-3 text-sm">
               <Select className="w-auto max-w-full" value={weekStart} onChange={(e) => setWeekStart(e.target.value)} aria-label="Week">
                 {plan.weeks.map((w) => <option key={w.weekStart} value={w.weekStart}>Week of {w.weekStart}{w.theme ? ` — ${w.theme}` : ""}</option>)}
@@ -246,7 +246,7 @@ function Editor({ base, workspaceId, strategy, canEdit, onSaved }: { base: strin
         </div>
       )}
       {canEdit && (
-        <div className="sticky bottom-4 z-10 flex flex-wrap items-center justify-end gap-2 rounded-[16px] bg-[var(--surface)] p-3 pl-4 shadow-[inset_0_0_0_1px_var(--border-strong),var(--shadow-3)]">
+        <div className="sticky bottom-4 z-10 flex flex-wrap items-center justify-end gap-2 rounded-[16px] bg-[var(--surface)] p-3 pl-4 shadow-[var(--panel-sm)]">
           <span className="mr-auto inline-flex items-center gap-2 text-sm text-[var(--text-muted)]">
             {dirty ? <><span aria-hidden className="h-2 w-2 rounded-full bg-[var(--accent)]" /><span className="font-medium text-[var(--text)]">Unsaved changes</span></> : `Revision ${strategy.revision}`}
           </span>
@@ -282,8 +282,7 @@ export default function StrategyPage() {
 
   return (
     <div className="flex flex-col gap-5">
-      <PageHeader eyebrow="Plan" title="Strategy" description="The plan for the coming weeks: goals, audiences, pillars, channels and the campaigns that carry them."
-        art={<Spot name="map" />}
+      <PageHeader title="Strategy" description="Goals, audiences, pillars, channels and campaigns for the coming weeks."
         actions={canEdit && strategies.length > 0 && <Button variant={creating ? "ghost" : "secondary"} onClick={() => setCreating((x) => !x)}>{!creating && <Plus size={16} aria-hidden />}{creating ? "Close" : "New strategy"}</Button>} />
       <ProviderNotice workspaceId={workspaceId} need="ai" what="Writing a strategy or planning topics" />
       {list.loading && !list.data && <div className="flex flex-wrap gap-2" aria-busy="true"><Skeleton className="h-14 w-56 rounded-[12px]" /><Skeleton className="h-14 w-56 rounded-[12px]" /></div>}
@@ -294,7 +293,7 @@ export default function StrategyPage() {
             return (
               <button key={s.id} type="button" aria-current={on ? "true" : undefined} onClick={() => router.push(`?s=${s.id}`)}
                 className={cn("flex min-w-0 max-w-full flex-col items-start gap-1 rounded-[12px] px-3.5 py-2.5 text-left transition-[background-color,box-shadow] duration-[var(--dur)]",
-                  on ? "bg-[var(--surface)] shadow-[inset_0_0_0_1.5px_var(--accent),var(--shadow-1)]" : "bg-[var(--surface-2)] hover:bg-[var(--surface)] hover:shadow-[inset_0_0_0_1px_var(--border-strong)]")}>
+                  on ? "bg-[var(--surface)] shadow-[var(--panel-sm)]" : "bg-[var(--surface)] shadow-[inset_0_0_0_1px_var(--border)] hover:shadow-[inset_0_0_0_1px_var(--border-strong)]")}>
                 <span className="flex max-w-full items-center gap-2"><span className="truncate text-sm font-medium">{s.title}</span><Badge tone={statusTone(s.status)}>{sentence(s.status)}</Badge></span>
                 <span className="tabular text-xs text-[var(--text-subtle)]">{short(s.starts_on)} – {short(s.ends_on)}</span>
               </button>
@@ -311,7 +310,7 @@ export default function StrategyPage() {
       {creating && <NewStrategy base={base} defaultChannels={defaultChannels} onClose={() => setCreating(false)} onStarted={(sid, jid) => { setCreating(false); setJob(jid); router.push(`?s=${sid}`); void list.reload(); }} />}
       {job && <JobProgress workspaceId={workspaceId} jobId={job} label="Writing your strategy" onDone={() => { setJob(undefined); void list.reload(); void selected.reload(); }} />}
       {list.data?.data.length === 0 && !creating && (
-        <EmptyState art={<Spot name="map" />} title="No strategy yet" body="Generate a 90-day plan from your Brand Kit, knowledge and goals. You can edit every part of it before activating."
+        <EmptyState art={<Spot name="map" />} title="No strategy yet" body="Generate a 90-day plan from your Brand Kit, knowledge and goals, then edit any part before activating."
           action={canEdit ? <Button onClick={() => setCreating(true)}><Sparkles size={16} aria-hidden />New strategy</Button> : undefined} />
       )}
       {selected.data?.status === "failed" && <p role="alert" className={soft("danger")}><CircleAlert size={16} aria-hidden className="mt-0.5 shrink-0" />This strategy couldn&apos;t be generated: {selected.data.validation?.error ?? "unknown error"}.</p>}

@@ -57,8 +57,8 @@ export default function DeskRequest() {
   if (error) return (
     <Shell>
       <Link href="/desk" className="inline-flex min-h-8 items-center gap-1.5 self-start text-[13px] font-medium text-[var(--text-muted)] hover:text-[var(--text)]"><ArrowLeft size={15} aria-hidden />Service desk</Link>
-      <h1 className="font-display text-[28px] font-medium leading-tight">This request couldn&rsquo;t be opened</h1>
-      <p role="alert" className="rounded-[12px] bg-[color-mix(in_srgb,var(--danger)_10%,var(--surface))] px-4 py-3 text-sm text-[var(--danger)]">{error}</p>
+      <h1 className="font-display text-[28px] font-semibold leading-tight">This request couldn&rsquo;t be opened</h1>
+      <p role="alert" className="rounded-[12px] bg-[var(--surface)] px-4 py-3 text-sm text-[var(--danger)] shadow-[inset_0_0_0_1px_var(--border)]">{error}</p>
     </Shell>
   );
   if (!d) return <Shell><PageLoading text="Loading request" /></Shell>;
@@ -89,14 +89,15 @@ export default function DeskRequest() {
     <Shell>
       <Link href="/desk" className="inline-flex min-h-8 items-center gap-1.5 self-start rounded-[8px] text-[13px] font-medium text-[var(--text-muted)] transition-colors duration-[var(--dur)] hover:text-[var(--text)]"><ArrowLeft size={15} aria-hidden />Service desk</Link>
       <div className="[&>header]:mb-0">
-        <PageHeader eyebrow={d.brandName} title={d.title}
+        <PageHeader title={d.title}
           description={<span className="flex flex-wrap items-center gap-2 text-[13px]">
+            <span className="font-medium text-[var(--text)]">{d.brandName}</span>
             <Badge tone={tone(d.status)}>{STATUS_LABEL[d.status] ?? d.status}</Badge><Badge>{d.offering.name}</Badge>
             {d.revisions_used > 0 && <Badge>revision {d.revisions_used}</Badge>}
             {d.due_at && <span className="text-[var(--text-muted)]">due {new Date(d.due_at).toLocaleString()}</span>}
           </span>} />
       </div>
-      {msg && <p className={cn("rounded-[12px] px-3.5 py-2.5 text-sm", msg.err ? "bg-[color-mix(in_srgb,var(--danger)_10%,var(--surface))] text-[var(--danger)]" : "bg-[color-mix(in_srgb,var(--success)_10%,var(--surface))] text-[var(--success)]")} role="status">{msg.text}</p>}
+      {msg && <p className={cn("rounded-[12px] bg-[var(--surface)] px-4 py-3 text-sm shadow-[inset_0_0_0_1px_var(--border)]", msg.err ? "text-[var(--danger)]" : "text-[var(--success)]")} role="status">{msg.text}</p>}
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
         <div className="flex min-w-0 flex-col gap-4 lg:col-span-8">
@@ -114,22 +115,22 @@ export default function DeskRequest() {
           )}
 
           {d.mine && (d.status === "assigned" || d.status === "revision_requested") && (
-            <Card className="flex flex-wrap items-center gap-3 p-4 text-sm shadow-[inset_0_0_0_1.5px_var(--accent),var(--shadow-1)] sm:p-4">
+            <Card className="flex flex-wrap items-center gap-3 p-4 text-sm sm:p-4">
               <span className="min-w-0 flex-1">{d.status === "revision_requested" ? "The customer asked for a revision — see the messages." : "Ready when you are."}</span>
               <Button onClick={() => void run(() => api(`/desk/requests/${d.id}/start`, { method: "POST", body: "{}" }), "Started.")}><Play size={15} aria-hidden />Start work</Button>
             </Card>
           )}
 
           {current && (
-            <Card className="p-4 sm:p-5">
+            <Card panel className="p-4 sm:p-5">
               <CardHeader title={`Deliverable · round ${current.round}`} action={<Badge>{current.status}</Badge>} />
               <div className="flex flex-col gap-3 text-sm">
-                {current.qa_note && <p className="rounded-[12px] bg-[color-mix(in_srgb,var(--warning)_10%,var(--surface))] px-3.5 py-2.5 text-[var(--text)] shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--warning)_35%,transparent)]"><span className="font-medium text-[var(--warning)]">QA: </span>{current.qa_note}</p>}
+                {current.qa_note && <p className="rounded-[12px] bg-[var(--surface-2)] px-3.5 py-2.5 text-[var(--text)]"><span className="font-medium text-[var(--warning)]">QA: </span>{current.qa_note}</p>}
                 {needsText && (doc || working) && <BlockEditor doc={doc ?? EMPTY} onChange={setDoc} issues={[]} selected={new Set()} onSelect={() => undefined} readOnly={!working} />}
                 {needsFiles && (
                   <div className="flex flex-col gap-1.5">
                     {current.files.length > 0 && <ul className="flex flex-col gap-1">{current.files.map((f) => (
-                      <li key={f.path} className="flex items-center gap-2.5 rounded-[10px] bg-[var(--bg)] px-3 py-2">
+                      <li key={f.path} className="flex items-center gap-2.5 rounded-[10px] bg-[var(--surface-2)] px-3 py-2">
                         <FileText size={15} aria-hidden className="shrink-0 text-[var(--text-subtle)]" />
                         <span className="min-w-0 flex-1 truncate">{f.url ? <a className="font-medium text-[var(--accent-ink)] hover:underline" href={f.url} target="_blank" rel="noreferrer">{f.name}</a> : f.name}</span>
                         <span className="tabular shrink-0 text-xs text-[var(--text-subtle)]">{fileSize(f.size)}</span>
@@ -152,7 +153,7 @@ export default function DeskRequest() {
                   </div>
                 )}
                 {d.role === "manager" && d.status === "in_review" && (
-                  <div className="flex flex-col gap-2 rounded-[12px] bg-[var(--bg)] p-3">
+                  <div className="flex flex-col gap-2 border-t border-[var(--border)] pt-3">
                     <p className="text-[13px] font-medium">QA review</p>
                     <Input placeholder="What needs fixing (required to return)" aria-label="What needs fixing" value={qaNote} onChange={(e) => setQaNote(e.target.value)} />
                     <div className="flex flex-wrap gap-2">
@@ -178,9 +179,9 @@ export default function DeskRequest() {
               <CardHeader title="Brief" description={`Deliver: ${b.offering.deliverable}`} />
               <div className="flex flex-col gap-3 text-sm">
                 {b.requirements.map((r) => <div key={r.label}><p className={sub}>{r.label}</p><p className="mt-0.5 whitespace-pre-wrap leading-relaxed">{r.value}</p></div>)}
-                <div className="rounded-[12px] bg-[var(--bg)] p-3">
+                <div className="border-t border-[var(--border)] pt-3">
                   <h3 className={sub}>Acceptance criteria</h3>
-                  <ul className="mt-1.5 flex flex-col gap-1">{b.acceptanceCriteria.map((x) => <li key={x} className="flex gap-2"><span aria-hidden className="mt-[7px] h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--accent)]" />{x}</li>)}</ul>
+                  <ul className="mt-1.5 flex flex-col gap-1">{b.acceptanceCriteria.map((x) => <li key={x} className="flex gap-2"><span aria-hidden className="mt-[7px] h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--ink)]" />{x}</li>)}</ul>
                 </div>
                 <div className="flex flex-col gap-1.5 border-t border-[var(--border)] pt-3">
                   <h3 className={sub}>Brand: {b.brand.name}</h3>
@@ -200,7 +201,7 @@ export default function DeskRequest() {
               <ul className="flex flex-col gap-1 text-sm">{d.references.map((r) => <li key={r.id} className="flex items-center gap-2"><FileText size={14} aria-hidden className="shrink-0 text-[var(--text-subtle)]" /><a className="truncate font-medium text-[var(--accent-ink)] hover:underline" href={r.url ?? "#"} target="_blank" rel="noreferrer">{r.title ?? r.kind}</a></li>)}</ul>
             </Card>
           )}
-          {b?.source && <Card className="p-4 sm:p-5"><CardHeader title="Customer's draft" /><p className="max-h-64 overflow-auto whitespace-pre-wrap rounded-[12px] bg-[var(--bg)] p-3 text-sm leading-relaxed text-[var(--text-muted)]">{b.source.text}</p></Card>}
+          {b?.source && <Card className="p-4 sm:p-5"><CardHeader title="Customer's draft" /><p className="max-h-64 overflow-auto whitespace-pre-wrap rounded-[12px] bg-[var(--surface-2)] p-3 text-sm leading-relaxed text-[var(--text-muted)]">{b.source.text}</p></Card>}
           <Card className="p-4 sm:p-5"><CardHeader title="Timeline" /><Timeline events={d.events} /></Card>
         </div>
       </div>

@@ -8,7 +8,7 @@ import { confirmAction } from "@/components/shell/Confirm";
 
 type Conn = { id: string; brand_id: string | null; provider: string; display_name: string | null; status: string; last_synced_at: string | null; last_error: string | null };
 const NAME: Record<string, string> = { matomo: "Matomo (website)", google_ads: "Google Ads", meta_ads: "Meta ads", google_analytics: "Google Analytics (website)" };
-const DOT: Record<string, string> = { matomo: "var(--art-door)", google_analytics: "var(--art-marigold-2)", google_ads: "#4285f4", meta_ads: "#1877f2" };
+const DOT: Record<string, string> = { matomo: "var(--ink)", google_analytics: "var(--text-subtle)", google_ads: "#4285f4", meta_ads: "#1877f2" };
 const hint = "text-[13px] leading-relaxed text-[var(--text-muted)] sm:col-span-2";
 
 export function AnalyticsSources({ workspaceId, brands, manage }: { workspaceId: string; brands: Array<{ id: string; name: string }>; manage: boolean }) {
@@ -29,16 +29,16 @@ export function AnalyticsSources({ workspaceId, brands, manage }: { workspaceId:
   }
   const brandSelect = <select className="field h-10" value={f.brandId ?? ""} onChange={set("brandId")} aria-label="Brand"><option value="">All brands</option>{brands.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</select>;
   const live = (conns.data?.data ?? []).filter((c) => c.status !== "disconnected");
-  const noSync = <p className="rounded-[10px] bg-[color-mix(in_srgb,var(--warning)_10%,var(--surface))] px-3 py-2 text-[13px] text-[var(--warning)] sm:col-span-2">The ads sync service isn&apos;t running on this installation, so these details can&apos;t be checked yet and nothing will sync until it is.</p>;
+  const noSync = <p className="text-[13px] text-[var(--warning)] sm:col-span-2">The ads sync service isn&apos;t running here, so these details can&apos;t be checked and nothing syncs until it is.</p>;
 
   return (
     <Card>
       <CardHeader title="Analytics sources"
-        description="Social post figures come from the publishing service automatically, and email figures from Mautic. Add your website and ad accounts here. Figures sync every 2 hours and insights are recalculated nightly; credentials are stored encrypted."
+        description="Social figures arrive automatically, email from Mautic. Add website and ad accounts here; figures sync every 2 hours, insights update nightly, and credentials are stored encrypted."
         action={<Button variant="secondary" size="sm" disabled={busy} onClick={() => void run(() => api(`${base}/sync`, { method: "POST" }), "Sync started; figures update in a few minutes.")}><RefreshCw size={14} aria-hidden />Sync now</Button>} />
       <div className="flex flex-col gap-4">
       {live.length > 0 && (
-        <ul className="divide-y divide-[var(--border)] rounded-[12px] bg-[var(--bg)] px-3 text-sm">
+        <ul className="divide-y divide-[var(--border)] text-sm">
           {live.map((c) => (
             <li key={c.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2.5">
               <span aria-hidden className="h-2 w-2 shrink-0 rounded-full" style={{ background: DOT[c.provider] ?? "var(--text-subtle)" }} />
@@ -53,12 +53,12 @@ export function AnalyticsSources({ workspaceId, brands, manage }: { workspaceId:
         </ul>
       )}
       {manage && (
-        <div className="flex flex-col gap-3 rounded-[14px] p-4 shadow-[inset_0_0_0_1px_var(--border)]">
-          <div className="inline-flex max-w-full gap-1 self-start overflow-x-auto rounded-[12px] bg-[var(--surface-2)] p-1" role="group" aria-label="Add source">
+        <div className="flex flex-col gap-3 border-t border-[var(--border)] pt-4">
+          <div className="inline-flex max-w-full gap-1 self-start overflow-x-auto p-0.5" role="group" aria-label="Add source">
             {([["matomo", "Matomo"], ["ga", "Google Analytics"], ["google", "Google Ads"], ["meta", "Meta ads"]] as const).map(([k, l]) => (
               <button key={k} type="button" onClick={() => { setTab(k); setF({}); }} aria-pressed={tab === k}
-                className={cn("inline-flex h-8 shrink-0 items-center whitespace-nowrap rounded-[8px] px-3 text-[13px] font-medium transition-[background-color,color,box-shadow] duration-[var(--dur)]",
-                  tab === k ? "bg-[var(--surface)] text-[var(--text)] shadow-[inset_0_0_0_1px_var(--border),var(--shadow-1)]" : "text-[var(--text-muted)] hover:text-[var(--text)]")}>{l}</button>
+                className={cn("inline-flex h-10 shrink-0 items-center whitespace-nowrap rounded-full px-4 text-[13px] font-medium transition-[background-color,color,box-shadow] duration-[var(--dur)]",
+                  tab === k ? "bg-[var(--surface)] text-[var(--text)] shadow-[var(--panel-sm)]" : "text-[var(--text-muted)] hover:bg-[var(--surface-2)] hover:text-[var(--text)]")}>{l}</button>
             ))}
           </div>
           {tab === "matomo" && (
@@ -104,7 +104,7 @@ export function AnalyticsSources({ workspaceId, brands, manage }: { workspaceId:
           )}
         </div>
       )}
-      {msg && <p className={cn("rounded-[10px] px-3 py-2 text-sm", msg.err ? "bg-[color-mix(in_srgb,var(--danger)_10%,var(--surface))] text-[var(--danger)]" : "bg-[color-mix(in_srgb,var(--success)_10%,var(--surface))] text-[var(--success)]")} role="status">{msg.text}</p>}
+      {msg && <p className={cn("text-sm", msg.err ? "text-[var(--danger)]" : "text-[var(--success)]")} role="status">{msg.text}</p>}
       {runs.data && runs.data.data.length > 0 && (
         <details className="group text-[13px]">
           <summary className="cursor-pointer select-none font-medium text-[var(--text-muted)] hover:text-[var(--text)]">Recent syncs</summary>

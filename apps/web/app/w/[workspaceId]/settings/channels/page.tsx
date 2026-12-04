@@ -93,30 +93,30 @@ function Channels() {
 
   return (
     <div>
-      <PageHeader eyebrow="Settings" title="Channels" art={<Spot name="tincans" />} description="Connect the accounts Arcatic publishes to. Nothing is posted without an approved version." />
+      <PageHeader title="Channels" description="Accounts Arcatic publishes to. Nothing posts without an approved version." />
       <div className="flex flex-col gap-5">
         {msg && <p className={noteClass(msg.err)} role="status">{msg.text}</p>}
 
-        <Card>
-          <CardHeader title="Social accounts" description="Social network accounts, connected through the publishing service."
+        <Card panel>
+          <CardHeader title="Social accounts" description="Connected through the publishing service."
             action={overview.data && (postiz ? <Badge tone="success">publishing service connected</Badge> : <Badge>not set up</Badge>)} />
           {!overview.data ? (
             overview.error
               ? <p role="alert" className={noteClass(true)}>{overview.error}</p>
               : <div className="flex flex-col gap-2"><div aria-hidden className="skeleton h-4 w-2/3" /><Skeleton className="h-10 max-w-md" /></div>
           ) : !overview.data.postizConfigured ? (
-            <p className={calmClass()}>Social publishing isn&apos;t available on this installation yet (the Postiz service URL isn&apos;t configured).</p>
+            <p className={calmClass()}>Social publishing isn&apos;t available here yet: the Postiz service URL isn&apos;t configured.</p>
           ) : !postiz ? (
             manage ? (
               <form className="flex max-w-2xl flex-col gap-3 text-sm" onSubmit={(e) => { e.preventDefault(); void run(() => api(`${base}/publishing/connections/postiz`, { method: "PUT", body: JSON.stringify({ apiKey: postizKey }) }).then((r) => { setPostizKey(""); return r; }), (r: { sync: { added: number } }) => `Connected; ${r.sync.added} account(s) found.`); }}>
-                <p className="leading-relaxed text-[var(--text-muted)]">Each workspace has its own organisation in the publishing service (Postiz). Paste that organisation&apos;s public API key (Postiz → Settings → Public API). It&apos;s stored encrypted.</p>
+                <p className="leading-relaxed text-[var(--text-muted)]">Paste this workspace&apos;s Postiz organisation API key (Postiz → Settings → Public API). Stored encrypted.</p>
                 <div className="flex flex-col gap-2 sm:flex-row"><Input type="password" required minLength={10} value={postizKey} onChange={(e) => setPostizKey(e.target.value)} placeholder="Postiz API key" aria-label="Postiz API key" /><Button type="submit" disabled={busy}>Connect</Button></div>
               </form>
             ) : <p className={calmClass()}>An owner or admin needs to set up social publishing.</p>
           ) : manage ? (
             <div className="flex flex-col gap-4">
               <div>
-                <p className="mb-2.5 text-sm text-[var(--text-muted)]">Add an account (you&apos;ll sign in to the platform, then come back here):</p>
+                <p className="mb-2.5 text-sm text-[var(--text-muted)]">Add an account (you&apos;ll sign in there, then come back):</p>
                 <div className="flex flex-wrap gap-2">
                   {social.flatMap((c) => c.accountTypes.map((t) => (
                     <Button key={t.identifier} variant="secondary" size="sm" disabled={busy} title={t.note} onClick={() => void connect(t.identifier)}>
@@ -134,17 +134,17 @@ function Channels() {
         </Card>
 
         <Card className="p-0">
-          <div className="px-5 pt-5 sm:px-6 sm:pt-6"><CardHeader title="Connected accounts" description="Who each account posts for, who may publish to it, and when queued posts go out." className="mb-4" /></div>
+          <div className="px-5 pt-5 sm:px-6 sm:pt-6"><CardHeader title="Connected accounts" description="Which brand each posts for, who may publish, and posting times." className="mb-4" /></div>
           {!accounts.data && (accounts.error
             ? <p role="alert" className={noteClass(true, "mx-5 mb-5 sm:mx-6")}>{accounts.error}</p>
             : <div className="flex flex-col gap-3 px-5 pb-5 sm:px-6"><Skeleton className="h-14" /><Skeleton className="h-14" /></div>)}
           {accounts.data && list.length === 0 && (
-            <div className="pb-2"><EmptyState compact art={<Spot name="tincans" />} title="No accounts yet" body="Connect social accounts, a WordPress site or a Mautic instance, and they'll be listed here." /></div>
+            <div className="pb-2"><EmptyState compact art={<Spot name="tincans" />} title="No accounts yet" body="Connected social accounts, WordPress sites and Mautic show up here." /></div>
           )}
           {list.length > 0 && (
             <ul className="divide-y divide-[var(--border)] border-t border-[var(--border)]">
               {list.map((a) => (
-                <li key={a.id} className={cn("flex flex-col gap-3 px-5 py-4 sm:px-6", !a.enabled && "bg-[color-mix(in_srgb,var(--surface-2)_45%,transparent)]")}>
+                <li key={a.id} className={cn("flex flex-col gap-3 px-5 py-4 sm:px-6", !a.enabled && "bg-[var(--surface-2)]")}>
                   <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
                     <div className="flex min-w-0 flex-1 items-center gap-3">
                       <span className="relative shrink-0">
@@ -158,7 +158,7 @@ function Channels() {
                       <Badge tone={statusTone(a.status)}>{a.status.replace("_", " ")}</Badge>
                     </div>
                     <div className="flex flex-wrap items-center gap-2 text-[13px]">
-                      <label className={cn("inline-flex h-8 items-center gap-2 rounded-[8px] bg-[var(--bg)] px-2.5", manage && !busy && "cursor-pointer hover:bg-[var(--surface-2)]")}>
+                      <label className={cn("inline-flex h-8 items-center gap-2 rounded-[8px] px-2.5 shadow-[inset_0_0_0_1px_var(--border)]", manage && !busy && "cursor-pointer hover:bg-[var(--surface-2)]")}>
                         <input type="checkbox" checked={a.enabled} disabled={!manage || busy} onChange={(e) => void patch(a.id, { enabled: e.target.checked })} /> On
                       </label>
                       <select className="field field-sm w-auto" value={a.brand_id ?? ""} disabled={!manage || busy} aria-label="Brand" onChange={(e) => void patch(a.id, { brandId: e.target.value || null })}>
@@ -189,7 +189,7 @@ function Channels() {
           <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
             <Card>
               <form className="flex flex-col gap-3 text-sm" onSubmit={(e) => { e.preventDefault(); void run(() => api(`${base}/connected-accounts/wordpress`, { method: "POST", body: JSON.stringify({ ...wp, brandId: wp.brandId || null }) }).then(() => setWp({ siteUrl: "", username: "", appPassword: "", brandId: "" })), "WordPress site connected."); }}>
-                <CardHeader title="WordPress site" className="mb-1" description="Use an Application Password (WordPress → Users → Profile → Application Passwords), not your login password. HTTPS only." />
+                <CardHeader title="WordPress site" className="mb-1" description="Use an Application Password (Users → Profile → Application Passwords), not your login. HTTPS only." />
                 <Input type="url" required placeholder="https://blog.example.com" value={wp.siteUrl} onChange={(e) => setWp({ ...wp, siteUrl: e.target.value })} aria-label="Site URL" />
                 <div className="grid gap-3 sm:grid-cols-2">
                   <Input required placeholder="WordPress username" value={wp.username} onChange={(e) => setWp({ ...wp, username: e.target.value })} aria-label="Username" />
@@ -206,7 +206,7 @@ function Channels() {
             <Card>
               <form className="flex flex-col gap-3 text-sm" onSubmit={(e) => { e.preventDefault(); void run(() => api<{ segments: number }>(`${base}/publishing/connections/mautic`, { method: "PUT", body: JSON.stringify(mautic) }).then((r) => { setMautic({ baseUrl: "", username: "", password: "" }); return r; }), (r: { segments: number }) => `Mautic connected; ${r.segments} segment(s) found. Switch on the ones you'll send to.`); }}>
                 <CardHeader title="Email (Mautic)" className="mb-1" action={mauticConn && <Badge tone="success">connected</Badge>}
-                  description="Each segment becomes an email target. Mautic needs its API and HTTP basic auth enabled (Configuration → API Settings)." />
+                  description="Each segment becomes an email target. Needs API and basic auth on (Configuration → API Settings)." />
                 <Input type="url" required placeholder="https://mautic.example.com" value={mautic.baseUrl} onChange={(e) => setMautic({ ...mautic, baseUrl: e.target.value })} aria-label="Mautic URL" />
                 <div className="grid gap-3 sm:grid-cols-2">
                   <Input required placeholder="API user" value={mautic.username} onChange={(e) => setMautic({ ...mautic, username: e.target.value })} aria-label="Mautic user" />
@@ -224,7 +224,7 @@ function Channels() {
           <Card className="p-0">
             <div className="px-5 pt-5 sm:px-6 sm:pt-6">
               <CardHeader title="What each channel accepts" className="mb-3"
-                description={<>Checked before anything is queued. The platform can still refuse a post, for example over its daily quota or file size.{overview.data.mode === "dry_run" && " This installation is in dry-run mode: scheduled posts are checked and recorded, not sent."}</>} />
+                description={<>Checked before queueing; a platform can still refuse a post (quota, file size).{overview.data.mode === "dry_run" && " Dry-run mode: scheduled posts are checked and recorded, not sent."}</>} />
             </div>
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">

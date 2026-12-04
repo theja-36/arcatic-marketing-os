@@ -37,8 +37,8 @@ export function ConfirmHost() {
           <motion.div aria-hidden className="absolute inset-0 bg-[var(--overlay)]" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.18 }} onClick={() => done(false)} />
           <motion.div role="alertdialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby={cur.body ? "confirm-body" : undefined}
             initial={{ opacity: 0, y: 8, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 4, scale: 0.98 }} transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-            className="relative w-full max-w-md rounded-[20px] bg-[var(--surface)] p-6 shadow-[inset_0_0_0_1px_var(--border),var(--shadow-3)]">
-            <h2 id="confirm-title" className="font-display text-xl font-medium leading-snug">{cur.title}</h2>
+            className="relative w-full max-w-md rounded-[var(--radius-lg)] bg-[var(--surface)] p-6 shadow-[var(--panel)]">
+            <h2 id="confirm-title" className="font-display text-xl font-semibold leading-snug">{cur.title}</h2>
             {cur.body && <div id="confirm-body" className="mt-2 text-[15px] leading-relaxed text-[var(--text-muted)]">{cur.body}</div>}
             <div className="mt-6 flex justify-end gap-2">
               <Button ref={cancelRef} variant="secondary" onClick={() => done(false)}>{cur.cancel ?? "Cancel"}</Button>

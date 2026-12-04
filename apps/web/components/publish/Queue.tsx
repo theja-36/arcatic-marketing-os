@@ -72,17 +72,17 @@ export function Queue({ workspaceId, brandId }: { workspaceId: string; brandId: 
           <option value="">All channels</option>{channels.map((c) => <option key={c} value={c}>{channelName(c)}</option>)}
         </select>
       </div>
-      {data?.mode === "dry_run" && <p className="flex items-start gap-2 rounded-[10px] bg-[color-mix(in_srgb,var(--info)_10%,transparent)] px-3 py-2 text-sm text-[var(--text-muted)]" role="note"><FlaskConical size={15} aria-hidden className="mt-0.5 shrink-0 text-[var(--info)]" /><span><strong className="font-medium text-[var(--text)]">Dry run is on.</strong> Posts are checked and queued, but nothing is sent to any platform.</span></p>}
+      {data?.mode === "dry_run" && <p className="flex items-start gap-2 rounded-[10px] bg-[var(--surface-2)] px-3 py-2 text-sm text-[var(--text-muted)]" role="note"><FlaskConical size={15} aria-hidden className="mt-0.5 shrink-0 text-[var(--info)]" /><span><strong className="font-medium text-[var(--text)]">Dry run is on.</strong> Posts are checked and queued, but nothing is sent to any platform.</span></p>}
       <p role="status" className={cn("rounded-[10px] px-3 py-2 text-sm empty:hidden", msg?.err ? "bg-[color-mix(in_srgb,var(--danger)_10%,transparent)] text-[var(--danger)]" : "bg-[color-mix(in_srgb,var(--success)_10%,transparent)] text-[var(--success)]")}>{msg?.text}</p>
 
       {error ? <p role="alert" className="rounded-[10px] bg-[color-mix(in_srgb,var(--danger)_10%,transparent)] px-3 py-2 text-sm text-[var(--danger)]">The queue couldn’t be loaded: {error}</p>
         : !data || (loading && !rows.length) ? (
-          <div className="flex flex-col gap-2" aria-busy="true"><Skeleton className="h-5 w-40" /><Skeleton className="h-16 rounded-[16px]" /><Skeleton className="h-16 rounded-[16px]" /><Skeleton className="h-16 rounded-[16px]" /></div>
+          <div className="flex flex-col gap-2" aria-busy="true"><Skeleton className="h-5 w-40" /><Skeleton className="h-16 rounded-[var(--radius-lg)]" /><Skeleton className="h-16 rounded-[var(--radius-lg)]" /><Skeleton className="h-16 rounded-[var(--radius-lg)]" /></div>
         )
         : !rows.length ? <EmptyState art={<Spot name={ART[list]} />} title={channel ? `Nothing for ${channelName(channel)} here` : empty[2]} body={channel ? "Choose All channels to see the rest." : empty[3]} />
         : days.map((day, di) => (
           <section key={day} aria-label={day} className={cn("flex flex-col gap-2", di < 6 && "rise")} style={di < 6 ? ({ "--i": di } as React.CSSProperties) : undefined}>
-            <h3 className="font-display text-[15px] font-medium text-[var(--text)]">{day}</h3>
+            <h3 className="font-display text-[15px] font-semibold text-[var(--text)]">{day}</h3>
             <Card className="p-0">
               <ul className="divide-y divide-[var(--border)]">
                 {rows.filter((p) => dayLabel(p.publish_at) === day).map((p) => {
@@ -91,7 +91,7 @@ export function Queue({ workspaceId, brandId }: { workspaceId: string; brandId: 
                   return (
                     <li key={p.id} className="flex flex-col gap-2 px-4 py-3.5">
                       <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-sm">
-                        <span className="tabular font-display w-14 shrink-0 text-[17px] font-medium leading-none">{new Date(p.publish_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span>
+                        <span className="tabular font-display w-14 shrink-0 text-[17px] font-semibold leading-none">{new Date(p.publish_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span>
                         <div className="flex min-w-0 flex-1 basis-48 flex-col gap-0.5">
                           <Link className="truncate font-medium hover:underline" href={`/w/${workspaceId}/b/${brandId}/content/${p.content_item_id}`}>{title}</Link>
                           <span className="flex min-w-0 items-center gap-1.5 text-[13px] text-[var(--text-muted)]">

@@ -96,15 +96,15 @@ export function AddSource({ workspaceId, brandId, onAdded }: { workspaceId: stri
   }
 
   return (
-    <Card className="rise">
-      <CardHeader title="Add knowledge" description="Choose what kind of source it is. Everything added here is read, split into passages and kept with a link back to where it came from." />
+    <Card panel className="rise">
+      <CardHeader title="Add knowledge" description="Everything added is split into passages and kept with a link to where it came from." />
       <div className="-mx-1 mb-3 flex gap-1.5 overflow-x-auto px-1 pb-1" role="tablist" aria-label="Kind of source">
         {MODES.map((m) => {
           const on = mode === m.id;
           return (
             <button key={m.id} type="button" role="tab" aria-selected={on} onClick={() => { setMode(m.id); setMsg(undefined); }}
               className={cn("inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 text-[13px] font-medium transition-[background-color,color,box-shadow] duration-[var(--dur)] [&_svg]:size-[15px]",
-                on ? "bg-[var(--accent-soft)] text-[var(--accent-ink)] shadow-[inset_0_0_0_1.5px_color-mix(in_srgb,var(--accent)_45%,transparent)]" : "bg-[var(--surface-2)] text-[var(--text-muted)] hover:text-[var(--text)]")}>
+                on ? "bg-[var(--surface)] text-[var(--text)] shadow-[var(--panel-sm)]" : "bg-[var(--surface-2)] text-[var(--text-muted)] hover:text-[var(--text)]")}>
               <span aria-hidden className="inline-flex">{TYPE_ICON[m.id]}</span>{m.label}
             </button>
           );
@@ -149,9 +149,9 @@ export function AddSource({ workspaceId, brandId, onAdded }: { workspaceId: stri
             </label>
           )}
           {(mode === "file" || mode === "media") && (
-            <label className="flex cursor-pointer flex-col gap-3 rounded-[14px] border border-dashed border-[var(--border-strong)] bg-[var(--bg)] p-5 text-sm transition-colors duration-[var(--dur)] hover:border-[var(--accent)] sm:col-span-2">
+            <label className="flex cursor-pointer flex-col gap-3 rounded-[14px] border border-dashed border-[var(--border-strong)] bg-[var(--bg)] p-5 text-sm transition-colors duration-[var(--dur)] hover:border-[var(--ink)] sm:col-span-2">
               <span className="flex items-center gap-3">
-                <span aria-hidden className="grid h-10 w-10 shrink-0 place-items-center rounded-[10px] bg-[var(--surface)] text-[var(--accent-ink)] shadow-[inset_0_0_0_1px_var(--border)]"><Upload size={18} /></span>
+                <Upload size={18} aria-hidden className="shrink-0 text-[var(--text-muted)]" />
                 <span className="font-medium text-[var(--text)]">{mode === "file" ? `PDF, Word, PowerPoint, Excel, HTML, text, Markdown or CSV (up to ${Math.min(50, UPLOAD_MAX_MB)} MB)` : `Video or audio (up to ${UPLOAD_MAX_MB} MB)`}</span>
               </span>
               <input type="file" accept={mode === "file" ? DOC_ACCEPT : MEDIA_ACCEPT} onChange={(e) => setFile(e.target.files?.[0] ?? null)}

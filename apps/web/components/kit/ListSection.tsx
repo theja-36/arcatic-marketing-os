@@ -72,15 +72,15 @@ export function ListSection({ list, facts, canEdit, onOps }: { list: "audiences"
           <Editor key={f.id} list={list} initial={f.value as Record<string, unknown>} onCancel={() => setEditing(null)} onSave={(value) => { onOps([{ op: "update", id: f.id, value }]); setEditing(null); }} />
         ) : (
           <div key={f.id} className={cn("flex flex-col rounded-[16px] p-5 sm:p-6", i < 6 && "rise",
-            f.status === "suggested" ? "bg-[color-mix(in_srgb,var(--accent)_5%,var(--surface))] shadow-[inset_0_0_0_1.5px_color-mix(in_srgb,var(--accent)_45%,transparent)]" : "bg-[var(--surface)] shadow-[inset_0_0_0_1px_var(--border),var(--shadow-1)]")}
+            f.status === "suggested" ? "border border-dashed border-[var(--border-strong)] bg-[var(--surface)]" : "bg-[var(--surface)] shadow-[inset_0_0_0_1px_var(--border)]")}
             style={i < 6 ? ({ "--i": i } as CSSProperties) : undefined}>
             <div className="flex flex-wrap items-start gap-2">
-              <h3 className={cn("mr-auto font-display text-[17px] font-medium leading-tight text-[var(--text)]", f.status === "rejected" && "line-through opacity-60")}>{a.name}</h3>
+              <h3 className={cn("mr-auto font-display text-[17px] font-semibold leading-tight text-[var(--text)]", f.status === "rejected" && "line-through opacity-60")}>{a.name}</h3>
               {list === "offers" && <Badge>{o.kind}</Badge>}
               {f.status === "suggested" && <Badge tone="accent">AI suggestion</Badge>}
               {f.status === "rejected" && <Badge tone="danger">rejected</Badge>}
             </div>
-            {o.price && <p className="tabular mt-2 font-display text-[22px] font-medium leading-none text-[var(--accent-ink)]">{o.price}</p>}
+            {o.price && <p className="tabular mt-2 font-display text-[22px] font-semibold leading-none text-[var(--text)]">{o.price}</p>}
             {a.description && <p className="mt-2 text-sm leading-relaxed text-[var(--text-muted)]">{a.description}</p>}
             {list === "audiences" && AUDIENCE_PARTS.some(([k]) => a[k]?.length) && (
               <dl className="mt-4 grid gap-3 sm:grid-cols-3">
@@ -95,8 +95,8 @@ export function ListSection({ list, facts, canEdit, onOps }: { list: "audiences"
             {list === "offers" && o.benefit && <p className="mt-2 text-sm text-[var(--text)]">{o.benefit}</p>}
             <Sources fact={f} />
             {f.suggestion && (
-              <div className="mt-4 flex flex-wrap items-center gap-2 rounded-[12px] bg-[var(--bg)] px-3.5 py-2.5 shadow-[inset_0_0_0_1px_var(--border)]">
-                <p className="mr-auto flex items-center gap-1.5 text-[13px] font-medium text-[var(--accent-ink)]"><Sparkles size={14} aria-hidden />The website shows different details</p>
+              <div className="mt-4 flex flex-wrap items-center gap-2 rounded-[12px] bg-[var(--surface-2)] px-3.5 py-2.5">
+                <p className="mr-auto flex items-center gap-1.5 text-[13px] font-medium text-[var(--text)]"><Sparkles size={14} aria-hidden className="text-[var(--text-subtle)]" />The website shows different details</p>
                 <Button size="sm" variant="soft" onClick={() => onOps([{ op: "accept_suggestion", id: f.id }])}>Use them</Button>
                 <Button size="sm" variant="ghost" onClick={() => onOps([{ op: "dismiss_suggestion", id: f.id }])}>Keep yours</Button>
               </div>

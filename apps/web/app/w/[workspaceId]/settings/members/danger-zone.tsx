@@ -52,12 +52,12 @@ export function DangerZone({ workspaceId }: { workspaceId: string }) {
   // typing the name or address is the confirmation, so these forms ask nothing more
   return (
     <div className="flex flex-col gap-3">
-      <h2 className="font-display text-[20px] font-medium">Danger zone</h2>
+      <h2 className="font-display text-[20px] font-semibold">Danger zone</h2>
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         {data && (
           <DangerPanel title="Delete workspace"
-            description={data.request ? undefined : <>Removes brands, content, files, billing records and members after {data.graceDays} days. You can cancel until then. Export anything you need first. Type the workspace name to confirm.</>}>
-            {data.mode !== "live" && <p role="note" className={warnClass()}>Removal is switched off on this installation, so a scheduled deletion is recorded but nothing is removed.</p>}
+            description={data.request ? undefined : <>Removes brands, content, files, billing records and members after {data.graceDays} days; you can cancel until then. Export first. Type the workspace name to confirm.</>}>
+            {data.mode !== "live" && <p role="note" className={warnClass()}>Removal is switched off on this installation: a deletion is recorded, nothing is removed.</p>}
             {data.request ? (
               <>
                 <p className="text-sm font-medium text-[var(--text)]">Scheduled: brands, content, files and members will be removed after {new Date(data.request.purge_after).toLocaleDateString()}.</p>
@@ -73,7 +73,7 @@ export function DangerZone({ workspaceId }: { workspaceId: string }) {
             {wsMsg && <p role="alert" className={noteClass(true)}>{wsMsg}</p>}
           </DangerPanel>
         )}
-        <DangerPanel title="Delete my account" description="Takes effect immediately and cannot be undone. Work you did stays in its workspaces without your name. Type your email address to confirm.">
+        <DangerPanel title="Delete my account" description="Immediate and can't be undone. Your work stays in its workspaces without your name. Type your email to confirm.">
           <form onSubmit={deleteMe} className="flex flex-col gap-2 sm:flex-row">
             <Input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} aria-label="Your email address" placeholder="Your email address" autoComplete="off" />
             <Button type="submit" variant="danger" disabled={busy} className="shrink-0 whitespace-nowrap">Delete account</Button>

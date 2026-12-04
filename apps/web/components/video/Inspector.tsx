@@ -25,8 +25,8 @@ function Num({ label, value, onChange, min = 0, max, step = 0.1, suffix = "s" }:
 const Row = ({ children }: { children: React.ReactNode }) => <div className="grid grid-cols-2 gap-x-2 gap-y-3">{children}</div>;
 /** The panel's title: what is selected, with its kind's icon. */
 const Head = ({ icon, children }: { icon: React.ReactNode; children: React.ReactNode }) => (
-  <h3 className="flex items-center gap-2 font-display text-[17px] font-medium leading-tight">
-    <span aria-hidden className="grid h-8 w-8 shrink-0 place-items-center rounded-[9px] bg-[var(--surface-2)] text-[var(--text-muted)] [&_svg]:size-4">{icon}</span>
+  <h3 className="flex items-center gap-2 font-display text-[17px] font-semibold leading-tight">
+    <span aria-hidden className="shrink-0 text-[var(--text-subtle)] [&_svg]:size-4">{icon}</span>
     {children}
   </h3>
 );
@@ -49,9 +49,9 @@ export function Inspector({ t, selection, apply, onSelect, onPickImage }: { t: T
   if (!selection) {
     return (
       <div className="flex flex-col items-center gap-2 px-2 py-6 text-center">
-        <span aria-hidden className="grid h-11 w-11 place-items-center rounded-full bg-[var(--accent-soft)] text-[var(--accent-ink)]"><MousePointerClick size={20} /></span>
-        <p className="font-display text-[17px] font-medium">Nothing selected</p>
-        <p className="text-sm text-[var(--text-muted)]">Select a clip, overlay or audio track on the timeline to edit it. Drag overlays on the preview to move them.</p>
+        <MousePointerClick size={20} aria-hidden className="text-[var(--text-subtle)]" />
+        <p className="font-display text-[17px] font-semibold">Nothing selected</p>
+        <p className="text-sm text-[var(--text-muted)]">Pick a clip, overlay or audio track on the timeline to edit it. Drag overlays on the preview to move them.</p>
       </div>
     );
   }

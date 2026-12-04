@@ -58,7 +58,7 @@ export default function AuditLog() {
 
   return (
     <div>
-      <PageHeader eyebrow="Settings" title="Audit log" art={<Spot name="ledger" />} description="Changes to the workspace, newest first. For owners and admins." />
+      <PageHeader title="Audit log" description="Workspace changes, newest first. Owners and admins only." />
       <div className="flex max-w-4xl flex-col gap-5">
         {first.error && <p role="alert" className={noteClass(true)}>{first.error}</p>}
         {first.loading && !first.data && (
@@ -67,7 +67,7 @@ export default function AuditLog() {
         {first.data && rows.length === 0 && <EmptyState art={<Spot name="ledger" />} title="Nothing recorded yet" body="Changes to members, brands, content and settings appear here." />}
         {days.map((list) => (
           <Card key={dayKey(list[0]!.created_at)} className="p-0">
-            <h2 className="px-5 pb-2 pt-4 font-display text-[15px] font-medium text-[var(--text-muted)] sm:px-6">{dayName(list[0]!.created_at)}</h2>
+            <h2 className="px-5 pb-2 pt-4 font-display text-[15px] font-semibold text-[var(--text)] sm:px-6">{dayName(list[0]!.created_at)}</h2>
             <ul className="divide-y divide-[var(--border)]">
               {list.map((e) => (
                 <li key={e.id} className="flex items-start gap-3 px-5 py-3 text-sm sm:items-center sm:px-6">

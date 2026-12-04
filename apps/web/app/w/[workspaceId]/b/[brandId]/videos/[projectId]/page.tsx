@@ -256,7 +256,7 @@ export default function VideoEditor() {
 
         <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_340px]">
           {/* the working surface: tools, stage, timeline */}
-          <Card className="min-w-0 overflow-hidden p-0">
+          <Card panel className="min-w-0 overflow-hidden p-0">
             <div className="flex flex-wrap items-center gap-1.5 border-b border-[var(--border)] px-3 py-2.5" role="toolbar" aria-label="Editing tools">
               <span className="mr-1 hidden text-[13px] text-[var(--text-subtle)] sm:inline">Add</span>
               {tools.map((x) => (
@@ -267,7 +267,7 @@ export default function VideoEditor() {
               <Button variant="ghost" size="sm" onClick={() => apply((t) => splitClip(t, playhead))} disabled={!t.clips.length}><Scissors size={16} aria-hidden />Split at playhead</Button>
               <Button variant="ghost" size="sm" className="ml-auto" title="Undo (Ctrl+Z)" onClick={undo} disabled={!past.current.length}><Undo2 size={16} aria-hidden />Undo</Button>
             </div>
-            <div className="bg-[var(--surface-2)] bg-[radial-gradient(var(--border-strong)_1px,transparent_1.5px)] px-4 py-6 [background-size:18px_18px] sm:px-8 sm:py-8">
+            <div className="bg-[var(--surface-2)] px-4 py-6 sm:px-8 sm:py-8">
               <Stage workspaceId={workspaceId} t={t} playhead={playhead} playing={playing} onPlayhead={setPlayhead} onPlaying={setPlaying}
                 selectedId={selection?.type === "overlay" ? selection.id : undefined} onSelect={(id) => setSelection({ type: "overlay", id })}
                 onMoveOverlay={(id, x, y) => apply((t) => updateOverlay(t, id, { x, y }))} />
@@ -295,7 +295,7 @@ export default function VideoEditor() {
                   ))}
                 </ul>
               )}
-              <p className="mt-3 text-xs leading-relaxed text-[var(--text-subtle)]">Text in Telugu and other scripts is drawn in your browser when you save, so it renders exactly as typed.</p>
+              <p className="mt-3 text-xs leading-relaxed text-[var(--text-subtle)]">Telugu and other scripts are drawn in your browser on save, exactly as typed.</p>
             </Card>
 
             <Card className="p-5">
@@ -317,7 +317,7 @@ export default function VideoEditor() {
               <CardHeader title="Send to content" />
               <div className="flex flex-col gap-3">
               {p.content_item_id && <Link className="text-sm font-medium text-[var(--accent-ink)] hover:underline" href={`/w/${workspaceId}/b/${brandId}/content/${p.content_item_id}`}>Open the post for this video →</Link>}
-              {!upToDate ? <p className="text-sm text-[var(--text-muted)]">Render the final video first; it then goes through review and scheduling like any post.</p> : (
+              {!upToDate ? <p className="text-sm text-[var(--text-muted)]">Render the final video first; then it is reviewed and scheduled like any post.</p> : (
                 <form className="flex flex-col gap-3 text-sm" onSubmit={(e) => { e.preventDefault(); void run("Sending", () => api<{ contentItemId: string }>(`${base}/video-projects/${projectId}/send-to-content`, { method: "POST", body: JSON.stringify(send) }).then(() => proj.reload()), "Sent. Review the caption and submit it for approval.", "send"); }}>
                   <div className="flex items-center gap-2">
                     <span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: channelDot(send.channel) }} />

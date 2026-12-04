@@ -6,7 +6,7 @@ import { Avatar, Badge, Button, Card, CardHeader, Field, Input, PageHeader, Sele
 import { api } from "@/lib/api";
 import { downloadFromApi } from "@/lib/download";
 import { BrandPicker, type BrandOption } from "@/components/team/BrandPicker";
-import { Spot } from "@/components/art/Spots";
+
 import { DangerZone } from "./danger-zone";
 import { useApi } from "@/lib/use-api";
 import { noteClass } from "../parts";
@@ -81,10 +81,10 @@ export default function Members() {
 
   return (
     <div>
-      <PageHeader eyebrow="Settings" title="Team" art={<Spot name="chappals" />} description="Who works in this workspace, what each person can do, and which brands they see." />
+      <PageHeader title="Team" description="Who works here, what they can do, and which brands they see." />
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-        <Card className="lg:col-span-5 lg:self-start">
+        <Card panel className="lg:col-span-5 lg:self-start">
           <CardHeader title="Invite someone" description="They get a link to join with the role you pick." />
           <form onSubmit={invite} className="flex flex-col gap-3">
             <Field label="Email" htmlFor="invite-email">
@@ -101,9 +101,9 @@ export default function Members() {
             {options.length > 0 && <div className="pt-1"><BrandPicker name="invite-brands" brands={options} value={inviteBrands} onChange={setInviteBrands} /></div>}
           </form>
           {link && (
-            <div role="status" className="pop mt-4 rounded-[12px] bg-[var(--accent-soft)] p-4 text-sm shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--accent)_28%,transparent)]">
-              <p className="flex items-start gap-2 text-[var(--text)]"><Link2 size={16} aria-hidden className="mt-0.5 shrink-0 text-[var(--accent-ink)]" /><span>{emailed ? "Invitation emailed. You can also share this link" : "No email was sent. Share this invite link yourself"} (valid 7 days):</span></p>
-              <code className="mt-2 block select-all break-all rounded-[8px] bg-[var(--surface)] px-3 py-2 font-mono text-[13px] shadow-[inset_0_0_0_1px_var(--border)]">{link}</code>
+            <div role="status" className="pop mt-4 border-t border-[var(--border)] pt-4 text-sm">
+              <p className="flex items-start gap-2 text-[var(--text)]"><Link2 size={16} aria-hidden className="mt-0.5 shrink-0" /><span>{emailed ? "Invitation emailed. You can also share this link" : "No email was sent. Share this invite link yourself"} (valid 7 days):</span></p>
+              <code className="mt-2 block select-all break-all rounded-[8px] bg-[var(--surface-2)] px-3 py-2 font-mono text-[13px]">{link}</code>
             </div>
           )}
           {msg && <p role="alert" className={noteClass(true, "mt-3")}>{msg}</p>}
@@ -125,18 +125,18 @@ export default function Members() {
                 </div>
                 <div className="flex items-center gap-2">
                   {m.status !== "active" && <Badge tone="warning">{m.status}</Badge>}
-                  {m.role === "owner" ? <Badge tone="accent">owner</Badge> : (
+                  {m.role === "owner" ? <Badge>owner</Badge> : (
                     <select className="field field-sm w-auto" value={m.role} onChange={(e) => changeRole(m.user_id, e.target.value)} aria-label={`Role for ${m.user.email}`}>
                       {ROLES.map((r) => <option key={r} value={r}>{roleName(r)}</option>)}
                     </select>
                   )}
                   {m.role !== "owner" && options.length > 0 && (
-                    <Button variant="soft" size="sm" className="max-w-[10rem]" aria-expanded={editing?.userId === m.user_id} aria-label={`Brand access for ${m.user.email}: ${accessLabel(m.brand_ids)}`}
+                    <Button variant="secondary" size="sm" className="max-w-[10rem]" aria-expanded={editing?.userId === m.user_id} aria-label={`Brand access for ${m.user.email}: ${accessLabel(m.brand_ids)}`}
                       onClick={() => { setAccessMsg(""); setEditing(editing?.userId === m.user_id ? undefined : { userId: m.user_id, value: m.brand_ids ?? null }); }}><span className="truncate">{accessLabel(m.brand_ids)}</span></Button>
                   )}
                 </div>
                 {editing?.userId === m.user_id && (
-                  <div className="pop flex w-full flex-col gap-3 rounded-[12px] bg-[var(--bg)] p-4">
+                  <div className="pop flex w-full flex-col gap-3 rounded-[12px] bg-[var(--surface-2)] p-4">
                     <BrandPicker name={`brands-${m.user_id}`} brands={options} value={editing.value} onChange={(value) => setEditing({ userId: m.user_id, value })} />
                     <div className="flex gap-2"><Button size="sm" disabled={editing.value?.length === 0} onClick={() => void saveAccess()}>Save access</Button><Button size="sm" variant="ghost" onClick={() => setEditing(undefined)}>Close</Button></div>
                     {accessMsg && <p role="alert" className={noteClass(true)}>{accessMsg}</p>}
@@ -150,8 +150,8 @@ export default function Members() {
         <Card className="lg:col-span-12">
           <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
             <div className="max-w-2xl">
-              <h2 className="font-display text-[17px] font-medium leading-tight">Export data</h2>
-              <p className="mt-1 text-[13px] leading-relaxed text-[var(--text-muted)]">Download records as a JSON file. Uploaded files stay in the media library; passwords and keys are never included. The workspace export is for owners and admins.</p>
+              <h2 className="font-display text-[17px] font-semibold leading-tight">Export data</h2>
+              <p className="mt-1 text-[13px] leading-relaxed text-[var(--text-muted)]">Records as a JSON file; uploaded files stay in the media library, passwords and keys are never included. Workspace export: owners and admins.</p>
             </div>
             <div className="flex flex-wrap gap-2">
               <Button variant="secondary" disabled={!!exporting} onClick={() => exportData(`/workspaces/${workspaceId}/export`)}><Download size={16} aria-hidden />{exporting.startsWith("/workspaces") ? "Preparing…" : "Export workspace"}</Button>

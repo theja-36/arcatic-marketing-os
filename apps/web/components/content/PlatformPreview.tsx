@@ -36,7 +36,7 @@ export function PlatformPreview({ doc, channel, type, brandName, primary, accent
   return (
     <Card className="flex flex-col gap-3 p-4 sm:p-5">
       <div className="flex items-center justify-between gap-2">
-        <h3 className="font-display text-[17px] font-medium leading-tight">Preview</h3>
+        <h3 className="font-display text-[17px] font-semibold leading-tight">Preview</h3>
         <span className="inline-flex h-6 items-center gap-1.5 rounded-[7px] bg-[var(--surface-2)] px-2 text-xs font-medium text-[var(--text-muted)]">
           <span aria-hidden className="h-2 w-2 rounded-full" style={{ background: channelDot(key) }} />{LABEL[key] ?? key}
         </span>

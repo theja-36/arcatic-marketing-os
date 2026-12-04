@@ -44,10 +44,8 @@ export default function Brands() {
   return (
     <div className="flex flex-col gap-5">
       <PageHeader
-        eyebrow="Workspace"
         title="Brands"
-        description="Each brand keeps its own voice, colours, knowledge and campaigns. Open one to work on its Brand Kit."
-        art={<Spot name="signboard" />}
+        description="Each brand keeps its own voice, colours, knowledge and campaigns."
         actions={
           <Button variant={open ? "secondary" : "primary"} onClick={() => setOpen((o) => !o)}>
             {open ? <X size={16} aria-hidden /> : <Plus size={16} aria-hidden />}{open ? "Close" : "Add brand"}
@@ -56,10 +54,9 @@ export default function Brands() {
       />
 
       {open && (
-        <Card className="rise overflow-hidden p-0">
-          <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_260px]">
+        <Card panel className="rise p-0">
             <form onSubmit={create} className="flex flex-col gap-4 p-5 sm:p-6">
-              <CardHeader className="mb-0" title="A new brand" description="Next you'll answer a few questions about the business to start its Brand Kit." />
+              <CardHeader className="mb-0" title="A new brand" description="Next, a few questions about the business start its Brand Kit." />
               <div className="grid gap-4 sm:grid-cols-2">
                 <label className="flex flex-col gap-1.5 text-[13px] font-medium text-[var(--text)]">Brand name
                   <Input required placeholder="Sri Lakshmi Sweets" value={name} onChange={(e) => setName(e.target.value)} aria-label="Brand name" />
@@ -68,7 +65,7 @@ export default function Brands() {
                   <Input type="url" placeholder="https://yourshop.in" value={url} onChange={(e) => setUrl(e.target.value)} aria-label="Website" />
                 </label>
               </div>
-              <label className="flex min-h-10 cursor-pointer items-center gap-3 rounded-[12px] bg-[var(--bg)] px-3.5 py-2.5 text-sm text-[var(--text)] transition-colors duration-[var(--dur)] hover:bg-[var(--surface-2)]">
+              <label className="flex min-h-10 cursor-pointer items-center gap-3 rounded-[12px] bg-[var(--surface-2)] px-3.5 py-2.5 text-sm text-[var(--text)] transition-colors duration-[var(--dur)] hover:bg-[var(--surface-3)]">
                 <input type="checkbox" className="h-4 w-4 shrink-0 accent-[var(--accent)]" checked={telugu} onChange={(e) => setTelugu(e.target.checked)} />
                 <span className="min-w-0 flex-1">Also create content in Telugu</span>
                 <span lang="te" aria-hidden className="font-display text-[15px] text-[var(--text-muted)]">తెలుగు</span>
@@ -79,15 +76,11 @@ export default function Brands() {
                 <Button type="submit">Create</Button>
               </div>
             </form>
-            <div aria-hidden className="hidden items-center justify-center bg-[var(--bg)] p-6 lg:flex">
-              <Spot name="door" className="h-36 w-52" />
-            </div>
-          </div>
         </Card>
       )}
 
       {error && (
-        <p role="alert" className="rounded-[12px] bg-[color-mix(in_srgb,var(--danger)_9%,var(--surface))] px-4 py-3 text-sm text-[var(--danger)] shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--danger)_25%,transparent)]">
+        <p role="alert" className="rounded-[12px] bg-[var(--surface)] px-4 py-3 text-sm text-[var(--danger)] shadow-[inset_0_0_0_1px_var(--border)]">
           Brands couldn&apos;t be loaded: {error}
         </p>
       )}
@@ -105,7 +98,7 @@ export default function Brands() {
       )}
 
       {data?.data.length === 0 && !open && (
-        <EmptyState art={<Spot name="door" />} title="No brands yet" body="Create a brand to start building its Brand Kit and knowledge library."
+        <EmptyState art={<Spot name="door" />} title="No brands yet" body="Create one to start its Brand Kit and knowledge library."
           action={<Button onClick={() => setOpen(true)}><Plus size={16} aria-hidden />Add your first brand</Button>} />
       )}
 
@@ -121,12 +114,12 @@ export default function Brands() {
                     <div className="flex items-start gap-3">
                       <BrandTile name={b.name} index={i} size={44} />
                       <div className="min-w-0 flex-1">
-                        <p className="truncate font-display text-[17px] font-medium leading-tight text-[var(--text)]">{b.name}</p>
+                        <p className="truncate font-display text-[17px] font-semibold leading-tight text-[var(--text)]">{b.name}</p>
                         <p className="mt-1 flex items-center gap-1.5 truncate text-[13px] text-[var(--text-muted)]">
                           {b.website_url ? <><Globe size={13} aria-hidden className="shrink-0 text-[var(--text-subtle)]" /><span className="truncate">{host(b.website_url)}</span></> : "No website yet"}
                         </p>
                       </div>
-                      <Badge tone={b.status === "active" ? "success" : "neutral"}>{b.status}</Badge>
+                      {b.status !== "active" && <Badge>{b.status}</Badge>}
                     </div>
 
                     <div>
@@ -145,7 +138,7 @@ export default function Brands() {
                         <Badge tone={approved ? "success" : "warning"}>{approved ? "approved" : "not approved yet"}</Badge>
                       </span>
                     </div>
-                    <span className="-mb-1 inline-flex items-center gap-1 text-[13px] font-medium text-[var(--accent-ink)]">
+                    <span className="-mb-1 inline-flex items-center gap-1 text-[13px] font-medium text-[var(--text-muted)] group-hover:text-[var(--text)]">
                       Open Brand Kit<ArrowRight size={14} aria-hidden className="transition-transform duration-[var(--dur)] group-hover:translate-x-0.5" />
                     </span>
                   </Card>

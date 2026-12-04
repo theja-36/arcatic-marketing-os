@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { ExternalLink, Lock, Pencil, RefreshCw, Trash2, Users, X } from "lucide-react";
-import { Badge, Button, Card, Input, Skeleton } from "@arcatic/ui";
+import { Badge, Button, Card, Input, Skeleton, cn } from "@arcatic/ui";
 import { api } from "@/lib/api";
 import { useApi } from "@/lib/use-api";
 import { confirmAction } from "@/components/shell/Confirm";
@@ -78,12 +78,12 @@ export function SourceDetail({ base, sourceId, canEdit, onChanged, onClose }: { 
   return (
     <Card className="flex flex-col gap-4">
       <div className="flex items-start gap-3">
-        <TypeIcon type={data.type} size={40} className={data.status === "failed" ? "bg-[color-mix(in_srgb,var(--danger)_12%,transparent)] text-[var(--danger)]" : "bg-[var(--accent-soft)] text-[var(--accent-ink)]"} />
+        <TypeIcon type={data.type} size={24} className={cn("mt-0.5", data.status === "failed" ? "text-[var(--danger)]" : "text-[var(--text)]")} />
         <div className="min-w-0 flex-1">
-          <h2 className="font-display text-[17px] font-medium leading-snug text-[var(--text)]">{data.title}</h2>
+          <h2 className="font-display text-[17px] font-semibold leading-snug text-[var(--text)]">{data.title}</h2>
           <p className="mt-0.5 text-[13px] text-[var(--text-muted)]">{meta.join(" · ")}</p>
           {data.url && (
-            <a className="mt-1 inline-flex min-h-6 max-w-full items-center gap-1 text-[13px] font-medium text-[var(--accent-ink)] hover:underline" href={data.url} target="_blank" rel="noreferrer noopener">
+            <a className="mt-1 inline-flex min-h-6 max-w-full items-center gap-1 text-[13px] font-medium text-[var(--text-muted)] underline decoration-[var(--border-strong)] underline-offset-2 hover:text-[var(--text)]" href={data.url} target="_blank" rel="noreferrer noopener">
               <span className="break-all">{data.url}</span><ExternalLink size={13} aria-hidden className="shrink-0" />
             </a>
           )}
@@ -116,13 +116,13 @@ export function SourceDetail({ base, sourceId, canEdit, onChanged, onClose }: { 
         {data.visibility === "private" && <Badge>private</Badge>}
       </div>
       {data.status === "failed" && data.error && (
-        <p role="alert" className="rounded-[12px] bg-[color-mix(in_srgb,var(--danger)_9%,var(--surface))] px-3.5 py-2.5 text-sm text-[var(--danger)] shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--danger)_25%,transparent)]">{data.error}</p>
+        <p role="alert" className="rounded-[12px] bg-[var(--surface)] px-3.5 py-2.5 text-sm text-[var(--danger)] shadow-[inset_0_0_0_1px_var(--border)]">{data.error}</p>
       )}
       {data.metadata.embedding_error && <p className="text-[13px] text-[var(--warning)]">Embedding service unavailable when indexed; refresh later for semantic search.</p>}
 
       {data.children.total > 0 && (
         <div>
-          <h3 className="mb-2 font-display text-[15px] font-medium">{data.children.total} pages</h3>
+          <h3 className="mb-2 font-display text-[15px] font-semibold">{data.children.total} pages</h3>
           <ul className="max-h-56 divide-y divide-[var(--border)] overflow-auto rounded-[12px] bg-[var(--bg)] px-3 text-[13px]">
             {data.children.data.map((ch) => (
               <li key={ch.id} className="flex items-center justify-between gap-3 py-2">

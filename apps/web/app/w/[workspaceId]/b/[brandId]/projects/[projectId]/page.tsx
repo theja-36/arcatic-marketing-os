@@ -51,7 +51,7 @@ export default function ProjectPage() {
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
         <div className="flex min-w-0 flex-col gap-5 lg:col-span-8">
           {d.items.length === 0 && (
-            <EmptyState art={<Spot name="folders" />} title="Nothing in this project yet" body="Create drafts or repurpose a source into it; you can also move existing content here from its page."
+            <EmptyState art={<Spot name="folders" />} title="Nothing in this project yet" body="Create or repurpose into it, or move content here from its page."
               action={d.status === "active" && <Link href={`${b}/create?project=${d.id}`} className={buttonClass("secondary", "sm")}>Create in this project</Link>} />
           )}
           {Object.entries(byType).map(([t, items], k) => (
@@ -103,9 +103,9 @@ export default function ProjectPage() {
           {d.runs.length > 0 && (
             <Card>
               <CardHeader title="Repurpose runs" />
-              <ul className="flex flex-col gap-3">
+              <ul className="-my-2.5 divide-y divide-[var(--border)]">
                 {d.runs.map((r) => (
-                  <li key={r.id} className="flex items-start justify-between gap-3">
+                  <li key={r.id} className="flex items-start justify-between gap-3 py-2.5">
                     <span className="min-w-0">
                       <span className="block truncate text-sm font-medium">“{r.source_ref.title}”</span>
                       <span className="tabular block text-xs text-[var(--text-subtle)]">{new Date(r.created_at).toLocaleDateString()}</span>

@@ -167,7 +167,7 @@ export function VisualEditor({ scene, workspaceId, brandId, readOnly, maxWidth =
 
   return (
     <div ref={host} className="flex w-full min-w-0 flex-col gap-2.5 [contain:inline-size]">
-      <div className="overflow-hidden rounded-[10px] border border-[var(--border)] shadow-[var(--shadow-1)]" style={{ width: scene.width * scale, background: "repeating-conic-gradient(#ddd 0% 25%, #fff 0% 50%) 50% / 16px 16px" }}>
+      <div className="overflow-hidden rounded-[10px] border border-[var(--border)]" style={{ width: scene.width * scale, background: "repeating-conic-gradient(#ddd 0% 25%, #fff 0% 50%) 50% / 16px 16px" }}>
         <canvas ref={el} />
       </div>
       <p className="tabular text-xs text-[var(--text-subtle)]">{scene.width}×{scene.height}px{readOnly ? "" : " · double-click text to edit · drag to move"}</p>

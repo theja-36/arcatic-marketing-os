@@ -9,15 +9,16 @@ const sets = (className: string | undefined, prefix: string) => new RegExp(`(^|\
 type Variant = "primary" | "secondary" | "ghost" | "danger" | "soft";
 type Size = "sm" | "md" | "lg";
 const variants: Record<Variant, string> = {
-  primary: "bg-[var(--accent)] text-[var(--accent-fg)] shadow-[inset_0_1px_0_rgb(255_255_255/18%),0_1px_2px_rgb(120_40_0/22%)] hover:bg-[var(--accent-ink)]",
-  secondary: "bg-[var(--surface)] text-[var(--text)] shadow-[inset_0_0_0_1px_var(--border-strong),var(--shadow-1)] hover:bg-[var(--surface-2)]",
+  // the comic button: ink text on the accent, ink outline, a hard shadow that the press pushes into
+  primary: "bg-[var(--accent)] font-semibold text-[var(--accent-fg)] shadow-[var(--panel-sm)] hover:-translate-x-px hover:-translate-y-px hover:shadow-[inset_0_0_0_1.5px_var(--ink),3px_3px_0_var(--ink)] active:translate-x-0.5 active:translate-y-0.5 active:!scale-100 active:shadow-[inset_0_0_0_1.5px_var(--ink),0_0_0_var(--ink)]",
+  secondary: "bg-[var(--surface)] text-[var(--text)] shadow-[inset_0_0_0_1px_var(--border-strong)] hover:bg-[var(--surface-2)]",
   soft: "bg-[var(--accent-soft)] text-[var(--accent-ink)] hover:bg-[color-mix(in_srgb,var(--accent)_18%,var(--surface))]",
   ghost: "bg-transparent text-[var(--text-muted)] hover:bg-[var(--surface-2)] hover:text-[var(--text)]",
   danger: "bg-[color-mix(in_srgb,var(--danger)_11%,var(--surface))] text-[var(--danger)] shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--danger)_30%,transparent)] hover:bg-[color-mix(in_srgb,var(--danger)_18%,var(--surface))]",
 };
 const sizes: Record<Size, string> = {
-  sm: "h-8 gap-1.5 rounded-[8px] px-3 text-[13px]",
-  md: "h-10 gap-2 rounded-[var(--radius-sm)] px-4 text-sm",
+  sm: "h-8 gap-1.5 rounded-[9px] px-3 text-[13px]",
+  md: "h-10 gap-2 rounded-[11px] px-4 text-sm",
   lg: "h-12 gap-2 rounded-[12px] px-5 text-[15px]",
 };
 const buttonBase = "inline-flex shrink-0 select-none items-center justify-center whitespace-nowrap font-medium transition-[background-color,color,box-shadow,transform] duration-[var(--dur)] ease-[var(--ease)] active:scale-[.97] [&_svg]:shrink-0";
@@ -44,15 +45,16 @@ export const buttonClass = (variant: Variant = "primary", size: Size = "md") => 
 
 /* ---- surfaces ------------------------------------------------------------------------------------------ */
 
-/** A raised paper surface. `interactive` adds a hover step for cards that are links. */
-export function Card({ className, interactive, ...p }: HTMLAttributes<HTMLDivElement> & { interactive?: boolean }) {
+/** A quiet paper surface (hairline, no shadow). `interactive` adds a hover step for cards that are links; `panel` makes it the page's one comic panel. */
+export function Card({ className, interactive, panel, ...p }: HTMLAttributes<HTMLDivElement> & { interactive?: boolean; panel?: boolean }) {
   // cn() only joins, and the stylesheet order would let p-6 beat a smaller padding the caller asked for
   const padded = /(^|\s)p-\d/.test(className ?? "");
   return (
     <div
       className={cn(
-        "rounded-[16px] bg-[var(--surface)] shadow-[inset_0_0_0_1px_var(--border),var(--shadow-1)]",
-        interactive && "transition-[box-shadow,transform] duration-200 ease-[var(--ease)] hover:-translate-y-0.5 hover:shadow-[inset_0_0_0_1px_var(--border-strong),var(--shadow-2)]",
+        "rounded-[var(--radius-lg)] bg-[var(--surface)]",
+        panel ? "shadow-[var(--panel)]" : "shadow-[inset_0_0_0_1px_var(--border)]",
+        interactive && "transition-[box-shadow,transform] duration-150 ease-[var(--ease)] hover:-translate-x-px hover:-translate-y-px hover:shadow-[inset_0_0_0_1.5px_var(--ink),3px_3px_0_var(--ink)]",
         !padded && "p-5 sm:p-6",
         className,
       )}
@@ -66,7 +68,7 @@ export function CardHeader({ title, action, description, className }: { title: R
   return (
     <div className={cn(!sets(className, "mb-") && "mb-4", "flex items-start justify-between gap-3", className)}>
       <div className="min-w-0">
-        <h2 className="font-display text-[17px] font-medium leading-tight text-[var(--text)]">{title}</h2>
+        <h2 className="font-display text-[17px] font-semibold leading-tight text-[var(--text)]">{title}</h2>
         {description && <p className="mt-1 text-[13px] text-[var(--text-muted)]">{description}</p>}
       </div>
       {action && <div className="flex shrink-0 items-center gap-2 text-[13px]">{action}</div>}
@@ -112,7 +114,7 @@ export function Segmented<T extends string>({ value, onChange, options, label, c
         return (
           <button key={o.value} type="button" role="radio" aria-checked={on} onClick={() => onChange(o.value)}
             className={cn("inline-flex h-8 items-center gap-1.5 rounded-[8px] px-3 text-[13px] font-medium transition-[background-color,color,box-shadow] duration-[var(--dur)] ease-[var(--ease)] [&_svg]:size-4",
-              on ? "bg-[var(--surface)] text-[var(--text)] shadow-[inset_0_0_0_1px_var(--border),var(--shadow-1)]" : "text-[var(--text-muted)] hover:text-[var(--text)]")}>
+              on ? "bg-[var(--surface)] text-[var(--text)] shadow-[inset_0_0_0_1.5px_var(--ink)]" : "text-[var(--text-muted)] hover:text-[var(--text)]")}>
             {o.label}
           </button>
         );
@@ -135,8 +137,8 @@ const tones = {
 /** Status chip: always dot + text, so state is never conveyed by colour alone. */
 export function Badge({ tone = "neutral", children }: { tone?: keyof typeof tones; children: ReactNode }) {
   return (
-    <span className={cn("inline-flex h-6 items-center gap-1.5 whitespace-nowrap rounded-[7px] px-2 text-xs font-medium", tones[tone])}>
-      <span aria-hidden className="h-1.5 w-1.5 shrink-0 rounded-full bg-current" />
+    <span className={cn("inline-flex h-6 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 text-xs font-medium", tones[tone])}>
+      {tone !== "neutral" && <span aria-hidden className="h-1.5 w-1.5 shrink-0 rounded-full bg-current" />}
       {children}
     </span>
   );
@@ -153,17 +155,17 @@ export function Kbd({ children }: { children: ReactNode }) {
 
 /* ---- page structure ------------------------------------------------------------------------------------ */
 
-/** Page title block: context line, display heading, optional description, actions and a small illustration. */
-export function PageHeader({ eyebrow, title, description, actions, art }: { eyebrow?: ReactNode; title: string; description?: ReactNode; actions?: ReactNode; art?: ReactNode }) {
+/**
+ * Page title block: the heading, at most one line of description, and actions. Kept short on purpose:
+ * the tabs and sidebar already say where you are, so the old context line and header art are not shown
+ * (`eyebrow` and `art` are accepted for compatibility and ignored).
+ */
+export function PageHeader({ title, description, actions }: { eyebrow?: ReactNode; title: string; description?: ReactNode; actions?: ReactNode; art?: ReactNode }) {
   return (
-    <header className="rise mb-6 flex flex-wrap items-end justify-between gap-x-6 gap-y-4 sm:mb-8">
-      <div className="flex min-w-0 items-center gap-5">
-        {art && <div aria-hidden className="hidden h-[72px] w-[96px] shrink-0 sm:block [&>svg]:h-full [&>svg]:w-full">{art}</div>}
-        <div className="min-w-0">
-          {eyebrow && <div className="eyebrow mb-1">{eyebrow}</div>}
-          <h1 className="font-display text-[28px] font-medium leading-[1.12] tracking-[-0.02em] text-[var(--text)] sm:text-[32px]">{title}</h1>
-          {description && <div className="mt-2 max-w-2xl text-[15px] leading-relaxed text-[var(--text-muted)]">{description}</div>}
-        </div>
+    <header className="rise mb-6 flex flex-wrap items-end justify-between gap-x-6 gap-y-3 sm:mb-7">
+      <div className="min-w-0">
+        <h1 className="font-display text-[28px] font-semibold leading-[1.1] tracking-[-0.025em] text-[var(--text)] sm:text-[32px]">{title}</h1>
+        {description && <div className="mt-1.5 max-w-2xl text-[15px] leading-relaxed text-[var(--text-muted)]">{description}</div>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </header>
@@ -175,20 +177,20 @@ export function Metric({ label, value, hint, sample }: { label: string; value: R
   return (
     <div className="min-w-0">
       <p className="flex items-center gap-1.5 text-[13px] text-[var(--text-muted)]">{label}{sample && <span className="rounded-[5px] bg-[var(--surface-3)] px-1.5 text-xs text-[var(--text-muted)]">sample</span>}</p>
-      <p className="tabular font-display mt-1.5 text-[30px] font-medium leading-none tracking-[-0.02em] text-[var(--text)]">{value}</p>
+      <p className="tabular font-display mt-1.5 text-[30px] font-semibold leading-none tracking-[-0.02em] text-[var(--text)]">{value}</p>
       {hint && <p className="mt-1.5 text-[13px] text-[var(--text-subtle)]">{hint}</p>}
     </div>
   );
 }
 
-/** Nothing here yet: an illustration, what this place is for, and the one thing to do next. */
+/** Nothing here yet: a small ink drawing, the title, what this place is for in a speech bubble, and the one thing to do next. */
 export function EmptyState({ title, body, action, art, compact }: { title: string; body: ReactNode; action?: ReactNode; art?: ReactNode; compact?: boolean }) {
   return (
-    <div className={cn("rise flex flex-col items-center text-center", compact ? "gap-2 px-4 py-8" : "gap-3 rounded-[16px] bg-[var(--surface)] px-6 py-12 shadow-[inset_0_0_0_1px_var(--border)]")}>
-      {art && <div aria-hidden className={cn("mb-1 [&>svg]:h-full [&>svg]:w-full", compact ? "h-24 w-36" : "h-36 w-52")}>{art}</div>}
-      <p className="font-display text-lg font-medium text-[var(--text)]">{title}</p>
-      <div className="max-w-md text-[14px] leading-relaxed text-[var(--text-muted)]">{body}</div>
-      {action && <div className="mt-2 flex flex-wrap items-center justify-center gap-2">{action}</div>}
+    <div className={cn("rise flex flex-col items-center text-center", compact ? "gap-2 px-4 py-8" : "gap-3 rounded-[var(--radius-lg)] bg-[var(--surface)] px-6 py-12 shadow-[inset_0_0_0_1px_var(--border)]")}>
+      {art && <div aria-hidden className={cn("[&>svg]:h-full [&>svg]:w-full", compact ? "h-20 w-28" : "h-24 w-32")}>{art}</div>}
+      <p className="font-display text-lg font-semibold text-[var(--text)]">{title}</p>
+      <div className="relative mt-2 max-w-sm rounded-[14px] bg-[var(--surface)] px-4 py-3 text-[14px] leading-relaxed text-[var(--text-muted)] shadow-[inset_0_0_0_1.5px_var(--ink)] before:absolute before:-top-[7px] before:left-1/2 before:h-3.5 before:w-3.5 before:-translate-x-1/2 before:rotate-45 before:bg-[var(--surface)] before:shadow-[-1.5px_-1.5px_0_0_var(--ink)] before:content-['']">{body}</div>
+      {action && <div className="mt-3 flex flex-wrap items-center justify-center gap-2">{action}</div>}
     </div>
   );
 }
@@ -204,14 +206,14 @@ export function ProgressBar({ value, tone = "accent", label }: { value: number; 
   );
 }
 
-/** Initials on a festival colour picked from the name, so the same person always gets the same colour. */
+/** Initials in an ink ring, comic style. One tint per name so people stay recognisable in a list. */
 export function Avatar({ name, size = 32, className }: { name: string; size?: number; className?: string }) {
-  const palette = ["#c8430f", "#2f3a8f", "#3e7a4c", "#a35b00", "#8a3b6b", "#2b6f78"];
+  const tints = ["var(--surface-2)", "var(--accent-soft)", "color-mix(in srgb, var(--hl) 45%, var(--surface))", "color-mix(in srgb, var(--info) 14%, var(--surface))"];
   const n = [...name].reduce((a, ch) => a + ch.charCodeAt(0), 0);
   const initials = name.trim().split(/\s+/).map((w) => [...w][0] ?? "").slice(0, 2).join("").toUpperCase() || "?";
   return (
-    <span aria-hidden className={cn("inline-grid shrink-0 place-items-center rounded-full font-medium text-white", className)}
-      style={{ width: size, height: size, fontSize: Math.round(size * 0.38), background: palette[n % palette.length] }}>
+    <span aria-hidden className={cn("inline-grid shrink-0 place-items-center rounded-full font-semibold text-[var(--text)] shadow-[inset_0_0_0_1.5px_var(--ink)]", className)}
+      style={{ width: size, height: size, fontSize: Math.round(size * 0.36), background: tints[n % tints.length] }}>
       {initials}
     </span>
   );
