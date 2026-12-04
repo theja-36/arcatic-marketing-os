@@ -32,6 +32,7 @@ import type { BillingActivities } from "../billing.js";
 import type { SeoActivities } from "../seo-activities.js";
 import type { AdsActivities } from "../ads-activities.js";
 import type { ServiceActivities } from "../service-activities.js";
+import type { BriefActivities } from "../brief.js";
 import type {
   BrandAnalysisInput, BrandAnalysisResult, CampaignRunnerInput, GenerateContentInput, GenerateContentResult, GenerateImageInput, IngestSourceInput, IngestSourceResult,
   ImportDriveMediaInput, ProbeMediaInput, RenderVideoInput, RenderVideoResult, PublishScheduleInput, PublishScheduleResult, AnalyticsSyncInput, AnalyticsSyncResult, RepurposeInput, RepurposeResult,
@@ -602,6 +603,25 @@ export async function analyticsDailyWorkflow(): Promise<number> {
     }).catch(() => undefined);   // already running for this slot
   }
   return workspaces.length;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Daily brief: started once a day by the Temporal schedule "daily-brief" (≈ 07:00 IST).
+// One brief per brand; a brand that fails is skipped, never retried in a loop.
+// ---------------------------------------------------------------------------------------------
+const briefs = proxyActivities<BriefActivities>({
+  startToCloseTimeout: "2 minutes",
+  retry: { initialInterval: "5 seconds", backoffCoefficient: 2, maximumAttempts: 2 },
+});
+
+export async function dailyBriefWorkflow(): Promise<{ brands: number; ok: number; notified: number }> {
+  const targets = await briefs.listBriefBrands();
+  let ok = 0, notified = 0;
+  for (let i = 0; i < targets.length; i += 5) {
+    const results = await Promise.all(targets.slice(i, i + 5).map((t) => briefs.buildBrief(t).catch(() => ({ ok: false, notified: 0 }))));
+    for (const r of results) { if (r.ok) ok++; notified += r.notified; }
+  }
+  return { brands: targets.length, ok, notified };
 }
 
 // ---------------------------------------------------------------------------------------------

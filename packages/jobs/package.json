@@ -22,6 +22,7 @@
     "./ads-activities": "./src/ads-activities.ts",
     "./service-activities": "./src/service-activities.ts",
     "./notifier": "./src/notifier.ts",
+    "./brief": "./src/brief.ts",
     "./ai-usage": "./src/ai-usage.ts",
     "./ai-settings": "./src/ai-settings.ts",
     "./ai-gateway": "./src/ai-gateway.ts",

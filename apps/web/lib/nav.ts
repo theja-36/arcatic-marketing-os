@@ -1,4 +1,4 @@
-import { BookOpen, CalendarDays, ChartNoAxesCombined, House, LifeBuoy, Megaphone, MessagesSquare, Palette, PenTool, Settings, type LucideIcon } from "lucide-react";
+import { BookOpen, CalendarDays, Newspaper, ChartNoAxesCombined, House, LifeBuoy, Megaphone, MessagesSquare, Palette, PenTool, Settings, type LucideIcon } from "lucide-react";
 
 /**
  * Information architecture. Each section maps to existing, working routes; nothing here is an empty destination.
@@ -13,6 +13,7 @@ const w = (seg: string) => (c: NavCtx) => `/w/${c.ws}${seg}`;
 
 export const SECTIONS: Section[] = [
   { key: "home", label: "Home", icon: House, href: w(""), match: /^\/w\/[^/]+\/?$/, needsBrand: false },
+  { key: "brief", label: "Daily brief", icon: Newspaper, href: b("brief"), match: /\/b\/[^/]+\/brief/, needsBrand: true },
   { key: "brand", label: "Brand", icon: Palette, href: b("kit"), match: /\/b\/[^/]+\/(kit|onboarding)/, needsBrand: true, tabs: [
     { label: "Brand Kit", href: b("kit"), match: /\/kit/ }, { label: "Set-up wizard", href: b("onboarding"), match: /\/onboarding/ },
   ] },

@@ -53,6 +53,16 @@
    "passed": true
   },
   {
+   "name": "The daily brief builds itself and says what needs doing",
+   "view": "desktop",
+   "passed": true
+  },
+  {
+   "name": "Set-up wizard asks more of a bigger business",
+   "view": "desktop",
+   "passed": true
+  },
+  {
    "name": "Invite a teammate: the link is shown and no email is claimed",
    "view": "desktop",
    "passed": true

@@ -56,6 +56,7 @@ export default function Home() {
   const accounts = useApi<{ data: Account[] }>(`${W}/connected-accounts`);
   const providers = useApi<{ data: Provider[] }>(`${W}/providers`);
   const overview = useApi<Overview>(B && `${B}/analytics/overview?period=30d`);
+  const brief = useApi<{ data: Array<{ brief_date: string; headline: string }>; today: string }>(B && `${B}/briefs?limit=1`);
   const credits = useApi<{ available: number; held: number }>(`${W}/credits`);
   const [check, setCheck] = useState<"idle" | "running" | "started" | "failed">("idle");
 
@@ -125,6 +126,14 @@ export default function Home() {
       {brands.data && !brand && (
         <EmptyState art={<Spot name="door" />} title="Add your first brand" body="A brand holds its voice, colours, knowledge and campaigns. Start from its website or answer a few questions."
           action={<Link href={`${base}/brands`} className={buttonClass("primary")}>Add a brand</Link>} />
+      )}
+
+      {brand && brief.data && brief.data.data[0]?.brief_date === brief.data.today && (
+        <Link href={`${bb}/brief`} className="group mb-5 flex items-center gap-3 rounded-[14px] bg-[var(--surface-2)] px-4 py-3 text-sm">
+          <span className="shrink-0 font-medium">Today&apos;s brief</span>
+          <span className="min-w-0 flex-1 truncate text-[var(--text-muted)]">{brief.data.data[0]!.headline}</span>
+          <ArrowRight size={16} aria-hidden className="shrink-0 text-[var(--text-subtle)] transition-transform group-hover:translate-x-0.5" />
+        </Link>
       )}
 
       {brand && (

@@ -343,3 +343,7 @@ Next: nothing more can be checked with a text model alone. What is left needs on
   - Less clutter everywhere: no header art or context lines, notices cut to one line (facts kept), coloured icon tiles removed, lists as rows. Home: one to-do panel, reviews, last 30 days, the week, the lead campaign, and a one-line set-up strip. Phones: the top Create button is hidden (the bottom bar has one).
   - Checked: typecheck 9/9; all tests pass; `node scripts/ui/smoke.mjs` 46 routes × desktop/phone × light/dark, 0 hard failures; `node scripts/ui/journeys.mjs` 16/16 (one sentence a journey reads had been reworded and was restored). Looked at with the demo data on the local test stack: Home (light, dark, phone), sign-in, Calendar, Brand Kit, Create, Analytics, Billing, Review (dark), the content editor. **Not checked:** every page by eye on the real stack, real phones, Safari/Firefox, screen readers.
 
+**Deeper onboarding and the daily brief** (2026-12-04; first two items of the product-versus-vision audit). Details: [42](42-onboarding-depth-and-daily-brief.md).
+  - Onboarding asks by business size (solo, small, medium, large): team, budget, locations, differentiators, customer groups, departments; competitors with a web address land on the SEO page.
+  - Daily brief page, nightly workflow (7:00 am IST), in-app notice to owners and admins, Home link. Built from our own data, no model, no credits.
+  - Migration `0036` applied to the local test stack only (backup `../backups/arcatic-verify-before-0036-20261204-1028.dump`); staging untouched, nothing pushed.

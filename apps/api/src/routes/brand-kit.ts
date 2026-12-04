@@ -1,6 +1,6 @@
 import { lookup } from "node:dns/promises";
 import {
-  AppError, BrandKitSchema, KitOpSchema, OnboardingAnswersSchema, applyKitOps, assertSafeUrl, compileBrandContext,
+  AppError, BrandKitSchema, competitorRows, KitOpSchema, OnboardingAnswersSchema, applyKitOps, assertSafeUrl, compileBrandContext,
   diffKits, emptyKit, estimateCredits, extractSiteProfile, fromDbError, kitCompleteness, seedKitFromOnboarding, type BrandKit,
 } from "@arcatic/core";
 import { Hono, type Context } from "hono";
@@ -120,7 +120,18 @@ export const brandKitRoutes = (deps: ApiDeps) => {
         kitVersion = await insertVersion(c, brand.id, latest, kit, "onboarding", "From onboarding answers");
       }
     }
-    return c.json({ onboarding: saved, kitVersion });
+    // competitors given with a web address become rows on the SEO page, ready to analyse (never auto-run: that costs credits)
+    let competitorsAdded = 0;
+    if (input.complete) {
+      for (const comp of competitorRows(input.answers)) {
+        try {
+          const safe = await assertSafeUrl(comp.url, { resolve });
+          const ins = await deps.serviceDb().from("competitors").insert({ workspace_id: c.get("workspaceId"), brand_id: brand.id, name: comp.name, url: safe.origin, created_by: actor(c) });
+          if (!ins.error) competitorsAdded++;
+        } catch { /* unsafe or unreachable address: it stays in the kit as text */ }
+      }
+    }
+    return c.json({ onboarding: saved, kitVersion, competitorsAdded });
   });
 
   /** Whoever asked us to read a website has stated it is theirs (docs/06 scraping policy). */

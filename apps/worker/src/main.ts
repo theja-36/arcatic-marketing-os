@@ -19,6 +19,7 @@ import { createSeoActivities } from "@arcatic/jobs/seo-activities";
 import { createAdsActivities } from "@arcatic/jobs/ads-activities";
 import { createServiceActivities } from "@arcatic/jobs/service-activities";
 import { createNotifier } from "@arcatic/jobs/notifier";
+import { createBriefActivities } from "@arcatic/jobs/brief";
 import { createBillingActivities } from "@arcatic/jobs/billing";
 import { AdsSyncClient, LagoClient, mailerFromEnv, pushFromEnv, ComfyUiClient, imageApiFromEnv, DoclingClient, FirecrawlClient, LangfuseTracer, OpenAiCompatibleTranscriber, embedderFromEnv, langfuseFromEnv } from "@arcatic/integrations";
 import { JobStarter, connectTemporal, temporalConfigFromEnv, temporalConnectionOptions } from "@arcatic/jobs";
@@ -68,6 +69,7 @@ async function main() {
     ...createSeoActivities({ db, llm, firecrawl, embedder, ads, encryptionKey: process.env.ENCRYPTION_KEY }),
     ...createAdsActivities({ db, llm, ads, embedder, encryptionKey: process.env.ENCRYPTION_KEY, adsMode }),
     ...createServiceActivities({ db, appUrl: process.env.APP_URL, notifier: createNotifier({ db, push: pushFromEnv(), mailer: mailerFromEnv(), appUrl: process.env.APP_URL, receiptSecret: process.env.PUSH_RECEIPT_SECRET || process.env.VAPID_PRIVATE_KEY, receiptUrl: process.env.API_PUBLIC_URL ? `${process.env.API_PUBLIC_URL}/push/receipt` : undefined }) }),
+    ...createBriefActivities({ db, appUrl: process.env.APP_URL, notifier: createNotifier({ db, push: pushFromEnv(), mailer: mailerFromEnv(), appUrl: process.env.APP_URL, receiptSecret: process.env.PUSH_RECEIPT_SECRET || process.env.VAPID_PRIVATE_KEY, receiptUrl: process.env.API_PUBLIC_URL ? `${process.env.API_PUBLIC_URL}/push/receipt` : undefined }) }),
     ...createBillingActivities({ db, purgeMode: sendModeFromEnv(process.env.DATA_PURGE_MODE, "DATA_PURGE_MODE"), workflowState: async (jobId) => (await jobs()).workflowState(jobId), lago: process.env.LAGO_API_URL && process.env.LAGO_API_KEY ? new LagoClient({ baseUrl: process.env.LAGO_API_URL, apiKey: process.env.LAGO_API_KEY }) : null }),
     ...createImageActivities({ db, imageApi: imageApiFromEnv(), comfy: process.env.COMFYUI_URL ? new ComfyUiClient({ baseUrl: process.env.COMFYUI_URL, sharedSecret: process.env.COMFYUI_SHARED_SECRET || undefined }) : null }),
     ...createKnowledgeActivities({
@@ -92,6 +94,7 @@ async function main() {
   if ((process.env.ARCATIC_TASK_QUEUE || TASK_QUEUES.default) === TASK_QUEUES.default) {
     const starter = await jobs();
     await starter.ensureAnalyticsSchedule().catch((e) => console.warn(JSON.stringify({ level: "warn", msg: "Could not create the analytics schedule", error: String(e) })));
+    await starter.ensureBriefSchedule().catch((e) => console.warn(JSON.stringify({ level: "warn", msg: "Could not create the daily brief schedule", error: String(e) })));
     await starter.ensureBillingSchedule().catch((e) => console.warn(JSON.stringify({ level: "warn", msg: "Could not create the billing schedule", error: String(e) })));
   }
 

@@ -1,6 +1,6 @@
 import { Client, Connection, ScheduleAlreadyRunning, WorkflowIdReusePolicy, WorkflowNotFoundError } from "@temporalio/client";
 import { TASK_QUEUES, type TaskQueue } from "@arcatic/core";
-import { ANALYTICS_SCHEDULE_ID, BILLING_SCHEDULE_ID, WORKFLOWS, adActionWorkflowId, publishWorkflowId, runnerWorkflowId, type AdActionInput, type AdsDraftInput, type CompetitorResearchInput, type KeywordResearchInput, type SeoArticleInput, type BrandAnalysisInput, type CampaignRunnerInput, type GenerateContentInput, type IngestSourceInput, type RunnerState, type SelfTestInput, type StrategyInput, type WeeklyPlanInput, type GenerateImageInput, type ProbeMediaInput, type RenderVideoInput, type ImportDriveMediaInput, type RepurposeInput } from "./contracts.js";
+import { ANALYTICS_SCHEDULE_ID, BRIEF_SCHEDULE_ID, BILLING_SCHEDULE_ID, WORKFLOWS, adActionWorkflowId, publishWorkflowId, runnerWorkflowId, type AdActionInput, type AdsDraftInput, type CompetitorResearchInput, type KeywordResearchInput, type SeoArticleInput, type BrandAnalysisInput, type CampaignRunnerInput, type GenerateContentInput, type IngestSourceInput, type RunnerState, type SelfTestInput, type StrategyInput, type WeeklyPlanInput, type GenerateImageInput, type ProbeMediaInput, type RenderVideoInput, type ImportDriveMediaInput, type RepurposeInput } from "./contracts.js";
 
 export interface TemporalConfig {
   address: string;
@@ -130,6 +130,19 @@ export class JobStarter {
         scheduleId: ANALYTICS_SCHEDULE_ID,
         spec: { intervals: [{ every: "2h", offset: "15m" }] },
         action: { type: "startWorkflow", workflowType: WORKFLOWS.analyticsDaily, taskQueue: TASK_QUEUES.default, args: [] },
+      });
+    } catch (e) {
+      if (!(e instanceof ScheduleAlreadyRunning)) throw e;
+    }
+  }
+
+  /** Once a day at 01:30 UTC (07:00 IST). Safe to call on every worker start. */
+  async ensureBriefSchedule(): Promise<void> {
+    try {
+      await this.client.schedule.create({
+        scheduleId: BRIEF_SCHEDULE_ID,
+        spec: { calendars: [{ hour: 1, minute: 30 }] },
+        action: { type: "startWorkflow", workflowType: WORKFLOWS.dailyBrief, taskQueue: TASK_QUEUES.default, args: [] },
       });
     } catch (e) {
       if (!(e instanceof ScheduleAlreadyRunning)) throw e;

@@ -375,6 +375,25 @@ const JOURNEYS = [
     await p.go(`${W}/brands`);
     await p.shows("Journey Cafe");
   }],
+  ["The daily brief builds itself and says what needs doing", "desktop", async (p) => {
+    await p.go(`${B}/brief`);
+    await p.shows("Daily brief");
+    await p.shows("Today");
+    await p.shows("This week");
+    await p.shows("This brief only states what your own data shows");
+    if (await p.run("document.documentElement.scrollWidth > innerWidth + 1")) throw new Error("the page scrolls sideways");
+  }],
+  ["Set-up wizard asks more of a bigger business", "desktop", async (p) => {
+    await p.go(`${B}/onboarding`);
+    await p.click("Continue");
+    await p.shows("How big is the business?");
+    await p.shows("Step 2 of 6");
+    await p.run(`[...document.querySelectorAll("button[aria-pressed]")].find((b) => b.textContent.startsWith("Medium")).click()`);
+    await p.shows("Step 2 of 7");
+    await p.shows("How many people work in the business?");
+    await p.run(`[...document.querySelectorAll("button[aria-pressed]")].find((b) => b.textContent.startsWith("Just me")).click()`);
+    await p.shows("Step 2 of 6");
+  }],
   ["Invite a teammate: the link is shown and no email is claimed", "desktop", async (p) => {
     await p.go(`${W}/settings/members`);
     await p.type("Email", "teammate@example.test");

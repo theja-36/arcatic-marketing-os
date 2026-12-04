@@ -200,6 +200,7 @@ export const publishWorkflowId = (scheduleId: string, revision: number) => `publ
 export interface AnalyticsSyncInput { workspaceId: string; brandId?: string; insightsOnly?: boolean; skipInsights?: boolean }
 export interface AnalyticsSyncResult { sources: Array<{ source: string; status: string; rows: number; error?: string }>; outcomes: number; insights: Record<string, number> }
 export const ANALYTICS_SCHEDULE_ID = "analytics-daily";
+export const BRIEF_SCHEDULE_ID = "daily-brief";
 export const BILLING_SCHEDULE_ID = "billing-maintenance";
 
 /** Parent job of a repurpose run: digest once, then one child generation per output. */
@@ -227,6 +228,7 @@ export const WORKFLOWS = {
   repurpose: "repurposeWorkflow",
   analyticsSync: "analyticsSyncWorkflow",
   analyticsDaily: "analyticsDailyWorkflow",
+  dailyBrief: "dailyBriefWorkflow",
   billingMaintenance: "billingMaintenanceWorkflow",
   publishSchedule: "publishScheduleWorkflow",
   generateContent: "generateContentWorkflow",

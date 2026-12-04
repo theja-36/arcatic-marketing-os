@@ -27,6 +27,7 @@ import { analyticsRoutes } from "./analytics.js";
 import { growthRoutes } from "./growth.js";
 import { communityRoutes } from "./community.js";
 import { seoRoutes } from "./seo.js";
+import { briefRoutes } from "./brief.js";
 import { adsRoutes } from "./ads.js";
 import { serviceRoutes } from "./services.js";
 import { mobileRoutes } from "./mobile.js";
@@ -388,6 +389,7 @@ export const workspaceRoutes = (deps: ApiDeps) => {
   r.route("/:workspaceId", growthRoutes(deps));
   r.route("/:workspaceId", communityRoutes(deps));
   r.route("/:workspaceId", seoRoutes(deps));
+  r.route("/:workspaceId", briefRoutes(deps));
   r.route("/:workspaceId", adsRoutes(deps));
   r.route("/:workspaceId", serviceRoutes(deps));
   r.route("/:workspaceId", mobileRoutes(deps));

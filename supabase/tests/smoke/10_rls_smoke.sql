@@ -1385,4 +1385,35 @@ begin
   assert (select status from public.subscriptions where workspace_id = (select v from ctx where k='ws30b')) = 'trialing', 'but still starts on the trial plan';
 end $$;
 
+-- 31. Daily briefs (0036): members read the briefs of the brands they can reach; nobody writes them from a client.
+insert into public.daily_briefs (workspace_id, brand_id, brief_date, headline)
+select w.v, b.v, date '2026-12-04', 'brief for ' || b.k from ctx w, ctx b where w.k='ws30' and b.k in ('b30a', 'b30b');
+do $$ begin
+  begin
+    insert into public.daily_briefs (workspace_id, brand_id, brief_date, headline) select w.v, b.v, date '2026-12-04', 'again' from ctx w, ctx b where w.k='ws30' and b.k='b30b';
+    raise exception 'a second brief for the same brand and day was accepted';
+  exception when unique_violation then null;
+  end;
+end $$;
+set role authenticated;
+select set_config('request.jwt.claim.sub', :'e30', false);   -- unlimited editor: both brands
+do $$ begin assert (select count(*) from public.daily_briefs) = 2, 'an editor reads the briefs of every brand'; end $$;
+select set_config('request.jwt.claim.sub', :'i30', false);   -- reviewer limited to one brand
+do $$
+begin
+  assert (select count(*) from public.daily_briefs) = 1, 'a limited reviewer reads one brand''s brief';
+  assert (select headline from public.daily_briefs) = 'brief for b30b', 'and it is the right one';
+  begin
+    insert into public.daily_briefs (workspace_id, brand_id, brief_date, headline) select w.v, b.v, date '2026-12-05', 'forged' from ctx w, ctx b where w.k='ws30' and b.k='b30b';
+    raise exception 'a client wrote a brief';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    insert into public.brief_settings (workspace_id, brand_id) select w.v, b.v from ctx w, ctx b where w.k='ws30' and b.k='b30b';
+    raise exception 'a client wrote brief settings';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+reset role; select set_config('request.jwt.claim.sub', '', false);
+
 select 'RLS SMOKE: ALL PASSED' as result;
