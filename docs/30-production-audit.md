@@ -245,9 +245,9 @@ The reason for each ID is in §3.3.
 
 | ID | Read as | St | Why |
 |---|---|---|---|
-| 1 | Website onboarding | V | Questionnaire to approved Brand Kit on screen; website reader run against a made-up site served from memory (`docs/evidence/local-programme/drive-through-20261127.md`). **Re-check due:** this evidence is from the five-step questionnaire; the size-dependent wizard of 2026-12-04 (6–7 steps) has not been driven end to end in a browser on the real stack. |
-| 2 | Business goals | V | Goals entered on screen, kept after reload and approved into the Brand Kit (`docs/evidence/local-programme/drive-through-20261127.md`). **Re-check due:** this evidence is from the five-step questionnaire; the size-dependent wizard of 2026-12-04 (6–7 steps) has not been driven end to end in a browser on the real stack. |
-| 3 | Audience (onboarding) | V | Audience entered on screen and stored in the approved Brand Kit. **Re-check due:** this evidence is from the five-step questionnaire; the size-dependent wizard of 2026-12-04 (6–7 steps) has not been driven end to end in a browser on the real stack. |
+| 1 | Website onboarding | V | Questionnaire to approved Brand Kit on screen; website reader run against a made-up site served from memory (`docs/evidence/local-programme/drive-through-20261127.md`). The size-based wizard of 2026-12-04 was driven again in the browser on the real stack, solo and medium paths, resume and approval (`docs/evidence/local-programme/onboarding-wizard-20261204.md`). |
+| 2 | Business goals | V | Goals entered on screen, kept after reload and approved into the Brand Kit (`docs/evidence/local-programme/drive-through-20261127.md`). The size-based wizard of 2026-12-04 was driven again in the browser on the real stack, solo and medium paths, resume and approval (`docs/evidence/local-programme/onboarding-wizard-20261204.md`). |
+| 3 | Audience (onboarding) | V | Audience entered on screen and stored in the approved Brand Kit. The size-based wizard of 2026-12-04 was driven again in the browser on the real stack, solo and medium paths, resume and approval (`docs/evidence/local-programme/onboarding-wizard-20261204.md`). |
 | 4 | Website analysis | B | Needs an AI model and a crawler. A separate no-AI reader lists what a site states; checked on a made-up site only |
 | 5 | Initial identity | B | Drafting an identity from a website needs AI. Answers and ticked reader items can fill the kit by hand |
 
@@ -763,7 +763,7 @@ The reason for each ID is in §3.3.
 
 | ID | Read as | St | Why |
 |---|---|---|---|
-| 184 | Guided discovery/onboarding | V | Five-step questionnaire driven end to end (`docs/evidence/local-programme/drive-through-20261127.md`). **Re-check due:** this evidence is from the five-step questionnaire; the size-dependent wizard of 2026-12-04 (6–7 steps) has not been driven end to end in a browser on the real stack. |
+| 184 | Guided discovery/onboarding | V | Five-step questionnaire driven end to end (`docs/evidence/local-programme/drive-through-20261127.md`). The size-based wizard of 2026-12-04 was driven again in the browser on the real stack, solo and medium paths, resume and approval (`docs/evidence/local-programme/onboarding-wizard-20261204.md`). |
 
 **185 — Cross-channel growth reporting**
 
