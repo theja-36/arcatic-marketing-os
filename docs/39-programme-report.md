@@ -14,10 +14,10 @@ Your original feature IDs 1-185 ([00](00-original-feature-list.md)), mapped on 2
 |---|---|---|
 | Verified locally (V) | 126 | 1-3, 6-27, 35-37, 39-41, 43, 45-54, 58-67, 69-73, 75-77, 80-98, 100-104, 106-107, 111, 134-147, 149-157, 159, 162-171, 176-177, 182-184 |
 | Implemented, unverified (U) | 8 | 121, 125-129, 131-132 |
-| Partial (P) | 1 | 34 |
+| Partial (P) | 3 | 30-31, 34 |
 | Scaffold or sample only (S) | 0 | — |
 | Missing (M) | 2 | 79, 99 |
-| Externally blocked (B) | 48 | 4-5, 28-33, 38, 42, 44, 55-57, 68, 74, 78, 105, 108-110, 112-120, 122-124, 130, 133, 148, 158, 160-161, 172-175, 178-181, 185 |
+| Externally blocked (B) | 46 | 4-5, 28-29, 32-33, 38, 42, 44, 55-57, 68, 74, 78, 105, 108-110, 112-120, 122-124, 130, 133, 148, 158, 160-161, 172-175, 178-181, 185 |
 | **Total** | **185** | |
 
 Competitive gaps, separate from the 185: G1–G13 are V 1 · U 2 · P 8 · M 1 · B 1.
@@ -26,7 +26,7 @@ How to read this:
 
 * **V is local only.** Nothing is hosted-staging verified or launch ready.
 * **No S rows** does not mean no sample data: the Insights screens (121, 125-129, 131-132) have only been checked with sample and hand-entered test figures, none from a platform, so they are U, not V.
-* **48 blocked.** The free text model has been used on every item it can reach; AI items still marked B need something else besides.
+* **46 blocked.** The free text model has been used on every item it can reach; AI items still marked B need something else besides.
 * These numbers replace the earlier provisional matrix (117 rows with `PB-` IDs). They are not comparable with it: your list is finer, and where the old matrix counted writing by hand separately, your list asks about generation.
 
 ## 2. What works end to end locally
@@ -311,6 +311,8 @@ Next: nothing more can be checked with a text model alone. What is left needs on
   - A second project, `web` (made by you in the dashboard), deployed `8982bca` successfully at 08:28 UTC. The same commit failed in the first project, so the repository builds; the failure lies in that project's setup (its log was not read).
   - Checked afterwards with your sign-in ([41 §3.2](41-vercel-and-hosting.md)): `web` matches on framework, root directory, repository and branch; it differs on name and has no environment variables. Its Node.js setting was 26.x; changed to 22.x with your approval (applies from the next deployment; none was started). Live, app pages answer 500 and `/bot` 404. The failing project is gone.
   - Production build on this Mac: without variables, `/` and `/sign-in` answer 500; with the placeholders, sign-in loads. `/bot` is 404 in both.
+
+**Documents: TXT and CSV** (2026-12-04, [evidence](evidence/local-programme/documents-txt-csv-20261204.md)): uploaded, read and found by search in the browser on the real stack. 30 and 31 move from B to P; PDF and office files still need the Docling service. Counts: V 126, U 8, P 3, M 2, B 46.
 
 ## Things you should know
 

@@ -208,10 +208,10 @@ How a status was chosen:
 |---|---|---|---|
 | V | Verified | 126 | 1-3, 6-27, 35-37, 39-41, 43, 45-54, 58-67, 69-73, 75-77, 80-98, 100-104, 106-107, 111, 134-147, 149-157, 159, 162-171, 176-177, 182-184 |
 | U | Implemented, unverified | 8 | 121, 125-129, 131-132 |
-| P | Partial | 1 | 34 |
+| P | Partial | 3 | 30-31, 34 |
 | S | Scaffold or sample only | 0 | — |
 | M | Missing | 2 | 79, 99 |
-| B | Externally blocked | 48 | 4-5, 28-33, 38, 42, 44, 55-57, 68, 74, 78, 105, 108-110, 112-120, 122-124, 130, 133, 148, 158, 160-161, 172-175, 178-181, 185 |
+| B | Externally blocked | 46 | 4-5, 28-29, 32-33, 38, 42, 44, 55-57, 68, 74, 78, 105, 108-110, 112-120, 122-124, 130, 133, 148, 158, 160-161, 172-175, 178-181, 185 |
 | | **Total** | **185** | |
 
 Counts of IDs, not a percentage of completeness: IDs differ greatly in size.
@@ -304,8 +304,8 @@ The reason for each ID is in §3.3.
 
 | ID | Read as | St | Why |
 |---|---|---|---|
-| 30 | Document upload | B | PDF/Word need the Docling service (a download). TXT/CSV are read natively but were never driven |
-| 31 | Business-document ingestion | B | Same |
+| 30 | Document upload | P | TXT and CSV uploaded, read and found by search on the real stack (`docs/evidence/local-programme/documents-txt-csv-20261204.md`). PDF, Word, PowerPoint, Excel and HTML need the Docling service (a download) |
+| 31 | Business-document ingestion | P | Same as 30: text and spreadsheet (CSV) documents verified, office documents and PDF need Docling |
 
 **32-33 — Video knowledge ingestion and transcription**
 
