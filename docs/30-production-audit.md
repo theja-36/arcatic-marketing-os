@@ -206,12 +206,12 @@ How a status was chosen:
 
 | Status | Meaning | Count | IDs |
 |---|---|---|---|
-| V | Verified | 131 | 1-3, 6-27, 35-37, 39-41, 43, 45-54, 58-73, 75-77, 80-98, 100-104, 106-107, 111, 119-120, 123-124, 134-147, 149-157, 159, 162-171, 176-177, 182-184 |
+| V | Verified | 135 | 1-3, 6-27, 30-31, 35-37, 39-41, 43, 45-54, 56, 58-73, 75-77, 80-98, 100-104, 106-107, 111, 119-120, 123-124, 134-147, 149-157, 159, 162-171, 176-177, 182-184 |
 | U | Implemented, unverified | 8 | 121, 125-129, 131-132 |
-| P | Partial | 3 | 30-31, 34 |
+| P | Partial | 1 | 34 |
 | S | Scaffold or sample only | 0 | — |
 | M | Missing | 2 | 79, 99 |
-| B | Externally blocked | 41 | 4-5, 28-29, 32-33, 38, 42, 44, 55-57, 74, 78, 105, 108-110, 112-118, 122, 130, 133, 148, 158, 160-161, 172-175, 178-181, 185 |
+| B | Externally blocked | 39 | 4-5, 28-29, 32-33, 38, 42, 44, 55, 57, 74, 78, 105, 108-110, 112-118, 122, 130, 133, 148, 158, 160, 172-175, 178-181, 185 |
 | | **Total** | **185** | |
 
 Counts of IDs, not a percentage of completeness: IDs differ greatly in size.
@@ -304,8 +304,8 @@ The reason for each ID is in §3.3.
 
 | ID | Read as | St | Why |
 |---|---|---|---|
-| 30 | Document upload | P | TXT and CSV uploaded, read and found by search on the real stack (`docs/evidence/local-programme/documents-txt-csv-20261204.md`). PDF, Word, PowerPoint, Excel and HTML need the Docling service (a download) |
-| 31 | Business-document ingestion | P | Same as 30: text and spreadsheet (CSV) documents verified, office documents and PDF need Docling |
+| 30 | Document upload | V | TXT and CSV (`docs/evidence/local-programme/documents-txt-csv-20261204.md`), PDF and Word through a local Docling (`docs/evidence/local-programme/docling-documents-20261204.md`). PowerPoint, Excel and HTML not tried |
+| 31 | Business-document ingestion | V | Same as 30: a PDF of wholesale terms and a Word brand story read into Knowledge (`docs/evidence/local-programme/docling-documents-20261204.md`) |
 
 **32-33 — Video knowledge ingestion and transcription**
 
@@ -375,7 +375,7 @@ The reason for each ID is in §3.3.
 | ID | Read as | St | Why |
 |---|---|---|---|
 | 55 | Webpage references | B | Needs a crawler to add a web page as a source |
-| 56 | Document references | B | PDF/Word need Docling; pasted text sources can be referenced today |
+| 56 | Document references | V | A real draft used a PDF chosen as its reference and recorded it as the source (`docs/evidence/local-programme/docling-documents-20261204.md`) |
 | 57 | Image and video references | B | Choosing and frame sampling driven on the real stack; needs a model that reads pictures. Sound is not used |
 
 **58-64 — Topics, topic editing, frequency, content types, volume, channels, defaults**
@@ -685,7 +685,7 @@ The reason for each ID is in §3.3.
 | ID | Read as | St | Why |
 |---|---|---|---|
 | 160 | Website repurposing | B | Needs a crawler and AI |
-| 161 | Document repurposing | B | Needs Docling and AI |
+| 161 | Document repurposing | V | A Word document repurposed by the free model into an Instagram and a LinkedIn post (`docs/evidence/local-programme/docling-documents-20261204.md`) |
 | 162 | Blog repurposing | V | A hand-written blog post became a LinkedIn post and an X thread from the Repurpose screen; both used only its facts and passed the brand checks. Real free model, local stack (2026-11-28, `docs/evidence/local-ai-real/20261128.md`) |
 
 **163-164 — AI document editing and projects**
