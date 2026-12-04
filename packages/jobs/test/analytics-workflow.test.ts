@@ -21,6 +21,7 @@ run("analytics workflow", () => {
       listBrands: async () => ["b1", "b2"],
       generateInsights: async (a: { brandId: string }) => { calls.push(`insights:${a.brandId}`); return { written: 1, kinds: { recommendation: 1 } }; },
       listAnalyticsWorkspaces: async () => [],
+      adSpendGuard: async () => ({ paused: 0 }),
     };
     const worker = await Worker.create({ connection: env.nativeConnection, taskQueue: "q-an", activities: acts, workflowsPath: fileURLToPath(new URL("../src/workflows/index.ts", import.meta.url)) });
     const r = await worker.runUntil(env.client.workflow.execute("analyticsSyncWorkflow", { taskQueue: "q-an", workflowId: "an-1", args: [{ workspaceId: "w" }] }));
@@ -28,4 +29,15 @@ run("analytics workflow", () => {
     expect(r).toMatchObject({ outcomes: 2, insights: { recommendation: 2 } });
     expect((r as { sources: Array<{ status: string }> }).sources.map((s) => s.status)).toEqual(["succeeded", "failed", "skipped"]);
   });
+
+  it("records a failed spend guard instead of hiding it", async () => {
+    const acts = {
+      syncPostMetrics: async () => [], syncAccountMetrics: async () => ({ source: "postiz_accounts", status: "skipped", rows: 0 }), syncSiteMetrics: async () => [], syncAdMetrics: async () => [],
+      recordOutcomes: async () => 0, listBrands: async () => [], generateInsights: async () => ({ written: 0, kinds: {} }), listAnalyticsWorkspaces: async () => [],
+      adSpendGuard: async () => { throw Object.assign(new Error("database unavailable"), { name: "AppError" }); },
+    };
+    const worker = await Worker.create({ connection: env.nativeConnection, taskQueue: "q-an2", activities: acts, workflowsPath: fileURLToPath(new URL("../src/workflows/index.ts", import.meta.url)) });
+    const r = await worker.runUntil(env.client.workflow.execute("analyticsSyncWorkflow", { taskQueue: "q-an2", workflowId: "an-2", args: [{ workspaceId: "w" }] }));
+    expect((r as { sources: Array<{ source: string; status: string; error?: string }> }).sources).toContainEqual(expect.objectContaining({ source: "ads:spend_guard", status: "failed" }));
+  }, 120_000);
 });

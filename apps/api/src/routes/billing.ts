@@ -1,4 +1,5 @@
 import { createHash, timingSafeEqual } from "node:crypto";
+import { limitsInForce } from "../plan-limits.js";
 import {
   AppError, billingState, changeKind, downgradeBlockers, fromDbError,
   type PlanRow, type SubscriptionRow, AI_TASKS, isFreeModelId, type ModelSpec,
@@ -30,8 +31,11 @@ export async function assertCanSpend(deps: ApiDeps, workspaceId: string) {
 
 /** Feature switches from the workspace's plan (e.g. video). */
 export async function assertPlanFeature(deps: ApiDeps, workspaceId: string, feature: "video" | "client_reviewers") {
-  const sub = maybe(await deps.serviceDb().from("subscriptions").select("plan:plans!subscriptions_plan_key_fkey(limits, name)").eq("workspace_id", workspaceId).maybeSingle()) as { plan: { limits: Record<string, unknown>; name: string } | null } | null;
-  if (!sub?.plan?.limits?.[feature]) throw new AppError("plan_limit", `${feature === "video" ? "Final video renders" : "Client reviewers"} aren't included in the ${sub?.plan?.name ?? "current"} plan. Upgrade in Settings → Billing.`);
+  const { limits, planName, awaitingPayment } = await limitsInForce(deps.serviceDb(), workspaceId);
+  if ((limits as Record<string, unknown>)[feature]) return;
+  const what = feature === "video" ? "Final video renders" : "Client reviewers";
+  if (awaitingPayment) throw new AppError("plan_limit", `${what} unlock once the first payment for the ${awaitingPayment} plan goes through.`);
+  throw new AppError("plan_limit", `${what} aren't included in the ${planName} plan. Upgrade in Settings → Billing.`);
 }
 
 export const billingRoutes = (deps: ApiDeps) => {
@@ -112,7 +116,8 @@ export const billingRoutes = (deps: ApiDeps) => {
     if (kind === "downgrade") {
       ok(await svc().from("subscriptions").update({ pending_plan_key: to.key, pending_change_at: res.subscription.downgrade_plan_date ?? sub.current_period_end }).eq("workspace_id", ws(c)));
     } else {
-      // limits apply now; credits arrive with the paid invoice (webhook)
+      // an upgrade's limits apply now (Lago invoices the difference); a start stays on trial limits until its first
+      // invoice is paid (status incomplete, see plan-limits.ts). Credits arrive with the paid invoice (webhook).
       ok(await svc().from("subscriptions").update({
         plan_key: to.key, pending_plan_key: null, pending_change_at: null, cancel_at_period_end: false, lago_subscription_id: res.subscription.lago_id ?? sub.lago_subscription_id,
         ...(kind === "start" && { status: "incomplete", cancelled_at: null }),

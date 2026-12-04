@@ -46,3 +46,18 @@ describe("plan credits come from the plan the invoice bills (billing group)", ()
     expect(m.grants).toEqual([]);
   });
 });
+
+describe("an unpaid start stays incomplete (billing group)", () => {
+  it("subscription.started with Lago status active doesn't activate a plan waiting for its first payment", async () => {
+    const m = seed({ plan_key: "agency", status: "incomplete" });
+    await processLagoWebhook(m.db, { webhook_type: "subscription.started", subscription: { lago_id: "s2", external_id: WS, external_customer_id: WS, plan_code: "arcatic_agency", status: "active" } });
+    expect(m.tables.subscriptions![0]).toMatchObject({ status: "incomplete" });
+    await processLagoWebhook(m.db, { webhook_type: "invoice.payment_status_updated", invoice: { lago_id: "inv-9", number: "ARC-9", invoice_type: "subscription", status: "finalized", payment_status: "succeeded", currency: "INR", fees_amount_cents: 1499900, total_amount_cents: 1769882, issuing_date: "2026-12-04", file_url: null, customer: { external_id: WS }, fees: [{ item: { type: "subscription", code: "arcatic_agency" }, amount_cents: 1499900 }] } as never });
+    expect(m.tables.subscriptions![0]).toMatchObject({ status: "active" });
+  });
+  it("an already active plan is still kept active by subscription events", async () => {
+    const m = seed({ plan_key: "growth", status: "active" });
+    await processLagoWebhook(m.db, { webhook_type: "subscription.updated", subscription: { lago_id: "s2", external_id: WS, external_customer_id: WS, plan_code: "arcatic_growth", status: "active" } });
+    expect(m.tables.subscriptions![0]).toMatchObject({ status: "active" });
+  });
+});

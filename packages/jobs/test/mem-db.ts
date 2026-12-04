@@ -27,6 +27,8 @@ export function memDb(seed: Record<string, Row[]> = {}, rpcs: Record<string, (ar
       is: (c: string, v: unknown) => (filters.push((r) => (at(r, c) ?? null) === v), b),
       gte: (c: string, v: string) => (filters.push((r) => String(r[c]) >= v), b),
       lte: (c: string, v: string) => (filters.push((r) => String(r[c]) <= v), b),
+      gt: (c: string, v: string) => (filters.push((r) => String(r[c]) > v), b),
+      lt: (c: string, v: string) => (filters.push((r) => String(r[c]) < v), b),
       like: (c: string, pat: string) => (filters.push((r) => new RegExp(`^${pat.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/%/g, ".*")}$`).test(String(r[c] ?? ""))), b),
       contains: () => b, or: () => b, not: () => b,
       order: (col: string, o?: { ascending?: boolean }) => ((order = { col, asc: o?.ascending ?? true }), b),

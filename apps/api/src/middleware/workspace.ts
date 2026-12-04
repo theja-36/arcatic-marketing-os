@@ -58,6 +58,23 @@ export async function enterBrand(c: Context<AppEnv>, brandId: string): Promise<R
   return c.get("role");
 }
 
+/**
+ * For workspace routes that act on something owned by one brand (a connected account, an analytics connection)
+ * and write with the service role: the caller needs `permission` on that brand, by the same rule as enterBrand.
+ * Something no brand owns belongs to the whole workspace, which a brand-restricted member can't manage.
+ */
+export async function assertBrandPermission(c: Context<AppEnv>, brandId: string | null | undefined, permission: Permission): Promise<void> {
+  if (!brandId) {
+    if (c.get("brandRestricted")) throw new AppError("forbidden", "Your access is limited to some brands, so someone with access to all of them has to do this.");
+    return;
+  }
+  const before = c.get("role");
+  const role = await enterBrand(c, brandId);
+  c.set("role", before);   // only this check uses the brand's role; the rest of the request keeps its own
+  const p = c.get("principal");
+  if (!(p.kind === "api_key" ? apiKeyCan(role, p.scopes, permission) : roleCan(role, permission))) throw new AppError("forbidden", `Missing permission ${permission}.`);
+}
+
 export const brandContext = createMiddleware<AppEnv>(async (c, next) => {
   await enterBrand(c, c.req.param("brandId") ?? "");
   await next();

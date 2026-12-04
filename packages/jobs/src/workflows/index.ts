@@ -573,8 +573,11 @@ export async function analyticsSyncWorkflow(input: AnalyticsSyncInput): Promise<
     sources.push(...await analytics.syncSiteMetrics({ workspaceId: input.workspaceId }));
     sources.push(...await analytics.syncAdMetrics({ workspaceId: input.workspaceId }));
     // fresh spend numbers → pause campaigns on accounts over their monthly cap (opt-in per account)
-    const guard = await adsBook.adSpendGuard({ workspaceId: input.workspaceId }).catch(() => ({ paused: 0 }));
-    if (guard.paused) sources.push({ source: "ads:spend_guard", status: "paused", rows: guard.paused });
+    // a failed guard is recorded, never hidden: campaigns over their cap would otherwise keep spending unnoticed
+    const guard = await adsBook.adSpendGuard({ workspaceId: input.workspaceId })
+      .catch((e: unknown) => ({ paused: 0, error: (e instanceof Error ? e.message : String(e)).slice(0, 300) }));
+    if ("error" in guard) sources.push({ source: "ads:spend_guard", status: "failed", rows: 0, error: guard.error });
+    else if (guard.paused) sources.push({ source: "ads:spend_guard", status: "paused", rows: guard.paused });
   }
   const outcomes = await analytics.recordOutcomes({ workspaceId: input.workspaceId });
   const insights: Record<string, number> = {};

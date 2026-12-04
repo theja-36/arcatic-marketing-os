@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { limitsInForce } from "../plan-limits.js";
 import {
   AppError, CHANNEL_RULES, PUBLISH_CHANNELS, ROLE_RANK, assertSafeUrl, assertWithinLimit, buildCalendar, channelForIdentifier, channelsForContentType,
   PostingTimesSchema, fromDbError, isRole, nextFreeSlots, readPostingTimes, type PlanLimits,
@@ -11,7 +12,7 @@ import {
 import { Hono, type Context } from "hono";
 import { z } from "zod";
 import { body, check, ok, parse } from "../http.js";
-import { requirePermission as can } from "../middleware/workspace.js";
+import { requirePermission as can, assertBrandPermission } from "../middleware/workspace.js";
 import type { ApiDeps, AppEnv } from "../types.js";
 
 const ACCOUNT_COLS = "id, brand_id, provider, external_id, display_name, avatar_url, status, channel, transport, enabled, min_role, settings, posting_times, last_synced_at, last_error, created_at";
@@ -67,8 +68,7 @@ export const publishingRoutes = (deps: ApiDeps) => {
   const resolve = deps.resolveHost;
 
   async function planLimits(workspaceId: string): Promise<PlanLimits> {
-    const sub = maybe(await svc().from("subscriptions").select("plan:plans!subscriptions_plan_key_fkey(limits)").eq("workspace_id", workspaceId).maybeSingle()) as unknown as { plan: { limits: PlanLimits } | null } | null;
-    return sub?.plan?.limits ?? {};
+    return (await limitsInForce(svc(), workspaceId)).limits;
   }
   async function enabledCount(workspaceId: string) {
     const { count, error } = await svc().from("connected_accounts").select("id", { count: "exact", head: true }).eq("workspace_id", workspaceId).eq("enabled", true);
@@ -126,7 +126,8 @@ export const publishingRoutes = (deps: ApiDeps) => {
   /** The weekly times "Add to queue" fills. An empty list clears them; posts already queued keep their time. */
   r.put("/connected-accounts/:accountId/posting-times", can("channel.manage"), async (c) => {
     const i = await body(c, PostingTimesSchema);
-    const a = check(await svc().from("connected_accounts").select("id").eq("workspace_id", ws(c)).eq("id", c.req.param("accountId")).single()) as { id: string };
+    const a = check(await svc().from("connected_accounts").select("id, brand_id").eq("workspace_id", ws(c)).eq("id", c.req.param("accountId")).single()) as { id: string; brand_id: string | null };
+    await assertBrandPermission(c, a.brand_id, "channel.manage");
     return c.json(check(await svc().from("connected_accounts").update({ posting_times: i.times.length ? i : null }).eq("id", a.id).select(ACCOUNT_COLS).single()));
   });
 
@@ -213,6 +214,7 @@ export const publishingRoutes = (deps: ApiDeps) => {
 
   r.post("/connected-accounts/wordpress", can("channel.manage"), async (c) => {
     const i = await body(c, z.object({ siteUrl: z.url().max(500), username: z.string().trim().min(1).max(200), appPassword: z.string().trim().min(8).max(200), brandId: z.uuid().nullable().optional() }));
+    await assertBrandPermission(c, i.brandId, "channel.manage");
     const url = await assertSafeUrl(i.siteUrl, { resolve: resolve ?? (async () => []), allowedSchemes: ["https:"] });
     const siteUrl = `${url.origin}${url.pathname.replace(/\/+$/, "")}`;
     assertWithinLimit(await planLimits(ws(c)), "max_connected_accounts", await enabledCount(ws(c)));
@@ -242,7 +244,10 @@ export const publishingRoutes = (deps: ApiDeps) => {
 
   r.patch("/connected-accounts/:accountId", can("channel.manage"), async (c) => {
     const i = await body(c, z.object({ brandId: z.uuid().nullable().optional(), enabled: z.boolean().optional(), minRole: z.enum(["owner", "admin", "editor"]).optional() }));
-    const a = check(await svc().from("connected_accounts").select("id, enabled").eq("workspace_id", ws(c)).eq("id", c.req.param("accountId")).single()) as { id: string; enabled: boolean };
+    const a = check(await svc().from("connected_accounts").select("id, enabled, brand_id").eq("workspace_id", ws(c)).eq("id", c.req.param("accountId")).single()) as { id: string; enabled: boolean; brand_id: string | null };
+    // both the brand it belongs to now and the one it moves to (a restricted admin can't take another brand's account)
+    await assertBrandPermission(c, a.brand_id, "channel.manage");
+    if (i.brandId !== undefined && i.brandId !== a.brand_id) await assertBrandPermission(c, i.brandId, "channel.manage");
     if (i.enabled && !a.enabled) assertWithinLimit(await planLimits(ws(c)), "max_connected_accounts", await enabledCount(ws(c)));
     if (i.brandId) check(await c.get("db").from("brands").select("id").eq("workspace_id", ws(c)).eq("id", i.brandId).single());
     const row = check(await svc().from("connected_accounts").update({ brand_id: i.brandId, enabled: i.enabled, min_role: i.minRole }).eq("id", a.id).select(ACCOUNT_COLS).single());
@@ -251,7 +256,8 @@ export const publishingRoutes = (deps: ApiDeps) => {
 
   /** Disconnect: keeps history (posts already published), cancels what's still scheduled. */
   r.delete("/connected-accounts/:accountId", can("channel.manage"), async (c) => {
-    const a = check(await svc().from("connected_accounts").select("id, transport, external_id, secret_id").eq("workspace_id", ws(c)).eq("id", c.req.param("accountId")).single()) as { id: string; transport: string; external_id: string; secret_id: string | null };
+    const a = check(await svc().from("connected_accounts").select("id, transport, external_id, secret_id, brand_id").eq("workspace_id", ws(c)).eq("id", c.req.param("accountId")).single()) as { id: string; transport: string; external_id: string; secret_id: string | null; brand_id: string | null };
+    await assertBrandPermission(c, a.brand_id, "channel.manage");
     if (a.transport === "postiz" && c.req.query("removeFromPostiz") === "1") {
       // 404: the publishing service no longer has this channel, so there is nothing left to remove there
       await (await postiz(c)).deleteIntegration(a.external_id).catch((e: unknown) => {
@@ -467,6 +473,8 @@ export const publishingRoutes = (deps: ApiDeps) => {
   r.post("/brands/:brandId/schedules/:scheduleId/retry", can("publish.execute"), async (c) => {
     const s = await loadSchedule(c);
     if (!["failed", "missed", "dry_run"].includes(s.status)) throw new AppError("conflict", `This post is ${s.status}.`);
+    // same account checks as scheduling it: still on, still this brand's, and the caller's role reaches its minimum
+    await accountsFor(c, [s.connected_account_id]);
     const at = Math.max(Date.now(), Date.parse(s.publish_at));
     return c.json(await restart(c, s, { status: "scheduled", publish_at: new Date(at).toISOString(), queued: false, last_error: null, enabled: true }));
   });

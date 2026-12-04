@@ -1,5 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { describe, expect, it, vi } from "vitest";
+import { spendHolds } from "./spend-hold-fake.js";
 import { z } from "zod";
 import { encryptSecret } from "@arcatic/database";
 import { createAiGateway, type GatewayHooks } from "../src/ai-gateway.js";
@@ -42,10 +43,13 @@ function setup(s: Setup = {}) {
     };
     return q;
   };
+  const spend = spendHolds(() => s.spend ?? 0);
   const db = {
     from: query,
     rpc: async (fn: string, args: Record<string, unknown>) => {
       if (fn === "ai_claim_request") { claimed.push(args); return { data: claims.length ? claims.shift() : { ok: true }, error: null }; }
+      const held = spend.rpc(fn, args);
+      if (held) return held;
       return { data: s.spend ?? 0, error: null };
     },
   } as never;

@@ -8,7 +8,7 @@ import { storeSecret } from "@arcatic/jobs/publishing";
 import { Hono, type Context } from "hono";
 import { z } from "zod";
 import { body, check, ok, parse } from "../http.js";
-import { requirePermission as can } from "../middleware/workspace.js";
+import { requirePermission as can, assertBrandPermission } from "../middleware/workspace.js";
 import type { ApiDeps, AppEnv } from "../types.js";
 
 const PeriodSchema = z.object({ period: z.enum(["7d", "30d", "365d"]).default("30d") });
@@ -55,9 +55,11 @@ export const analyticsRoutes = (deps: ApiDeps) => {
   });
 
   async function saveConnection(c: Context<AppEnv>, row: { provider: string; brand_id: string | null; base_url?: string | null; account_ref: string; display_name: string; settings?: Record<string, unknown> }, purpose: "matomo_token" | "google_ads_refresh_token" | "meta_access_token" | "google_analytics_key", secret: string) {
-    if (row.brand_id) check(await c.get("db").from("brands").select("id").eq("workspace_id", ws(c)).eq("id", row.brand_id).single());
+    await assertBrandPermission(c, row.brand_id, "channel.manage");
     const secretId = await storeSecret(svc(), { workspaceId: ws(c), purpose, plaintext: secret, actor: actor(c), key: deps.encryptionKey });
-    const prior = maybe(await svc().from("analytics_connections").select("id, secret_id").eq("workspace_id", ws(c)).eq("provider", row.provider).eq("account_ref", row.account_ref).maybeSingle()) as { id: string; secret_id: string | null } | null;
+    const prior = maybe(await svc().from("analytics_connections").select("id, secret_id, brand_id").eq("workspace_id", ws(c)).eq("provider", row.provider).eq("account_ref", row.account_ref).maybeSingle()) as { id: string; secret_id: string | null; brand_id: string | null } | null;
+    // saving the same account again replaces it: the caller must also be allowed on the brand that had it
+    if (prior && prior.brand_id !== row.brand_id) await assertBrandPermission(c, prior.brand_id, "channel.manage");
     const fields = { ...row, settings: row.settings ?? {}, secret_id: secretId, status: "active", last_error: null, connected_by: actor(c) };
     const saved = prior
       ? check(await svc().from("analytics_connections").update(fields).eq("id", prior.id).select(CONN_COLS).single())
@@ -122,8 +124,9 @@ export const analyticsRoutes = (deps: ApiDeps) => {
   });
 
   r.delete("/analytics/connections/:id", can("channel.manage"), async (c) => {
-    const conn = maybe(await svc().from("analytics_connections").select("id, secret_id").eq("workspace_id", ws(c)).eq("id", c.req.param("id")).maybeSingle()) as { id: string; secret_id: string | null } | null;
+    const conn = maybe(await svc().from("analytics_connections").select("id, secret_id, brand_id").eq("workspace_id", ws(c)).eq("id", c.req.param("id")).maybeSingle()) as { id: string; secret_id: string | null; brand_id: string | null } | null;
     if (!conn) return c.body(null, 204);
+    await assertBrandPermission(c, conn.brand_id, "channel.manage");
     ok(await svc().from("analytics_connections").update({ status: "disconnected", secret_id: null }).eq("id", conn.id));
     if (conn.secret_id) ok(await svc().from("integration_secrets").delete().eq("id", conn.secret_id));
     return c.body(null, 204);   // collected metrics are kept

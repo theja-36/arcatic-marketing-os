@@ -69,27 +69,6 @@ export function createAiGateway(o: GatewayOptions): LlmProvider {
   const limits = aiLimitsFromEnv(o.env);
   const hooks = o.hooks ?? activityHooks(o.db);
   const now = o.now ?? (() => new Date());
-  // Paid calls let through but not yet in ai_usage (their cost is written only after the reply), by run and by day.
-  // Counting them stops calls running at the same time on this worker from all passing one check.
-  // (Other workers are not covered: that needs a reservation in the database.)
-  const inFlight = new Map<string, number>();
-  let releases = 0;
-  const held = (key: string | null) => (key ? inFlight.get(key) ?? 0 : 0);
-  const hold = (keys: Array<string | null>, micros: number) => {
-    const ks = keys.filter((k): k is string => !!k);
-    for (const k of ks) inFlight.set(k, held(k) + micros);
-    let done = false;
-    return () => {
-      if (done) return;
-      done = true;
-      releases++;
-      for (const k of ks) {
-        const left = held(k) - micros;
-        if (left > 0.5) inFlight.set(k, left); else inFlight.delete(k);
-      }
-    };
-  };
-
   async function account(workspaceId: string): Promise<{ mode: AiMode; apiKey: string } | null> {
     const own = await readAiConnection(o.db, workspaceId);
     if (own) {
@@ -100,40 +79,34 @@ export function createAiGateway(o: GatewayOptions): LlmProvider {
     return cfg?.provider === "openrouter" ? { mode: "managed", apiKey: cfg.apiKey } : null;
   }
 
-  /** Checks the spending limits and holds this call's worst case until the returned release is called. */
-  async function assertCanAfford(spec: ModelSpec, mode: AiMode, workspaceId: string, jobId: string | undefined, inputTokens: number, outputTokens: number): Promise<() => void> {
-    if (isFreeModelId(spec.id)) return () => undefined;
+  /**
+   * Checks the spending limits and holds this call's worst case in the database until the returned release is
+   * called (ai_hold_spend, migration 0041): spent + held + this call is checked under one lock, so paid calls
+   * running at the same time, on any worker, can't all pass on the same totals.
+   */
+  async function assertCanAfford(spec: ModelSpec, mode: AiMode, workspaceId: string, jobId: string | undefined, inputTokens: number, outputTokens: number): Promise<() => Promise<void>> {
+    if (isFreeModelId(spec.id)) return async () => undefined;
     const refuse = (message: string) => new AppError("upstream_error", message, { retryable: false });
     if (!limits.allowPaid) throw refuse(`${spec.id} is a paid model and paid AI calls are switched off here.`);
     if (!Number.isFinite(spec.priceIn) || !Number.isFinite(spec.priceOut)) throw refuse(`No price is known for ${spec.id}, so the spending limits can't be applied.`);
-    const worst = inputTokens * spec.priceIn + outputTokens * spec.priceOut;   // micro-dollars
+    const worst = Math.ceil(inputTokens * spec.priceIn + outputTokens * spec.priceOut);   // micro-dollars
     const day = startOfUtcDay(now());
-    const runKey = jobId && UUID.test(jobId) ? `run:${jobId}` : null;
-    const dayKey = mode === "byo" ? `day:${day}:byo:${workspaceId}` : `day:${day}:managed`;
-    const total = async (filter: { jobId?: string; byoSince?: string }) => {
-      let q = o.db.from("ai_usage").select("cost_usd_micros");
-      q = filter.jobId ? q.eq("job_id", filter.jobId) : q.eq("workspace_id", workspaceId).eq("mode", "byo").gte("created_at", filter.byoSince!);
-      const r = await q.limit(1000);
-      if (r.error) throw new AppError("upstream_error", "AI spending couldn't be checked; try again shortly.", { retryable: true });
-      return ((r.data ?? []) as Array<{ cost_usd_micros: number | null }>).reduce((a, b) => a + Number(b.cost_usd_micros ?? 0), 0);
+    const run = jobId && UUID.test(jobId) ? jobId : null;
+    const r = await o.db.rpc("ai_hold_spend", {
+      p_day_key: mode === "byo" ? `${day}:byo:${workspaceId}` : `${day}:managed`, p_job: run, p_workspace: workspaceId, p_byo: mode === "byo",
+      p_since: day, p_worst: worst, p_day_limit: Math.floor(limits.dailySpendUsd * 1e6), p_run_limit: run ? Math.floor(limits.runSpendUsd * 1e6) : null,
+    });
+    const h = r.data as { ok?: boolean; id?: string; reason?: "day" | "run" } | null;
+    if (r.error || !h) throw new AppError("upstream_error", "AI spending couldn't be checked; try again shortly.", { retryable: true });
+    if (h.reason === "run") throw refuse(`This request could cost more than the $${limits.runSpendUsd} limit for one run.`);
+    if (!h.ok || !h.id) throw refuse(`Today's AI spending limit of $${limits.dailySpendUsd} would be passed. It starts again at 00:00 UTC.`);
+    let done = false;
+    // a hold that can't be removed lapses by itself after 30 minutes
+    return async () => {
+      if (done) return;
+      done = true;
+      await o.db.rpc("ai_release_spend", { p_id: h.id });
     };
-    for (let read = 1; ; read++) {
-      const seen = releases;
-      const run = runKey ? await total({ jobId }) : 0;
-      let today: number;
-      if (mode === "byo") today = await total({ byoSince: day });
-      else {
-        const r = await o.db.rpc("ai_spend_micros", { p_since: day, p_workspace: null });
-        if (r.error || r.data === null) throw new AppError("upstream_error", "AI spending couldn't be checked; try again shortly.", { retryable: true });
-        today = Number(r.data);
-      }
-      // a held call that finished while we read may have written its cost after our read: read again
-      if (releases !== seen && read < 3) continue;
-      // no await from here to the hold, so two calls on this worker can't both pass on the same totals
-      if (run + held(runKey) + worst > limits.runSpendUsd * 1e6) throw refuse(`This request could cost more than the $${limits.runSpendUsd} limit for one run.`);
-      if (today + held(dayKey) + worst > limits.dailySpendUsd * 1e6) throw refuse(`Today's AI spending limit of $${limits.dailySpendUsd} would be passed. It starts again at 00:00 UTC.`);
-      return hold([runKey, dayKey], worst);
-    }
   }
 
   return {
@@ -209,7 +182,7 @@ export function createAiGateway(o: GatewayOptions): LlmProvider {
         }
       } finally {
         // by now the cost is in ai_usage (or nothing was charged)
-        release();
+        await release().catch(() => undefined);
       }
     },
   };

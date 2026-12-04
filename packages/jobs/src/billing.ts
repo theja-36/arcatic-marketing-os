@@ -121,9 +121,13 @@ export async function processLagoWebhook(db: Db, payload: { webhook_type: string
     const plan = await planByCode(db, s.plan_code);
     if (!plan) return { handled: false, workspaceId: ws, actions: [`unknown plan ${s.plan_code}`] };
     const next = await planByCode(db, s.next_plan_code);
+    // Lago calls a new subscription active as soon as it starts, before anything is paid: a plan waiting for its
+    // first payment stays "incomplete" (trial limits) until the paid invoice makes it active
+    const cur = await one<{ status: string } | null>(db.from("subscriptions").select("status").eq("workspace_id", ws).maybeSingle());
+    const activate = s.status === "active" && cur?.status !== "incomplete";
     await one(db.from("subscriptions").update({
       plan_key: plan.key, lago_subscription_id: s.lago_id, lago_status: s.status,
-      ...(s.status === "active" && { status: "active" }), ...(s.status === "incomplete" && { status: "incomplete" }),
+      ...(activate && { status: "active" }), ...(s.status === "incomplete" && { status: "incomplete" }),
       pending_plan_key: next?.key ?? null, pending_change_at: next ? s.downgrade_plan_date ?? s.current_billing_period_ending_at ?? null : null,
       cancel_at_period_end: !!s.ending_at,
       ...(s.current_billing_period_started_at && { current_period_start: s.current_billing_period_started_at }),

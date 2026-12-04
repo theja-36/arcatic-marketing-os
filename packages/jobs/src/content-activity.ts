@@ -169,7 +169,8 @@ export async function generateContentActivity(db: Db, llm: LlmProvider, embedder
     prov = { template: r.provenance.promptTemplate, model: r.provenance.model, prompt: `${r.provenance.prompt.system}\n\n---\n\n${r.provenance.prompt.user}`, usage: { ...r.provenance.usage, ...r.provenance.modelParams, servedByFallback: r.provenance.servedByFallback, ...r.provenance.served }, sourceChunkIds: r.provenance.sourceChunkIds, brandFacts: r.provenance.dependsOnFacts };
   } else {
     if (!contentItemId) throw new AppError("validation_failed", "contentItemId is required.");
-    const item = await db.from("content_items").select("id, type, channel, language, current_version_id, status").eq("workspace_id", input.workspaceId).eq("id", contentItemId).single();
+    // the brand too: the service key skips RLS, so an item of another brand must not be reachable here even if a caller passes one
+    const item = await db.from("content_items").select("id, type, channel, language, current_version_id, status").eq("workspace_id", input.workspaceId).eq("brand_id", input.brandId).eq("id", contentItemId).single();
     if (item.error) throw fromDbError(item.error);
     if (!isContentType(item.data.type as string)) throw new AppError("validation_failed", `Unsupported content type ${item.data.type}.`);
     const cur = await db.from("content_versions").select("version, body, media_asset_ids").eq("id", item.data.current_version_id as string).single();
@@ -245,7 +246,7 @@ export async function generateContentActivity(db: Db, llm: LlmProvider, embedder
   }).select("id").single();
   if (version.error) throw fromDbError(version.error);
 
-  const upd = await db.from("content_items").update({ current_version_id: version.data.id, status: "draft" }).eq("id", contentItemId).eq("workspace_id", input.workspaceId);
+  const upd = await db.from("content_items").update({ current_version_id: version.data.id, status: "draft" }).eq("id", contentItemId).eq("workspace_id", input.workspaceId).eq("brand_id", input.brandId);
   if (upd.error) throw fromDbError(upd.error);
   if (mode === "regenerate") {
     await db.from("learning_signals").insert({ workspace_id: input.workspaceId, brand_id: input.brandId, content_item_id: contentItemId, content_version_id: version.data.id, signal: "regenerate", details: { focus: input.focus ?? null, blocks: regenerated }, prompt_template: prov.template, model: prov.model, actor_id: input.requestedBy ?? null });

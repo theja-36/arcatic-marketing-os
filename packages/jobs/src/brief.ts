@@ -1,6 +1,6 @@
 import { BRIEF_TZ, composeBrief, fromDbError, zonedDate, zonedDayBounds, type Brief, type BriefFacts } from "@arcatic/core";
 import type { Db } from "@arcatic/database";
-import { createNotifier, type Notifier } from "./notifier.js";
+import { brandAudience, createNotifier, type Notifier } from "./notifier.js";
 
 /**
  * Daily brief: gathers a brand's facts from our own tables and composes the brief (core/brief).
@@ -83,7 +83,10 @@ export function createBriefActivities(deps: { db: Db; notifier?: Notifier; appUr
       try {
         const { row, brief, facts } = await generateBrief(db, { ...a, now: deps.now?.(), source: "schedule" });
         const cfg = (await q<Row | null>(db.from("brief_settings").select("send_email").eq("brand_id", a.brandId).maybeSingle())) ?? {};
-        const members = await q<Row[]>(db.from("workspace_members").select("user_id").eq("workspace_id", a.workspaceId).eq("status", "active").in("role", ["owner", "admin"]));
+        const admins = await q<Row[]>(db.from("workspace_members").select("user_id").eq("workspace_id", a.workspaceId).eq("status", "active").in("role", ["owner", "admin"]));
+        // only those who can open this brand's brief: a brand-restricted admin of another brand gets nothing
+        const allowed = new Set((await brandAudience(db, [a.workspaceId], [a.brandId], "analytics.read"))(a.workspaceId, a.brandId));
+        const members = admins.filter((m) => allowed.has(m.user_id));
         const link = `${facts.base}/brief`;
         const text = [`${facts.brandName}: ${brief.headline}`, ...brief.sections.flatMap((s) => [`\n${s.title}`, ...s.items.map((i) => `- ${i.text}`)]), `\nOpen it: ${deps.appUrl ?? ""}${link}`].join("\n");
         const reports = await notifier.send(members.map((m) => ({

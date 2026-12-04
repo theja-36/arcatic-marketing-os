@@ -552,6 +552,7 @@ declare wsA uuid := (select v from ctx where k='wsA'); brandA uuid := (select v 
         wsB uuid := (select v from ctx where k='wsB');
         brand2 uuid; acc uuid; acc2 uuid; accB uuid; ci uuid; v1 uuid; v2 uuid; ap uuid; s uuid; r jsonb;
 begin
+  update public.subscriptions set plan_key = 'growth', status = 'active' where workspace_id = wsA;   -- room for a second brand (0041)
   insert into public.brands (workspace_id, name) values (wsA, 'Brand A2') returning id into brand2;
   insert into public.integration_secrets (workspace_id, purpose, ciphertext) values (wsA, 'postiz_api_key', 'enc:xyz');
   insert into public.publishing_connections (workspace_id, provider, base_url) values (wsA, 'postiz', 'https://postiz.example.test');
@@ -1208,6 +1209,9 @@ set role authenticated;
 select set_config('request.jwt.claim.sub', :'o', false);
 insert into ctx select 'ws29', public.create_organization('Org 29', 'Workspace 29', 'ws-29');
 with x as (insert into public.brands (workspace_id, name) select v, 'One' from ctx where k='ws29' returning id) insert into ctx select 'b29a', id from x;
+reset role;
+update public.subscriptions set plan_key = 'growth', status = 'active' where workspace_id = (select v from ctx where k='ws29');   -- room for a second brand (0041)
+set role authenticated;
 with x as (insert into public.brands (workspace_id, name) select v, 'Two' from ctx where k='ws29' returning id) insert into ctx select 'b29b', id from x;
 reset role; select set_config('request.jwt.claim.sub', '', false);
 insert into public.workspace_members (workspace_id, user_id, role) select v, :'m', 'reviewer' from ctx where k='ws29';
@@ -1311,6 +1315,9 @@ set role authenticated;
 select set_config('request.jwt.claim.sub', :'o30', false);
 insert into ctx select 'ws30', public.create_organization('Org 30', 'Workspace 30', 'ws-30');
 with x as (insert into public.brands (workspace_id, name) select v, 'Mine' from ctx where k='ws30' returning id) insert into ctx select 'b30a', id from x;
+reset role;
+update public.subscriptions set plan_key = 'agency', status = 'active' where workspace_id = (select v from ctx where k='ws30');   -- room for a second brand (0041)
+set role authenticated;
 with x as (insert into public.brands (workspace_id, name) select v, 'Other client' from ctx where k='ws30' returning id) insert into ctx select 'b30b', id from x;
 reset role; select set_config('request.jwt.claim.sub', '', false);
 update public.subscriptions set plan_key = 'agency', status = 'active' where workspace_id = (select v from ctx where k='ws30');   -- room for the seats below
@@ -1415,5 +1422,98 @@ begin
   end;
 end $$;
 reset role; select set_config('request.jwt.claim.sub', '', false);
+
+-- 41. Plan limits in force, max_brands in the database, AI spend holds (migration 0041)
+\set o41 '41000000-0000-4000-8000-000000000001'
+insert into auth.users (id, email) values (:'o41','o41@example.test');
+set role authenticated;
+select set_config('request.jwt.claim.sub', :'o41', false);
+insert into ctx select 'ws41', public.create_organization('Org 41', 'Workspace 41', 'ws-41');
+with x as (insert into public.brands (workspace_id, name) select v, 'First' from ctx where k='ws41' returning id) insert into ctx select 'b41', id from x;
+do $$
+begin
+  -- the trial allows one brand: a second one straight through PostgREST is refused
+  begin
+    insert into public.brands (workspace_id, name) select v, 'Second' from ctx where k='ws41';
+    raise exception 'a second brand got past max_brands';
+  exception when raise_exception then
+    if sqlerrm not like 'plan_limit:%' then raise; end if;
+  end;
+end $$;
+reset role; select set_config('request.jwt.claim.sub', '', false);
+-- an unpaid start (incomplete) still has the trial's limits; once active it has the plan's
+update public.subscriptions set plan_key = 'agency', status = 'incomplete' where workspace_id = (select v from ctx where k='ws41');
+do $$ begin
+  assert (app.limits_in_force((select v from ctx where k='ws41'))->>'max_brands')::int = (select (limits->>'max_brands')::int from public.plans where key = 'trial'), 'an unpaid plan unlocked its own limits';
+end $$;
+set role authenticated;
+select set_config('request.jwt.claim.sub', :'o41', false);
+do $$ begin
+  begin
+    insert into public.brands (workspace_id, name) select v, 'Unpaid' from ctx where k='ws41';
+    raise exception 'an unpaid plan let a second brand in';
+  exception
+    when raise_exception then if sqlerrm not like 'plan_limit:%' then raise; end if;
+    when insufficient_privilege then null;   -- row-level security may refuse it first
+  end;
+end $$;
+reset role; select set_config('request.jwt.claim.sub', '', false);
+update public.subscriptions set status = 'active' where workspace_id = (select v from ctx where k='ws41');
+set role authenticated;
+select set_config('request.jwt.claim.sub', :'o41', false);
+insert into public.brands (workspace_id, name) select v, 'Paid' from ctx where k='ws41';
+reset role; select set_config('request.jwt.claim.sub', '', false);
+-- a scheduled downgrade caps counted limits now: no third brand, and a deleted one can't be restored past it
+update public.subscriptions set pending_plan_key = 'starter' where workspace_id = (select v from ctx where k='ws41');
+do $$ begin
+  assert (app.limits_in_force((select v from ctx where k='ws41'))->>'max_brands')::int = (select (limits->>'max_brands')::int from public.plans where key = 'starter'), 'a pending downgrade was ignored';
+end $$;
+update public.brands set deleted_at = now() where name = 'Paid' and workspace_id = (select v from ctx where k='ws41');
+do $$ begin
+  begin   -- even the service role (no user) can't restore it past the limit
+    update public.brands set deleted_at = null where name = 'Paid' and workspace_id = (select v from ctx where k='ws41');
+    raise exception 'a deleted brand was restored past the limit';
+  exception when raise_exception then
+    if sqlerrm not like 'plan_limit:%' then raise; end if;
+  end;
+end $$;
+set role authenticated;
+select set_config('request.jwt.claim.sub', :'o41', false);
+do $$ begin
+  begin
+    update public.brands set deleted_at = null where name = 'Paid' and workspace_id = (select v from ctx where k='ws41');
+    if found then raise exception 'the owner restored a brand past the limit'; end if;
+  exception
+    when raise_exception then if sqlerrm not like 'plan_limit:%' then raise; end if;
+    when insufficient_privilege then null;   -- row-level security may refuse it first
+  end;
+end $$;
+reset role; select set_config('request.jwt.claim.sub', '', false);
+-- AI spend: two calls that together pass the daily limit can't both hold; a released hold frees the room
+do $$
+declare a jsonb; b jsonb; c jsonb;
+begin
+  a := public.ai_hold_spend('smoke-day', null, null, false, now() - interval '1 minute', 600, 1000, null);
+  b := public.ai_hold_spend('smoke-day', null, null, false, now() - interval '1 minute', 600, 1000, null);
+  assert (a->>'ok')::boolean and not (b->>'ok')::boolean and b->>'reason' = 'day', 'two holds passed one daily limit';
+  perform public.ai_release_spend((a->>'id')::uuid);
+  c := public.ai_hold_spend('smoke-day', null, null, false, now() - interval '1 minute', 600, 1000, null);
+  assert (c->>'ok')::boolean, 'a released hold still counted';
+  perform public.ai_release_spend((c->>'id')::uuid);
+end $$;
+set role authenticated;
+do $$ begin
+  begin
+    perform public.ai_hold_spend('x', null, null, false, now(), 1, 1, null);
+    raise exception 'a client could hold AI spend';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    perform count(*) from public.ai_spend_holds;
+    raise exception 'a client read AI spend holds';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+reset role;
 
 select 'RLS SMOKE: ALL PASSED' as result;

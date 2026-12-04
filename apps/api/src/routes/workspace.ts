@@ -1,4 +1,5 @@
 import type { Context } from "hono";
+import { limitsInForce } from "../plan-limits.js";
 import { assertUploadSize } from "../upload-limit.js";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import {
@@ -68,10 +69,7 @@ export const workspaceRoutes = (deps: ApiDeps) => {
   }
 
   async function planLimits(ws: string): Promise<PlanLimits> {
-    const sub = check(await deps.serviceDb().from("subscriptions").select("plan:plans!subscriptions_plan_key_fkey(limits)").eq("workspace_id", ws).single()) as unknown as {
-      plan: { limits: PlanLimits } | null;
-    };
-    return sub.plan?.limits ?? {};
+    return (await limitsInForce(deps.serviceDb(), ws)).limits;
   }
 
   // ---- workspace ----------------------------------------------------------

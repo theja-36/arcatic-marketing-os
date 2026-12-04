@@ -1,6 +1,7 @@
 import { compileBrandContext, emptyKit } from "@arcatic/core";
 import { describe, expect, it, vi } from "vitest";
 import { z } from "zod";
+import { spendHolds } from "./spend-hold-fake.js";
 
 const activity = vi.hoisted(() => ({ attempt: 1 }));
 vi.mock("@temporalio/activity", () => ({
@@ -124,7 +125,8 @@ describe("AI gateway spending limits under concurrency", () => {
       };
       return b;
     };
-    const db = { from: q, rpc: async (fn: string) => ({ data: fn === "ai_claim_request" ? { ok: true } : 0, error: null }) } as never;
+    const spend = spendHolds();
+    const db = { from: q, rpc: async (fn: string, a: Record<string, unknown>) => spend.rpc(fn, a) ?? { data: fn === "ai_claim_request" ? { ok: true } : 0, error: null } } as never;
     let open!: () => void;
     const gate = new Promise<void>((r) => (open = r));
     const fetchImpl = vi.fn(async () => {

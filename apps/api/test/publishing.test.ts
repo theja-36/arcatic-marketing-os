@@ -113,10 +113,14 @@ describe("publishing API", () => {
   });
 
   it("retries a failed post by bumping the revision and starting a new workflow", async () => {
-    const tables = { schedules: [{ id: S1, content_item_id: CI, connected_account_id: FB, publish_at: "2026-01-01T00:00:00Z", status: "failed", enabled: true, revision: 2 }] };
+    const tables = { connected_accounts: [account(FB, "facebook")], schedules: [{ id: S1, content_item_id: CI, connected_account_id: FB, publish_at: "2026-01-01T00:00:00Z", status: "failed", enabled: true, revision: 2 }] };
     const { call, publishSchedule } = setup("editor", tables, { updates: { schedules: [{ id: S1, status: "scheduled", enabled: true, revision: 3 }] } });
     expect((await call("POST", `/brands/${BRAND}/schedules/${S1}/retry`)).status).toBe(200);
     expect(publishSchedule).toHaveBeenCalledWith(S1, 3);
+    // the account's minimum role still applies on retry
+    const adminOnly = setup("editor", { ...tables, connected_accounts: [account(FB, "facebook", { min_role: "admin" })] }, { updates: { schedules: [{ id: S1, status: "scheduled", enabled: true, revision: 3 }] } });
+    expect((await adminOnly.call("POST", `/brands/${BRAND}/schedules/${S1}/retry`)).status).toBe(403);
+    expect(adminOnly.publishSchedule).not.toHaveBeenCalled();
     const live = setup("editor", { schedules: [{ id: S1, status: "published", revision: 1 }] });
     expect((await live.call("POST", `/brands/${BRAND}/schedules/${S1}/retry`)).status).toBe(409);
   });
