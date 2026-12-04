@@ -18,7 +18,8 @@ Do **not** choose the "Services" preset, and do not add a `vercel.json` at the r
 
 ## 2. Before you touch the import screen
 
-- **Do not press Deploy yet.** `/bot` is to stay unpublished until `BOT_CONTACT_EMAIL` is set. The code answers 404 there until the variable holds an address (on GitHub `main` since `4e4f90a`).
+- **A production deployment already exists** (§3.2, `web-nine-pink-63.vercel.app`, since 2026-11-28). Without environment variables its app pages answer 500; only `/offline` loads. Either add the §4 variables and redeploy, or take that deployment down in the dashboard.
+- `/bot` stays unpublished until `BOT_CONTACT_EMAIL` holds an address: the code answers 404 there until then (on GitHub `main` since `4e4f90a`, and checked on the live deployment on 2026-11-28).
 - The dashboard's import screen has a Deploy button, so it is not a way to create a project without deploying.
 - `apps/web/vercel.json` turns automatic Git deployments off (`git.deploymentEnabled: false`), so that a push does not publish by itself. It is on GitHub. It applies to a Vercel project whose Root Directory is `apps/web`; a project set up with another root would still deploy on every push.
 - When you do want automatic deployments, remove that setting.

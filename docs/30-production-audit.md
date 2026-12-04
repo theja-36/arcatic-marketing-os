@@ -140,13 +140,13 @@ Evidence keys: **J** = `docs/evidence/local-journey/20261119141435.md` (33/33, 2
 | D-03 | Fixed (tests) | Every brand route and `/generations` checks brand visibility and per-brand role | Re-checked on a real database for brand lists and content (PR 2a–2i); not every route |
 | D-04 | Fixed (tests) | Per-principal, per-workspace and per-address limits; 2 MB body limit | Counters are per API process: needs a shared limiter before running several |
 | D-05 | **Built, switched off by default** | Export (API + Team page). Owner schedules workspace deletion (7-day grace, cancellable); account deletion (refused for a sole owner); worker job removes files then rows for due workspaces and brands deleted 30+ days ago (`0026`, `purge.ts`; tests; RLS smoke §27 finds no rows left) | Does nothing until `DATA_PURGE_MODE=live`. Never run against real storage; Team page controls clicked in a browser against the fixture only (§2.2). Gaps below |
-| D-06 | Fixed (audit, tests, build, local journeys) | `nodemailer` 10, `vitest` 4, `vite` 7, patched `postcss` | 1 moderate (`@hono/node-server`, §5); Docker images not rebuilt; CI has not run |
+| D-06 | Fixed (audit, tests, build, local journeys) | `nodemailer` 10, `vitest` 4, `vite` 7, patched `postcss` | 1 moderate (`@hono/node-server`, §5); Docker images not rebuilt. CI (TypeScript, Python, database jobs) has passed on every pushed commit since `b47e092` |
 | D-07 | Fixed (production build checked) | CSP and security headers | CSP keeps `'unsafe-inline'` for scripts; signed-in pages checked only in the fixture build (§2.2, no console errors) |
 | D-08 | Fixed (404 checked in browser) | Error, not-found and loading boundaries | Error boundary never triggered in a browser |
 | D-09 | Fixed for generation jobs (tests) | Maintenance run closes jobs whose workflow is gone and releases holds | Campaign topic / repurpose output rows are not updated by it; no retry button; relies on the Temporal schedule |
 | D-10 | Fixed (tests; `0023` applies) | Declared-type allow-list; delivered files checked by content; `service-files` size limit | No malware scanning |
 | D-11 | Partly | Access log; worker health endpoint and Docker health check | Metrics, error tracking, alerting; image not rebuilt |
-| D-12 | Partly | CI adds web build, dependency audit (fails on high or critical), Python tests | Secret scan, lint, grant checks; CI has not run (branch not pushed) |
+| D-12 | Partly | CI adds web build, dependency audit (fails on high or critical), Python tests | Secret scan, lint, grant checks. CI has run on every push to `main` since 2026-11-27 |
 | D-13 | **Open** | | Adding a linter needs a package download |
 | D-14 | Fixed (tests) | Request ids restricted to safe characters, 100 max | |
 | D-15 | Built (tests) | The invitation is emailed through the guarded mailer; the inviter still gets the link and is told whether an email went | No email has been delivered; needs a provider and domain |
@@ -245,9 +245,9 @@ The reason for each ID is in §3.3.
 
 | ID | Read as | St | Why |
 |---|---|---|---|
-| 1 | Website onboarding | V | Questionnaire to approved Brand Kit on screen; website reader run against a made-up site served from memory (`docs/evidence/local-programme/drive-through-20261127.md`) |
-| 2 | Business goals | V | Goals entered on screen, kept after reload and approved into the Brand Kit (`docs/evidence/local-programme/drive-through-20261127.md`) |
-| 3 | Audience (onboarding) | V | Audience entered on screen and stored in the approved Brand Kit |
+| 1 | Website onboarding | V | Questionnaire to approved Brand Kit on screen; website reader run against a made-up site served from memory (`docs/evidence/local-programme/drive-through-20261127.md`). **Re-check due:** this evidence is from the five-step questionnaire; the size-dependent wizard of 2026-12-04 (6–7 steps) has not been driven end to end in a browser on the real stack. |
+| 2 | Business goals | V | Goals entered on screen, kept after reload and approved into the Brand Kit (`docs/evidence/local-programme/drive-through-20261127.md`). **Re-check due:** this evidence is from the five-step questionnaire; the size-dependent wizard of 2026-12-04 (6–7 steps) has not been driven end to end in a browser on the real stack. |
+| 3 | Audience (onboarding) | V | Audience entered on screen and stored in the approved Brand Kit. **Re-check due:** this evidence is from the five-step questionnaire; the size-dependent wizard of 2026-12-04 (6–7 steps) has not been driven end to end in a browser on the real stack. |
 | 4 | Website analysis | B | Needs an AI model and a crawler. A separate no-AI reader lists what a site states; checked on a made-up site only |
 | 5 | Initial identity | B | Drafting an identity from a website needs AI. Answers and ticked reader items can fill the kit by hand |
 
@@ -763,7 +763,7 @@ The reason for each ID is in §3.3.
 
 | ID | Read as | St | Why |
 |---|---|---|---|
-| 184 | Guided discovery/onboarding | V | Five-step questionnaire driven end to end (`docs/evidence/local-programme/drive-through-20261127.md`) |
+| 184 | Guided discovery/onboarding | V | Five-step questionnaire driven end to end (`docs/evidence/local-programme/drive-through-20261127.md`). **Re-check due:** this evidence is from the five-step questionnaire; the size-dependent wizard of 2026-12-04 (6–7 steps) has not been driven end to end in a browser on the real stack. |
 
 **185 — Cross-channel growth reporting**
 
@@ -823,7 +823,7 @@ Not part of the 185 and not counted with them. 13 gaps: V 1 · U 2 · P 8 · M 1
 
 | Area | Risk |
 |---|---|
-| Security | D-01…D-04, D-07, D-10. DNS rebinding remains possible between the URL check and the fetch (needs egress filtering). API keys outlive their creator's membership. JWTs stay valid until expiry after sign-out |
+| Security | Open items of the 2026-12-04 audit ([evidence](evidence/local-programme/audit-20261204.md)): brand-limited admins on publishing and analytics connections, the daily brief's recipients, `max_brands` through direct Supabase inserts, plan limits before payment. D-01…D-04, D-07, D-10. DNS rebinding remains possible between the URL check and the fetch (needs egress filtering). JWTs stay valid until expiry after sign-out |
 | Privacy | D-05. Customer content will be sent to AI, crawling and publishing providers: needs a DPA list, retention terms and a privacy notice. Langfuse traces include prompts and outputs |
 | Reliability | D-09, D-11. Single worker process. No backups or restore drill. Supabase Free pauses and caps uploads at 50 MB. Local Temporal is in-memory |
 | Performance | No load test. No pagination on some lists (limits of 5,000–20,000 rows read into memory in places). No caching or CDN plan |
