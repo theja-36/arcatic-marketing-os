@@ -206,12 +206,12 @@ How a status was chosen:
 
 | Status | Meaning | Count | IDs |
 |---|---|---|---|
-| V | Verified | 126 | 1-3, 6-27, 35-37, 39-41, 43, 45-54, 58-67, 69-73, 75-77, 80-98, 100-104, 106-107, 111, 134-147, 149-157, 159, 162-171, 176-177, 182-184 |
+| V | Verified | 127 | 1-3, 6-27, 35-37, 39-41, 43, 45-54, 58-73, 75-77, 80-98, 100-104, 106-107, 111, 134-147, 149-157, 159, 162-171, 176-177, 182-184 |
 | U | Implemented, unverified | 8 | 121, 125-129, 131-132 |
 | P | Partial | 3 | 30-31, 34 |
 | S | Scaffold or sample only | 0 | — |
 | M | Missing | 2 | 79, 99 |
-| B | Externally blocked | 46 | 4-5, 28-29, 32-33, 38, 42, 44, 55-57, 68, 74, 78, 105, 108-110, 112-120, 122-124, 130, 133, 148, 158, 160-161, 172-175, 178-181, 185 |
+| B | Externally blocked | 45 | 4-5, 28-29, 32-33, 38, 42, 44, 55-57, 74, 78, 105, 108-110, 112-120, 122-124, 130, 133, 148, 158, 160-161, 172-175, 178-181, 185 |
 | | **Total** | **185** | |
 
 Counts of IDs, not a percentage of completeness: IDs differ greatly in size.
@@ -229,7 +229,7 @@ The reason for each ID is in §3.3.
 | 34-35 † | Social-account reference sources | **V** 35 · **P** 34 |
 | 39-43 | Media library, image/video upload, Drive media import, image URLs | **V** 39-41, 43 · **B** 42 |
 | 44-45 | AI-generated assets and reuse of brand assets | **V** 45 · **B** 44 |
-| 65-69 | Review windows, concurrent campaigns, future planning, timed/immediate generation | **V** 65-67, 69 · **B** 68 |
+| 65-69 | Review windows, concurrent campaigns, future planning, timed/immediate generation | **V** 65-69 |
 | 73-74 † | Social posts and captions | **V** 73 · **B** 74 |
 | 78-79 | AI images and videos | **M** 79 · **B** 78 |
 | 104-106 | Calendar, scheduled publishing, campaign scheduling | **V** 104, 106 · **B** 105 |
@@ -397,7 +397,7 @@ The reason for each ID is in §3.3.
 | 65 | Review windows | V | Approve-by dates, a warning once the window starts, and unapproved posts held back from campaign scheduling; when a window starts, people who can approve get one in-app (and push) notification per campaign and planned day (`docs/evidence/local-programme/review-reminder-20261127.md`); drafting early enough on a schedule is not verified |
 | 66 | Concurrent campaigns | V | Two active at once with their own schedulers; one paused and resumed while the other ran. Generation was set to manual |
 | 67 | Future planning | V | Campaigns and dated topics ahead of time |
-| 68 | Timed generation | B | Needs AI and a real Temporal server |
+| 68 | Timed generation | V | Real free model on a real Temporal dev server: a topic within the lead time drafted at once, a later one waiting until the day before, and drafted when moved inside it (`docs/evidence/local-programme/real-temporal-20261204.md`). The timer running out by itself was not waited for |
 | 69 | Immediate generation | V | A campaign topic written on demand. Real free model through the API, local stack (2026-11-27, `docs/evidence/local-ai-real/20261127.md`) |
 
 **70 — Generation credit preview**
