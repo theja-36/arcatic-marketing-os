@@ -2,7 +2,7 @@
 
 2026-11-26. Branch `production-completion`. Pushed to GitHub only with your approval (last: `8982bca`, 2026-11-28). A web app deployment exists on Vercel since 2026-11-28 (see the last entry).
 
-**Status: not launch ready. Not hosted-staging verified.** "Local verified" covers only the 128 of your 185 features marked V below. The current code was run against a real local database, API and worker on 2026-11-26; that run did not cover every V row (some rest on runs of 2026-11-18/19).
+**Status: not launch ready. Not hosted-staging verified.** "Local verified" covers only the 131 of your 185 features marked V below. The current code was run against a real local database, API and worker on 2026-11-26; that run did not cover every V row (some rest on runs of 2026-11-18/19).
 
 **The programme is not finished.** Phases 1, 2 and 4 are done as documents and checks. Phase 3 is partly done: §5 lists unblocked work that is still unbuilt.
 
@@ -12,12 +12,12 @@ Your original feature IDs 1-185 ([00](00-original-feature-list.md)), mapped on 2
 
 | Status | Count | IDs |
 |---|---|---|
-| Verified locally (V) | 128 | 1-3, 6-27, 35-37, 39-41, 43, 45-54, 58-73, 75-77, 80-98, 100-104, 106-107, 111, 119, 134-147, 149-157, 159, 162-171, 176-177, 182-184 |
+| Verified locally (V) | 131 | 1-3, 6-27, 35-37, 39-41, 43, 45-54, 58-73, 75-77, 80-98, 100-104, 106-107, 111, 119-120, 123-124, 134-147, 149-157, 159, 162-171, 176-177, 182-184 |
 | Implemented, unverified (U) | 8 | 121, 125-129, 131-132 |
 | Partial (P) | 3 | 30-31, 34 |
 | Scaffold or sample only (S) | 0 | — |
 | Missing (M) | 2 | 79, 99 |
-| Externally blocked (B) | 44 | 4-5, 28-29, 32-33, 38, 42, 44, 55-57, 74, 78, 105, 108-110, 112-118, 120, 122-124, 130, 133, 148, 158, 160-161, 172-175, 178-181, 185 |
+| Externally blocked (B) | 41 | 4-5, 28-29, 32-33, 38, 42, 44, 55-57, 74, 78, 105, 108-110, 112-118, 122, 130, 133, 148, 158, 160-161, 172-175, 178-181, 185 |
 | **Total** | **185** | |
 
 Competitive gaps, separate from the 185: G1–G13 are V 1 · U 2 · P 8 · M 1 · B 1.
@@ -26,7 +26,7 @@ How to read this:
 
 * **V is local only.** Nothing is hosted-staging verified or launch ready.
 * **No S rows** does not mean no sample data: the Insights screens (121, 125-129, 131-132) have only been checked with sample and hand-entered test figures, none from a platform, so they are U, not V.
-* **44 blocked.** The free text model has been used on every item it can reach; AI items still marked B need something else besides.
+* **41 blocked.** The free text model has been used on every item it can reach; AI items still marked B need something else besides.
 * These numbers replace the earlier provisional matrix (117 rows with `PB-` IDs). They are not comparable with it: your list is finer, and where the old matrix counted writing by hand separately, your list asks about generation.
 
 ## 2. What works end to end locally
@@ -80,8 +80,6 @@ Feature IDs from your list. An ID in two rows needs both.
 | Image generation provider or GPU | 44, 78, 148 |
 | Google OAuth client | 38, 42 |
 | Postiz, platform developer apps and reviews | 105, 108-110, 112-118, 122, 133 |
-| Mautic or another email server and sender | 120, 124 |
-| Matomo site | 123 |
 | Google Analytics service account (Viewer) | 130 |
 | Ad accounts and developer approval | 178-181 |
 | Payment provider | 172-175 |
@@ -316,6 +314,8 @@ Next: nothing more can be checked with a text model alone. What is left needs on
 **Real Temporal server** (2026-12-04, [evidence](evidence/local-programme/real-temporal-20261204.md)): the dev server image (40 MB, your approval) ran locally. The three schedules were created and ran; 68 is now V (local). Counts: V 127, U 8, P 3, M 2, B 45.
 
 **WordPress publishing** (2026-12-04, [evidence](evidence/local-programme/wordpress-local-20261204.md)): a local WordPress (your approval, 364 MB) received two approved posts, one with a featured image; 119 is now V (local). Counts: V 128, U 8, P 3, M 2, B 44.
+
+**Matomo and Mautic** (2026-12-04, [evidence](evidence/local-programme/matomo-mautic-local-20261204.md)): local servers (your approval). Website visits and email sends, opens and a click flowed into the app and its Analytics screen; 120, 123 and 124 are now V (local). Counts: V 131, U 8, P 3, M 2, B 41.
 
 ## Things you should know
 
