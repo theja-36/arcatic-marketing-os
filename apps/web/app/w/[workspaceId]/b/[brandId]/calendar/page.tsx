@@ -1,24 +1,26 @@
 "use client";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useMemo, useState } from "react";
-import { CalendarDays, ChevronLeft, ChevronRight, GripVertical, List, Send } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { CalendarDays, Check, ChevronLeft, ChevronRight, CircleAlert, GripVertical, List, Send } from "lucide-react";
 import type { CalendarEntry } from "@arcatic/core";
-import { Badge, Button, Card, EmptyState, PageHeader, Skeleton, cn } from "@arcatic/ui";
+import { Badge, Button, Card, CardHeader, EmptyState, PageHeader, Segmented, Skeleton, buttonClass, cn } from "@arcatic/ui";
 import { api } from "@/lib/api";
 import { useApi } from "@/lib/use-api";
 import { Queue } from "@/components/publish/Queue";
+import { Spot } from "@/components/art/Spots";
+import { channelDot, channelLabel } from "@/lib/channels";
 
-type Tone = "neutral" | "accent" | "success" | "warning" | "danger";
+type Tone = "neutral" | "accent" | "success" | "warning" | "danger" | "info";
 const STATE: Record<string, { label: string; tone: Tone; bar: string }> = {
   idea: { label: "Idea", tone: "neutral", bar: "var(--border-strong)" },
   planned: { label: "Planned", tone: "neutral", bar: "var(--border-strong)" },
   draft: { label: "Draft", tone: "neutral", bar: "var(--text-subtle)" },
-  in_review: { label: "In review", tone: "accent", bar: "var(--info)" },
+  in_review: { label: "In review", tone: "accent", bar: "var(--accent)" },
   changes_requested: { label: "Changes requested", tone: "warning", bar: "var(--warning)" },
   approved: { label: "Approved", tone: "success", bar: "var(--success)" },
-  scheduled: { label: "Scheduled", tone: "accent", bar: "var(--accent)" },
-  publishing: { label: "Publishing", tone: "accent", bar: "var(--accent)" },
+  scheduled: { label: "Scheduled", tone: "info", bar: "var(--info)" },
+  publishing: { label: "Publishing", tone: "info", bar: "var(--info)" },
   published: { label: "Published", tone: "success", bar: "var(--success)" },
   failed: { label: "Failed", tone: "danger", bar: "var(--danger)" },
   missed: { label: "Missed", tone: "danger", bar: "var(--danger)" },
@@ -37,6 +39,8 @@ export default function CalendarPage() {
   const B = `/workspaces/${workspaceId}/brands/${brandId}`;
   const [month, setMonth] = useState(() => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), 1); });
   const [view, setView] = useState<"month" | "agenda" | "queue">("month");
+  // a seven-column month is too tight on a phone: start there in Agenda (the Month tab is still one tap away)
+  useEffect(() => { if (window.matchMedia("(max-width: 639px)").matches) setView("agenda"); }, []);
   const [channel, setChannel] = useState("");
   const [show, setShow] = useState({ plans: true, content: true, posts: true });
   const [moved, setMoved] = useState<Record<string, string>>({});   // optimistic: entry key → new yyyy-mm-dd
@@ -58,6 +62,7 @@ export default function CalendarPage() {
   const href = (e: CalendarEntry) => (e.contentItemId ? `/w/${workspaceId}/b/${brandId}/content/${e.contentItemId}` : e.campaignId ? `/w/${workspaceId}/b/${brandId}/campaigns/${e.campaignId}` : `/w/${workspaceId}/b/${brandId}/planner`);
   const todayKey = ymd(new Date());
   const byKey = new Map((data?.entries ?? []).map((e) => [e.key, e]));
+  const unscheduled = (data?.unscheduled ?? []).filter(visible);
 
   async function move(e: CalendarEntry, to: string) {
     if (!movable(e) || dayOf(e) === to) return;
@@ -86,108 +91,135 @@ export default function CalendarPage() {
     const can = movable(e);
     return (
       <div key={e.key} draggable={can} onDragStart={(ev) => { setDrag(e.key); ev.dataTransfer.setData("text/plain", e.key); ev.dataTransfer.effectAllowed = "move"; }} onDragEnd={() => { setDrag(null); setOver(null); }}
-        className={cn("group flex items-stretch overflow-hidden rounded-[6px] border border-[var(--border)] bg-[var(--surface)] text-[11px] leading-tight shadow-[var(--shadow-1)]", can && "cursor-grab active:cursor-grabbing", drag === e.key && "opacity-40")}
-        title={`${st.label}${e.accountName ? ` · ${e.accountName}` : ""}${e.error ? ` · ${e.error}` : ""}${can ? " · drag to reschedule" : ""}`}>
-        <span aria-hidden className="w-1 shrink-0" style={{ background: st.bar }} />
-        <Link href={href(e)} className="min-w-0 flex-1 truncate px-1.5 py-1 hover:bg-[var(--surface-2)]">
-          {e.kind === "post" && <span className="tabular font-medium">{new Date(e.date).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })} </span>}
-          {e.channel && <span className="font-semibold capitalize">{e.channel} </span>}
-          <span className="text-[var(--text-muted)]">{compact ? e.title.replace("[DEMO] ", "") : e.title}</span>
-          <span className="sr-only"> — {st.label}</span>
+        className={cn("group flex min-w-0 items-stretch overflow-hidden rounded-[8px] bg-[var(--surface)] text-xs leading-snug shadow-[inset_0_0_0_1px_var(--border)] transition-[opacity,box-shadow] duration-[var(--dur)] hover:shadow-[inset_0_0_0_1px_var(--border-strong)]",
+          can && "cursor-grab active:cursor-grabbing", drag === e.key && "opacity-40", e.state === "cancelled" && "opacity-60")}
+        title={`${e.title}${e.channel ? ` · ${channelLabel(e.channel)}` : ""} · ${st.label}${e.accountName ? ` · ${e.accountName}` : ""}${e.error ? ` · ${e.error}` : ""}${can ? " · drag to reschedule" : ""}`}>
+        <span aria-hidden className="w-[3px] shrink-0" style={{ background: st.bar }} />
+        <Link href={href(e)} className={cn("flex min-w-0 flex-1 items-start gap-1.5 px-1.5 py-1 hover:bg-[var(--surface-2)]", compact ? "" : "py-1.5")}>
+          <span aria-hidden className="mt-[5px] h-1.5 w-1.5 shrink-0 rounded-full" style={{ background: channelDot(e.channel) }} />
+          <span className={cn("min-w-0", compact ? "truncate" : "line-clamp-2")}>
+            {e.kind === "post" && <span className="tabular font-medium">{new Date(e.date).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })} </span>}
+            {e.channel && <span className="sr-only">{channelLabel(e.channel)}: </span>}
+            <span className={e.kind === "post" ? "text-[var(--text-muted)]" : "text-[var(--text)]"}>{compact ? e.title.replace("[DEMO] ", "") : e.title}</span>
+            <span className="sr-only"> — {st.label}</span>
+          </span>
         </Link>
-        {can && <GripVertical size={12} aria-hidden className="my-auto mr-0.5 shrink-0 text-[var(--text-subtle)] opacity-0 group-hover:opacity-100" />}
+        {can && <GripVertical size={12} aria-hidden className="my-auto mr-0.5 shrink-0 text-[var(--text-subtle)] opacity-0 transition-opacity duration-[var(--dur)] group-hover:opacity-100" />}
       </div>
     );
   };
 
   const days = Array.from({ length: 42 }, (_, i) => new Date(gridStart.getTime() + i * DAY));
   const agendaDays = [...byDay.keys()].sort();
+  const toggle = "inline-flex h-9 cursor-pointer items-center gap-2 rounded-full bg-[var(--surface)] px-3 text-[13px] text-[var(--text-muted)] shadow-[inset_0_0_0_1px_var(--border-strong)] transition-colors duration-[var(--dur)] has-[:checked]:bg-[var(--accent-soft)] has-[:checked]:text-[var(--accent-ink)] has-[:checked]:shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--accent)_40%,transparent)] has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-[var(--ring)]";
 
   return (
     <div>
-      <PageHeader eyebrow="Publishing" title="Calendar" description={view === "queue" ? <>Every post in time order. Times are shown in <strong>{TZ}</strong>.</> : <>Plans, drafts and scheduled posts in one place. Times are shown in <strong>{TZ}</strong>. Drag an item to move it, or use the date field in Agenda view.</>}
+      <PageHeader eyebrow="Publishing" title="Calendar" art={<Spot name="calendar" />}
+        description={view === "queue" ? <>Every post in time order. Times are shown in <strong className="font-medium text-[var(--text)]">{TZ}</strong>.</> : <>Plans, drafts and scheduled posts in one place. Times are shown in <strong className="font-medium text-[var(--text)]">{TZ}</strong>. Drag an item to move it, or use the date field in Agenda view.</>}
         actions={
-          <div className="inline-flex rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--surface)] p-0.5" role="group" aria-label="View">
-            {([["month", "Month", CalendarDays], ["agenda", "Agenda", List], ["queue", "Queue", Send]] as const).map(([k, label, Icon]) => (
-              <button key={k} type="button" aria-pressed={view === k} onClick={() => setView(k)} className={cn("inline-flex h-8 items-center gap-1.5 rounded-[6px] px-3 text-sm", view === k ? "bg-[var(--accent-soft)] font-semibold text-[var(--accent)]" : "text-[var(--text-muted)] hover:text-[var(--text)]")}><Icon size={15} aria-hidden />{label}</button>
-            ))}
-          </div>} />
+          <Segmented label="View" value={view} onChange={setView}
+            options={([["month", "Month", CalendarDays], ["agenda", "Agenda", List], ["queue", "Queue", Send]] as const).map(([k, label, Icon]) => ({ value: k, label: <><Icon aria-hidden />{label}</> }))} />
+        } />
 
       {view === "queue" ? <Queue workspaceId={workspaceId} brandId={brandId} /> : <>
-      <div className="mb-3 flex flex-wrap items-center gap-2">
-        <Button variant="secondary" className="h-9 w-9 px-0!" onClick={() => setMonth(new Date(month.getFullYear(), month.getMonth() - 1, 1))} aria-label="Previous month"><ChevronLeft size={16} /></Button>
-        <h2 className="font-display min-w-40 text-center text-lg font-semibold">{month.toLocaleString(undefined, { month: "long", year: "numeric" })}</h2>
-        <Button variant="secondary" className="h-9 w-9 px-0!" onClick={() => setMonth(new Date(month.getFullYear(), month.getMonth() + 1, 1))} aria-label="Next month"><ChevronRight size={16} /></Button>
+      <div className="mb-4 flex flex-wrap items-center gap-2">
+        <div className="flex items-center gap-1">
+          <Button variant="secondary" className="w-10 px-0!" onClick={() => setMonth(new Date(month.getFullYear(), month.getMonth() - 1, 1))} aria-label="Previous month"><ChevronLeft size={16} aria-hidden /></Button>
+          <h2 className="font-display min-w-40 text-center text-[19px] font-medium">{month.toLocaleString(undefined, { month: "long", year: "numeric" })}</h2>
+          <Button variant="secondary" className="w-10 px-0!" onClick={() => setMonth(new Date(month.getFullYear(), month.getMonth() + 1, 1))} aria-label="Next month"><ChevronRight size={16} aria-hidden /></Button>
+        </div>
         <Button variant="ghost" onClick={() => { const d = new Date(); setMonth(new Date(d.getFullYear(), d.getMonth(), 1)); }}>Today</Button>
-        <select className="ml-auto h-9 rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--surface)] px-2 text-sm" value={channel} onChange={(e) => setChannel(e.target.value)} aria-label="Channel filter">
-          <option value="">All channels</option>{channels.map((c) => <option key={c} value={c}>{c}</option>)}
-        </select>
-        {(["plans", "content", "posts"] as const).map((k) => (
-          <label key={k} className="flex cursor-pointer items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--surface)] px-3 py-1 text-sm"><input type="checkbox" className="accent-[var(--accent)]" checked={show[k]} onChange={(e) => setShow({ ...show, [k]: e.target.checked })} />{k === "plans" ? "Plans" : k === "content" ? "Drafts" : "Posts"}</label>
-        ))}
+        <div className="flex flex-wrap items-center gap-2 sm:ml-auto">
+          <select className="field h-10 w-auto" value={channel} onChange={(e) => setChannel(e.target.value)} aria-label="Channel filter">
+            <option value="">All channels</option>{channels.map((c) => <option key={c} value={c}>{channelLabel(c)}</option>)}
+          </select>
+          {(["plans", "content", "posts"] as const).map((k) => (
+            <label key={k} className={toggle}><input type="checkbox" checked={show[k]} onChange={(e) => setShow({ ...show, [k]: e.target.checked })} />{k === "plans" ? "Plans" : k === "content" ? "Drafts" : "Posts"}</label>
+          ))}
+        </div>
       </div>
-      <div className="mb-3 flex flex-wrap gap-1.5">{Object.entries(counts).map(([s, n]) => <Badge key={s} tone={STATE[s]?.tone ?? "neutral"}>{STATE[s]?.label ?? s} · {n}</Badge>)}</div>
-      {msg && <p role="status" className={cn("mb-3 rounded-[var(--radius-sm)] px-3 py-2 text-sm", msg.err ? "bg-[color-mix(in_srgb,var(--danger)_12%,transparent)] text-[var(--danger)]" : "bg-[color-mix(in_srgb,var(--success)_12%,transparent)] text-[var(--success)]")}>{msg.text}</p>}
-      {error && <p className="text-sm text-[var(--danger)]">{error}</p>}
+      {Object.keys(counts).length > 0 && <div className="mb-4 flex flex-wrap gap-1.5">{Object.entries(counts).map(([s, n]) => <Badge key={s} tone={STATE[s]?.tone ?? "neutral"}>{STATE[s]?.label ?? s} · <span className="tabular">{n}</span></Badge>)}</div>}
+      {msg && <p role="status" className={cn("mb-4 flex items-start gap-2 rounded-[12px] px-3.5 py-2.5 text-sm", msg.err ? "bg-[color-mix(in_srgb,var(--danger)_10%,transparent)] text-[var(--danger)]" : "bg-[color-mix(in_srgb,var(--success)_11%,transparent)] text-[var(--success)]")}>{msg.err ? <CircleAlert size={16} aria-hidden className="mt-0.5 shrink-0" /> : <Check size={16} aria-hidden className="mt-0.5 shrink-0" />}{msg.text}</p>}
+      {error && <p role="alert" className="mb-4 rounded-[12px] bg-[color-mix(in_srgb,var(--danger)_10%,transparent)] px-3.5 py-2.5 text-sm text-[var(--danger)]">The calendar couldn&apos;t be loaded: {error}</p>}
 
-      <div className="grid gap-4 xl:grid-cols-[1fr_260px]">
+      <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_280px]">
         <div className="min-w-0">
           {view === "month" ? (
-            <div className="overflow-x-auto">
-              <div className="grid min-w-[760px] grid-cols-7 gap-px overflow-hidden rounded-[var(--radius)] border border-[var(--border)] bg-[var(--border)] shadow-[var(--shadow-1)]">
-                {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((d) => <div key={d} className="eyebrow bg-[var(--surface)] px-2 py-2">{d}</div>)}
+            loading && !data ? <Skeleton className="h-[640px] rounded-[16px]" /> : (<>
+            {data && data.entries.length === 0 && (
+              <Card className="mb-4 p-2">
+                <EmptyState compact art={<Spot name="calendar" />} title="Nothing on the calendar this month" body="Plan topics in a campaign, or schedule a finished draft from Studio. Both show up here."
+                  action={<Link href={`/w/${workspaceId}/b/${brandId}/campaigns`} className={buttonClass("secondary")}>Open campaigns</Link>} />
+              </Card>
+            )}
+            <Card className={cn("overflow-x-auto p-0 transition-opacity duration-[var(--dur)]", loading && "opacity-70")} aria-busy={loading || undefined}>
+              <div className="grid min-w-[760px] grid-cols-7 gap-px bg-[var(--border)]">
+                {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((d) => <div key={d} className="bg-[var(--surface)] px-2.5 py-2 text-xs font-medium text-[var(--text-subtle)]">{d}</div>)}
                 {days.map((d) => {
                   // cancelled posts last, so they don't push live ones out of the four that show
                   const k = ymd(d), items = [...(byDay.get(k) ?? [])].sort((a, b) => Number(a.state === "cancelled") - Number(b.state === "cancelled")), inMonth = d.getMonth() === month.getMonth();
+                  const isToday = k === todayKey;
                   return (
                     <div key={k} onDragOver={(ev) => { if (drag) { ev.preventDefault(); setOver(k); } }} onDragLeave={() => setOver((o) => (o === k ? null : o))}
                       onDrop={(ev) => { ev.preventDefault(); const e = byKey.get(ev.dataTransfer.getData("text/plain")); setOver(null); setDrag(null); if (e) void move(e, k); }}
-                      className={cn("min-h-[116px] p-1.5 transition-colors", inMonth ? "bg-[var(--surface)]" : "bg-[var(--bg)]", over === k && "bg-[var(--accent-soft)] outline outline-2 -outline-offset-2 outline-[var(--accent)]")}>
-                      <div className={cn("mb-1 flex justify-end text-xs", k === todayKey ? "font-bold" : inMonth ? "text-[var(--text-muted)]" : "text-[var(--text-subtle)]")}>
-                        <span className={cn(k === todayKey && "grid h-5 w-5 place-items-center rounded-full bg-[var(--accent)] text-[var(--accent-fg)]")}>{d.getDate()}</span>
+                      className={cn("relative flex min-h-[124px] flex-col gap-1.5 p-1.5 transition-colors duration-[var(--dur)]", inMonth ? "bg-[var(--surface)]" : "bg-[var(--bg)]",
+                        isToday && "shadow-[inset_0_0_0_1.5px_var(--accent)]", over === k && "bg-[var(--accent-soft)] shadow-[inset_0_0_0_2px_var(--accent)]")}>
+                      <div className="flex items-baseline justify-between px-1 pt-0.5">
+                        {isToday ? <span className="text-xs font-medium text-[var(--accent-ink)]">Today</span> : <span />}
+                        <span className={cn("tabular font-display text-[15px] font-medium", isToday ? "text-[var(--accent-ink)]" : inMonth ? "text-[var(--text)]" : "text-[var(--text-subtle)]")}>{d.getDate()}</span>
                       </div>
                       <div className="flex flex-col gap-1">
                         {(openDay === k ? items : items.slice(0, 4)).map((e) => chip(e))}
-                        {items.length > 4 && <button type="button" aria-expanded={openDay === k} className="px-1 text-left text-[11px] text-[var(--accent)] hover:underline" onClick={() => setOpenDay(openDay === k ? undefined : k)}>{openDay === k ? "Show fewer" : `+${items.length - 4} more`}</button>}
+                        {items.length > 4 && <button type="button" aria-expanded={openDay === k} className="min-h-6 rounded-[6px] px-1.5 text-left text-xs font-medium text-[var(--accent-ink)] hover:bg-[var(--surface-2)]" onClick={() => setOpenDay(openDay === k ? undefined : k)}>{openDay === k ? "Show fewer" : `+${items.length - 4} more`}</button>}
                       </div>
                     </div>
                   );
                 })}
               </div>
-            </div>
+            </Card>
+            </>)
           ) : (
             <Card className="p-0">
-              {loading ? <div className="flex flex-col gap-2 p-4"><Skeleton className="h-10" /><Skeleton className="h-10" /></div> : agendaDays.length === 0 ? (
-                <div className="p-6"><EmptyState title="Nothing in this view" body="Plan topics in a campaign, or change the filters." action={<Link href={`/w/${workspaceId}/b/${brandId}/campaigns`}><Button variant="secondary">Open campaigns</Button></Link>} /></div>
+              {loading ? <div className="flex flex-col gap-3 p-5" aria-busy="true"><Skeleton className="h-12" /><Skeleton className="h-12" /><Skeleton className="h-12" /></div> : agendaDays.length === 0 ? (
+                <div className="p-2"><EmptyState compact art={<Spot name="calendar" />} title="Nothing in this view" body="Plan topics in a campaign, or change the filters." action={<Link href={`/w/${workspaceId}/b/${brandId}/campaigns`} className={buttonClass("secondary")}>Open campaigns</Link>} /></div>
               ) : (
                 <ul className="divide-y divide-[var(--border)]">
-                  {agendaDays.map((k) => (
-                    <li key={k} className="grid gap-2 p-4 sm:grid-cols-[130px_1fr]">
-                      <p className={cn("tabular text-sm font-semibold", k === todayKey && "text-[var(--accent)]")}>{new Date(`${k}T12:00:00`).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" })}</p>
-                      <ul className="flex flex-col gap-2">
-                        {byDay.get(k)!.map((e) => (
-                          <li key={e.key} className="flex flex-wrap items-center gap-2">
-                            <div className="min-w-0 flex-1">{chip(e, false)}</div>
-                            <Badge tone={STATE[e.state]?.tone ?? "neutral"}>{STATE[e.state]?.label ?? e.state}</Badge>
-                            {movable(e) && <label className="flex items-center gap-1 text-xs text-[var(--text-muted)]">Move to<input type="date" value={k} onChange={(ev) => ev.target.value && void move(e, ev.target.value)} className="h-8 rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--surface)] px-2 text-xs text-[var(--text)]" /></label>}
-                          </li>
-                        ))}
-                      </ul>
-                    </li>
-                  ))}
+                  {agendaDays.map((k) => {
+                    const isToday = k === todayKey;
+                    const d = new Date(`${k}T12:00:00`);
+                    return (
+                      <li key={k} className="grid gap-3 p-4 sm:grid-cols-[120px_1fr] sm:p-5">
+                        <p className={cn("flex items-baseline gap-2 sm:flex-col sm:gap-0", isToday && "text-[var(--accent-ink)]")}>
+                          <span className="tabular font-display text-[22px] font-medium leading-none">{d.getDate()}</span>
+                          <span className={cn("text-[13px]", isToday ? "font-medium" : "text-[var(--text-muted)]")}>{isToday ? "Today" : d.toLocaleDateString(undefined, { weekday: "short", month: "short" })}</span>
+                        </p>
+                        <ul className="flex flex-col gap-2">
+                          {byDay.get(k)!.map((e) => (
+                            <li key={e.key} className="flex flex-wrap items-center gap-2">
+                              <div className="min-w-0 flex-1 basis-48">{chip(e, false)}</div>
+                              <Badge tone={STATE[e.state]?.tone ?? "neutral"}>{STATE[e.state]?.label ?? e.state}</Badge>
+                              {movable(e) && <label className="flex items-center gap-1.5 text-[13px] text-[var(--text-muted)]">Move to<input type="date" value={k} onChange={(ev) => ev.target.value && void move(e, ev.target.value)} className="field field-sm w-auto" /></label>}
+                            </li>
+                          ))}
+                        </ul>
+                      </li>
+                    );
+                  })}
                 </ul>
               )}
             </Card>
           )}
-          {loading && view === "month" && <p className="mt-2 text-xs text-[var(--text-muted)]">Loading…</p>}
         </div>
 
-        <Card className="flex h-fit flex-col gap-2 p-4">
-          <h3 className="font-display text-base font-semibold">Not scheduled yet</h3>
-          {(data?.unscheduled ?? []).filter(visible).length === 0 ? <p className="text-sm text-[var(--text-muted)]">Nothing waiting.</p> : (
-            <ul className="flex flex-col gap-1.5">{(data?.unscheduled ?? []).filter(visible).slice(0, 40).map((e) => <li key={e.key}>{chip(e, false)}</li>)}</ul>
+        <Card className="flex h-fit flex-col">
+          <CardHeader title="Not scheduled yet" description={unscheduled.length ? `${unscheduled.length > 40 ? "40+" : unscheduled.length} without a date` : undefined} />
+          {unscheduled.length === 0 ? (
+            <p className="flex items-center gap-2 rounded-[12px] bg-[var(--bg)] px-3 py-2.5 text-sm text-[var(--text-muted)]"><Check size={15} aria-hidden className="text-[var(--success)]" />Nothing waiting.</p>
+          ) : (
+            <ul className="flex flex-col gap-1.5">{unscheduled.slice(0, 40).map((e) => <li key={e.key}>{chip(e, false)}</li>)}</ul>
           )}
-          <p className="text-xs text-[var(--text-subtle)]">Delivery to a social network needs a connected channel (Settings → Channels). Until then plans and drafts are organised here, and publishing stays off.</p>
+          <p className="mt-4 border-t border-[var(--border)] pt-3 text-[13px] text-[var(--text-subtle)]">Delivery to a social network needs a connected channel (<Link href={`/w/${workspaceId}/settings/channels`} className="font-medium text-[var(--accent-ink)] hover:underline">Settings → Channels</Link>). Until then plans and drafts are organised here, and publishing stays off.</p>
         </Card>
       </div>
       </>}

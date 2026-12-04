@@ -64,31 +64,31 @@ export function ChannelSettings({ channel, value, onChange, disabled }: { channe
   const fields = CHANNEL_FIELDS[channel];
   if (!fields.length) return null;
   return (
-    <div className="grid gap-2 sm:grid-cols-2">
+    <div className="grid gap-3 sm:grid-cols-2">
       {fields.map((f) => {
         if (channel === "gbp" && f.key.startsWith("event") && value.topicType !== "EVENT") return null;
         if (channel === "gbp" && f.key === "callToActionUrl" && (!value.callToActionType || value.callToActionType === "NONE" || value.callToActionType === "CALL")) return null;
         if (f.type === "checkbox") {
-          return <label key={f.key} className="flex items-center gap-2 text-xs"><input type="checkbox" disabled={disabled} checked={!!value[f.key]} onChange={(e) => set(f.key, e.target.checked)} /> {f.label}</label>;
+          return <label key={f.key} className="flex min-h-8 cursor-pointer items-center gap-2 text-[13px]"><input type="checkbox" disabled={disabled} checked={!!value[f.key]} onChange={(e) => set(f.key, e.target.checked)} /> {f.label}</label>;
         }
         return (
-          <label key={f.key} className="flex flex-col gap-1 text-xs">
-            <span className="text-[var(--text-muted)]">{f.label}</span>
+          <label key={f.key} className="flex min-w-0 flex-col gap-1.5 text-[13px]">
+            <span className="font-medium text-[var(--text-muted)]">{f.label}</span>
             {f.type === "select" ? (
-              <select disabled={disabled} className="h-8 rounded border border-[var(--border)] bg-[var(--surface)] px-1" value={String(value[f.key] ?? (f.mustChoose ? "" : f.options[0]![0]))} onChange={(e) => set(f.key, e.target.value)}>
+              <select disabled={disabled} className="field h-10" value={String(value[f.key] ?? (f.mustChoose ? "" : f.options[0]![0]))} onChange={(e) => set(f.key, e.target.value)}>
                 {f.mustChoose && <option value="" disabled>Choose…</option>}
                 {f.options.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
               </select>
             ) : f.type === "tags" ? (
-              <Input disabled={disabled} className="h-8" placeholder={f.placeholder} value={((value[f.key] as Array<{ label: string }> | undefined) ?? []).map((t) => t.label).join(", ")}
+              <Input disabled={disabled} placeholder={f.placeholder} value={((value[f.key] as Array<{ label: string }> | undefined) ?? []).map((t) => t.label).join(", ")}
                 onChange={(e) => set(f.key, e.target.value.split(",").map((t) => t.trim()).filter(Boolean).map((t) => ({ value: t, label: t })))} />
             ) : (
-              <Input disabled={disabled} className="h-8" type={f.type} placeholder={"placeholder" in f ? f.placeholder : undefined} value={String(value[f.key] ?? "")} onChange={(e) => set(f.key, e.target.value)} />
+              <Input disabled={disabled} type={f.type} placeholder={"placeholder" in f ? f.placeholder : undefined} value={String(value[f.key] ?? "")} onChange={(e) => set(f.key, e.target.value)} />
             )}
           </label>
         );
       })}
-      {channel === "tiktok" && <p className="text-xs text-[var(--text-muted)] sm:col-span-2">By posting, you agree to TikTok&rsquo;s Music Usage Confirmation.</p>}
+      {channel === "tiktok" && <p className="text-[13px] text-[var(--text-subtle)] sm:col-span-2">By posting, you agree to TikTok&rsquo;s Music Usage Confirmation.</p>}
     </div>
   );
 }

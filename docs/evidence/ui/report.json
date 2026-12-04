@@ -95,11 +95,11 @@
    "saysSomething": false,
    "stillLoading": false,
    "errors": [],
-   "excerpt": "Skip to content Set up your workspace A workspace holds your brands, team, connected channels and credits. Agencies can add more later. Business or agency name Workspace name (optional) Workspace addr"
+   "excerpt": "Skip to content Arcatic Step 1 of 2 · then add your first brand Set up your workspace A workspace holds your brands, team, connected channels and credits. Agencies can add more brands later. Business "
   },
   "slow": {
    "showsProgress": false,
-   "excerpt": "Skip to content Set up your workspace A workspace holds your brands, team, connected channels and credits. Agencies can add more later. Business or agency name Workspace name (optional) Workspace addr"
+   "excerpt": "Skip to content Arcatic Step 1 of 2 · then add your first brand Set up your workspace A workspace holds your brands, team, connected channels and credits. Agencies can add more brands later. Business "
   }
  },
  {
@@ -138,11 +138,11 @@
    "saysSomething": true,
    "stillLoading": false,
    "errors": [],
-   "excerpt": "Skip to content Join a workspace This invite can't be used: Fixture: the server is failing on purpose."
+   "excerpt": "Skip to content Arcatic Join a workspace This invite can't be used: Fixture: the server is failing on purpose. Invite links last 7 days. Ask the person who invited you for a new one, or check that you"
   },
   "slow": {
    "showsProgress": true,
-   "excerpt": "Skip to content Join a workspace Joining workspace…"
+   "excerpt": "Skip to content Arcatic Join a workspace Joining workspace…"
   }
  },
  {
@@ -181,11 +181,11 @@
    "saysSomething": true,
    "stillLoading": false,
    "errors": [],
-   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / THURSDAY 26 NOVEMBER Good evening Add a brand to get started. Some of this page couldn"
+   "excerpt": "Skip to content Arcatic Home Brand Knowledge Make Campaigns Studio Calendar Grow Community Insights Services Settings F fixture fixture@example.test Home Tuesday 1 December Home Some of this page coul"
   },
   "slow": {
    "showsProgress": true,
-   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / THURSDAY 26 NOVEMBER Good evening Add a brand to get started."
+   "excerpt": "Skip to content Arcatic Home Brand Knowledge Make Campaigns Studio Calendar Grow Community Insights Services Settings F fixture fixture@example.test Home Tuesday 1 December Home"
   }
  },
  {
@@ -224,11 +224,11 @@
    "saysSomething": true,
    "stillLoading": false,
    "errors": [],
-   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / Channels Integrations Ad accounts Team API keys Billing Brands Activity Audit log Bran"
+   "excerpt": "Skip to content Arcatic Home Brand Knowledge Make Campaigns Studio Calendar Grow Community Insights Services Settings F fixture fixture@example.test Channels AI Integrations Ad accounts Team API keys "
   },
   "slow": {
    "showsProgress": true,
-   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / Channels Integrations Ad accounts Team API keys Billing Brands Activity Audit log Bran"
+   "excerpt": "Skip to content Arcatic Home Brand Knowledge Make Campaigns Studio Calendar Grow Community Insights Services Settings F fixture fixture@example.test Channels AI Integrations Ad accounts Team API keys "
   }
  },
  {
@@ -267,11 +267,11 @@
    "saysSomething": true,
    "stillLoading": false,
    "errors": [],
-   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / Channels Integrations Ad accounts Team API keys Billing Brands Activity Audit log Acti"
+   "excerpt": "Skip to content Arcatic Home Brand Knowledge Make Campaigns Studio Calendar Grow Community Insights Services Settings F fixture fixture@example.test Channels AI Integrations Ad accounts Team API keys "
   },
   "slow": {
    "showsProgress": true,
-   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / Channels Integrations Ad accounts Team API keys Billing Brands Activity Audit log Acti"
+   "excerpt": "Skip to content Arcatic Home Brand Knowledge Make Campaigns Studio Calendar Grow Community Insights Services Settings F fixture fixture@example.test Channels AI Integrations Ad accounts Team API keys "
   }
  },
  {
@@ -310,11 +310,11 @@
    "saysSomething": true,
    "stillLoading": false,
    "errors": [],
-   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / Content Create Review Repurpose Videos Projects Media library Media library Upload ima"
+   "excerpt": "Skip to content Arcatic Home Brand Knowledge Make Campaigns Studio Calendar Grow Community Insights Services Settings F fixture fixture@example.test Content Create Review Repurpose Videos Projects Med"
   },
   "slow": {
    "showsProgress": true,
-   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / Content Create Review Repurpose Videos Projects Media library Media library Upload ima"
+   "excerpt": "Skip to content Arcatic Home Brand Knowledge Make Campaigns Studio Calendar Grow Community Insights Services Settings F fixture fixture@example.test Content Create Review Repurpose Videos Projects Med"
   }
  },
  {
@@ -353,11 +353,11 @@
    "saysSomething": true,
    "stillLoading": false,
    "errors": [],
-   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / Channels Integrations Ad accounts Team API keys Billing Brands Activity Audit log Ad a"
+   "excerpt": "Skip to content Arcatic Home Brand Knowledge Make Campaigns Studio Calendar Grow Community Insights Services Settings F fixture fixture@example.test Channels AI Integrations Ad accounts Team API keys "
   },
   "slow": {
    "showsProgress": true,
-   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / Channels Integrations Ad accounts Team API keys Billing Brands Activity Audit log Ad a"
+   "excerpt": "Skip to content Arcatic Home Brand Knowledge Make Campaigns Studio Calendar Grow Community Insights Services Settings F fixture fixture@example.test Channels AI Integrations Ad accounts Team API keys "
   }
  },
  {
@@ -396,11 +396,11 @@
    "saysSomething": true,
    "stillLoading": false,
    "errors": [],
-   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / Channels Integrations Ad accounts Team API keys Billing Brands Activity Audit log API "
+   "excerpt": "Skip to content Arcatic Home Brand Knowledge Make Campaigns Studio Calendar Grow Community Insights Services Settings F fixture fixture@example.test Channels AI Integrations Ad accounts Team API keys "
   },
   "slow": {
    "showsProgress": true,
-   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / Channels Integrations Ad accounts Team API keys Billing Brands Activity Audit log API "
+   "excerpt": "Skip to content Arcatic Home Brand Knowledge Make Campaigns Studio Calendar Grow Community Insights Services Settings F fixture fixture@example.test Channels AI Integrations Ad accounts Team API keys "
   }
  },
  {
@@ -439,11 +439,11 @@
    "saysSomething": true,
    "stillLoading": false,
    "errors": [],
-   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / Channels Integrations Ad accounts Team API keys Billing Brands Activity Audit log Audi"
+   "excerpt": "Skip to content Arcatic Home Brand Knowledge Make Campaigns Studio Calendar Grow Community Insights Services Settings F fixture fixture@example.test Channels AI Integrations Ad accounts Team API keys "
   },
   "slow": {
    "showsProgress": true,
-   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / Channels Integrations Ad accounts Team API keys Billing Brands Activity Audit log Audi"
+   "excerpt": "Skip to content Arcatic Home Brand Knowledge Make Campaigns Studio Calendar Grow Community Insights Services Settings F fixture fixture@example.test Channels AI Integrations Ad accounts Team API keys "
   }
  },
  {
@@ -482,11 +482,11 @@
    "saysSomething": true,
    "stillLoading": false,
    "errors": [],
-   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / Channels Integrations Ad accounts Team API keys Billing Brands Activity Audit log Bill"
+   "excerpt": "Skip to content Arcatic Home Brand Knowledge Make Campaigns Studio Calendar Grow Community Insights Services Settings F fixture fixture@example.test Channels AI Integrations Ad accounts Team API keys "
   },
   "slow": {
    "showsProgress": true,
-   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / Channels Integrations Ad accounts Team API keys Billing Brands Activity Audit log Bill"
+   "excerpt": "Skip to content Arcatic Home Brand Knowledge Make Campaigns Studio Calendar Grow Community Insights Services Settings F fixture fixture@example.test Channels AI Integrations Ad accounts Team API keys "
   }
  },
  {
@@ -525,11 +525,11 @@
    "saysSomething": true,
    "stillLoading": false,
    "errors": [],
-   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / Channels Integrations Ad accounts Team API keys Billing Brands Activity Audit log Chan"
+   "excerpt": "Skip to content Arcatic Home Brand Knowledge Make Campaigns Studio Calendar Grow Community Insights Services Settings F fixture fixture@example.test Channels AI Integrations Ad accounts Team API keys "
   },
   "slow": {
    "showsProgress": true,
-   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / Channels Integrations Ad accounts Team API keys Billing Brands Activity Audit log Chan"
+   "excerpt": "Skip to content Arcatic Home Brand Knowledge Make Campaigns Studio Calendar Grow Community Insights Services Settings F fixture fixture@example.test Channels AI Integrations Ad accounts Team API keys "
   }
  },
  {
@@ -568,11 +568,11 @@
    "saysSomething": true,
    "stillLoading": false,
    "errors": [],
-   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / Channels Integrations Ad accounts Team API keys Billing Brands Activity Audit log Inte"
+   "excerpt": "Skip to content Arcatic Home Brand Knowledge Make Campaigns Studio Calendar Grow Community Insights Services Settings F fixture fixture@example.test Channels AI Integrations Ad accounts Team API keys "
   },
   "slow": {
    "showsProgress": true,
-   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / Channels Integrations Ad accounts Team API keys Billing Brands Activity Audit log Inte"
+   "excerpt": "Skip to content Arcatic Home Brand Knowledge Make Campaigns Studio Calendar Grow Community Insights Services Settings F fixture fixture@example.test Channels AI Integrations Ad accounts Team API keys "
   }
  },
  {
@@ -611,11 +611,11 @@
    "saysSomething": true,
    "stillLoading": false,
    "errors": [],
-   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / Channels Integrations Ad accounts Team API keys Billing Brands Activity Audit log Team"
+   "excerpt": "Skip to content Arcatic Home Brand Knowledge Make Campaigns Studio Calendar Grow Community Insights Services Settings F fixture fixture@example.test Channels AI Integrations Ad accounts Team API keys "
   },
   "slow": {
    "showsProgress": true,
-   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / Channels Integrations Ad accounts Team API keys Billing Brands Activity Audit log Team"
+   "excerpt": "Skip to content Arcatic Home Brand Knowledge Make Campaigns Studio Calendar Grow Community Insights Services Settings F fixture fixture@example.test Channels AI Integrations Ad accounts Team API keys "
   }
  },
  {
@@ -654,11 +654,11 @@
    "saysSomething": true,
    "stillLoading": false,
    "errors": [],
-   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / Analytics Insights SEO Ads Ads Paid campaigns spend real money. Arcatic creates campai"
+   "excerpt": "Skip to content Arcatic Home Brand Knowledge Make Campaigns Studio Calendar Grow Community Insights Services Settings F fixture fixture@example.test Analytics Insights SEO Ads Insights Ads Turn a post"
   },
   "slow": {
    "showsProgress": true,
-   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / Analytics Insights SEO Ads Ads Paid campaigns spend real money. Arcatic creates campai"
+   "excerpt": "Skip to content Arcatic Home Brand Knowledge Make Campaigns Studio Calendar Grow Community Insights Services Settings F fixture fixture@example.test Analytics Insights SEO Ads Insights Ads Turn a post"
   }
  },
  {
@@ -697,11 +697,11 @@
    "saysSomething": true,
    "stillLoading": false,
    "errors": [],
-   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / Analytics Insights SEO Ads INSIGHTS Analytics Results from your published posts, websi"
+   "excerpt": "Skip to content Arcatic Home Brand Knowledge Make Campaigns Studio Calendar Grow Community Insights Services Settings F fixture fixture@example.test Analytics Insights SEO Ads Insights Analytics Resul"
   },
   "slow": {
    "showsProgress": true,
-   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / Analytics Insights SEO Ads INSIGHTS Analytics Results from your published posts, websi"
+   "excerpt": "Skip to content Arcatic Home Brand Knowledge Make Campaigns Studio Calendar Grow Community Insights Services Settings F fixture fixture@example.test Analytics Insights SEO Ads Insights Analytics Resul"
   }
  },
  {
@@ -740,11 +740,11 @@
    "saysSomething": true,
    "stillLoading": false,
    "errors": [],
-   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / PUBLISHING Calendar Plans, drafts and scheduled posts in one place. Times are shown in"
+   "excerpt": "Skip to content Arcatic Home Brand Knowledge Make Campaigns Studio Calendar Grow Community Insights Services Settings F fixture fixture@example.test Calendar Publishing Calendar Plans, drafts and sche"
   },
   "slow": {
    "showsProgress": true,
-   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / PUBLISHING Calendar Plans, drafts and scheduled posts in one place. Times are shown in"
+   "excerpt": "Skip to content Arcatic Home Brand Knowledge Make Campaigns Studio Calendar Grow Community Insights Services Settings F fixture fixture@example.test Calendar Publishing Calendar Plans, drafts and sche"
   }
  },
  {
@@ -783,11 +783,11 @@
    "saysSomething": true,
    "stillLoading": false,
    "errors": [],
-   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / Campaigns Strategy Planner PLAN Campaigns Each campaign connects a brief, a weekly cad"
+   "excerpt": "Skip to content Arcatic Home Brand Knowledge Make Campaigns Studio Calendar Grow Community Insights Services Settings F fixture fixture@example.test Campaigns Strategy Planner Plan Campaigns Each camp"
   },
   "slow": {
    "showsProgress": true,
-   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / Campaigns Strategy Planner PLAN Campaigns Each campaign connects a brief, a weekly cad"
+   "excerpt": "Skip to content Arcatic Home Brand Knowledge Make Campaigns Studio Calendar Grow Community Insights Services Settings F fixture fixture@example.test Campaigns Strategy Planner Plan Campaigns Each camp"
   }
  },
  {
@@ -826,11 +826,11 @@
    "saysSomething": true,
    "stillLoading": false,
    "errors": [],
-   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / ENGAGE Community Comments on your posts and the replies you draft. Replies are checked"
+   "excerpt": "Skip to content Arcatic Home Brand Knowledge Make Campaigns Studio Calendar Grow Community Insights Services Settings F fixture fixture@example.test Community Engage Community Comments on your posts a"
   },
   "slow": {
    "showsProgress": true,
-   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / ENGAGE Community Comments on your posts and the replies you draft. Replies are checked"
+   "excerpt": "Skip to content Arcatic Home Brand Knowledge Make Campaigns Studio Calendar Grow Community Insights Services Settings F fixture fixture@example.test Community Engage Community Comments on your posts a"
   }
  },
  {
@@ -869,11 +869,11 @@
    "saysSomething": true,
    "stillLoading": false,
    "errors": [],
-   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / Content Create Review Repurpose Videos Projects Media library Content All types Social"
+   "excerpt": "Skip to content Arcatic Home Brand Knowledge Make Campaigns Studio Calendar Grow Community Insights Services Settings F fixture fixture@example.test Content Create Review Repurpose Videos Projects Med"
   },
   "slow": {
    "showsProgress": true,
-   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / Content Create Review Repurpose Videos Projects Media library Content All types Social"
+   "excerpt": "Skip to content Arcatic Home Brand Knowledge Make Campaigns Studio Calendar Grow Community Insights Services Settings F fixture fixture@example.test Content Create Review Repurpose Videos Projects Med"
   }
  },
  {
@@ -912,11 +912,11 @@
    "saysSomething": true,
    "stillLoading": false,
    "errors": [],
-   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / Content Create Review Repurpose Videos Projects Media library STUDIO Create Write a dr"
+   "excerpt": "Skip to content Arcatic Home Brand Knowledge Make Campaigns Studio Calendar Grow Community Insights Services Settings F fixture fixture@example.test Content Create Review Repurpose Videos Projects Med"
   },
   "slow": {
    "showsProgress": true,
-   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / Content Create Review Repurpose Videos Projects Media library STUDIO Create Write a dr"
+   "excerpt": "Skip to content Arcatic Home Brand Knowledge Make Campaigns Studio Calendar Grow Community Insights Services Settings F fixture fixture@example.test Content Create Review Repurpose Videos Projects Med"
   }
  },
  {
@@ -955,11 +955,11 @@
    "saysSomething": true,
    "stillLoading": false,
    "errors": [],
-   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / Content Create Review Repurpose Videos Projects Media library Create ← guided wizards "
+   "excerpt": "Skip to content Arcatic Home Brand Knowledge Make Campaigns Studio Calendar Grow Community Insights Services Settings F fixture fixture@example.test Content Create Review Repurpose Videos Projects Med"
   },
   "slow": {
    "showsProgress": true,
-   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / Content Create Review Repurpose Videos Projects Media library Create ← guided wizards "
+   "excerpt": "Skip to content Arcatic Home Brand Knowledge Make Campaigns Studio Calendar Grow Community Insights Services Settings F fixture fixture@example.test Content Create Review Repurpose Videos Projects Med"
   }
  },
  {
@@ -998,11 +998,11 @@
    "saysSomething": true,
    "stillLoading": false,
    "errors": [],
-   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / Analytics Insights SEO Ads INSIGHTS Recommendations Suggestions drawn from your result"
+   "excerpt": "Skip to content Arcatic Home Brand Knowledge Make Campaigns Studio Calendar Grow Community Insights Services Settings F fixture fixture@example.test Analytics Insights SEO Ads Insights Recommendations"
   },
   "slow": {
    "showsProgress": true,
-   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / Analytics Insights SEO Ads INSIGHTS Recommendations Suggestions drawn from your result"
+   "excerpt": "Skip to content Arcatic Home Brand Knowledge Make Campaigns Studio Calendar Grow Community Insights Services Settings F fixture fixture@example.test Analytics Insights SEO Ads Insights Recommendations"
   }
  },
  {
@@ -1041,11 +1041,11 @@
    "saysSomething": true,
    "stillLoading": false,
    "errors": [],
-   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / Brand Kit Set-up wizard Fixture: the server is failing on purpose. Some of this page c"
+   "excerpt": "Skip to content Arcatic Home Brand Knowledge Make Campaigns Studio Calendar Grow Community Insights Services Settings F fixture fixture@example.test Brand Kit Set-up wizard This Brand Kit couldn’t be "
   },
   "slow": {
    "showsProgress": true,
-   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / Brand Kit Set-up wizard Loading…"
+   "excerpt": "Skip to content Arcatic Home Brand Knowledge Make Campaigns Studio Calendar Grow Community Insights Services Settings F fixture fixture@example.test Brand Kit Set-up wizard"
   }
  },
  {
@@ -1084,11 +1084,11 @@
    "saysSomething": true,
    "stillLoading": false,
    "errors": [],
-   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / Brand Library Search All types Web page Website Document Google Drive Video/audio Note"
+   "excerpt": "Skip to content Arcatic Home Brand Knowledge Make Campaigns Studio Calendar Grow Community Insights Services Settings F fixture fixture@example.test Knowledge Brand Knowledge What Arcatic reads before"
   },
   "slow": {
    "showsProgress": true,
-   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / Brand Library Search All types Web page Website Document Google Drive Video/audio Note"
+   "excerpt": "Skip to content Arcatic Home Brand Knowledge Make Campaigns Studio Calendar Grow Community Insights Services Settings F fixture fixture@example.test Knowledge Brand Knowledge What Arcatic reads before"
   }
  },
  {
@@ -1127,11 +1127,11 @@
    "saysSomething": true,
    "stillLoading": false,
    "errors": [],
-   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / Brand Kit Set-up wizard Step 1 of 5 Your business Business name What kind of business "
+   "excerpt": "Skip to content Arcatic Home Brand Knowledge Make Campaigns Studio Calendar Grow Community Insights Services Settings F fixture fixture@example.test Brand Kit Set-up wizard Brand set-up · Step 1 of 5 "
   },
   "slow": {
    "showsProgress": true,
-   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / Brand Kit Set-up wizard Step 1 of 5 Your business Business name What kind of business "
+   "excerpt": "Skip to content Arcatic Home Brand Knowledge Make Campaigns Studio Calendar Grow Community Insights Services Settings F fixture fixture@example.test Brand Kit Set-up wizard Brand set-up · Step 1 of 5 "
   }
  },
  {
@@ -1170,11 +1170,11 @@
    "saysSomething": true,
    "stillLoading": false,
    "errors": [],
-   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / Campaigns Strategy Planner Planner ← 2026-11-23 – 2026-12-20 → Today Week of 2026-11-2"
+   "excerpt": "Skip to content Arcatic Home Brand Knowledge Make Campaigns Studio Calendar Grow Community Insights Services Settings F fixture fixture@example.test Campaigns Strategy Planner Plan Planner Four weeks "
   },
   "slow": {
    "showsProgress": true,
-   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / Campaigns Strategy Planner Planner ← 2026-11-23 – 2026-12-20 → Today Week of 2026-11-2"
+   "excerpt": "Skip to content Arcatic Home Brand Knowledge Make Campaigns Studio Calendar Grow Community Insights Services Settings F fixture fixture@example.test Campaigns Strategy Planner Plan Planner Four weeks "
   }
  },
  {
@@ -1213,11 +1213,11 @@
    "saysSomething": true,
    "stillLoading": false,
    "errors": [],
-   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / Content Create Review Repurpose Videos Projects Media library Projects Create Active A"
+   "excerpt": "Skip to content Arcatic Home Brand Knowledge Make Campaigns Studio Calendar Grow Community Insights Services Settings F fixture fixture@example.test Content Create Review Repurpose Videos Projects Med"
   },
   "slow": {
    "showsProgress": true,
-   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / Content Create Review Repurpose Videos Projects Media library Projects Create Active A"
+   "excerpt": "Skip to content Arcatic Home Brand Knowledge Make Campaigns Studio Calendar Grow Community Insights Services Settings F fixture fixture@example.test Content Create Review Repurpose Videos Projects Med"
   }
  },
  {
@@ -1256,11 +1256,11 @@
    "saysSomething": true,
    "stillLoading": false,
    "errors": [],
-   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / Content Create Review Repurpose Videos Projects Media library Repurpose One video, doc"
+   "excerpt": "Skip to content Arcatic Home Brand Knowledge Make Campaigns Studio Calendar Grow Community Insights Services Settings F fixture fixture@example.test Content Create Review Repurpose Videos Projects Med"
   },
   "slow": {
    "showsProgress": true,
-   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / Content Create Review Repurpose Videos Projects Media library Repurpose One video, doc"
+   "excerpt": "Skip to content Arcatic Home Brand Knowledge Make Campaigns Studio Calendar Grow Community Insights Services Settings F fixture fixture@example.test Content Create Review Repurpose Videos Projects Med"
   }
  },
  {
@@ -1299,11 +1299,11 @@
    "saysSomething": true,
    "stillLoading": false,
    "errors": [],
-   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / Content Create Review Repurpose Videos Projects Media library Review Waiting Decided T"
+   "excerpt": "Skip to content Arcatic Home Brand Knowledge Make Campaigns Studio Calendar Grow Community Insights Services Settings F fixture fixture@example.test Content Create Review Repurpose Videos Projects Med"
   },
   "slow": {
    "showsProgress": true,
-   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / Content Create Review Repurpose Videos Projects Media library Review Waiting Decided L"
+   "excerpt": "Skip to content Arcatic Home Brand Knowledge Make Campaigns Studio Calendar Grow Community Insights Services Settings F fixture fixture@example.test Content Create Review Repurpose Videos Projects Med"
   }
  },
  {
@@ -1342,11 +1342,11 @@
    "saysSomething": true,
    "stillLoading": false,
    "errors": [],
-   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / Analytics Insights SEO Ads SEO & answer engines Find what people search for, see what "
+   "excerpt": "Skip to content Arcatic Home Brand Knowledge Make Campaigns Studio Calendar Grow Community Insights Services Settings F fixture fixture@example.test Analytics Insights SEO Ads Insights SEO & answer en"
   },
   "slow": {
    "showsProgress": true,
-   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / Analytics Insights SEO Ads SEO & answer engines Find what people search for, see what "
+   "excerpt": "Skip to content Arcatic Home Brand Knowledge Make Campaigns Studio Calendar Grow Community Insights Services Settings F fixture fixture@example.test Analytics Insights SEO Ads Insights SEO & answer en"
   }
  },
  {
@@ -1385,11 +1385,11 @@
    "saysSomething": true,
    "stillLoading": false,
    "errors": [],
-   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / Services Hand work to Arcatic's service team when it needs a human touch. You see the "
+   "excerpt": "Skip to content Arcatic Home Brand Knowledge Make Campaigns Studio Calendar Grow Community Insights Services Settings F fixture fixture@example.test Services Done for you Services Hand work to Arcatic"
   },
   "slow": {
    "showsProgress": true,
-   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / Services Hand work to Arcatic's service team when it needs a human touch. You see the "
+   "excerpt": "Skip to content Arcatic Home Brand Knowledge Make Campaigns Studio Calendar Grow Community Insights Services Settings F fixture fixture@example.test Services Done for you Services Hand work to Arcatic"
   }
  },
  {
@@ -1428,11 +1428,11 @@
    "saysSomething": true,
    "stillLoading": false,
    "errors": [],
-   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / Campaigns Strategy Planner Strategy Some of this page couldn’t be loaded, so it may lo"
+   "excerpt": "Skip to content Arcatic Home Brand Knowledge Make Campaigns Studio Calendar Grow Community Insights Services Settings F fixture fixture@example.test Campaigns Strategy Planner Plan Strategy The plan f"
   },
   "slow": {
    "showsProgress": true,
-   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / Campaigns Strategy Planner Strategy"
+   "excerpt": "Skip to content Arcatic Home Brand Knowledge Make Campaigns Studio Calendar Grow Community Insights Services Settings F fixture fixture@example.test Campaigns Strategy Planner Plan Strategy The plan f"
   }
  },
  {
@@ -1471,11 +1471,11 @@
    "saysSomething": true,
    "stillLoading": false,
    "errors": [],
-   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / Content Create Review Repurpose Videos Projects Media library Videos New video Title F"
+   "excerpt": "Skip to content Arcatic Home Brand Knowledge Make Campaigns Studio Calendar Grow Community Insights Services Settings F fixture fixture@example.test Content Create Review Repurpose Videos Projects Med"
   },
   "slow": {
    "showsProgress": true,
-   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / Content Create Review Repurpose Videos Projects Media library Videos New video Title F"
+   "excerpt": "Skip to content Arcatic Home Brand Knowledge Make Campaigns Studio Calendar Grow Community Insights Services Settings F fixture fixture@example.test Content Create Review Repurpose Videos Projects Med"
   }
  },
  {
@@ -1516,11 +1516,11 @@
    "saysSomething": true,
    "stillLoading": false,
    "errors": [],
-   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / Analytics Insights SEO Ads This ad campaign couldn’t be opened Fixture: the server is "
+   "excerpt": "Skip to content Arcatic Home Brand Knowledge Make Campaigns Studio Calendar Grow Community Insights Services Settings F fixture fixture@example.test Analytics Insights SEO Ads This ad campaign couldn’"
   },
   "slow": {
    "showsProgress": true,
-   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / Analytics Insights SEO Ads Loading…"
+   "excerpt": "Skip to content Arcatic Home Brand Knowledge Make Campaigns Studio Calendar Grow Community Insights Services Settings F fixture fixture@example.test Analytics Insights SEO Ads Loading campaign"
   }
  },
  {
@@ -1560,11 +1560,11 @@
    "saysSomething": true,
    "stillLoading": false,
    "errors": [],
-   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / Campaigns Strategy Planner This campaign couldn’t be opened Fixture: the server is fai"
+   "excerpt": "Skip to content Arcatic Home Brand Knowledge Make Campaigns Studio Calendar Grow Community Insights Services Settings F fixture fixture@example.test Campaigns Strategy Planner This campaign couldn’t b"
   },
   "slow": {
    "showsProgress": true,
-   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / Campaigns Strategy Planner"
+   "excerpt": "Skip to content Arcatic Home Brand Knowledge Make Campaigns Studio Calendar Grow Community Insights Services Settings F fixture fixture@example.test Campaigns Strategy Planner"
   }
  },
  {
@@ -1597,19 +1597,20 @@
    }
   },
   "apiProblems": [
+   "404 GET /v1/workspaces/00000000-0000-4000-8000-0000000000b1/brands/00000000-0000-4000-8000-0000000000c1/campaigns/00000000-0000-4000-8000-0000000000ff",
    "404 GET /v1/desk/me",
-   "404 GET /v1/workspaces/00000000-0000-4000-8000-0000000000b1/brands/00000000-0000-4000-8000-0000000000c1/content/00000000-0000-4000-8000-0000000000ff",
-   "404 GET /v1/workspaces/00000000-0000-4000-8000-0000000000b1/brands/00000000-0000-4000-8000-0000000000c1/content/00000000-0000-4000-8000-0000000000ff/versions"
+   "404 GET /v1/workspaces/00000000-0000-4000-8000-0000000000b1/brands/00000000-0000-4000-8000-0000000000c1/content/00000000-0000-4000-8000-0000000000ff/versions",
+   "404 GET /v1/workspaces/00000000-0000-4000-8000-0000000000b1/brands/00000000-0000-4000-8000-0000000000c1/content/00000000-0000-4000-8000-0000000000ff"
   ],
   "serverError": {
    "saysSomething": true,
    "stillLoading": false,
    "errors": [],
-   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / Content Create Review Repurpose Videos Projects Media library This piece of content co"
+   "excerpt": "Skip to content Arcatic Home Brand Knowledge Make Campaigns Studio Calendar Grow Community Insights Services Settings F fixture fixture@example.test Content Create Review Repurpose Videos Projects Med"
   },
   "slow": {
    "showsProgress": true,
-   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / Content Create Review Repurpose Videos Projects Media library Loading…"
+   "excerpt": "Skip to content Arcatic Home Brand Knowledge Make Campaigns Studio Calendar Grow Community Insights Services Settings F fixture fixture@example.test Content Create Review Repurpose Videos Projects Med"
   }
  },
  {
@@ -1648,11 +1649,11 @@
    "saysSomething": true,
    "stillLoading": false,
    "errors": [],
-   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / Content Create Review Repurpose Videos Projects Media library Unknown guide Back to Cr"
+   "excerpt": "Skip to content Arcatic Home Brand Knowledge Make Campaigns Studio Calendar Grow Community Insights Services Settings F fixture fixture@example.test Content Create Review Repurpose Videos Projects Med"
   },
   "slow": {
    "showsProgress": true,
-   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / Content Create Review Repurpose Videos Projects Media library Unknown guide Back to Cr"
+   "excerpt": "Skip to content Arcatic Home Brand Knowledge Make Campaigns Studio Calendar Grow Community Insights Services Settings F fixture fixture@example.test Content Create Review Repurpose Videos Projects Med"
   }
  },
  {
@@ -1692,11 +1693,11 @@
    "saysSomething": true,
    "stillLoading": false,
    "errors": [],
-   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / Content Create Review Repurpose Videos Projects Media library This project couldn’t be"
+   "excerpt": "Skip to content Arcatic Home Brand Knowledge Make Campaigns Studio Calendar Grow Community Insights Services Settings F fixture fixture@example.test Content Create Review Repurpose Videos Projects Med"
   },
   "slow": {
    "showsProgress": true,
-   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / Content Create Review Repurpose Videos Projects Media library Loading…"
+   "excerpt": "Skip to content Arcatic Home Brand Knowledge Make Campaigns Studio Calendar Grow Community Insights Services Settings F fixture fixture@example.test Content Create Review Repurpose Videos Projects Med"
   }
  },
  {
@@ -1736,11 +1737,11 @@
    "saysSomething": true,
    "stillLoading": false,
    "errors": [],
-   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / This request couldn’t be opened Fixture: the server is failing on purpose. Some of thi"
+   "excerpt": "Skip to content Arcatic Home Brand Knowledge Make Campaigns Studio Calendar Grow Community Insights Services Settings F fixture fixture@example.test Services This request couldn’t be opened Fixture: t"
   },
   "slow": {
    "showsProgress": true,
-   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / Loading…"
+   "excerpt": "Skip to content Arcatic Home Brand Knowledge Make Campaigns Studio Calendar Grow Community Insights Services Settings F fixture fixture@example.test Services Loading request"
   }
  },
  {
@@ -1780,11 +1781,11 @@
    "saysSomething": true,
    "stillLoading": false,
    "errors": [],
-   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / Content Create Review Repurpose Videos Projects Media library This video couldn’t be o"
+   "excerpt": "Skip to content Arcatic Home Brand Knowledge Make Campaigns Studio Calendar Grow Community Insights Services Settings F fixture fixture@example.test Content Create Review Repurpose Videos Projects Med"
   },
   "slow": {
    "showsProgress": true,
-   "excerpt": "Skip to content A Arcatic Home Brand Knowledge Campaigns Studio Calendar Community Insights Services Settings … / Content Create Review Repurpose Videos Projects Media library Loading…"
+   "excerpt": "Skip to content Arcatic Home Brand Knowledge Make Campaigns Studio Calendar Grow Community Insights Services Settings F fixture fixture@example.test Content Create Review Repurpose Videos Projects Med"
   }
  },
  {
@@ -1823,11 +1824,11 @@
    "saysSomething": true,
    "stillLoading": false,
    "errors": [],
-   "excerpt": "Skip to content Service desk The service desk couldn’t be loaded. Reload to try again. Some of this page couldn’t be loaded, so it may look empty. Nothing was lost. Reload"
+   "excerpt": "Skip to content Arcatic · Service team Service desk The service desk couldn’t be loaded. Reload to try again. Some of this page couldn’t be loaded, so it may look empty. Nothing was lost. Reload"
   },
   "slow": {
    "showsProgress": true,
-   "excerpt": "Skip to content Service desk Loading…"
+   "excerpt": "Skip to content Arcatic · Service team Service desk Requests from customers: triage, make, check and deliver."
   }
  },
  {
@@ -1866,11 +1867,11 @@
    "saysSomething": true,
    "stillLoading": false,
    "errors": [],
-   "excerpt": "Skip to content This request couldn’t be opened Fixture: the server is failing on purpose. Some of this page couldn’t be loaded, so it may look empty. Nothing was lost. Reload"
+   "excerpt": "Skip to content Arcatic · Service team Service desk This request couldn’t be opened Fixture: the server is failing on purpose. Some of this page couldn’t be loaded, so it may look empty. Nothing was l"
   },
   "slow": {
    "showsProgress": true,
-   "excerpt": "Skip to content Loading…"
+   "excerpt": "Skip to content Arcatic · Service team Loading request"
   }
  },
  {
@@ -1907,11 +1908,11 @@
    "saysSomething": true,
    "stillLoading": false,
    "errors": [],
-   "excerpt": "Skip to content Choose a workspace Some of this page couldn’t be loaded, so it may look empty. Nothing was lost. Reload"
+   "excerpt": "Skip to content Arcatic Choose a workspace Approvals, quick posts and what's going out, on your phone. Couldn't open your workspaces Your workspaces couldn't be loaded: Fixture: the server is failing "
   },
   "slow": {
    "showsProgress": true,
-   "excerpt": "Skip to content Choose a workspace Loading…"
+   "excerpt": "Skip to content Arcatic Choose a workspace Approvals, quick posts and what's going out, on your phone."
   }
  },
  {
@@ -1946,13 +1947,13 @@
   "apiProblems": [],
   "serverError": {
    "saysSomething": true,
-   "stillLoading": true,
+   "stillLoading": false,
    "errors": [],
-   "excerpt": "Skip to content … Inbox Full app Inbox Loading… Inbox Create Calendar Media Status Some of this page couldn’t be loaded, so it may look empty. Nothing was lost. Reload"
+   "excerpt": "Skip to content Full app Inbox Approvals and deliveries waiting for you The inbox couldn't be loaded: Fixture: the server is failing on purpose. Inbox Calendar Create Media Status Some of this page co"
   },
   "slow": {
    "showsProgress": true,
-   "excerpt": "Skip to content … Inbox Full app Inbox Loading… Inbox Create Calendar Media Status"
+   "excerpt": "Skip to content Full app Inbox Approvals and deliveries waiting for you Inbox Calendar Create Media Status"
   }
  }
 ]

@@ -3,13 +3,14 @@ import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useMemo, useState } from "react";
 import { LANGUAGES } from "@arcatic/core";
-import { Badge, Button, Card, Input, cn } from "@arcatic/ui";
+import { ArrowRight, Check, CircleX, Hourglass, Link2, Plus } from "lucide-react";
+import { Badge, Button, Card, CardHeader, EmptyState, Input, Label, PageHeader, Select, Skeleton, cn } from "@arcatic/ui";
 import { api, ApiError } from "@/lib/api";
 import { supabase } from "@/lib/supabase";
 import { useApi } from "@/lib/use-api";
 import { useAiPrice } from "@/lib/ai";
 import { ProviderNotice } from "@/components/ProviderNotice";
-import { BrandTabs } from "@/components/BrandTabs";
+import { Spot } from "@/components/art/Spots";
 import { JobProgress } from "@/components/plan/JobProgress";
 
 type Output = { id: string; label: string; type: string; channel?: string; cost: { estimate: number; max: number } };
@@ -19,7 +20,14 @@ type Run = {
   outputs: Array<{ outputId: string; status: string; contentItemId?: string; error?: string }>; digest: { summary: string; key_points: Array<{ point: string }> } | null;
 };
 const KIND: Record<string, string> = { url: "Web page", crawl: "Website", file: "Document", text: "Text", media: "Video / audio", drive: "Google Drive" };
-const tone = (s: string) => (s === "succeeded" ? "success" : s === "failed" ? "danger" : s === "partial" ? "warning" : "neutral");
+const tone = (s: string) => (s === "succeeded" ? "success" : s === "failed" ? "danger" : s === "partial" ? "warning" : s === "running" || s === "queued" ? "accent" : "neutral");
+/** A step's title with its number in a small round tile. */
+const Step = ({ n, children }: { n: number; children: React.ReactNode }) => (
+  <span className="flex items-center gap-2.5">
+    <span aria-hidden className="tabular grid h-7 w-7 shrink-0 place-items-center rounded-full bg-[var(--accent-soft)] font-display text-sm font-medium text-[var(--accent-ink)]">{n}</span>
+    {children}
+  </span>
+);
 
 function Repurpose() {
   const { workspaceId, brandId } = useParams<{ workspaceId: string; brandId: string }>();
@@ -73,78 +81,111 @@ function Repurpose() {
     } catch (e) { setMsg({ err: true, text: e instanceof ApiError && e.code === "insufficient_credits" ? "Not enough credits." : (e as Error).message }); } finally { setBusy(false); }
   }
   const choice = (kind: "source" | "content", id: string, title: string, sub: string) => (
-    <label key={id} className={cn("flex cursor-pointer items-center gap-2 rounded-md border p-2 text-sm", pick?.id === id ? "border-[var(--accent)] bg-[var(--surface-2)]" : "border-[var(--border)]")}>
+    <label key={id} className={cn("flex min-h-11 cursor-pointer items-center gap-3 rounded-[10px] px-3 py-2 text-sm transition-[background-color,box-shadow] duration-[var(--dur)] ease-[var(--ease)]",
+      pick?.id === id ? "bg-[var(--accent-soft)] shadow-[inset_0_0_0_1.5px_var(--accent)]" : "hover:bg-[var(--surface-2)]")}>
       <input type="radio" name="src" checked={pick?.id === id} onChange={() => setPick({ kind, id })} />
-      <span className="min-w-0 flex-1 truncate">{title}</span><span className="text-xs text-[var(--text-muted)]">{sub}</span>
+      <span className="min-w-0 flex-1 truncate font-medium">{title}</span><span className="shrink-0 text-xs capitalize text-[var(--text-subtle)]">{sub}</span>
     </label>
   );
+  const label = (id: string) => o?.outputs.find((y) => y.id === id)?.label ?? id;
+  const list = runs.data?.data ?? [];
 
   return (
-    <div className="flex flex-col gap-5">
-      <div>
-        <h1 className="text-xl font-semibold">Repurpose</h1>
-        <div className="mt-3"><BrandTabs workspaceId={workspaceId} brandId={brandId} /></div>
-      </div>
-      <ProviderNotice workspaceId={workspaceId} need="ai" what="Repurposing" />
-      <p className="text-sm text-[var(--text-muted)]">One video, document, web page or article becomes many channel-specific pieces. Arcatic reads the source once, then writes each piece from it; every piece links back to the source and cites the passages it used.</p>
+    <div>
+      <PageHeader title="Repurpose" art={<Spot name="lamps" />}
+        description="One video, document, web page or article becomes many channel-specific pieces. Arcatic reads the source once, then writes each piece from it; every piece links back to the source and cites the passages it used." />
+      <div className="flex flex-col gap-5">
+        <ProviderNotice workspaceId={workspaceId} need="ai" what="Repurposing" />
 
-      <div className="grid gap-4 lg:grid-cols-2">
-        <Card className="flex flex-col gap-3">
-          <h2 className="font-semibold">1. Source</h2>
-          <form className="flex gap-2" onSubmit={addUrl}><Input type="url" required placeholder="Paste a web page or blog URL" value={url} onChange={(e) => setUrl(e.target.value)} aria-label="URL" /><Button type="submit" variant="secondary" disabled={busy}>Add</Button></form>
-          <p className="text-xs text-[var(--text-muted)]">Videos and documents: add them in <Link className="text-[var(--accent)] hover:underline" href={`/w/${workspaceId}/b/${brandId}/knowledge`}>Knowledge</Link> (videos are transcribed), then pick them here.</p>
-          {pending.length > 0 && <p className="text-xs text-[var(--text-muted)]">Still processing: {pending.map((s) => s.title).join(", ")}</p>}
-          <div className="flex max-h-72 flex-col gap-1 overflow-auto">
-            {ready.map((s) => choice("source", s.id, s.title, KIND[s.type] ?? s.type))}
-            {(o?.content ?? []).map((c) => choice("content", c.id, c.title ?? "Untitled", c.type.replace("_", " ")))}
-            {!ready.length && !o?.content.length && <p className="text-sm text-[var(--text-muted)]">No sources yet.</p>}
-          </div>
-        </Card>
-        <Card className="flex flex-col gap-3">
-          <h2 className="font-semibold">2. What to make</h2>
-          <div className="grid grid-cols-2 gap-1">
-            {o?.outputs.map((x) => (
-              <label key={x.id} className="min-h-6 flex items-center gap-2 text-sm">
-                <input type="checkbox" checked={outputs.includes(x.id)} onChange={(e) => setOutputs(e.target.checked ? [...outputs, x.id] : outputs.filter((y) => y !== x.id))} />
-                {x.label} <span className="text-xs text-[var(--text-muted)]">{price(x.cost).estimate}</span>
-              </label>
-            ))}
-          </div>
-          <div className="flex flex-wrap gap-2 text-sm">
-            <select className="h-9 rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] px-2" value={language} onChange={(e) => setLanguage(e.target.value)} aria-label="Language">
-              {Object.entries(LANGUAGES).filter(([k]) => !brand.data || brand.data.languages.includes(k) || k === "en").map(([k, l]) => <option key={k} value={k}>{l}</option>)}
-            </select>
-            <select className="h-9 rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] px-2" value={projectId} onChange={(e) => setProjectId(e.target.value)} aria-label="Project">
-              <option value="">No project</option>{projects.data?.data.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-            </select>
-          </div>
-          <p className="text-sm text-[var(--text-muted)]">{outputs.length} piece{outputs.length === 1 ? "" : "s"} · about {cost ? price(cost).estimate : "…"} credits (up to {cost ? price(cost).max : "…"} held; you're charged only for pieces that get written).</p>
-          <div><Button disabled={busy || !pick || !outputs.length || !!job} onClick={() => void start()}>Repurpose</Button></div>
-          {msg && <p className={cn("text-sm", msg.err ? "text-[var(--danger)]" : "text-[var(--success)]")} role="status">{msg.text}</p>}
-        </Card>
-      </div>
-      {job && <JobProgress workspaceId={workspaceId} jobId={job} label="Repurposing" onDone={(j) => { setJob(undefined); if (j.status !== "succeeded") setMsg({ err: true, text: j.error?.message ?? (j.status === "cancelled" ? "Cancelled." : "It didn't finish.") }); void runs.reload(); }} />}
-
-      <section className="flex flex-col gap-3">
-        <h2 className="font-semibold">Runs</h2>
-        {runs.data?.data.length === 0 && <p className="text-sm text-[var(--text-muted)]">Nothing repurposed yet.</p>}
-        {runs.data?.data.map((r) => (
-          <Card key={r.id} className="flex flex-col gap-2 p-4">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="font-medium">{r.source_ref.title}</span><Badge>{KIND[r.source_ref.sourceType ?? ""] ?? r.source_ref.sourceType ?? r.source_ref.kind}</Badge>
-              <Badge tone={tone(r.status)}>{r.status}</Badge><span className="ml-auto text-xs text-[var(--text-muted)]">{new Date(r.created_at).toLocaleString()}</span>
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+          <Card className="min-w-0 space-y-4 lg:col-span-7">
+            <CardHeader title={<Step n={1}>Source</Step>} description="A web page, a document or video from Knowledge, or one of your posts." />
+            <form className="flex gap-2" onSubmit={addUrl}>
+              <div className="relative min-w-0 flex-1">
+                <Link2 size={16} aria-hidden className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-subtle)]" />
+                <Input type="url" required placeholder="Paste a web page or blog URL" value={url} onChange={(e) => setUrl(e.target.value)} aria-label="URL" className="pl-9" />
+              </div>
+              <Button type="submit" variant="secondary" disabled={busy}><Plus size={16} aria-hidden />Add</Button>
+            </form>
+            <p className="text-[13px] text-[var(--text-muted)]">Videos and documents: add them in <Link className="font-medium text-[var(--accent-ink)] hover:underline" href={`/w/${workspaceId}/b/${brandId}/knowledge`}>Knowledge</Link> (videos are transcribed), then pick them here.</p>
+            {pending.length > 0 && <p className="flex items-start gap-2 rounded-[10px] bg-[var(--surface-2)] px-3 py-2 text-[13px] text-[var(--text-muted)]"><Hourglass size={14} aria-hidden className="mt-0.5 shrink-0" />Still processing: {pending.map((s) => s.title).join(", ")}</p>}
+            <div role="radiogroup" aria-label="Source" className="-mx-1 flex max-h-80 flex-col gap-0.5 overflow-auto px-1">
+              {opts.loading && !o ? [0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-11" />) : (
+                <>
+                  {ready.map((s) => choice("source", s.id, s.title, KIND[s.type] ?? s.type))}
+                  {(o?.content ?? []).map((c) => choice("content", c.id, c.title ?? "Untitled", c.type.replace("_", " ")))}
+                  {!ready.length && !o?.content.length && <EmptyState compact art={<Spot name="lamps" />} title="No sources yet" body="Paste a web page above, or add a video or document in Knowledge. It shows up here once it has been read." />}
+                </>
+              )}
             </div>
-            {r.digest && <p className="text-sm text-[var(--text-muted)]">{r.digest.summary}</p>}
-            <ul className="flex flex-wrap gap-2 text-xs">
-              {r.outputs.map((x, i) => (
-                <li key={i}>{x.contentItemId ? <Link className="rounded border border-[var(--border)] px-2 py-1 hover:border-[var(--accent)]" href={`/w/${workspaceId}/b/${brandId}/content/${x.contentItemId}`}>{o?.outputs.find((y) => y.id === x.outputId)?.label ?? x.outputId} →</Link>
-                  : <span className={cn("rounded border px-2 py-1", x.status === "failed" ? "border-[var(--danger)] text-[var(--danger)]" : "border-dashed border-[var(--border)] text-[var(--text-muted)]")} title={x.error}>{o?.outputs.find((y) => y.id === x.outputId)?.label ?? x.outputId} · {x.status}</span>}</li>
-              ))}
-            </ul>
-            {[...new Set(r.outputs.flatMap((x) => (x.error ? [x.error] : [])))].map((e) => <p key={e} className="text-sm text-[var(--danger)]">{e}</p>)}
           </Card>
-        ))}
-      </section>
+
+          <Card className="min-w-0 space-y-4 lg:col-span-5 lg:self-start">
+            <CardHeader title={<Step n={2}>What to make</Step>} description="Each piece is written for its channel from the same reading of the source." />
+            <div className="grid grid-cols-1 gap-1 sm:grid-cols-2">
+              {o ? o.outputs.map((x) => (
+                <label key={x.id} className={cn("flex min-h-10 cursor-pointer items-center gap-2.5 rounded-[10px] px-2.5 py-1.5 text-sm transition-colors duration-[var(--dur)]", outputs.includes(x.id) ? "bg-[var(--bg)]" : "hover:bg-[var(--surface-2)]")}>
+                  <input type="checkbox" checked={outputs.includes(x.id)} onChange={(e) => setOutputs(e.target.checked ? [...outputs, x.id] : outputs.filter((y) => y !== x.id))} />
+                  <span className="min-w-0 flex-1 truncate">{x.label}</span> <span className="tabular shrink-0 text-xs text-[var(--text-subtle)]">{price(x.cost).estimate}</span>
+                </label>
+              )) : [0, 1, 2, 3, 4, 5].map((i) => <Skeleton key={i} className="h-10" />)}
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div className="min-w-0">
+                <Label htmlFor="repurpose-language">Language</Label>
+                <Select id="repurpose-language" value={language} onChange={(e) => setLanguage(e.target.value)} aria-label="Language">
+                  {Object.entries(LANGUAGES).filter(([k]) => !brand.data || brand.data.languages.includes(k) || k === "en").map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+                </Select>
+              </div>
+              <div className="min-w-0">
+                <Label htmlFor="repurpose-project">Project</Label>
+                <Select id="repurpose-project" value={projectId} onChange={(e) => setProjectId(e.target.value)} aria-label="Project">
+                  <option value="">No project</option>{projects.data?.data.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+                </Select>
+              </div>
+            </div>
+            <div className="flex flex-col gap-3 rounded-[12px] bg-[var(--bg)] p-3.5 sm:flex-row sm:items-center">
+              <p className="tabular min-w-0 flex-1 text-[13px] text-[var(--text-muted)]">{outputs.length} piece{outputs.length === 1 ? "" : "s"} · about {cost ? price(cost).estimate : "…"} credits (up to {cost ? price(cost).max : "…"} held; you're charged only for pieces that get written).</p>
+              <Button disabled={busy || !pick || !outputs.length || !!job} onClick={() => void start()}>Repurpose</Button>
+            </div>
+            {!pick && o && <p className="text-[13px] text-[var(--text-subtle)]">Pick a source to start.</p>}
+            {msg && (
+              <p className={cn("flex items-start gap-2 text-sm", msg.err ? "text-[var(--danger)]" : "text-[var(--success)]")} role="status">
+                {msg.err ? <CircleX size={16} aria-hidden className="mt-0.5 shrink-0" /> : <Check size={16} aria-hidden className="mt-0.5 shrink-0" />}{msg.text}
+              </p>
+            )}
+          </Card>
+        </div>
+        {job && <JobProgress workspaceId={workspaceId} jobId={job} label="Repurposing" onDone={(j) => { setJob(undefined); if (j.status !== "succeeded") setMsg({ err: true, text: j.error?.message ?? (j.status === "cancelled" ? "Cancelled." : "It didn't finish.") }); void runs.reload(); }} />}
+
+        <section className="flex flex-col gap-3" aria-labelledby="runs-title">
+          <h2 id="runs-title" className="font-display text-[22px] font-medium leading-tight">Runs</h2>
+          {runs.error && <p role="alert" className="flex items-start gap-2 text-sm text-[var(--danger)]"><CircleX size={16} aria-hidden className="mt-0.5 shrink-0" />Earlier runs couldn&apos;t be loaded: {runs.error}. Reload the page to try again.</p>}
+          {runs.loading && !runs.data && <div className="flex flex-col gap-3"><Skeleton className="h-28 rounded-[16px]" /><Skeleton className="h-28 rounded-[16px]" /></div>}
+          {runs.data && list.length === 0 && <EmptyState art={<Spot name="lamps" />} title="Nothing repurposed yet" body="Pick a source and the pieces to make. Each run shows here, with a link to every draft it wrote." />}
+          {list.map((r, i) => (
+            <Card key={r.id} className={cn("flex flex-col gap-3 p-5", i < 6 && "rise")} style={i < 6 ? ({ "--i": i } as React.CSSProperties) : undefined}>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="min-w-0 font-display text-[17px] font-medium leading-snug">{r.source_ref.title}</span><Badge>{KIND[r.source_ref.sourceType ?? ""] ?? r.source_ref.sourceType ?? r.source_ref.kind}</Badge>
+                <Badge tone={tone(r.status)}>{r.status}</Badge><span className="tabular ml-auto text-xs text-[var(--text-subtle)]">{new Date(r.created_at).toLocaleString()}</span>
+              </div>
+              {r.digest && <p className="max-w-3xl text-sm leading-relaxed text-[var(--text-muted)]">{r.digest.summary}</p>}
+              <ul className="flex flex-wrap gap-2 text-[13px]">
+                {r.outputs.map((x, i) => (
+                  <li key={i}>{x.contentItemId ? (
+                    <Link className="group inline-flex h-8 items-center gap-1.5 rounded-[8px] bg-[var(--surface)] px-2.5 font-medium shadow-[inset_0_0_0_1px_var(--border-strong)] transition-[background-color,box-shadow] duration-[var(--dur)] hover:bg-[var(--accent-soft)] hover:text-[var(--accent-ink)] hover:shadow-[inset_0_0_0_1px_var(--accent)]" href={`/w/${workspaceId}/b/${brandId}/content/${x.contentItemId}`}>
+                      {label(x.outputId)}<ArrowRight size={13} aria-hidden className="transition-transform duration-[var(--dur)] group-hover:translate-x-0.5" />
+                    </Link>
+                  ) : (
+                    <span className={cn("inline-flex h-8 items-center rounded-[8px] px-2.5", x.status === "failed" ? "bg-[color-mix(in_srgb,var(--danger)_10%,transparent)] text-[var(--danger)]" : "border border-dashed border-[var(--border-strong)] text-[var(--text-muted)]")} title={x.error}>{label(x.outputId)} · {x.status}</span>
+                  )}</li>
+                ))}
+              </ul>
+              {[...new Set(r.outputs.flatMap((x) => (x.error ? [x.error] : [])))].map((e) => <p key={e} className="flex items-start gap-2 text-sm text-[var(--danger)]"><CircleX size={16} aria-hidden className="mt-0.5 shrink-0" />{e}</p>)}
+            </Card>
+          ))}
+        </section>
+      </div>
     </div>
   );
 }

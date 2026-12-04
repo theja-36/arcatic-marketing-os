@@ -3,7 +3,8 @@ import { useEffect, useRef, useState } from "react";
 import { EditorContent, useEditor, useEditorState } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import { canLink, parseInline } from "@arcatic/core";
-import { Button, Input, cn } from "@arcatic/ui";
+import { Bold, Italic, Link2 } from "lucide-react";
+import { Button, cn } from "@arcatic/ui";
 import { fromEditorDoc, toEditorDoc } from "@/lib/rich";
 
 // only what the published page or email can show; headings, lists and quotes are blocks of their own
@@ -31,7 +32,7 @@ export default function RichField({ value, onChange, label, readOnly }: { value:
     editorProps: {
       attributes: {
         role: "textbox", "aria-multiline": "true", "aria-label": label,
-        class: "min-h-12 w-full rounded-md border border-transparent p-1 text-sm outline-none focus:border-[var(--border)] [&_a]:text-[var(--accent)] [&_a]:underline [&_p+p]:mt-3 [&_strong]:font-semibold",
+        class: "-mx-2 min-h-12 w-[calc(100%+1rem)] rounded-[10px] border border-transparent px-2 py-1.5 text-[15px] leading-relaxed text-[var(--text)] outline-none transition-[border-color,box-shadow,background-color] duration-[var(--dur)] hover:bg-[var(--bg)] focus:border-[var(--accent)] focus:bg-transparent focus:shadow-[0_0_0_3px_color-mix(in_srgb,var(--accent)_18%,transparent)] [&_a]:text-[var(--accent-ink)] [&_a]:underline [&_a]:underline-offset-2 [&_p+p]:mt-3 [&_strong]:font-semibold",
       },
     },
     onUpdate: ({ editor: e }) => {
@@ -76,7 +77,8 @@ export default function RichField({ value, onChange, label, readOnly }: { value:
 
   const tool = (name: string, active: boolean | undefined, act: () => void, face: React.ReactNode) => (
     <button type="button" aria-label={name} aria-pressed={!!active} title={name}
-      className={cn("h-8 min-w-8 rounded border border-[var(--border)] px-2 text-xs", active ? "bg-[var(--surface-2)] font-semibold" : "bg-[var(--surface)]")}
+      className={cn("inline-flex h-8 min-w-8 items-center justify-center gap-1 rounded-[8px] px-2 text-[13px] transition-colors duration-[var(--dur)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--ring)]",
+        active ? "bg-[var(--accent-soft)] text-[var(--accent-ink)]" : "text-[var(--text-muted)] hover:bg-[var(--surface-2)] hover:text-[var(--text)]")}
       onMouseDown={(e) => e.preventDefault()}   // keeps the selected words selected
       onClick={act}>{face}</button>
   );
@@ -84,19 +86,19 @@ export default function RichField({ value, onChange, label, readOnly }: { value:
   return (
     <div className="flex flex-col gap-1">
       {!readOnly && (
-        <div className="flex gap-1" role="toolbar" aria-label={`${label} formatting`}>
-          {tool("Bold", on?.bold, () => editor?.chain().focus().toggleBold().run(), <b>B</b>)}
-          {tool("Italic", on?.italic, () => editor?.chain().focus().toggleItalic().run(), <i>I</i>)}
-          {tool("Link", on?.link, () => { setErr(""); setUrl((editor?.getAttributes("link").href as string | undefined) ?? ""); setLinking((v) => !v); }, "Link")}
+        <div className="-ml-1 flex gap-0.5" role="toolbar" aria-label={`${label} formatting`}>
+          {tool("Bold", on?.bold, () => editor?.chain().focus().toggleBold().run(), <Bold size={15} aria-hidden />)}
+          {tool("Italic", on?.italic, () => editor?.chain().focus().toggleItalic().run(), <Italic size={15} aria-hidden />)}
+          {tool("Link", on?.link, () => { setErr(""); setUrl((editor?.getAttributes("link").href as string | undefined) ?? ""); setLinking((v) => !v); }, <><Link2 size={15} aria-hidden />Link</>)}
         </div>
       )}
       {linking && !readOnly && (
-        <div className="flex flex-wrap items-center gap-2">
-          <Input className="h-8 max-w-xs flex-1 text-sm" type="url" autoFocus aria-label="Link address" placeholder="https://" value={url}
+        <div className="flex flex-wrap items-center gap-2 rounded-[10px] bg-[var(--surface-2)] p-2">
+          <input className="field field-sm max-w-xs min-w-40 flex-1" type="url" autoFocus aria-label="Link address" placeholder="https://" value={url}
             onChange={(e) => setUrl(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); applyLink(); } }} />
-          <Button type="button" variant="secondary" className="h-8 px-3 text-xs" onClick={applyLink}>Apply</Button>
-          {on?.link && <Button type="button" variant="ghost" className="h-8 px-3 text-xs" onClick={() => { editor?.chain().focus().extendMarkRange("link").unsetLink().run(); setLinking(false); }}>Remove link</Button>}
-          {err && <p className="w-full text-xs text-[var(--danger)]" role="alert">{err}</p>}
+          <Button type="button" variant="secondary" size="sm" onClick={applyLink}>Apply</Button>
+          {on?.link && <Button type="button" variant="ghost" size="sm" onClick={() => { editor?.chain().focus().extendMarkRange("link").unsetLink().run(); setLinking(false); }}>Remove link</Button>}
+          {err && <p className="w-full text-[13px] text-[var(--danger)]" role="alert">{err}</p>}
         </div>
       )}
       <EditorContent editor={editor} />

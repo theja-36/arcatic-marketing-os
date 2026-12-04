@@ -2,8 +2,9 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { ArrowLeft, Check, CircleAlert, CircleCheck, ClipboardList, Pencil, ScanSearch, Sparkles } from "lucide-react";
 import { applyKitOps, BrandKitSchema, estimateCredits, type AnyFact, type BrandKit, type KitOp } from "@arcatic/core";
-import { Badge, Button, Card, Input, ProgressBar, cn } from "@arcatic/ui";
+import { Badge, Button, Card, CardHeader, Input, PageHeader, ProgressBar, Skeleton, buttonClass, cn } from "@arcatic/ui";
 import { api, ApiError } from "@/lib/api";
 import { supabase } from "@/lib/supabase";
 import { useApi } from "@/lib/use-api";
@@ -18,6 +19,8 @@ import { IdentityPreview } from "@/components/kit/IdentityPreview";
 import { TABS } from "@/components/kit/fields";
 import { ProviderNotice } from "@/components/ProviderNotice";
 import { BrandTabs } from "@/components/BrandTabs";
+import { LoadFailed } from "@/components/LoadFailed";
+import { MugguLoader } from "@/components/art/Muggu";
 import { BRANDS_CHANGED } from "@/components/shell/BrandSwitcher";
 
 type KitResponse = {
@@ -31,6 +34,9 @@ type KitResponse = {
   runningAnalysis: { id: string; status: string; progress: number } | null;
 };
 type Job = { status: string; progress: number; error: { message: string } | null; events: Array<{ message: string | null }> };
+
+const DANGER_PANEL = "bg-[color-mix(in_srgb,var(--danger)_9%,var(--surface))] text-[var(--danger)] shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--danger)_25%,transparent)]";
+const SUCCESS_PANEL = "bg-[color-mix(in_srgb,var(--success)_9%,var(--surface))] text-[var(--success)] shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--success)_25%,transparent)]";
 
 export default function BrandKitPage() {
   const { workspaceId, brandId } = useParams<{ workspaceId: string; brandId: string }>();
@@ -122,83 +128,120 @@ export default function BrandKitPage() {
     }
   }
 
-  if (error) return <p className="text-sm text-[var(--danger)]">{error}</p>;
-  if (!data || !preview) return <p className="text-sm text-[var(--text-muted)]">Loading…</p>;
+  if (error) return <LoadFailed what="This Brand Kit" message={error} />;
+  if (!data || !preview) return <KitSkeleton />;
 
   const facts = preview.facts as Record<string, AnyFact>;
   const isActive = data.active?.version === data.version;
   const current = TABS.find((t) => t.id === tab)!;
+  const score = data.completeness.score;
 
   return (
-    <div className="flex flex-col gap-5">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div>
-          <p className="eyebrow mb-1"><Link href={`/w/${workspaceId}/brands`} className="hover:underline">Brands</Link> · Brand Kit</p>
-          {newName === null ? (
-            <div className="flex flex-wrap items-center gap-2">
-              <h1 className="font-display text-[28px] font-semibold">{data.brand.name}</h1>
-              {canEdit && <Button variant="ghost" disabled={pending.length > 0} title={pending.length ? "Save or discard your changes first" : undefined} onClick={() => setNewName(data.brand.name)}>Rename</Button>}
-            </div>
-          ) : (
-            <form onSubmit={rename} className="flex flex-wrap items-center gap-2">
+    <div className="flex flex-col gap-5 pb-4">
+      <PageHeader
+        eyebrow="Brand Kit"
+        title={data.brand.name}
+        description={
+          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-sm">
+            {data.version === 0 ? <Badge>not started</Badge> : <Badge tone={isActive ? "success" : "warning"}>{isActive ? `v${data.version} active` : `v${data.version} draft`}</Badge>}
+            {data.active && !isActive && <span>Generation uses v{data.active.version} until you approve this draft.</span>}
+            {!data.active && data.version > 0 && <span>Approve a version before generating content.</span>}
+            {data.version === 0 && <span>The voice, look and facts every draft for this brand is written from.</span>}
+            <Link href={`/w/${workspaceId}/brands`} className="inline-flex min-h-6 items-center gap-1 text-[13px] font-medium text-[var(--accent-ink)] hover:underline"><ArrowLeft size={13} aria-hidden />Brands</Link>
+          </div>
+        }
+        actions={<>
+          {canEdit && newName === null && (
+            <Button variant="ghost" disabled={pending.length > 0} title={pending.length ? "Save or discard your changes first" : undefined} onClick={() => setNewName(data.brand.name)}><Pencil size={15} aria-hidden />Rename</Button>
+          )}
+          <Link href={`/w/${workspaceId}/b/${brandId}/onboarding`} className={buttonClass("ghost")}><ClipboardList size={16} aria-hidden />Onboarding answers</Link>
+          {canEdit && <AnalyzeButton base={base} defaultUrl={data.brand.websiteUrl} onStarted={setAnalysisJob} />}
+          {canEdit && data.version > 0 && !isActive && !pending.length && <Button onClick={approve}><Check size={16} aria-hidden />Approve v{data.version}</Button>}
+        </>}
+      />
+
+      {newName !== null && (
+        <Card className="rise">
+          <form onSubmit={rename} className="flex flex-col gap-3 sm:flex-row sm:items-end">
+            <label className="flex min-w-0 flex-1 flex-col gap-1.5 text-[13px] font-medium text-[var(--text)]">New name
               <Input value={newName} onChange={(e) => setNewName(e.target.value)} maxLength={120} required autoFocus aria-label="Brand name" />
+            </label>
+            <div className="flex gap-2">
               <Button type="submit" disabled={saving || !newName.trim()}>{saving ? "Saving…" : "Save name"}</Button>
               <Button type="button" variant="ghost" onClick={() => setNewName(null)}>Cancel</Button>
-            </form>
-          )}
-          <div className="mt-1 flex flex-wrap items-center gap-2 text-sm">
-            {data.version === 0 ? <Badge>not started</Badge> : <Badge tone={isActive ? "success" : "warning"}>{isActive ? `v${data.version} active` : `v${data.version} draft`}</Badge>}
-            {data.active && !isActive && <span className="text-[var(--text-muted)]">Generation uses v{data.active.version} until you approve this draft.</span>}
-            {!data.active && data.version > 0 && <span className="text-[var(--text-muted)]">Approve a version before generating content.</span>}
-          </div>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Link href={`/w/${workspaceId}/b/${brandId}/onboarding`}><Button variant="ghost">Onboarding answers</Button></Link>
-          {canEdit && <AnalyzeButton base={base} defaultUrl={data.brand.websiteUrl} onStarted={setAnalysisJob} />}
-          {canEdit && data.version > 0 && !isActive && !pending.length && <Button onClick={approve}>Approve v{data.version}</Button>}
-        </div>
-      </div>
+            </div>
+          </form>
+        </Card>
+      )}
 
       <BrandTabs workspaceId={workspaceId} brandId={brandId} />
       <ProviderNotice workspaceId={workspaceId} need="ai" what="AI website analysis" />
 
       {analysisJob && <AnalysisProgress workspaceId={workspaceId} jobId={analysisJob} onDone={() => { setAnalysisJob(null); void reload(); }} />}
 
-      <Card className="flex flex-col gap-3 sm:flex-row sm:items-center">
-        <div className="flex-1">
-          <div className="mb-1 flex justify-between text-sm"><span className="font-medium">Brand Kit {data.completeness.score}% complete</span>
-            {data.completeness.pendingSuggestions > 0 && <span className="text-[var(--accent)]">{data.completeness.pendingSuggestions} suggestion(s) to review</span>}</div>
-          <ProgressBar value={data.completeness.score} />
-          {data.completeness.missing.length > 0 && <p className="mt-2 text-xs text-[var(--text-muted)]">Still needed: {data.completeness.missing.slice(0, 6).map((m) => m.label).join(", ")}{data.completeness.missing.length > 6 ? "…" : ""}</p>}
-        </div>
-      </Card>
-
-      {canEdit && <SiteRead base={base} defaultUrl={data.brand.websiteUrl} facts={facts} onOps={queue} unsaved={pending.length > 0} />}
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+        <Card className={cn("flex flex-col gap-4", canEdit ? "lg:col-span-7" : "lg:col-span-12")}>
+          <div className="flex items-end justify-between gap-4">
+            <div>
+              <p className="text-[13px] text-[var(--text-muted)]">Brand Kit complete</p>
+              <p className="tabular mt-1 font-display text-[34px] font-medium leading-none text-[var(--text)]">{score}<span className="text-[22px] text-[var(--text-muted)]">%</span></p>
+              <span className="sr-only">Brand Kit {score}% complete</span>
+            </div>
+            {data.completeness.pendingSuggestions > 0 && (
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--accent-soft)] px-3 py-1 text-[13px] font-medium text-[var(--accent-ink)]">
+                <Sparkles size={14} aria-hidden />{data.completeness.pendingSuggestions} suggestion(s) to review
+              </span>
+            )}
+          </div>
+          <ProgressBar value={score} tone={score >= 100 ? "success" : "accent"} label="Brand Kit completeness" />
+          {data.completeness.missing.length > 0 ? (
+            <div>
+              <p className="mb-2 text-[13px] text-[var(--text-muted)]">Still needed</p>
+              <ul className="flex flex-wrap gap-1.5">
+                {data.completeness.missing.slice(0, 6).map((m) => <li key={m.key} className="rounded-full bg-[var(--surface-2)] px-2.5 py-1 text-xs text-[var(--text)]">{m.label}</li>)}
+                {data.completeness.missing.length > 6 && <li className="px-1 py-1 text-xs text-[var(--text-subtle)]">and {data.completeness.missing.length - 6} more</li>}
+              </ul>
+            </div>
+          ) : (
+            <p className="flex items-center gap-1.5 text-[13px] text-[var(--success)]"><CircleCheck size={15} aria-hidden />Everything the kit asks for is filled in.</p>
+          )}
+        </Card>
+        {canEdit && <SiteRead base={base} defaultUrl={data.brand.websiteUrl} facts={facts} onOps={queue} unsaved={pending.length > 0} />}
+      </div>
 
       <IdentityPreview facts={facts} name={data.brand.name} />
 
-      {msg && <p className={cn("text-sm", msg.tone === "err" ? "text-[var(--danger)]" : "text-[var(--success)]")} role="status">{msg.text}</p>}
+      {msg && (
+        <p className={cn("flex items-start gap-2 rounded-[12px] px-4 py-3 text-sm", msg.tone === "err" ? DANGER_PANEL : SUCCESS_PANEL)} role="status">
+          {msg.tone === "err" ? <CircleAlert size={16} aria-hidden className="mt-0.5 shrink-0" /> : <CircleCheck size={16} aria-hidden className="mt-0.5 shrink-0" />}{msg.text}
+        </p>
+      )}
 
       {data.active && <OutdatedDrafts workspaceId={workspaceId} brandId={brandId} version={String(data.active.version)} canRewrite={canEdit} />}
 
-      <nav className="flex gap-1 overflow-x-auto border-b border-[var(--border)]" aria-label="Brand Kit sections">
-        {TABS.map((t) => (
-          <button key={t.id} onClick={() => setTab(t.id)} className={cn("whitespace-nowrap border-b-2 px-3 py-2 text-sm", tab === t.id ? "border-[var(--accent)] font-medium" : "border-transparent text-[var(--text-muted)]")}>
-            {t.label}
-          </button>
-        ))}
+      <nav className="-mx-1 mt-2 flex gap-1 overflow-x-auto border-b border-[var(--border)] px-1" aria-label="Brand Kit sections">
+        {TABS.map((t) => {
+          const on = tab === t.id;
+          return (
+            <button key={t.id} type="button" onClick={() => setTab(t.id)} aria-current={on ? "true" : undefined}
+              className={cn("relative h-11 shrink-0 whitespace-nowrap px-3.5 text-sm transition-colors duration-[var(--dur)]",
+                on ? "font-medium text-[var(--text)]" : "text-[var(--text-muted)] hover:text-[var(--text)]")}>
+              {t.label}
+              {on && <span aria-hidden className="absolute inset-x-2 -bottom-px h-[2.5px] rounded-full bg-[var(--accent)]" />}
+            </button>
+          );
+        })}
       </nav>
 
       {current.fields && (
-        <div className="grid gap-3 lg:grid-cols-2">
+        <div className="grid gap-5 lg:grid-cols-2">
           {current.fields.map((f) => <FactCard key={f.path} def={f} fact={facts[f.path]} canEdit={canEdit} onOps={queue} library={{ workspaceId, brandId }} />)}
           {tab === "channels" && (
             <Card>
-              <h3 className="mb-2 text-sm font-medium">Languages & claims</h3>
+              <CardHeader title="Languages & claims" description="Creation screens offer these once this version is approved." />
               <LanguagePicker value={preview.languages} disabled={!canEdit} onChange={(languages) => queue([{ op: "set_meta", languages }])} />
-              <p className="mt-1 text-xs text-[var(--text-muted)]">Creation screens offer these once this version is approved.</p>
-              <label className="mt-3 flex items-center gap-2 text-sm">
-                <input type="checkbox" disabled={!canEdit} checked={preview.claimsPolicy === "strict"} onChange={(e) => queue([{ op: "set_meta", claimsPolicy: e.target.checked ? "strict" : "relaxed" }])} />
+              <label className="mt-5 flex cursor-pointer items-start gap-2.5 rounded-[12px] bg-[var(--bg)] p-3.5 text-sm text-[var(--text)]">
+                <input type="checkbox" className="mt-0.5 h-4 w-4 shrink-0 accent-[var(--accent)]" disabled={!canEdit} checked={preview.claimsPolicy === "strict"} onChange={(e) => queue([{ op: "set_meta", claimsPolicy: e.target.checked ? "strict" : "relaxed" }])} />
                 Strict claims: numbers and prices must cite a source
               </label>
             </Card>
@@ -209,14 +252,29 @@ export default function BrandKitPage() {
       {tab === "history" && <History base={base} onChanged={reload} />}
 
       {pending.length > 0 && (
-        <div className="sticky bottom-4 z-10 flex items-center justify-between gap-3 rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] p-3 shadow-lg">
-          <span className="text-sm">{pending.length} unsaved change(s)</span>
+        <div className="rise sticky bottom-4 z-10 flex flex-wrap items-center justify-between gap-3 rounded-[16px] bg-[var(--surface)] p-3 pl-4 shadow-[inset_0_0_0_1px_var(--border-strong),var(--shadow-3)]">
+          <span className="flex items-center gap-2.5 text-sm font-medium text-[var(--text)]"><span aria-hidden className="h-2 w-2 rounded-full bg-[var(--accent)]" />{pending.length} unsaved change(s)</span>
           <div className="flex gap-2">
             <Button variant="ghost" onClick={() => setPending([])}>Discard</Button>
             <Button onClick={save} disabled={saving}>{saving ? "Saving…" : "Save draft"}</Button>
           </div>
         </div>
       )}
+    </div>
+  );
+}
+
+/** The page's shape while the kit loads: header, completeness, preview and a row of fact cards. */
+function KitSkeleton() {
+  return (
+    <div className="flex flex-col gap-5" aria-busy="true">
+      <div className="mb-3 space-y-3"><Skeleton className="h-3.5 w-24" /><Skeleton className="h-9 w-72 max-w-full" /><Skeleton className="h-4 w-96 max-w-full" /></div>
+      <div className="grid gap-5 lg:grid-cols-12">
+        <Skeleton className="h-36 rounded-[16px] lg:col-span-7" />
+        <Skeleton className="h-36 rounded-[16px] lg:col-span-5" />
+      </div>
+      <Skeleton className="h-72 rounded-[16px]" />
+      <div className="grid gap-5 lg:grid-cols-2"><Skeleton className="h-32 rounded-[16px]" /><Skeleton className="h-32 rounded-[16px]" /></div>
     </div>
   );
 }
@@ -249,31 +307,33 @@ function AnalyzeButton({ base, defaultUrl, onStarted }: { base: string; defaultU
     }
   }
 
-  if (!open) return <Button variant="secondary" onClick={() => setOpen(true)}>Analyse website</Button>;
+  if (!open) return <Button variant="secondary" onClick={() => setOpen(true)}><ScanSearch size={16} aria-hidden />Analyse website</Button>;
   return (
-    <div className="fixed inset-0 z-20 flex items-end justify-center bg-black/40 p-4 sm:items-center" role="dialog" aria-modal="true" aria-label="Analyse website">
-      <Card className="w-full max-w-md">
-        <form onSubmit={start} className="flex flex-col gap-3">
-          <h2 className="font-semibold">Analyse website</h2>
-          <p className="text-sm text-[var(--text-muted)]">Reads your home, about, services, pricing, FAQ and contact pages and suggests Brand Kit facts with the quote each one came from. Nothing you've approved is overwritten.</p>
+    <div className="fixed inset-0 z-20 flex items-end justify-center bg-[var(--overlay)] p-4 sm:items-center" role="dialog" aria-modal="true" aria-label="Analyse website">
+      <div className="rise w-full max-w-md rounded-[20px] bg-[var(--surface)] p-6 shadow-[inset_0_0_0_1px_var(--border),var(--shadow-3)]">
+        <form onSubmit={start} className="flex flex-col gap-4">
+          <div>
+            <h2 className="font-display text-xl font-medium leading-snug text-[var(--text)]">Analyse website</h2>
+            <p className="mt-2 text-sm leading-relaxed text-[var(--text-muted)]">Reads your home, about, services, pricing, FAQ and contact pages and suggests Brand Kit facts with the quote each one came from. Nothing you've approved is overwritten.</p>
+          </div>
           <Input type="url" required value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://yourbusiness.in" aria-label="Website URL" />
-          <label className="flex items-center gap-2 text-sm">Pages to read
-            <select className="h-8 rounded-md border border-[var(--border)] bg-[var(--surface)] px-2" value={pages} onChange={(e) => setPages(Number(e.target.value))}>
+          <label className="flex flex-wrap items-center gap-2 text-sm text-[var(--text)]">Pages to read
+            <select className="field field-sm w-auto" value={pages} onChange={(e) => setPages(Number(e.target.value))}>
               {[5, 8, 12, 20].map((n) => <option key={n} value={n}>{n}</option>)}
             </select>
-            <span className="text-[var(--text-muted)]">≈ {price(cost(pages)).estimate} credits (up to {price(cost(pages)).max} held)</span>
+            <span className="tabular text-[13px] text-[var(--text-muted)]">≈ {price(cost(pages)).estimate} credits (up to {price(cost(pages)).max} held)</span>
           </label>
-          <label className="flex items-start gap-2 text-sm">
-            <input type="checkbox" className="mt-1" checked={attest} onChange={(e) => setAttest(e.target.checked)} required />
+          <label className="flex cursor-pointer items-start gap-2.5 text-sm text-[var(--text-muted)]">
+            <input type="checkbox" className="mt-0.5 h-4 w-4 shrink-0 accent-[var(--accent)]" checked={attest} onChange={(e) => setAttest(e.target.checked)} required />
             I own this website or am authorised to analyse it.
           </label>
-          {err && <p className="text-sm text-[var(--danger)]">{err}</p>}
-          <div className="flex justify-end gap-2">
-            <Button type="button" variant="ghost" onClick={() => setOpen(false)}>Cancel</Button>
+          {err && <p role="alert" className="text-sm text-[var(--danger)]">{err}</p>}
+          <div className="mt-2 flex justify-end gap-2">
+            <Button type="button" variant="secondary" onClick={() => setOpen(false)}>Cancel</Button>
             <Button type="submit" disabled={busy || !attest}>{busy ? "Starting…" : "Start analysis"}</Button>
           </div>
         </form>
-      </Card>
+      </div>
     </div>
   );
 }
@@ -314,15 +374,20 @@ function AnalysisProgress({ workspaceId, jobId, onDone }: { workspaceId: string;
 
   if (!job || job.status === "succeeded") return null;
   const last = [...job.events].reverse().find((e) => e.message)?.message;
+  const failed = job.status === "failed";
+  const stopped = failed || job.status === "cancelled";
   return (
-    <Card>
-      <div className="mb-2 flex items-center justify-between text-sm">
-        <span className="font-medium">{job.status === "failed" ? "Website analysis failed" : job.status === "cancelled" ? "Analysis cancelled" : "Analysing website…"}</span>
-        <span className="text-[var(--text-muted)]">{job.progress}%</span>
+    <Card className="rise">
+      <div className="mb-3 flex items-center gap-3">
+        {stopped
+          ? <CircleAlert size={20} aria-hidden className={failed ? "text-[var(--danger)]" : "text-[var(--warning)]"} />
+          : <MugguLoader size={28} label="Analysing website" />}
+        <span className="flex-1 font-display text-[17px] font-medium text-[var(--text)]">{failed ? "Website analysis failed" : job.status === "cancelled" ? "Analysis cancelled" : "Analysing website…"}</span>
+        <span className="tabular text-[13px] text-[var(--text-muted)]">{job.progress}%</span>
       </div>
-      <ProgressBar value={job.progress} />
-      <p className="mt-2 text-xs text-[var(--text-muted)]">{job.error?.message ?? last}</p>
-      {job.status === "failed" && <p className="mt-1 text-xs">No credits were charged for the failed run.</p>}
+      <ProgressBar value={job.progress} tone={stopped ? "warning" : "accent"} label="Website analysis progress" />
+      <p className="mt-2.5 text-[13px] text-[var(--text-muted)]">{job.error?.message ?? last}</p>
+      {failed && <p className="mt-1 text-[13px] text-[var(--text)]">No credits were charged for the failed run.</p>}
     </Card>
   );
 }

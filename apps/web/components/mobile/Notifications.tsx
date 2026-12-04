@@ -1,17 +1,26 @@
 "use client";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { AnimatePresence, motion } from "motion/react";
+import { Bell, BellRing } from "lucide-react";
 import { cn } from "@arcatic/ui";
 import { api } from "@/lib/api";
 import { supabase } from "@/lib/supabase";
+import { Spot } from "@/components/art/Spots";
 
 type Note = { id: string; kind: string; title: string; body: string | null; link: string | null; read_at: string | null; created_at: string };
 
-/** Bell + list of the person's notifications (same API a native app would use). */
+const ago = (iso: string) => {
+  const m = Math.round((Date.now() - new Date(iso).getTime()) / 60_000);
+  return m < 1 ? "just now" : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : new Date(iso).toLocaleDateString(undefined, { day: "numeric", month: "short" });
+};
+
+/** Bell + list of the person's notifications (same API a native app would use). Looks and closes like the shell's popovers. */
 export function NotificationsBell({ className }: { className?: string }) {
   const [open, setOpen] = useState(false);
   const [items, setItems] = useState<Note[]>([]);
   const [unread, setUnread] = useState(0);
+  const ref = useRef<HTMLDivElement>(null);
   const load = async () => {
     try { const r = await api<{ data: Note[]; unread: number }>("/me/notifications?limit=30"); setItems(r.data); setUnread(r.unread); } catch { /* signed out */ }
   };
@@ -20,6 +29,15 @@ export function NotificationsBell({ className }: { className?: string }) {
     const ch = supabase().channel("me:notifications").on("postgres_changes", { event: "INSERT", schema: "public", table: "notifications" }, () => void load()).subscribe();
     return () => void supabase().removeChannel(ch);
   }, []);
+  // outside click and Escape close the panel, as every popover in the shell does
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: PointerEvent) => { if (!ref.current?.contains(e.target as Node)) setOpen(false); };
+    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") { setOpen(false); ref.current?.querySelector("button")?.focus(); } };
+    document.addEventListener("pointerdown", away);
+    document.addEventListener("keydown", esc);
+    return () => { document.removeEventListener("pointerdown", away); document.removeEventListener("keydown", esc); };
+  }, [open]);
   const [pushState, setPushState] = useState<"unknown" | "unsupported" | "off" | "on" | "denied" | "error">("unknown");
   useEffect(() => {
     if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) { setPushState("unsupported"); return; }
@@ -49,30 +67,57 @@ export function NotificationsBell({ className }: { className?: string }) {
   };
   const markAll = async () => { await api("/me/notifications/read", { method: "POST", body: JSON.stringify({ all: true }) }).catch(() => undefined); void load(); };
   return (
-    <div className={cn("relative", className)}>
-      <button aria-label={`Notifications${unread ? `, ${unread} unread` : ""}`} aria-expanded={open} className="relative flex h-10 w-10 items-center justify-center rounded-full hover:bg-[var(--surface-2)]" onClick={() => setOpen(!open)}>
-        <svg aria-hidden width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9" /><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" /></svg>
-        {unread > 0 && <span className="absolute right-1 top-1 min-w-4 rounded-full bg-[var(--danger)] px-1 text-[10px] leading-4 text-white">{unread > 99 ? "99+" : unread}</span>}
+    <div ref={ref} className={cn("relative", className)}>
+      <button type="button" aria-label={`Notifications${unread ? `, ${unread} unread` : ""}`} aria-expanded={open}
+        className={cn("relative grid h-10 w-10 place-items-center rounded-[10px] transition-colors duration-[var(--dur)]", open ? "bg-[var(--surface-2)] text-[var(--text)]" : "text-[var(--text-muted)] hover:bg-[var(--surface-2)] hover:text-[var(--text)]")}
+        onClick={() => setOpen(!open)}>
+        <Bell size={20} strokeWidth={1.8} aria-hidden />
+        {unread > 0 && <span aria-hidden className="tabular absolute -right-0.5 -top-0.5 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-[var(--accent)] px-1 text-[12px] font-medium leading-none text-[var(--accent-fg)] shadow-[0_0_0_2px_var(--bg)]">{unread > 99 ? "99+" : unread}</span>}
       </button>
-      {open && (
-        <div className="fixed inset-x-2 top-16 z-40 rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] shadow-lg sm:absolute sm:inset-x-auto sm:right-0 sm:top-auto sm:mt-2 sm:w-[22rem]">
-          <div className="flex items-center border-b border-[var(--border)] px-3 py-2 text-sm"><span className="font-medium">Notifications</span>{unread > 0 && <button className="ml-auto text-xs text-[var(--accent)]" onClick={() => void markAll()}>Mark all read</button>}</div>
-          {pushState === "off" && <button className="w-full border-b border-[var(--border)] px-3 py-2 text-left text-xs text-[var(--accent)]" onClick={() => void enablePush()}>Get push notifications on this device</button>}
-          {pushState === "denied" && <p className="border-b border-[var(--border)] px-3 py-2 text-xs text-[var(--text-muted)]">Notifications are blocked for this site in your browser settings.</p>}
-          {pushState === "error" && <p className="border-b border-[var(--border)] px-3 py-2 text-xs text-[var(--danger)]">Couldn't turn on push here.</p>}
-          <ul className="max-h-[60vh] overflow-auto">
-            {items.length === 0 && <li className="p-3 text-sm text-[var(--text-muted)]">Nothing yet.</li>}
-            {items.map((n) => (
-              <li key={n.id} className={cn("border-b border-[var(--border)] last:border-0", !n.read_at && "bg-[var(--surface-2)]")}>
-                <Link href={n.link ?? "#"} className="block px-3 py-2 text-sm" onClick={() => { setOpen(false); void api("/me/notifications/read", { method: "POST", body: JSON.stringify({ ids: [n.id] }) }).then(load).catch(() => undefined); }}>
-                  <p className="font-medium">{n.title}</p>{n.body && <p className="text-xs text-[var(--text-muted)]">{n.body}</p>}
-                  <p className="text-[11px] text-[var(--text-muted)]">{new Date(n.created_at).toLocaleString()}</p>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
+      <AnimatePresence>
+        {open && (
+          <motion.div role="dialog" aria-label="Notifications"
+            initial={{ opacity: 0, y: -4, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -4, scale: 0.98 }} transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
+            className="fixed inset-x-2 top-16 z-50 flex max-h-[min(75dvh,560px)] origin-top flex-col overflow-hidden rounded-[14px] bg-[var(--surface)] shadow-[inset_0_0_0_1px_var(--border),var(--shadow-3)] sm:absolute sm:inset-x-auto sm:right-0 sm:top-[calc(100%+6px)] sm:w-[23rem] sm:origin-top-right">
+            <div className="flex items-center gap-2 px-4 pb-2 pt-3">
+              <h2 className="font-display text-[15px] font-medium">Notifications</h2>
+              {unread > 0 && <span className="tabular rounded-[6px] bg-[var(--accent-soft)] px-1.5 text-[12px] font-medium leading-5 text-[var(--accent-ink)]">{unread} new</span>}
+              {unread > 0 && <button type="button" className="ml-auto inline-flex h-8 items-center rounded-[8px] px-2 text-[13px] font-medium text-[var(--accent-ink)] transition-colors duration-[var(--dur)] hover:bg-[var(--surface-2)]" onClick={() => void markAll()}>Mark all read</button>}
+            </div>
+            <div className="px-1.5">
+              {pushState === "off" && (
+                <button type="button" className="flex min-h-10 w-full items-center gap-2.5 rounded-[8px] px-2.5 py-2 text-left text-[13px] font-medium text-[var(--accent-ink)] transition-colors duration-[var(--dur)] hover:bg-[var(--surface-2)]" onClick={() => void enablePush()}>
+                  <BellRing size={16} aria-hidden className="shrink-0" />Get push notifications on this device
+                </button>
+              )}
+              {pushState === "denied" && <p className="rounded-[8px] bg-[var(--bg)] px-2.5 py-2 text-[13px] text-[var(--text-muted)]">Notifications are blocked for this site in your browser settings.</p>}
+              {pushState === "error" && <p className="rounded-[8px] px-2.5 py-2 text-[13px] text-[var(--danger)]">Couldn&apos;t turn on push here.</p>}
+            </div>
+            <ul className="mt-1 min-h-0 flex-1 overflow-y-auto border-t border-[var(--border)] p-1.5">
+              {items.length === 0 && (
+                <li className="flex flex-col items-center gap-1 px-4 pb-5 pt-3 text-center">
+                  <Spot name="bell" className="h-20 w-28" />
+                  <p className="font-display text-[15px] font-medium">Nothing yet</p>
+                  <p className="text-[13px] text-[var(--text-muted)]">When something needs you, it shows up here.</p>
+                </li>
+              )}
+              {items.map((n) => (
+                <li key={n.id}>
+                  <Link href={n.link ?? "#"} className={cn("flex gap-2.5 rounded-[8px] px-2.5 py-2.5 text-sm transition-colors duration-[var(--dur)] hover:bg-[var(--surface-2)]", !n.read_at && "bg-[color-mix(in_srgb,var(--accent-soft)_55%,transparent)]")}
+                    onClick={() => { setOpen(false); void api("/me/notifications/read", { method: "POST", body: JSON.stringify({ ids: [n.id] }) }).then(load).catch(() => undefined); }}>
+                    <span aria-hidden className={cn("mt-1.5 h-2 w-2 shrink-0 rounded-full", n.read_at ? "bg-transparent" : "bg-[var(--accent)]")} />
+                    <span className="min-w-0 flex-1">
+                      <span className={cn("block", n.read_at ? "text-[var(--text)]" : "font-medium text-[var(--text)]")}>{n.title}</span>
+                      {n.body && <span className="mt-0.5 block text-[13px] leading-snug text-[var(--text-muted)]">{n.body}</span>}
+                      <time dateTime={n.created_at} title={new Date(n.created_at).toLocaleString()} className="mt-0.5 block text-[12px] text-[var(--text-subtle)]">{ago(n.created_at)}</time>
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

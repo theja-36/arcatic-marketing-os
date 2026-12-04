@@ -1,6 +1,8 @@
 import { notFound } from "next/navigation";
 import { botContact } from "../../lib/bot-contact";
 import { botUserAgent, MAX_CRAWL_DELAY_S, publicSiteUrl } from "@arcatic/core";
+import { Wordmark } from "@/components/art/Muggu";
+import { Spot } from "@/components/art/Spots";
 
 export const metadata = { title: "ArcaticBot · Arcatic", description: "What ArcaticBot reads, how it behaves and how to keep it off your site." };
 
@@ -14,13 +16,17 @@ export default function BotPage() {
   const home = publicSiteUrl(process.env.PUBLIC_SITE_URL);
   const contact = botContact(process.env.BOT_CONTACT_EMAIL);
   if (!contact) notFound();
-  const heading = "mt-8 text-base font-semibold";
-  const text = "mt-2 text-sm leading-relaxed text-[var(--text-muted)]";
-  const code = "mt-2 whitespace-pre-wrap break-words rounded-[var(--radius)] bg-[var(--surface)] p-3 text-xs";
+  const heading = "mt-10 font-display text-xl font-medium";
+  const text = "mt-2 text-[15px] leading-relaxed text-[var(--text-muted)]";
+  const code = "mt-3 whitespace-pre-wrap break-words rounded-[12px] bg-[var(--surface)] p-4 font-mono text-[13px] shadow-[inset_0_0_0_1px_var(--border)]";
 
   return (
-    <main id="main" className="mx-auto max-w-2xl px-4 py-10">
-      <h1 className="text-2xl font-semibold">ArcaticBot</h1>
+    <main id="main" className="mx-auto max-w-2xl px-6 py-10">
+      <Wordmark />
+      <div className="mt-12 flex items-center gap-5">
+        <Spot name="magnifier" className="h-20 w-28 shrink-0" />
+        <h1 className="font-display text-[36px] font-medium tracking-[-0.02em]">ArcaticBot</h1>
+      </div>
       <p className={text}>ArcaticBot is how Arcatic Marketing OS reads public web pages for the people who use it. It identifies itself with this user agent:</p>
       <pre className={code}>{agent}</pre>
 
@@ -52,8 +58,8 @@ export default function BotPage() {
       <p className={text}>To close only part of the site, name that path instead of <code>/</code>.</p>
 
       <h2 className={heading}>Contact</h2>
-      <p className={text}>Questions, complaints or a request to stop: <a className="underline" href={`mailto:${contact}`}>{contact}</a></p>
-      <p className={text}>This page is at <a className="underline" href={`${home}/bot`}>{home}/bot</a>.</p>
+      <p className={text}>Questions, complaints or a request to stop: <a className="font-medium text-[var(--accent-ink)] underline" href={`mailto:${contact}`}>{contact}</a></p>
+      <p className={text}>This page is at <a className="font-medium text-[var(--accent-ink)] underline" href={`${home}/bot`}>{home}/bot</a>.</p>
     </main>
   );
 }

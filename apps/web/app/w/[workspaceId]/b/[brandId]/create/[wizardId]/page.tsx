@@ -3,12 +3,13 @@ import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import { CONTENT_TYPE_DEFS, missingFields, wizardById, wizardDefaults, wizardToRequest, type WizardField, type WizardValues } from "@arcatic/core";
-import { Button, Card, Input, cn } from "@arcatic/ui";
+import { ArrowLeft, ArrowRight, Check, Sparkles } from "lucide-react";
+import { Button, Card, EmptyState, Input, PageHeader, buttonClass, cn } from "@arcatic/ui";
 import { api, ApiError } from "@/lib/api";
 import { useApi } from "@/lib/use-api";
 import { useAiPrice } from "@/lib/ai";
 import { ProviderNotice } from "@/components/ProviderNotice";
-import { BrandTabs } from "@/components/BrandTabs";
+import { Spot } from "@/components/art/Spots";
 import { JobProgress } from "@/components/plan/JobProgress";
 import { MediaPicker } from "@/components/media/MediaPicker";
 import { useSignedUrl } from "@/lib/media";
@@ -17,10 +18,10 @@ function ImageField({ workspaceId, value, onChange }: { workspaceId: string; val
   const [open, setOpen] = useState(false);
   const url = useSignedUrl(workspaceId, value);
   return (
-    <div className="flex items-center gap-2">
-      {url && <img src={url} alt="" className="h-14 w-14 rounded object-cover" />}
-      <Button type="button" variant="secondary" className="h-8 px-3 text-xs" onClick={() => setOpen(true)}>{value ? "Change photo" : "Choose photo"}</Button>
-      {value && <Button type="button" variant="ghost" className="h-8 px-2 text-xs" onClick={() => onChange(undefined)}>Remove</Button>}
+    <div className="flex flex-wrap items-center gap-2">
+      {url ? <img src={url} alt="" className="h-14 w-14 rounded-[10px] object-cover" /> : value ? <span className="skeleton h-14 w-14 rounded-[10px]" /> : null}
+      <Button type="button" variant="secondary" size="sm" onClick={() => setOpen(true)}>{value ? "Change photo" : "Choose photo"}</Button>
+      {value && <Button type="button" variant="ghost" size="sm" onClick={() => onChange(undefined)}>Remove</Button>}
       {open && <MediaPicker workspaceId={workspaceId} kinds={["image"]} title="Choose a background photo" onClose={() => setOpen(false)} onPick={(a) => { onChange(a[0]?.id); setOpen(false); }} />}
     </div>
   );
@@ -49,7 +50,13 @@ function Wizard() {
     api<{ estimate: number; max: number }>(`${base}/content/estimate`, { method: "POST", body: JSON.stringify({ type }) }).then(setCost).catch(() => setCost(undefined));
   }, [base, type]);
 
-  if (!w || !w.steps.length) return <div><h1 className="text-xl font-semibold">Unknown guide</h1><p className="mt-2 text-sm"><Link className="text-[var(--accent)]" href={`/w/${workspaceId}/b/${brandId}/create`}>Back to Create</Link></p></div>;
+  if (!w || !w.steps.length) return (
+    <div>
+      <PageHeader eyebrow="Create" title="Unknown guide" />
+      <EmptyState art={<Spot name="kite-loose" />} title="This guide isn’t here" body="The link may be old, or the guide was renamed. Every guide is listed on the Create page."
+        action={<Link className={buttonClass("primary")} href={`/w/${workspaceId}/b/${brandId}/create`}>Back to Create</Link>} />
+    </div>
+  );
   const steps = w.steps;
   const last = step === steps.length - 1;
   const set = (k: string, val: unknown) => setV((x) => ({ ...x, [k]: val }));
@@ -75,73 +82,80 @@ function Wizard() {
 
   const field = (f: WizardField) => {
     const bad = missing.includes(f.key);
-    const label = <span className="font-medium">{f.label}{f.required && <span className="text-[var(--danger)]"> *</span>}</span>;
-    const help = f.help && <span className="text-xs text-[var(--text-muted)]">{f.help}</span>;
+    const label = <span className="text-[13px] font-medium">{f.label}{f.required && <span className="text-[var(--danger)]"> *</span>}</span>;
+    const help = f.help && <span className="text-[13px] text-[var(--text-subtle)]">{f.help}</span>;
     const cls = cn(bad && "border-[var(--danger)]");
     switch (f.kind) {
       case "textarea":
-        return <label key={f.key} className="flex flex-col gap-1 text-sm sm:col-span-2">{label}<textarea className={cn("min-h-24 rounded-md border border-[var(--border)] bg-[var(--surface)] p-2", cls)} maxLength={f.maxLength} placeholder={f.placeholder} value={String(v[f.key] ?? "")} onChange={(e) => set(f.key, e.target.value)} />{help}</label>;
+        return <label key={f.key} className="flex flex-col gap-1.5 text-sm sm:col-span-2">{label}<textarea className={cn("field min-h-24 py-2.5 leading-relaxed", cls)} aria-invalid={bad || undefined} maxLength={f.maxLength} placeholder={f.placeholder} value={String(v[f.key] ?? "")} onChange={(e) => set(f.key, e.target.value)} />{help}</label>;
       case "number":
-        return <label key={f.key} className="flex flex-col gap-1 text-sm">{label}<Input type="number" min={f.min} max={f.max} value={Number(v[f.key] ?? f.default ?? 0)} onChange={(e) => set(f.key, Number(e.target.value))} className={cls} />{help}</label>;
+        return <label key={f.key} className="flex flex-col gap-1.5 text-sm">{label}<Input type="number" min={f.min} max={f.max} value={Number(v[f.key] ?? f.default ?? 0)} onChange={(e) => set(f.key, Number(e.target.value))} className={cls} />{help}</label>;
       case "select": case "language":
-        return <label key={f.key} className="flex flex-col gap-1 text-sm">{label}<select className={cn("h-9 rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] px-2", cls)} value={String(v[f.key] ?? "")} onChange={(e) => set(f.key, e.target.value)}>
+        return <label key={f.key} className="flex flex-col gap-1.5 text-sm">{label}<select className={cn("field h-10", cls)} value={String(v[f.key] ?? "")} onChange={(e) => set(f.key, e.target.value)}>
           {f.kind === "language" ? (f.options ?? []).filter(([k]) => !brand.data || brand.data.languages.includes(k) || k === "en").map(([k, l]) => <option key={k} value={k}>{l}</option>) : f.options?.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
         </select>{help}</label>;
       case "multiselect": {
         const cur = (v[f.key] as string[] | undefined) ?? [];
-        return <fieldset key={f.key} className="flex flex-col gap-1 text-sm sm:col-span-2"><legend className="mb-1">{label}</legend><div className="flex flex-wrap gap-2">
-          {f.options?.map(([k, l]) => <button key={k} type="button" aria-pressed={cur.includes(k)} onClick={() => set(f.key, cur.includes(k) ? cur.filter((x) => x !== k) : [...cur, k])} className={cn("rounded-full border px-3 py-1 text-xs", cur.includes(k) ? "border-[var(--accent)] bg-[var(--surface-2)] font-medium" : "border-[var(--border)]")}>{l}</button>)}
+        return <fieldset key={f.key} className="flex flex-col gap-1.5 text-sm sm:col-span-2"><legend className="mb-1">{label}</legend><div className="flex flex-wrap gap-2">
+          {f.options?.map(([k, l]) => <button key={k} type="button" aria-pressed={cur.includes(k)} onClick={() => set(f.key, cur.includes(k) ? cur.filter((x) => x !== k) : [...cur, k])} className={cn("inline-flex h-8 items-center rounded-full px-3.5 text-[13px] transition-[background-color,color,box-shadow] duration-[var(--dur)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)]", cur.includes(k) ? "bg-[var(--accent-soft)] font-medium text-[var(--accent-ink)] shadow-[inset_0_0_0_1.5px_var(--accent)]" : "bg-[var(--surface)] text-[var(--text-muted)] shadow-[inset_0_0_0_1px_var(--border-strong)] hover:bg-[var(--surface-2)] hover:text-[var(--text)]")}>{l}</button>)}
         </div>{help}</fieldset>;
       }
       case "sources": {
         const cur = (v[f.key] as string[] | undefined) ?? [];
-        return <fieldset key={f.key} className="flex flex-col gap-1 text-sm sm:col-span-2"><legend className="mb-1">{label}</legend>
-          {sources.data?.data.length ? <div className="flex max-h-40 flex-col gap-1 overflow-auto rounded border border-[var(--border)] p-2">
-            {sources.data.data.map((s) => <label key={s.id} className="flex items-center gap-2 text-xs"><input type="checkbox" checked={cur.includes(s.id)} onChange={(e) => set(f.key, e.target.checked ? [...cur, s.id] : cur.filter((x) => x !== s.id))} /> {s.title} <span className="text-[var(--text-muted)]">({s.type})</span></label>)}
-          </div> : <span className="text-xs text-[var(--text-muted)]">No Knowledge sources yet.</span>}{help}</fieldset>;
+        return <fieldset key={f.key} className="flex flex-col gap-1.5 text-sm sm:col-span-2"><legend className="mb-1">{label}</legend>
+          {sources.data?.data.length ? <div className="flex max-h-48 flex-col gap-0.5 overflow-auto rounded-[12px] bg-[var(--bg)] p-1.5 shadow-[inset_0_0_0_1px_var(--border)]">
+            {sources.data.data.map((s) => <label key={s.id} className={cn("flex cursor-pointer items-center gap-2.5 rounded-[8px] px-2 py-1.5 text-[13px] transition-colors duration-[var(--dur)]", cur.includes(s.id) ? "bg-[var(--accent-soft)]" : "hover:bg-[var(--surface-2)]")}><input type="checkbox" className="h-4 w-4 accent-[var(--accent)]" checked={cur.includes(s.id)} onChange={(e) => set(f.key, e.target.checked ? [...cur, s.id] : cur.filter((x) => x !== s.id))} /> <span className="min-w-0 flex-1 truncate">{s.title}</span> <span className="text-xs text-[var(--text-subtle)]">({s.type})</span></label>)}
+          </div> : <span className="rounded-[10px] bg-[var(--bg)] px-3 py-2.5 text-[13px] text-[var(--text-muted)]">No Knowledge sources yet.</span>}{help}</fieldset>;
       }
       case "image":
-        return <div key={f.key} className="flex flex-col gap-1 text-sm">{label}<ImageField workspaceId={workspaceId} value={v[f.key] as string | undefined} onChange={(id) => set(f.key, id)} /></div>;
+        return <div key={f.key} className="flex flex-col gap-1.5 text-sm">{label}<ImageField workspaceId={workspaceId} value={v[f.key] as string | undefined} onChange={(id) => set(f.key, id)} /></div>;
       case "toggle":
-        return <label key={f.key} className="flex items-center gap-2 text-sm"><input type="checkbox" checked={!!v[f.key]} onChange={(e) => set(f.key, e.target.checked)} /> {f.label}</label>;
+        return <label key={f.key} className="flex cursor-pointer items-center gap-2.5 text-sm sm:col-span-2"><input type="checkbox" className="h-4 w-4 accent-[var(--accent)]" checked={!!v[f.key]} onChange={(e) => set(f.key, e.target.checked)} /> {f.label}</label>;
       default:
-        return <label key={f.key} className="flex flex-col gap-1 text-sm">{label}<Input maxLength={f.maxLength} placeholder={f.placeholder} value={String(v[f.key] ?? "")} onChange={(e) => set(f.key, e.target.value)} className={cls} />{help}</label>;
+        return <label key={f.key} className="flex flex-col gap-1.5 text-sm">{label}<Input maxLength={f.maxLength} placeholder={f.placeholder} value={String(v[f.key] ?? "")} onChange={(e) => set(f.key, e.target.value)} className={cls} />{help}</label>;
     }
   };
 
   return (
-    <div className="flex flex-col gap-5">
-      <div>
-        <h1 className="text-xl font-semibold"><Link href={`/w/${workspaceId}/b/${brandId}/create`} className="text-[var(--text-muted)] hover:underline">Create</Link> / {w.label}</h1>
-        <div className="mt-3"><BrandTabs workspaceId={workspaceId} brandId={brandId} /></div>
-      </div>
+    <div>
+      <Link href={`/w/${workspaceId}/b/${brandId}/create`} className="mb-3 inline-flex items-center gap-1 rounded-[8px] text-[13px] text-[var(--text-muted)] transition-colors duration-[var(--dur)] hover:text-[var(--text)]"><ArrowLeft size={14} aria-hidden />Create</Link>
+      <PageHeader eyebrow={`Guide · step ${step + 1} of ${steps.length}`} title={w.label} description={w.description} />
+      <div className="mx-auto flex max-w-3xl flex-col gap-5">
       <ProviderNotice workspaceId={workspaceId} need="ai" what="This guide" />
-      <ol className="flex flex-wrap gap-2 text-xs" aria-label="Steps">
-        {steps.map((s, i) => <li key={s.title} className={cn("rounded-full border px-3 py-1", i === step ? "border-[var(--accent)] font-medium" : i < step ? "border-[var(--border)] text-[var(--text-muted)]" : "border-dashed border-[var(--border)] text-[var(--text-muted)]")}>{i + 1}. {s.title}</li>)}
+      <ol className="flex flex-wrap items-center gap-x-1 gap-y-2 text-[13px]" aria-label="Steps">
+        {steps.map((s, i) => (
+          <li key={s.title} aria-current={i === step ? "step" : undefined} className="flex items-center gap-1">
+            {i > 0 && <span aria-hidden className={cn("h-px w-5", i <= step ? "bg-[var(--accent)]" : "bg-[var(--border-strong)]")} />}
+            <span className={cn("inline-flex items-center gap-2 rounded-full py-1 pl-1 pr-3", i === step ? "bg-[var(--accent-soft)] font-medium text-[var(--accent-ink)]" : i < step ? "text-[var(--text)]" : "text-[var(--text-muted)]")}>
+              <span aria-hidden className={cn("tabular grid h-6 w-6 place-items-center rounded-full text-xs font-medium", i === step ? "bg-[var(--accent)] text-[var(--accent-fg)]" : i < step ? "bg-[color-mix(in_srgb,var(--success)_15%,transparent)] text-[var(--success)]" : "bg-[var(--surface-2)] text-[var(--text-muted)]")}>{i < step ? <Check size={13} /> : i + 1}</span>
+              <span><span className="sr-only">{i + 1}. </span>{s.title}</span>
+            </span>
+          </li>
+        ))}
       </ol>
-      <Card className="flex flex-col gap-4">
+      <Card className="flex flex-col gap-5">
         {step === 0 && w.typeChoice && (
-          <div className="flex gap-2" role="radiogroup" aria-label="Kind">
-            {w.typeChoice.map(([t, l]) => <button key={t} type="button" role="radio" aria-checked={v.__type === t} onClick={() => set("__type", t)} className={cn("rounded-md border px-3 py-1.5 text-sm", v.__type === t ? "border-[var(--accent)] bg-[var(--surface-2)] font-medium" : "border-[var(--border)]")}>{l}</button>)}
+          <div className="inline-flex flex-wrap gap-1 self-start rounded-[12px] bg-[var(--surface-2)] p-1" role="radiogroup" aria-label="Kind">
+            {w.typeChoice.map(([t, l]) => <button key={t} type="button" role="radio" aria-checked={v.__type === t} onClick={() => set("__type", t)} className={cn("inline-flex h-9 items-center rounded-[9px] px-3.5 text-sm transition-[background-color,color,box-shadow] duration-[var(--dur)]", v.__type === t ? "bg-[var(--surface)] font-medium text-[var(--text)] shadow-[inset_0_0_0_1px_var(--border),var(--shadow-1)]" : "text-[var(--text-muted)] hover:text-[var(--text)]")}>{l}</button>)}
           </div>
         )}
-        <h2 className="font-semibold">{steps[step]!.title}</h2>
-        <div className="grid gap-3 sm:grid-cols-2">{steps[step]!.fields.map(field)}</div>
+        <h2 className="font-display text-[20px] font-medium leading-tight">{steps[step]!.title}</h2>
+        <div className="grid gap-4 sm:grid-cols-2">{steps[step]!.fields.map(field)}</div>
         {last && (
-          <div className="flex flex-col gap-2 border-t border-[var(--border)] pt-3 text-sm">
-            <label className="flex items-center gap-2"><span>File in project</span>
-              <select className="h-8 rounded border border-[var(--border)] bg-[var(--surface)] px-2" value={String(v.__project ?? "")} onChange={(e) => set("__project", e.target.value || undefined)}>
+          <div className="flex flex-col gap-3 rounded-[12px] bg-[var(--bg)] p-4 text-sm">
+            <label className="flex flex-wrap items-center gap-3"><span className="text-[13px] font-medium">File in project</span>
+              <select className="field h-10 min-w-0 flex-1 sm:max-w-xs" value={String(v.__project ?? "")} onChange={(e) => set("__project", e.target.value || undefined)}>
                 <option value="">None</option>{projects.data?.data.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
               </select>
             </label>
-            <span className="text-[var(--text-muted)]">{CONTENT_TYPE_DEFS[type as keyof typeof CONTENT_TYPE_DEFS]?.label}: {cost ? `about ${price(cost).estimate} credit${price(cost).estimate === 1 ? "" : "s"} (up to ${price(cost).max} held)` : "…"}</span>
+            <span className="tabular text-[13px] text-[var(--text-muted)]">{CONTENT_TYPE_DEFS[type as keyof typeof CONTENT_TYPE_DEFS]?.label}: {cost ? `about ${price(cost).estimate} credit${price(cost).estimate === 1 ? "" : "s"} (up to ${price(cost).max} held)` : "…"}</span>
           </div>
         )}
-        {missing.length > 0 && <p className="text-sm text-[var(--danger)]">Please fill in the marked fields.</p>}
+        {missing.length > 0 && <p role="alert" className="text-sm text-[var(--danger)]">Please fill in the marked fields.</p>}
         {err && <p role="alert" className="text-sm text-[var(--danger)]">{err}</p>}
-        <div className="flex gap-2">
-          {step > 0 && <Button variant="secondary" onClick={() => { setMissing([]); setStep(step - 1); }} disabled={!!job}>Back</Button>}
-          <Button onClick={next} disabled={!!job}>{last ? "Write the draft" : "Next"}</Button>
+        <div className="flex flex-wrap gap-2 border-t border-[var(--border)] pt-4">
+          {step > 0 && <Button variant="secondary" onClick={() => { setMissing([]); setStep(step - 1); }} disabled={!!job}><ArrowLeft size={16} aria-hidden />Back</Button>}
+          <Button onClick={next} disabled={!!job}>{last ? <><Sparkles size={16} aria-hidden />Write the draft</> : <>Next<ArrowRight size={16} aria-hidden /></>}</Button>
         </div>
       </Card>
       {job && <JobProgress workspaceId={workspaceId} jobId={job} label="Writing" onDone={(j) => {
@@ -152,6 +166,7 @@ function Wizard() {
           setErr(`${j.error?.message ?? (j.status === "cancelled" ? "Cancelled." : "It didn't finish.")} No credits were charged for it.`);
         }
       }} />}
+      </div>
     </div>
   );
 }

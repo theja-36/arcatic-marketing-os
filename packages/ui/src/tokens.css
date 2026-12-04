@@ -1,74 +1,178 @@
 /*
- * Arcatic design tokens — "studio-editorial".
- * Light = warm paper + ink; dark = midnight. One action colour (aurora violet), one warm highlight (ember).
+ * Arcatic design tokens — "festive doorstep" (2026-12-01).
+ * World: a Telugu neighbourhood shop at festival time — marigold toran, diyas, rice-flour muggu on the step.
+ * Light = warm paper by day; dark = the same street at night, lamps lit.
+ * Chrome stays in warm neutrals with one saffron-vermilion accent; the illustration palette (--art-*) is for art only.
  * Theme: follows the system, or force with <html data-theme="light|dark">.
- * Every foreground/background pair below is used at >= 4.5:1 for body text (checked in docs/29-design-system.md).
+ * Text pairs below are chosen for >= 4.5:1 on the surfaces they sit on (see docs/29-design-system.md).
  */
 :root {
-  --bg: #f5f2ec;
-  --surface: #fffdf9;
-  --surface-2: #f0ebe2;
-  --surface-3: #e6dfd3;
-  --border: #e3dccf;
-  --border-strong: #cfc6b6;
-  --text: #1c1a17;
-  --text-muted: #5f584d;
-  --text-subtle: #6d6558;
-  --accent: #4c3fd1;
+  --bg: #f7f3ea;
+  --surface: #fffdf8;
+  --surface-2: #f2ece1;
+  --surface-3: #e8e0d1;
+  --border: #e7dfd0;
+  --border-strong: #d5cab6;
+  --text: #231c13;
+  --text-muted: #5c5143;
+  --text-subtle: #6f6555;
+  --accent: #c8430f;
+  --accent-ink: #a8360a;
   --accent-fg: #ffffff;
-  --accent-soft: #ebe8fb;
-  --accent-2: #c2410c;          /* ember: highlights, "needs attention" that isn't an error */
-  --danger: #b42318;
-  --warning: #874e05;
-  --success: #096a47;
-  --info: #1d5fb8;
-  --ring: #4c3fd1;
-  --radius-sm: 8px;
-  --radius: 12px;
-  --radius-lg: 18px;
-  --shadow-1: 0 1px 0 rgb(28 26 23 / 4%), 0 1px 2px rgb(28 26 23 / 6%);
-  --shadow-2: 0 2px 6px rgb(28 26 23 / 7%), 0 8px 24px rgb(28 26 23 / 8%);
-  --shadow-3: 0 12px 40px rgb(28 26 23 / 16%);
-  --ease: cubic-bezier(.2, .7, .2, 1);
+  --accent-soft: #fbe6d8;
+  --accent-2: #a35b00;          /* marigold, as text: attention that isn't an error */
+  --danger: #b3261e;
+  --warning: #8a5300;
+  --success: #2c6a3e;
+  --info: #2f3a8f;
+  --ring: #c8430f;
+  --sidebar: #fbf8f1;
+  --overlay: rgb(35 28 19 / 38%);
+
+  /* illustration palette */
+  --art-sky: #fbe9cf;
+  --art-sky-2: #f8dcb4;
+  --art-sun: #f6c35c;
+  --art-ground: #f3d6a8;
+  --art-ground-2: #e9c58f;
+  --art-wall: #c76a46;
+  --art-wall-2: #a9543a;
+  --art-door: #2f3a8f;
+  --art-door-line: #5563c2;
+  --art-wood: #7a3b2a;
+  --art-step: #e9cfa6;
+  --art-step-2: #dcbd8f;
+  --art-marigold: #f0a020;
+  --art-marigold-2: #e0761a;
+  --art-leaf: #3e7a4c;
+  --art-leaf-2: #4f9160;
+  --art-rice: #fffaf0;
+  --art-clay: #b4543a;
+  --art-clay-2: #a24a32;
+  --art-ink: #231c13;
+  --art-paper: #fffaf0;
+  --art-steel: #d8dde3;
+  --art-steel-2: #c2c9d1;
+  --art-star: transparent;
+  --art-glow: transparent;
+  --art-glow-o: 0;
+
+  --radius-sm: 10px;
+  --radius: 14px;
+  --radius-lg: 20px;
+  --shadow-1: 0 1px 2px rgb(60 40 15 / 6%);
+  --shadow-2: 0 2px 6px rgb(60 40 15 / 6%), 0 12px 32px rgb(60 40 15 / 8%);
+  --shadow-3: 0 18px 48px rgb(60 40 15 / 18%);
+  --ease: cubic-bezier(.22, 1, .36, 1);
   --dur: 160ms;
-  --font-sans: var(--font-geist), "Inter", "Noto Sans Telugu", system-ui, sans-serif;
-  --font-display: var(--font-fraunces), "Iowan Old Style", Georgia, "Noto Serif Telugu", serif;
+  --font-sans: var(--font-figtree), var(--font-anek-telugu), "Noto Sans Telugu", system-ui, sans-serif;
+  --font-display: var(--font-bricolage), var(--font-anek-telugu), "Noto Sans Telugu", system-ui, sans-serif;
   color-scheme: light;
 }
+
+/* the same street at night: deep warm ink, lamps lit */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #0b0e17; --surface: #121723; --surface-2: #1a2030; --surface-3: #232b3f;
-    --border: #252d42; --border-strong: #38425d;
-    --text: #eceef6; --text-muted: #a4abc2; --text-subtle: #7f879f;
-    --accent: #a094ff; --accent-fg: #0b0e17; --accent-soft: #232046; --accent-2: #fb923c;
-    --danger: #ff8a7a; --warning: #f5b455; --success: #4fd1a1; --info: #7cb2ff; --ring: #a094ff;
-    --shadow-1: 0 1px 0 rgb(0 0 0 / 30%); --shadow-2: 0 4px 16px rgb(0 0 0 / 35%); --shadow-3: 0 16px 48px rgb(0 0 0 / 55%);
+    --bg: #15120e; --surface: #1c1813; --surface-2: #25201a; --surface-3: #2f2921;
+    --border: #2f2921; --border-strong: #473e31;
+    --text: #f3ece0; --text-muted: #c1b6a4; --text-subtle: #9a8f7e;
+    --accent: #ff7d42; --accent-ink: #ff9a68; --accent-fg: #1d0e05; --accent-soft: #3a2115; --accent-2: #f2b33d;
+    --danger: #ff8a7a; --warning: #f2b33d; --success: #74cf91; --info: #a3adff; --ring: #ff7d42;
+    --sidebar: #120f0b; --overlay: rgb(0 0 0 / 55%);
+    --art-sky: #1d2140; --art-sky-2: #262b52; --art-sun: #f3e3bd; --art-ground: #2c2519; --art-ground-2: #3a3021;
+    --art-wall: #7c3f2b; --art-wall-2: #62311f; --art-door: #262d6b; --art-door-line: #3d47a0; --art-wood: #4a2418;
+    --art-step: #3a3123; --art-step-2: #463b2a; --art-marigold: #f4a62a; --art-marigold-2: #e0761a;
+    --art-leaf: #3f7a4d; --art-leaf-2: #4d8b5c; --art-rice: #efe6d3; --art-clay: #9a4632; --art-clay-2: #823a29;
+    --art-ink: #0d0b08; --art-paper: #f3ece0; --art-steel: #9aa3ad; --art-steel-2: #7f8892;
+    --art-star: #f3e3bd; --art-glow: rgb(244 166 42 / 28%); --art-glow-o: .55;
+    --shadow-1: 0 1px 0 rgb(0 0 0 / 35%); --shadow-2: 0 4px 16px rgb(0 0 0 / 40%); --shadow-3: 0 18px 48px rgb(0 0 0 / 60%);
     color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
-  --bg: #0b0e17; --surface: #121723; --surface-2: #1a2030; --surface-3: #232b3f;
-  --border: #252d42; --border-strong: #38425d;
-  --text: #eceef6; --text-muted: #a4abc2; --text-subtle: #7f879f;
-  --accent: #a094ff; --accent-fg: #0b0e17; --accent-soft: #232046; --accent-2: #fb923c;
-  --danger: #ff8a7a; --warning: #f5b455; --success: #4fd1a1; --info: #7cb2ff; --ring: #a094ff;
-  --shadow-1: 0 1px 0 rgb(0 0 0 / 30%); --shadow-2: 0 4px 16px rgb(0 0 0 / 35%); --shadow-3: 0 16px 48px rgb(0 0 0 / 55%);
+  --bg: #15120e; --surface: #1c1813; --surface-2: #25201a; --surface-3: #2f2921;
+  --border: #2f2921; --border-strong: #473e31;
+  --text: #f3ece0; --text-muted: #c1b6a4; --text-subtle: #9a8f7e;
+  --accent: #ff7d42; --accent-ink: #ff9a68; --accent-fg: #1d0e05; --accent-soft: #3a2115; --accent-2: #f2b33d;
+  --danger: #ff8a7a; --warning: #f2b33d; --success: #74cf91; --info: #a3adff; --ring: #ff7d42;
+  --sidebar: #120f0b; --overlay: rgb(0 0 0 / 55%);
+  --art-sky: #1d2140; --art-sky-2: #262b52; --art-sun: #f3e3bd; --art-ground: #2c2519; --art-ground-2: #3a3021;
+  --art-wall: #7c3f2b; --art-wall-2: #62311f; --art-door: #262d6b; --art-door-line: #3d47a0; --art-wood: #4a2418;
+  --art-step: #3a3123; --art-step-2: #463b2a; --art-marigold: #f4a62a; --art-marigold-2: #e0761a;
+  --art-leaf: #3f7a4d; --art-leaf-2: #4d8b5c; --art-rice: #efe6d3; --art-clay: #9a4632; --art-clay-2: #823a29;
+  --art-ink: #0d0b08; --art-paper: #f3ece0; --art-steel: #9aa3ad; --art-steel-2: #7f8892;
+  --art-star: #f3e3bd; --art-glow: rgb(244 166 42 / 28%); --art-glow-o: .55;
+  --shadow-1: 0 1px 0 rgb(0 0 0 / 35%); --shadow-2: 0 4px 16px rgb(0 0 0 / 40%); --shadow-3: 0 18px 48px rgb(0 0 0 / 60%);
   color-scheme: dark;
 }
 
 /* base */
 html { -webkit-text-size-adjust: 100%; }
-body { font-size: 15px; line-height: 1.55; font-feature-settings: "ss01", "cv11"; }
-h1, h2, h3 { font-family: var(--font-display); letter-spacing: -0.015em; line-height: 1.2; }
+body { font-size: 15px; line-height: 1.5; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
+h1, h2, h3 { font-family: var(--font-display); font-weight: 500; letter-spacing: -0.01em; line-height: 1.2; }
+h1 { letter-spacing: -0.02em; }
 :focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; border-radius: 6px; }
 ::selection { background: var(--accent-soft); color: var(--text); }
-.eyebrow { font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--text-subtle); }
+/* small context label above a title: sentence case, quiet (was an uppercase tracked label) */
+.eyebrow { font-size: 13px; font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--text-subtle); }
 .font-display { font-family: var(--font-display); }
 .tabular { font-variant-numeric: tabular-nums; }
-.skeleton { background: linear-gradient(90deg, var(--surface-2) 25%, var(--surface-3) 37%, var(--surface-2) 63%); background-size: 400% 100%; animation: shimmer 1.4s var(--ease) infinite; border-radius: var(--radius-sm); }
+a { text-underline-offset: 3px; }
+
+/* loading: a warm sweep across the placeholder */
+.skeleton { background: linear-gradient(90deg, var(--surface-2) 25%, var(--surface-3) 37%, var(--surface-2) 63%); background-size: 400% 100%; animation: shimmer 1.6s var(--ease) infinite; border-radius: var(--radius-sm); }
 @keyframes shimmer { 0% { background-position: 100% 50%; } 100% { background-position: 0 50%; } }
-@keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
-.rise { animation: rise 260ms var(--ease) both; }
+
+/* entrances: one short fade and rise, staggered by --i */
+@keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.rise { animation: rise 420ms var(--ease) both; animation-delay: calc(var(--i, 0) * 50ms); }
+@keyframes pop { from { opacity: 0; transform: scale(.96); } to { opacity: 1; transform: none; } }
+.pop { animation: pop 240ms var(--ease) both; }
+
+/* art motion: the muggu draws itself, diyas flicker, the toran sways, steam rises */
+@keyframes draw { to { stroke-dashoffset: 0; } }
+.art-draw { stroke-dasharray: var(--len, 600); stroke-dashoffset: var(--len, 600); animation: draw 2.4s var(--ease) var(--delay, .3s) forwards; }
+@keyframes flicker { 0%, 100% { transform: scaleY(1); } 35% { transform: scaleY(1.14) translateY(-.4px); } 70% { transform: scaleY(.9); } }
+.art-flame { transform-box: fill-box; transform-origin: 50% 100%; animation: flicker 1.6s ease-in-out infinite; animation-delay: var(--delay, 0s); }
+@keyframes sway { 0%, 100% { transform: rotate(-1.2deg); } 50% { transform: rotate(1.2deg); } }
+.art-sway { transform-box: fill-box; transform-origin: 50% 0; animation: sway 6s ease-in-out infinite; }
+@keyframes steam { 0% { opacity: 0; transform: translateY(4px); } 40% { opacity: .75; } 100% { opacity: 0; transform: translateY(-12px); } }
+.art-steam { opacity: 0; animation: steam 3s ease-out infinite; animation-delay: var(--delay, 0s); }
+@keyframes twinkle { 0%, 100% { opacity: .35; } 50% { opacity: 1; } }
+.art-twinkle { animation: twinkle 3.2s ease-in-out infinite; animation-delay: var(--delay, 0s); }
+@keyframes drift { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+.art-drift { animation: drift 5s ease-in-out infinite; animation-delay: var(--delay, 0s); }
+/* parts of a scene that only show by day or by night */
+.art-night { opacity: 0; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .art-night { opacity: 1; } :root:not([data-theme="light"]) .art-day { opacity: 0; } }
+:root[data-theme="dark"] .art-night { opacity: 1; }
+:root[data-theme="dark"] .art-day { opacity: 0; }
+
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; scroll-behavior: auto !important; }
+  *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; animation-delay: 0s !important; transition-duration: .001ms !important; scroll-behavior: auto !important; }
+}
+
+/* form controls: one look for every input, select and textarea (utilities on the element still win) */
+@layer components {
+  .field {
+    display: block; width: 100%; min-width: 0;
+    border-radius: var(--radius-sm); border: 1px solid var(--border-strong); background-color: var(--surface);
+    padding-inline: 12px; font-size: 14px; color: var(--text);
+    transition: border-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease), background-color var(--dur) var(--ease);
+  }
+  .field::placeholder { color: var(--text-subtle); }
+  .field:hover:not(:disabled) { border-color: color-mix(in srgb, var(--text) 28%, var(--border-strong)); }
+  .field:focus, .field:focus-visible { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent); }
+  .field:disabled { opacity: .55; cursor: not-allowed; background-color: var(--surface-2); }
+  .field[aria-invalid="true"] { border-color: var(--danger); }
+  select.field {
+    appearance: none; -webkit-appearance: none; padding-right: 36px; cursor: pointer;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23887b69' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-position: right 12px center;
+  }
+  .field-sm { height: 32px; font-size: 13px; padding-inline: 10px; border-radius: 8px; }
+  select.field-sm { padding-right: 30px; background-position: right 8px center; }
+  textarea.field { padding-block: 10px; line-height: 1.6; resize: vertical; }
+  input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); width: 16px; height: 16px; cursor: pointer; }
+  input[type="range"] { accent-color: var(--accent); }
 }

@@ -1,10 +1,12 @@
 "use client";
 import { useParams } from "next/navigation";
 import { useState } from "react";
-import { Badge, Button, Card, Input, cn } from "@arcatic/ui";
+import { Badge, Button, Card, CardHeader, EmptyState, Field, Input, PageHeader, Skeleton } from "@arcatic/ui";
 import { api, ApiError } from "@/lib/api";
 import { useApi } from "@/lib/use-api";
 import { money } from "@/components/ads/format";
+import { Spot } from "@/components/art/Spots";
+import { CheckRow, calmClass, noteClass, warnClass } from "../parts";
 
 type Policy = { manage_enabled: boolean; max_daily_budget_minor: number; monthly_spend_cap_minor: number | null; auto_pause_on_cap: boolean; require_separate_approver: boolean; page_id: string | null; instagram_user_id: string | null; currency: string };
 type Account = { id: string; provider: "google_ads" | "meta_ads"; account_ref: string; display_name: string | null; status: string; policy: Policy | null };
@@ -30,30 +32,58 @@ function AccountCard({ workspaceId, a, canEdit, onSaved }: { workspaceId: string
       setMsg({ err: true, text: (e as Error).message });
     }
   }
+  const id = (k: string) => `ads-${a.id}-${k}`;
   return (
-    <Card className="flex flex-col gap-3 text-sm">
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="font-medium">{a.provider === "google_ads" ? "Google Ads" : "Meta"} · {a.display_name ?? a.account_ref}</span>
-        <span className="text-xs text-[var(--text-muted)]">{a.account_ref}</span>
-        <Badge tone={p?.manage_enabled ? "warning" : "neutral"}>{p?.manage_enabled ? "management on" : "read-only (reporting)"}</Badge>
+    <Card className="flex flex-col gap-4">
+      <CardHeader className="mb-0"
+        title={<>{a.provider === "google_ads" ? "Google Ads" : "Meta"} · {a.display_name ?? a.account_ref}</>}
+        description={<span className="tabular">{a.account_ref}</span>}
+        action={<Badge tone={p?.manage_enabled ? "warning" : "neutral"}>{p?.manage_enabled ? "management on" : "read-only (reporting)"}</Badge>} />
+
+      <CheckRow disabled={!canEdit} checked={f.manageEnabled} onChange={(v) => setF({ ...f, manageEnabled: v })} title="Let Arcatic create and change campaigns in this account">
+        Each launch, activation and budget change still needs an approval
+      </CheckRow>
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Max daily budget per campaign (₹)" htmlFor={id("max")}>
+          <Input id={id("max")} type="number" min={1} disabled={!canEdit} value={f.maxDaily} onChange={(e) => setF({ ...f, maxDaily: e.target.value })} className="tabular" />
+        </Field>
+        <Field label="Monthly spend cap (₹)" htmlFor={id("cap")} hint="Leave empty for no cap">
+          <Input id={id("cap")} type="number" min={1} disabled={!canEdit} value={f.monthlyCap} onChange={(e) => setF({ ...f, monthlyCap: e.target.value })} placeholder="none" className="tabular" />
+        </Field>
       </div>
-      <label className="flex items-center gap-2"><input type="checkbox" disabled={!canEdit} checked={f.manageEnabled} onChange={(e) => setF({ ...f, manageEnabled: e.target.checked })} />Let Arcatic create and change campaigns in this account (each launch, activation and budget change still needs an approval)</label>
-      <div className="flex flex-wrap gap-3">
-        <label className="flex items-center gap-1">Max daily budget per campaign ₹<Input className="w-28" type="number" min={1} disabled={!canEdit} value={f.maxDaily} onChange={(e) => setF({ ...f, maxDaily: e.target.value })} /></label>
-        <label className="flex items-center gap-1">Monthly spend cap ₹<Input className="w-32" type="number" min={1} disabled={!canEdit} value={f.monthlyCap} onChange={(e) => setF({ ...f, monthlyCap: e.target.value })} placeholder="none" /></label>
+
+      <div className="flex flex-col gap-2">
+        <CheckRow disabled={!canEdit} checked={f.autoPause} onChange={(v) => setF({ ...f, autoPause: v })} title="Pause automatically at the cap">
+          Pause this account&apos;s Arcatic campaigns when the month&apos;s spend reaches the cap
+        </CheckRow>
+        <CheckRow disabled={!canEdit} checked={f.separate} onChange={(v) => setF({ ...f, separate: v })} title="Require a second person to approve">
+          The requester can&apos;t approve their own launch or budget change
+        </CheckRow>
       </div>
-      <label className="flex items-center gap-2"><input type="checkbox" disabled={!canEdit} checked={f.autoPause} onChange={(e) => setF({ ...f, autoPause: e.target.checked })} />Pause this account's Arcatic campaigns automatically when the month's spend reaches the cap</label>
-      <label className="flex items-center gap-2"><input type="checkbox" disabled={!canEdit} checked={f.separate} onChange={(e) => setF({ ...f, separate: e.target.checked })} />Require a second person to approve (the requester can't approve their own launch or budget change)</label>
+
       {a.provider === "meta_ads" && (
-        <div className="flex flex-wrap gap-3">
-          <label className="flex items-center gap-1">Facebook Page id<Input className="w-40" disabled={!canEdit} value={f.pageId} onChange={(e) => setF({ ...f, pageId: e.target.value.replace(/\D/g, "") })} /></label>
-          <label className="flex items-center gap-1">Instagram account id (optional)<Input className="w-40" disabled={!canEdit} value={f.igId} onChange={(e) => setF({ ...f, igId: e.target.value.replace(/\D/g, "") })} /></label>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label="Facebook Page id" htmlFor={id("page")}>
+            <Input id={id("page")} inputMode="numeric" disabled={!canEdit} value={f.pageId} onChange={(e) => setF({ ...f, pageId: e.target.value.replace(/\D/g, "") })} />
+          </Field>
+          <Field label="Instagram account id (optional)" htmlFor={id("ig")}>
+            <Input id={id("ig")} inputMode="numeric" disabled={!canEdit} value={f.igId} onChange={(e) => setF({ ...f, igId: e.target.value.replace(/\D/g, "") })} />
+          </Field>
         </div>
       )}
-      {needConfirm && <label className="flex flex-col gap-1">Type the ad account id <code>{a.account_ref}</code> to confirm<Input value={f.confirm} onChange={(e) => setF({ ...f, confirm: e.target.value })} autoComplete="off" /></label>}
-      {p && <p className="text-xs text-[var(--text-muted)]">Now: up to {money(p.max_daily_budget_minor, p.currency)}/day per campaign{p.monthly_spend_cap_minor ? `, ${money(p.monthly_spend_cap_minor, p.currency)} per month` : ", no monthly cap"}.</p>}
-      {canEdit && <div><Button onClick={() => void save()}>Save</Button></div>}
-      {msg && <p className={cn("text-sm", msg.err ? "text-[var(--danger)]" : "text-[var(--success)]")} role="status">{msg.text}</p>}
+
+      {needConfirm && (
+        <Field label={<>Type the ad account id <code className="rounded-[6px] bg-[var(--surface-2)] px-1.5 py-0.5 text-[13px]">{a.account_ref}</code> to confirm</>} htmlFor={id("confirm")}>
+          <Input id={id("confirm")} value={f.confirm} onChange={(e) => setF({ ...f, confirm: e.target.value })} autoComplete="off" />
+        </Field>
+      )}
+
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border)] pt-4">
+        {p ? <p className="text-[13px] text-[var(--text-muted)]">Now: up to {money(p.max_daily_budget_minor, p.currency)}/day per campaign{p.monthly_spend_cap_minor ? `, ${money(p.monthly_spend_cap_minor, p.currency)} per month` : ", no monthly cap"}.</p> : <span />}
+        {canEdit && <Button onClick={() => void save()}>Save</Button>}
+      </div>
+      {msg && <p className={noteClass(msg.err)} role="status">{msg.text}</p>}
     </Card>
   );
 }
@@ -64,14 +94,33 @@ export default function AdAccountsSettings() {
   const canRead = ["owner", "admin", "editor", "reviewer"].includes(ws.data?.role ?? "");
   const canEdit = ["owner", "admin"].includes(ws.data?.role ?? "");
   const accounts = useApi<{ data: Account[]; sidecar: boolean }>(canRead ? `/workspaces/${workspaceId}/ads/accounts` : null);
+  const loading = (!ws.data && !ws.error) || (canRead && !accounts.data && !accounts.error);
   return (
-    <div className="flex flex-col gap-4">
-      <h1 className="text-xl font-semibold">Ad accounts</h1>
-      <p className="text-sm text-[var(--text-muted)]">Connected Google Ads and Meta ad accounts report results to Analytics. Campaign management is off until an owner or admin switches it on here; switching it on or raising a limit asks you to type the account id. Every change is recorded in the audit log.</p>
-      {ws.data && !canRead && <p className="text-sm text-[var(--text-muted)]">Your role can't see ad accounts.</p>}
-      {accounts.data && !accounts.data.sidecar && <p className="text-sm text-[var(--warning)]">The ads service (ADS_SYNC_URL) isn't configured: reporting and campaign management are unavailable.</p>}
-      {accounts.data?.data.length === 0 && <p className="text-sm text-[var(--text-muted)]">No ad accounts yet. Connect one under a brand's Analytics → Sources.</p>}
-      {accounts.data?.data.map((a) => <AccountCard key={a.id} workspaceId={workspaceId} a={a} canEdit={canEdit} onSaved={() => void accounts.reload()} />)}
+    <div>
+      <PageHeader eyebrow="Settings" title="Ad accounts" art={<Spot name="speaker" />}
+        description="Connected Google Ads and Meta ad accounts report results to Analytics." />
+      <div className="flex max-w-3xl flex-col gap-5">
+        <p className={calmClass()}>Campaign management is off until an owner or admin switches it on here; switching it on or raising a limit asks you to type the account id. Every change is recorded in the audit log.</p>
+        {ws.error && <p role="alert" className={noteClass(true)}>{ws.error}</p>}
+        {accounts.error && <p role="alert" className={noteClass(true)}>The ad accounts couldn&apos;t be loaded: {accounts.error}</p>}
+        {ws.data && !canRead && <p className={calmClass()}>Your role can&apos;t see ad accounts.</p>}
+        {accounts.data && !accounts.data.sidecar && <p className={warnClass()}>The ads service (ADS_SYNC_URL) isn&apos;t configured: reporting and campaign management are unavailable.</p>}
+        {loading && (
+          <Card className="flex flex-col gap-4">
+            <div aria-hidden className="skeleton h-6 w-1/2" />
+            <Skeleton className="h-14" />
+            <div className="grid gap-4 sm:grid-cols-2"><Skeleton className="h-10" /><Skeleton className="h-10" /></div>
+          </Card>
+        )}
+        {accounts.data?.data.length === 0 && (
+          <EmptyState art={<Spot name="speaker" />} title="No ad accounts yet" body="Connect one under a brand's Analytics → Sources. It reports here first; management stays off until you switch it on." />
+        )}
+        {accounts.data?.data.map((a, i) => (
+          <div key={a.id} className="rise" style={{ "--i": Math.min(i, 5) } as React.CSSProperties}>
+            <AccountCard workspaceId={workspaceId} a={a} canEdit={canEdit} onSaved={() => void accounts.reload()} />
+          </div>
+        ))}
+      </div>
     </div>
   );
 }

@@ -3,12 +3,14 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import type { ContentDoc } from "@arcatic/core";
-import { Badge, Button, Card, Input, cn } from "@arcatic/ui";
+import { ArrowLeft, ArrowRight, Check, FileText, Send, Star } from "lucide-react";
+import { Badge, Button, Card, CardHeader, Input, PageHeader, cn } from "@arcatic/ui";
 import { api, ApiError } from "@/lib/api";
 import { supabase } from "@/lib/supabase";
 import { useApi } from "@/lib/use-api";
 import { LoadFailed } from "@/components/LoadFailed";
-import { BrandTabs } from "@/components/BrandTabs";
+import { MugguTrack, PageLoading } from "@/components/art/Muggu";
+import { celebrate } from "@/components/art/Celebrate";
 import { Thread, Timeline, type Message } from "@/components/services/Thread";
 import { fileSize, stageTone } from "@/components/services/format";
 import { DocPreview } from "@/components/services/DocPreview";
@@ -20,6 +22,11 @@ type Detail = {
   messages: Message[]; events: Array<{ id: number; kind: string; to_status: string | null; note: string | null; actor_kind: string; created_at: string }>;
   deliverables: Array<{ id: string; round: number; doc: ContentDoc | null; files: Array<{ name: string; mime: string; size: number; url: string | null }>; note: string | null; status: string }>;
 };
+
+/** Where a request stands, as four steps on the muggu line. Cancelled requests show no line. */
+const STAGES = [{ label: "Submitted" }, { label: "Being made" }, { label: "Delivered" }, { label: "Approved" }];
+const reached = (s: string) => (s === "approved" ? 4 : s === "delivered" ? 3 : ["in_progress", "in_review", "revision_requested"].includes(s) ? 2 : ["submitted", "assigned"].includes(s) ? 1 : 0);
+const panel = "flex flex-col gap-3 rounded-[14px] bg-[var(--bg)] p-4";
 
 export default function ServiceRequestPage() {
   const { workspaceId, brandId, requestId } = useParams<{ workspaceId: string; brandId: string; requestId: string }>();
@@ -41,82 +48,119 @@ export default function ServiceRequestPage() {
     return () => void supabase().removeChannel(ch);
   }, [requestId]);  // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (!d) return loadError ? <LoadFailed what="This request" message={loadError} /> : <p className="text-sm text-[var(--text-muted)]">Loading…</p>;
+  if (!d) return loadError ? <LoadFailed what="This request" message={loadError} /> : <PageLoading text="Loading request" />;
   const run = async (fn: () => Promise<unknown>, ok: string) => {
     setMsg(undefined);
     try { await fn(); setMsg({ text: ok }); setMode(null); await reload(); } catch (e) { setMsg({ err: true, text: e instanceof ApiError && e.code === "insufficient_credits" ? "Not enough credits." : (e as Error).message }); }
   };
   const latest = d.deliverables[0];
+  const svc = `/w/${workspaceId}/b/${brandId}`;
 
   return (
-    <div className="flex flex-col gap-5">
-      <div>
-        <Link href={`/w/${workspaceId}/b/${brandId}/services`} className="text-sm text-[var(--text-muted)] hover:underline">← Services</Link>
-        <div className="mt-1 flex flex-wrap items-center gap-2"><h1 className="text-xl font-semibold">{d.title}</h1><Badge tone={stageTone(d.status)}>{d.stage}</Badge>{d.offering && <Badge>{d.offering.name}</Badge>}</div>
-        <div className="mt-3"><BrandTabs workspaceId={workspaceId} brandId={brandId} /></div>
-      </div>
-      {msg && <p className={cn("text-sm", msg.err ? "text-[var(--danger)]" : "text-[var(--success)]")} role="status">{msg.text}</p>}
+    <div>
+      <Link href={`${svc}/services`} className="mb-3 inline-flex min-h-8 items-center gap-1.5 rounded-[8px] text-[13px] font-medium text-[var(--text-muted)] transition-colors duration-[var(--dur)] hover:text-[var(--text)]"><ArrowLeft size={15} aria-hidden />Services</Link>
+      <PageHeader eyebrow={d.offering?.name ?? "Service request"} title={d.title}
+        description={<span className="flex flex-wrap items-center gap-2 text-[13px]">
+          <Badge tone={stageTone(d.status)}>{d.stage}</Badge>
+          {d.offering && <Badge>{d.offering.name}</Badge>}
+          {d.due_at && !["approved", "cancelled", "draft"].includes(d.status) && <span className="text-[var(--text-muted)]">due {new Date(d.due_at).toLocaleString()}</span>}
+        </span>} />
 
-      <div className="grid gap-4 lg:grid-cols-[1fr_320px]">
-        <div className="flex flex-col gap-4">
-          {d.status === "draft" && canRequest && (
-            <Card className="flex flex-wrap items-center gap-2 text-sm">
-              <span className="flex-1">This is a draft. Submitting holds {d.offering?.credits ?? "…"} credits; you're charged only when you approve the delivery.</span>
-              <Button onClick={() => void run(() => api(`${base}/services/${d.id}/submit`, { method: "POST", body: "{}" }), "Submitted. The team will pick it up shortly.")}>Submit</Button>
-            </Card>
-          )}
+      <div className="flex flex-col gap-5">
+        {msg && <p className={cn("rounded-[12px] px-3.5 py-2.5 text-sm", msg.err ? "bg-[color-mix(in_srgb,var(--danger)_10%,var(--surface))] text-[var(--danger)]" : "bg-[color-mix(in_srgb,var(--success)_10%,var(--surface))] text-[var(--success)]")} role="status">{msg.text}</p>}
 
-          {latest && (
-            <Card className="flex flex-col gap-3 text-sm">
-              <div className="flex items-center gap-2"><h2 className="font-semibold">Delivery {latest.round > 1 ? `(round ${latest.round})` : ""}</h2>{latest.status === "accepted" && <Badge tone="success">accepted</Badge>}</div>
-              {latest.note && <p className="rounded bg-[var(--surface-2)] p-2 whitespace-pre-wrap">{latest.note}</p>}
-              {latest.doc && <DocPreview doc={latest.doc} />}
-              {latest.files.length > 0 && <ul className="flex flex-col gap-1">{latest.files.map((f) => <li key={f.name}>{f.url ? <a className="text-[var(--accent)] hover:underline" href={f.url} target="_blank" rel="noreferrer">{f.name}</a> : f.name} <span className="text-xs text-[var(--text-muted)]">{fileSize(f.size)}</span></li>)}</ul>}
-              {d.status === "delivered" && canDecide && !mode && (
-                <div className="flex flex-wrap gap-2">
-                  <Button onClick={() => setMode("approve")}>Approve</Button>
-                  <Button variant="secondary" onClick={() => setMode("revise")}>Ask for a revision</Button>
-                </div>
-              )}
-              {mode === "approve" && (
-                <div className="flex flex-col gap-2 rounded border border-[var(--border)] p-3">
-                  <p>Approving charges {d.credits ?? d.offering?.credits} credits{d.revisions_used > d.revisions_included ? " plus the paid revisions" : ""} and adds the work to {latest.doc ? "Content" : "your media library"}.</p>
-                  <label className="flex items-center gap-2">Rating<select className="h-8 rounded border border-[var(--border)] bg-[var(--surface)] px-2" value={rating} onChange={(e) => setRating(Number(e.target.value))}>{[5, 4, 3, 2, 1].map((n) => <option key={n} value={n}>{"★".repeat(n)}</option>)}</select></label>
-                  <Input placeholder="Feedback for the team (optional)" value={feedback} onChange={(e) => setFeedback(e.target.value)} />
-                  <div className="flex gap-2"><Button onClick={() => void run(() => api(`${base}/services/${d.id}/approve`, { method: "POST", body: JSON.stringify({ rating, feedback: feedback || undefined }) }), "Approved — it's in your library now.")}>Approve & charge</Button><Button variant="ghost" onClick={() => setMode(null)}>Back</Button></div>
-                </div>
-              )}
-              {mode === "revise" && (
-                <div className="flex flex-col gap-2 rounded border border-[var(--border)] p-3">
-                  <p>{d.nextRevisionCredits ? `This revision costs ${d.nextRevisionCredits} credits (held now, charged on approval).` : `Included (${d.revisions_included - d.revisions_used} of ${d.revisions_included} left).`}</p>
-                  <textarea className="min-h-20 rounded border border-[var(--border)] bg-[var(--surface)] p-2" placeholder="What should change?" value={note} onChange={(e) => setNote(e.target.value)} maxLength={5000} />
-                  <div className="flex gap-2"><Button disabled={note.trim().length < 5} onClick={() => void run(() => api(`${base}/services/${d.id}/revise`, { method: "POST", body: JSON.stringify({ note }) }), "Sent back for a revision.")}>Request revision</Button><Button variant="ghost" onClick={() => setMode(null)}>Back</Button></div>
-                </div>
-              )}
-              {d.status === "approved" && (
-                <p className="text-[var(--success)]">
-                  {d.result_content_item_id && <Link className="hover:underline" href={`/w/${workspaceId}/b/${brandId}/content/${d.result_content_item_id}`}>Open it in Content →</Link>}
-                  {d.result_asset_ids.length > 0 && <> <Link className="hover:underline" href={`/w/${workspaceId}/media`}>{d.result_asset_ids.length} file(s) in Media →</Link></>}
-                </p>
-              )}
-            </Card>
-          )}
-
-          <Card className="flex flex-col gap-2">
-            <h2 className="font-semibold">Messages</h2>
-            <Thread messages={d.messages} me="customer" disabled={d.status === "draft" || d.status === "cancelled" || d.status === "approved"}
-              onSend={async (body) => { await api(`${base}/services/${d.id}/messages`, { method: "POST", body: JSON.stringify({ body }) }); await reload(); }} />
+        {d.status !== "cancelled" && (
+          <Card className="px-4 py-5 sm:px-8">
+            <MugguTrack stages={STAGES} done={reached(d.status)} />
+            {d.status === "revision_requested" && <p className="mt-3 text-center text-[13px] text-[var(--text-muted)]">Back with the team for a revision ({d.revisions_used} of {d.revisions_included} included used)</p>}
           </Card>
-        </div>
+        )}
 
-        <div className="flex flex-col gap-4">
-          <Card className="flex flex-col gap-2 text-sm">
-            <h2 className="font-semibold">Request</h2>
-            {d.offering?.intake_fields.filter((f) => d.intake[f.key]).map((f) => <div key={f.key}><p className="text-xs text-[var(--text-muted)]">{f.label}</p><p className="whitespace-pre-wrap">{d.intake[f.key]}</p></div>)}
-            <p className="text-xs text-[var(--text-muted)]">{d.credits != null ? `${d.credits} credits held` : `${d.offering?.credits ?? "…"} credits on submit`} · revisions {d.revisions_used}/{d.revisions_included} included{d.due_at && !["approved", "cancelled", "draft"].includes(d.status) ? ` · due ${new Date(d.due_at).toLocaleString()}` : ""}</p>
-            {["draft", "submitted", "assigned"].includes(d.status) && canRequest && <Button variant="ghost" className="self-start" onClick={() => void run(() => api(`${base}/services/${d.id}/cancel`, { method: "POST", body: "{}" }), "Cancelled; the credits were released.")}>Cancel request</Button>}
-          </Card>
-          <Card className="flex flex-col gap-2"><h2 className="font-semibold">Progress</h2><Timeline events={d.events} /></Card>
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+          <div className="flex min-w-0 flex-col gap-5 lg:col-span-8">
+            {d.status === "draft" && canRequest && (
+              <Card className="flex flex-wrap items-center gap-3 shadow-[inset_0_0_0_1.5px_var(--accent),var(--shadow-1)]">
+                <span className="min-w-0 flex-1 text-sm leading-relaxed">This is a draft. Submitting holds {d.offering?.credits ?? "…"} credits; you&apos;re charged only when you approve the delivery.</span>
+                <Button onClick={() => void run(() => api(`${base}/services/${d.id}/submit`, { method: "POST", body: "{}" }), "Submitted. The team will pick it up shortly.")}><Send size={16} aria-hidden />Submit</Button>
+              </Card>
+            )}
+
+            {latest && (
+              <Card>
+                <CardHeader title={`Delivery ${latest.round > 1 ? `(round ${latest.round})` : ""}`.trim()} action={latest.status === "accepted" && <Badge tone="success">accepted</Badge>} />
+                <div className="flex flex-col gap-4 text-sm">
+                  {latest.note && <p className="whitespace-pre-wrap rounded-[12px] bg-[var(--accent-soft)] px-4 py-3 leading-relaxed">{latest.note}</p>}
+                  {latest.doc && <DocPreview doc={latest.doc} />}
+                  {latest.files.length > 0 && (
+                    <ul className="flex flex-col gap-1.5">
+                      {latest.files.map((f) => (
+                        <li key={f.name} className="flex items-center gap-3 rounded-[12px] bg-[var(--bg)] px-3 py-2.5">
+                          <span aria-hidden className="grid h-8 w-8 shrink-0 place-items-center rounded-[8px] bg-[var(--surface)] text-[var(--text-muted)] shadow-[inset_0_0_0_1px_var(--border)]"><FileText size={16} /></span>
+                          <span className="min-w-0 flex-1 truncate">{f.url ? <a className="font-medium text-[var(--accent-ink)] hover:underline" href={f.url} target="_blank" rel="noreferrer">{f.name}</a> : f.name}</span>
+                          <span className="tabular shrink-0 text-xs text-[var(--text-subtle)]">{fileSize(f.size)}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                  {d.status === "delivered" && canDecide && !mode && (
+                    <div className="flex flex-wrap gap-2 border-t border-[var(--border)] pt-4">
+                      <Button onClick={() => setMode("approve")}><Check size={16} aria-hidden />Approve</Button>
+                      <Button variant="secondary" onClick={() => setMode("revise")}>Ask for a revision</Button>
+                    </div>
+                  )}
+                  {mode === "approve" && (
+                    <div className={cn(panel, "pop")}>
+                      <p className="leading-relaxed">Approving charges {d.credits ?? d.offering?.credits} credits{d.revisions_used > d.revisions_included ? " plus the paid revisions" : ""} and adds the work to {latest.doc ? "Content" : "your media library"}.</p>
+                      <label className="flex items-center gap-2 text-[13px] font-medium"><Star size={14} aria-hidden className="text-[var(--art-marigold-2)]" />Rating<select className="field field-sm w-auto font-normal" value={rating} onChange={(e) => setRating(Number(e.target.value))}>{[5, 4, 3, 2, 1].map((n) => <option key={n} value={n}>{"★".repeat(n)}</option>)}</select></label>
+                      <Input placeholder="Feedback for the team (optional)" aria-label="Feedback for the team" value={feedback} onChange={(e) => setFeedback(e.target.value)} />
+                      <div className="flex flex-wrap gap-2">
+                        <Button onClick={() => void run(async () => { await api(`${base}/services/${d.id}/approve`, { method: "POST", body: JSON.stringify({ rating, feedback: feedback || undefined }) }); celebrate(); }, "Approved — it's in your library now.")}>Approve & charge</Button>
+                        <Button variant="ghost" onClick={() => setMode(null)}>Back</Button>
+                      </div>
+                    </div>
+                  )}
+                  {mode === "revise" && (
+                    <div className={cn(panel, "pop")}>
+                      <p className="leading-relaxed">{d.nextRevisionCredits ? `This revision costs ${d.nextRevisionCredits} credits (held now, charged on approval).` : `Included (${d.revisions_included - d.revisions_used} of ${d.revisions_included} left).`}</p>
+                      <textarea className="field min-h-24 py-2.5 leading-relaxed" placeholder="What should change?" aria-label="What should change?" value={note} onChange={(e) => setNote(e.target.value)} maxLength={5000} />
+                      <div className="flex flex-wrap gap-2">
+                        <Button disabled={note.trim().length < 5} onClick={() => void run(() => api(`${base}/services/${d.id}/revise`, { method: "POST", body: JSON.stringify({ note }) }), "Sent back for a revision.")}>Request revision</Button>
+                        <Button variant="ghost" onClick={() => setMode(null)}>Back</Button>
+                      </div>
+                    </div>
+                  )}
+                  {d.status === "approved" && (d.result_content_item_id || d.result_asset_ids.length > 0) && (
+                    <p className="flex flex-wrap gap-x-4 gap-y-1 rounded-[12px] bg-[color-mix(in_srgb,var(--success)_10%,var(--surface))] px-4 py-3 text-[var(--success)]">
+                      {d.result_content_item_id && <Link className="inline-flex items-center gap-1 font-medium hover:underline" href={`${svc}/content/${d.result_content_item_id}`}>Open it in Content<ArrowRight size={14} aria-hidden /></Link>}
+                      {d.result_asset_ids.length > 0 && <Link className="inline-flex items-center gap-1 font-medium hover:underline" href={`/w/${workspaceId}/media`}>{d.result_asset_ids.length} file(s) in Media<ArrowRight size={14} aria-hidden /></Link>}
+                    </p>
+                  )}
+                </div>
+              </Card>
+            )}
+
+            <Card>
+              <CardHeader title="Messages" description="Talk to the service team about this request" />
+              <Thread messages={d.messages} me="customer" disabled={d.status === "draft" || d.status === "cancelled" || d.status === "approved"}
+                onSend={async (body) => { await api(`${base}/services/${d.id}/messages`, { method: "POST", body: JSON.stringify({ body }) }); await reload(); }} />
+            </Card>
+          </div>
+
+          <div className="flex min-w-0 flex-col gap-5 lg:col-span-4">
+            <Card>
+              <CardHeader title="Request" />
+              <div className="flex flex-col gap-3 text-sm">
+                {d.offering?.intake_fields.filter((f) => d.intake[f.key]).map((f) => <div key={f.key}><p className="text-xs text-[var(--text-subtle)]">{f.label}</p><p className="mt-0.5 whitespace-pre-wrap leading-relaxed">{d.intake[f.key]}</p></div>)}
+                <dl className="grid grid-cols-2 gap-3 rounded-[12px] bg-[var(--bg)] p-3">
+                  <div><dt className="text-xs text-[var(--text-subtle)]">Credits</dt><dd className="tabular font-display text-lg font-medium">{d.credits != null ? d.credits : d.offering?.credits ?? "…"}</dd><dd className="text-xs text-[var(--text-muted)]">{d.credits != null ? "held" : "on submit"}</dd></div>
+                  <div><dt className="text-xs text-[var(--text-subtle)]">Revisions</dt><dd className="tabular font-display text-lg font-medium">{d.revisions_used}/{d.revisions_included}</dd><dd className="text-xs text-[var(--text-muted)]">included</dd></div>
+                </dl>
+                {d.due_at && !["approved", "cancelled", "draft"].includes(d.status) && <p className="text-[13px] text-[var(--text-muted)]">Due {new Date(d.due_at).toLocaleString()}</p>}
+                {["draft", "submitted", "assigned"].includes(d.status) && canRequest && <Button variant="ghost" size="sm" className="self-start" onClick={() => void run(() => api(`${base}/services/${d.id}/cancel`, { method: "POST", body: "{}" }), "Cancelled; the credits were released.")}>Cancel request</Button>}
+              </div>
+            </Card>
+            <Card><CardHeader title="Progress" /><Timeline events={d.events} /></Card>
+          </div>
         </div>
       </div>
     </div>

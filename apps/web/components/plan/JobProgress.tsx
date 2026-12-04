@@ -1,8 +1,10 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { Button, Card, ProgressBar } from "@arcatic/ui";
+import { CircleAlert, CircleSlash } from "lucide-react";
+import { Button, Card, ProgressBar, cn } from "@arcatic/ui";
 import { api } from "@/lib/api";
 import { supabase } from "@/lib/supabase";
+import { MugguLoader } from "@/components/art/Muggu";
 
 type Job = { status: string; progress: number; error: { message: string } | null; events: Array<{ message: string | null }>; output: unknown };
 
@@ -39,16 +41,29 @@ export function JobProgress({ workspaceId, jobId, label, onDone }: { workspaceId
   }, [workspaceId, jobId]);
   if (!job || job.status === "succeeded") return null;
   const last = [...job.events].reverse().find((e) => e.message)?.message;
+  const failed = job.status === "failed";
+  const stopped = job.status === "cancelled";
+  const running = !failed && !stopped;
   return (
-    <Card>
-      <div className="mb-2 flex justify-between text-sm"><span className="font-medium">{job.status === "failed" ? `${label} failed` : job.status === "cancelled" ? `${label} cancelled` : `${label}…`}</span><span className="text-[var(--text-muted)]">{job.progress}%</span></div>
-      <ProgressBar value={job.progress} />
-      <p className="mt-2 text-xs text-[var(--text-muted)]">{job.error?.message ?? last}</p>
-      {(job.status === "failed" || job.status === "cancelled") && <p className="mt-1 text-xs">No credits were charged for it.</p>}
+    <Card className={cn("flex flex-col gap-3", failed && "shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--danger)_35%,transparent),var(--shadow-1)]")}>
+      <div className="flex items-center gap-3">
+        {running ? <MugguLoader size={28} label={label} /> : (
+          <span aria-hidden className={cn("grid h-7 w-7 shrink-0 place-items-center rounded-full", failed ? "bg-[color-mix(in_srgb,var(--danger)_12%,transparent)] text-[var(--danger)]" : "bg-[var(--surface-2)] text-[var(--text-muted)]")}>
+            {failed ? <CircleAlert size={16} /> : <CircleSlash size={16} />}
+          </span>
+        )}
+        <span className="min-w-0 flex-1 text-sm font-medium">{failed ? `${label} failed` : stopped ? `${label} cancelled` : `${label}…`}</span>
+        <span className="tabular font-display text-[17px] font-medium text-[var(--text-muted)]">{job.progress}%</span>
+      </div>
+      <ProgressBar value={job.progress} tone={failed ? "warning" : "accent"} label={label} />
+      {(job.error?.message ?? last) && <p className={cn("text-[13px]", failed ? "text-[var(--danger)]" : "text-[var(--text-muted)]")}>{job.error?.message ?? last}</p>}
+      {(failed || stopped) && <p className="text-[13px] text-[var(--text-muted)]">No credits were charged for it.</p>}
       {(job.status === "queued" || job.status === "running") && (
-        <Button variant="ghost" className="mt-1 h-8 px-2 text-xs" onClick={() => { setCancelError(""); api(`/workspaces/${workspaceId}/jobs/${jobId}/cancel`, { method: "POST" }).then(() => setJob({ ...job, status: "cancelling" })).catch((e: Error) => setCancelError(e.message)); }}>Cancel</Button>
+        <div>
+          <Button variant="ghost" size="sm" onClick={() => { setCancelError(""); api(`/workspaces/${workspaceId}/jobs/${jobId}/cancel`, { method: "POST" }).then(() => setJob({ ...job, status: "cancelling" })).catch((e: Error) => setCancelError(e.message)); }}>Cancel</Button>
+        </div>
       )}
-      {cancelError && <p role="alert" className="mt-1 text-xs text-[var(--danger)]">{cancelError}</p>}
+      {cancelError && <p role="alert" className="text-[13px] text-[var(--danger)]">{cancelError}</p>}
     </Card>
   );
 }

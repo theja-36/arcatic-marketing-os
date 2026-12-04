@@ -1,11 +1,15 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
+import { CircleAlert, ExternalLink, FlaskConical, TriangleAlert } from "lucide-react";
 import { CHANNEL_RULES, type PublishChannel } from "@arcatic/core";
-import { Badge, Button, Card, Input, cn } from "@arcatic/ui";
+import { Badge, Button, Card, CardHeader, Input, cn } from "@arcatic/ui";
 import { api, ApiError } from "@/lib/api";
 import { supabase } from "@/lib/supabase";
 import { useApi } from "@/lib/use-api";
+import { celebrate } from "@/components/art/Celebrate";
+import { confirmAction } from "@/components/shell/Confirm";
+import { channelDot } from "@/lib/channels";
 import { ChannelSettings } from "./ChannelSettings";
 
 type Account = { id: string; display_name: string | null; avatar_url: string | null; channel: PublishChannel; status: string; enabled: boolean; min_role: string; next_slot: string | null };
@@ -18,7 +22,7 @@ type Schedule = {
 type Target = { on: boolean; custom: boolean; text: string; settings: Record<string, unknown> };
 
 const SHORT_VIDEO: PublishChannel[] = ["instagram", "tiktok", "youtube", "facebook"];
-const tone = (s: string) => (s === "published" ? "success" : s === "failed" || s === "missed" ? "danger" : s === "publishing" ? "warning" : s === "scheduled" ? "accent" : "neutral");
+const tone = (s: string) => (s === "published" ? "success" : s === "failed" || s === "missed" ? "danger" : s === "publishing" ? "accent" : s === "scheduled" ? "info" : "neutral");
 const statusLabel = (s: string) => (s === "dry_run" ? "dry run · not sent" : s);
 const localInput = (d: Date) => new Date(d.getTime() - d.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
 const slotText = (iso: string) => new Date(iso).toLocaleString(undefined, { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
@@ -86,6 +90,7 @@ export function PublishPanel({ workspaceId, brandId, contentId, contentType, tit
     });
     setTargets({});
     setPreviews({});
+    celebrate();
     await options.reload();
     return r;
   }, (r) => `${when === "queue" ? `Added to the queue: ${r.times.map((t) => slotText(t.publishAt)).join(", ")}.` : `Scheduled to ${r.scheduleIds.length} account(s).`}${options.data?.mode !== "live" ? " Dry run: nothing will be sent." : ""}${r.approval ? ` ${r.approval}` : ""}`);
@@ -101,34 +106,35 @@ export function PublishPanel({ workspaceId, brandId, contentId, contentType, tit
   if (options.error) return null;
   const dryRun = !!options.data && options.data.mode !== "live";
   const live = (schedules.data?.data ?? []).filter((s) => s.status !== "cancelled");
+  const pill = "inline-flex h-9 cursor-pointer items-center gap-2 rounded-[10px] px-3 text-sm transition-colors duration-[var(--dur)] shadow-[inset_0_0_0_1px_var(--border-strong)] has-[:checked]:bg-[var(--accent-soft)] has-[:checked]:text-[var(--accent-ink)] has-[:checked]:shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--accent)_45%,transparent)] has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-50";
   return (
-    <Card className="flex flex-col gap-3">
-      <div className="flex items-center justify-between"><h3 className="font-semibold">Publish</h3>{options.data?.status === "approved" ? <Badge tone="success">approved</Badge> : <Badge tone="warning">needs approval</Badge>}</div>
+    <Card className="flex flex-col gap-4">
+      <CardHeader className="mb-0" title="Publish" action={options.data?.status === "approved" ? <Badge tone="success">approved</Badge> : <Badge tone="warning">needs approval</Badge>} />
 
-      {dryRun && <p className="rounded-md border border-[var(--border)] p-2 text-xs text-[var(--text-muted)]" role="note"><strong className="text-[var(--text)]">Dry run is on.</strong> Posts are checked and queued as usual, but nothing is sent to any platform.</p>}
+      {dryRun && <p className="flex items-start gap-2 rounded-[10px] bg-[color-mix(in_srgb,var(--info)_10%,transparent)] px-3 py-2 text-[13px] text-[var(--text-muted)]" role="note"><FlaskConical size={15} aria-hidden className="mt-0.5 shrink-0 text-[var(--info)]" /><span><strong className="font-medium text-[var(--text)]">Dry run is on.</strong> Posts are checked and queued as usual, but nothing is sent to any platform.</span></p>}
 
       {live.length > 0 && (
         <ul className="flex flex-col gap-2 text-sm">
           {live.map((s) => (
-            <li key={s.id} className="rounded-md border border-[var(--border)] p-2">
+            <li key={s.id} className="flex flex-col gap-1 rounded-[12px] bg-[var(--bg)] p-3">
               <div className="flex items-center justify-between gap-2">
-                <span className="truncate">{s.account?.display_name ?? s.account?.channel}</span>
+                <span className="flex min-w-0 items-center gap-2"><span aria-hidden className="h-2 w-2 shrink-0 rounded-full" style={{ background: channelDot(s.account?.channel) }} /><span className="truncate font-medium">{s.account?.display_name ?? s.account?.channel}</span></span>
                 <Badge tone={tone(s.status)}>{statusLabel(s.status)}</Badge>
               </div>
-              <p className="text-xs text-[var(--text-muted)]">{new Date(s.publish_at).toLocaleString()}{s.attempts > 1 ? ` · ${s.attempts} tries` : ""}{!s.enabled ? " · turned off" : ""}</p>
-              {s.last_error?.message && <p className="text-xs text-[var(--danger)]">{s.last_error.message}</p>}
-              {s.external_url && <a className="text-xs text-[var(--accent)] hover:underline" href={s.external_url} target="_blank" rel="noreferrer">View post</a>}
+              <p className="tabular text-[13px] text-[var(--text-muted)]">{new Date(s.publish_at).toLocaleString()}{s.attempts > 1 ? ` · ${s.attempts} tries` : ""}{!s.enabled ? " · turned off" : ""}</p>
+              {s.last_error?.message && <p className="text-[13px] text-[var(--danger)]">{s.last_error.message}</p>}
+              {s.external_url && <a className="inline-flex items-center gap-1 self-start text-[13px] font-medium text-[var(--accent-ink)] hover:underline" href={s.external_url} target="_blank" rel="noreferrer">View post<ExternalLink size={13} aria-hidden /></a>}
               {canPublish && ["scheduled", "missed", "failed", "dry_run"].includes(s.status) && (
                 <div className="mt-1 flex flex-wrap gap-1">
                   {editing === s.id ? (
-                    <form className="flex gap-1" onSubmit={(e) => { e.preventDefault(); const v = (e.currentTarget.elements.namedItem("at") as HTMLInputElement).value; void run(() => api(`${base}/schedules/${s.id}`, { method: "PATCH", body: JSON.stringify({ publishAt: new Date(v).toISOString() }) }).then(() => setEditing(undefined)), "Rescheduled."); }}>
-                      <Input name="at" type="datetime-local" defaultValue={localInput(new Date(Math.max(Date.now() + 600_000, Date.parse(s.publish_at))))} className="h-7 text-xs" />
-                      <Button className="h-7 px-2 text-xs" type="submit" disabled={busy}>Save</Button>
+                    <form className="flex flex-wrap gap-1.5" onSubmit={(e) => { e.preventDefault(); const v = (e.currentTarget.elements.namedItem("at") as HTMLInputElement).value; void run(() => api(`${base}/schedules/${s.id}`, { method: "PATCH", body: JSON.stringify({ publishAt: new Date(v).toISOString() }) }).then(() => setEditing(undefined)), "Rescheduled."); }}>
+                      <Input name="at" type="datetime-local" aria-label="New time" defaultValue={localInput(new Date(Math.max(Date.now() + 600_000, Date.parse(s.publish_at))))} className="w-auto min-w-0" />
+                      <Button type="submit" disabled={busy}>Save</Button>
                     </form>
-                  ) : <Button variant="ghost" className="h-7 px-2 text-xs" onClick={() => setEditing(s.id)}>Reschedule</Button>}
-                  {s.status === "scheduled" && <Button variant="ghost" className="h-7 px-2 text-xs" disabled={busy} onClick={() => void run(() => api(`${base}/schedules/${s.id}`, { method: "PATCH", body: JSON.stringify({ enabled: !s.enabled }) }), s.enabled ? "Turned off." : "Turned on.")}>{s.enabled ? "Turn off" : "Turn on"}</Button>}
-                  {s.status !== "scheduled" && <Button variant="ghost" className="h-7 px-2 text-xs" disabled={busy} onClick={() => void run(() => api(`${base}/schedules/${s.id}/retry`, { method: "POST" }), "Trying again.")}>Retry</Button>}
-                  <Button variant="ghost" className="h-7 px-2 text-xs" disabled={busy} onClick={() => { if (confirm("Cancel this post?")) void run(() => api(`${base}/schedules/${s.id}/cancel`, { method: "POST" }), "Cancelled."); }}>Cancel</Button>
+                  ) : <Button variant="ghost" size="sm" onClick={() => setEditing(s.id)}>Reschedule</Button>}
+                  {s.status === "scheduled" && <Button variant="ghost" size="sm" disabled={busy} onClick={() => void run(() => api(`${base}/schedules/${s.id}`, { method: "PATCH", body: JSON.stringify({ enabled: !s.enabled }) }), s.enabled ? "Turned off." : "Turned on.")}>{s.enabled ? "Turn off" : "Turn on"}</Button>}
+                  {s.status !== "scheduled" && <Button variant="ghost" size="sm" disabled={busy} onClick={() => void run(() => api(`${base}/schedules/${s.id}/retry`, { method: "POST" }), "Trying again.")}>Retry</Button>}
+                  <Button variant="ghost" size="sm" disabled={busy} onClick={async () => { if (await confirmAction({ title: "Cancel this post?", body: `It won't go out to ${s.account?.display_name ?? "this account"}.`, confirm: "Cancel post", cancel: "Keep it", tone: "danger" })) void run(() => api(`${base}/schedules/${s.id}/cancel`, { method: "POST" }), "Cancelled."); }}>Cancel</Button>
                 </div>
               )}
             </li>
@@ -139,73 +145,78 @@ export function PublishPanel({ workspaceId, brandId, contentId, contentType, tit
       {!options.data?.channels.length ? (
         <p className="text-sm text-[var(--text-muted)]">{contentType === "short_video" || contentType === "yt_script" ? "This is a script. Make the video in the video editor and send it to content, then publish that." : "This kind of content isn't published to a channel directly."}</p>
       ) : !usable.length ? (
-        <p className="text-sm text-[var(--text-muted)]">No connected {options.data.channels.map((c) => CHANNEL_RULES[c].label).join(" / ")} accounts for this brand. Connect them in Settings → Channels.</p>
+        <p className="text-sm text-[var(--text-muted)]">No connected {options.data.channels.map((c) => CHANNEL_RULES[c].label).join(" / ")} accounts for this brand. Connect them in <Link className="font-medium text-[var(--accent-ink)] hover:underline" href={`/w/${workspaceId}/settings/channels`}>Settings → Channels</Link>.</p>
       ) : canPublish && (
         <>
-          {options.data.approval && <p className="text-xs text-[var(--warning)]">{options.data.approval}</p>}
-          {contentType === "video" && <div><Button variant="secondary" className="h-7 px-2 text-xs" onClick={shortVideoSet}>Short-video set (Reels, TikTok, Shorts, Facebook)</Button></div>}
+          {options.data.approval && <p className="flex items-start gap-2 text-[13px] text-[var(--warning)]"><TriangleAlert size={14} aria-hidden className="mt-0.5 shrink-0" />{options.data.approval}</p>}
+          {contentType === "video" && <div><Button variant="soft" size="sm" onClick={shortVideoSet}>Short-video set (Reels, TikTok, Shorts, Facebook)</Button></div>}
           <ul className="flex flex-col gap-2">
             {usable.map((a) => {
               const t = targets[a.id];
               const p = previews[a.id];
               const errs = errors[a.id] ?? [];
               return (
-                <li key={a.id} className={cn("rounded-md border p-2", t?.on ? "border-[var(--accent)]" : "border-[var(--border)]")}>
-                  <label className="flex items-center gap-2 text-sm">
+                <li key={a.id} className={cn("rounded-[12px] p-3 transition-[background-color,box-shadow] duration-[var(--dur)]", t?.on ? "bg-[var(--surface)] shadow-[inset_0_0_0_1.5px_var(--accent)]" : "bg-[var(--bg)] shadow-[inset_0_0_0_1px_var(--border)]")}>
+                  <label className="flex min-h-8 cursor-pointer items-center gap-2.5 text-sm">
                     <input type="checkbox" checked={!!t?.on} onChange={(e) => toggle(a.id, e.target.checked)} />
-                    {a.avatar_url ? <img src={a.avatar_url} alt="" className="h-5 w-5 rounded-full" /> : null}
-                    <span className="min-w-0 flex-1 truncate">{a.display_name}</span>
-                    <span className="text-xs text-[var(--text-muted)]">{CHANNEL_RULES[a.channel].label}</span>
+                    {a.avatar_url ? <img src={a.avatar_url} alt="" className="h-6 w-6 rounded-full" /> : <span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: channelDot(a.channel) }} />}
+                    <span className="min-w-0 flex-1 truncate font-medium">{a.display_name}</span>
+                    <span className="text-xs text-[var(--text-subtle)]">{CHANNEL_RULES[a.channel].label}</span>
                   </label>
                   {t?.on && (
-                    <div className="mt-2 flex flex-col gap-2">
+                    <div className="mt-3 flex flex-col gap-3 border-t border-[var(--border)] pt-3">
                       <ChannelSettings channel={a.channel} value={t.settings} onChange={(settings) => update(a.id, { settings })} />
                       {a.channel !== "wordpress" && a.channel !== "email" && (
-                        <label className="flex flex-col gap-1 text-xs">
-                          <span className="flex items-center gap-2 text-[var(--text-muted)]"><input type="checkbox" checked={t.custom} onChange={(e) => update(a.id, { custom: e.target.checked, text: t.text || p?.text || "" })} /> Different text for this account</span>
-                          {t.custom && <textarea className="min-h-20 rounded border border-[var(--border)] bg-[var(--surface)] p-2 text-sm" value={t.text} onChange={(e) => update(a.id, { text: e.target.value })} />}
+                        <label className="flex flex-col gap-1.5 text-[13px]">
+                          <span className="flex min-h-8 items-center gap-2 text-[var(--text-muted)]"><input type="checkbox" checked={t.custom} onChange={(e) => update(a.id, { custom: e.target.checked, text: t.text || p?.text || "" })} /> Different text for this account</span>
+                          {t.custom && <textarea className="field min-h-24 text-sm" value={t.text} onChange={(e) => update(a.id, { text: e.target.value })} />}
                         </label>
                       )}
                       {p && (
-                        <div className="text-xs">
-                          <span className={cn(p.report.limit && p.report.length > p.report.limit ? "text-[var(--danger)]" : "text-[var(--text-muted)]")}>{p.report.length}{p.report.limit ? ` / ${p.report.limit}` : ""} characters · {p.media.length ? p.media.map((m) => m.kind).join(", ") : "no media"}{p.thread ? ` · thread of ${p.thread.length}` : ""}</span>
-                          {p.report.issues.map((i, k) => <p key={k} className={i.severity === "error" ? "text-[var(--danger)]" : "text-[var(--warning)]"}>{i.severity === "error" ? "✕" : "!"} {i.message}</p>)}
+                        <div className="flex flex-col gap-1 text-[13px]">
+                          <span className={cn("tabular", p.report.limit && p.report.length > p.report.limit ? "text-[var(--danger)]" : "text-[var(--text-subtle)]")}>{p.report.length}{p.report.limit ? ` / ${p.report.limit}` : ""} characters · {p.media.length ? p.media.map((m) => m.kind).join(", ") : "no media"}{p.thread ? ` · thread of ${p.thread.length}` : ""}</span>
+                          {p.report.issues.map((i, k) => (
+                            <p key={k} className={cn("flex items-start gap-1.5", i.severity === "error" ? "text-[var(--danger)]" : "text-[var(--warning)]")}>
+                              {i.severity === "error" ? <CircleAlert size={14} aria-hidden className="mt-0.5 shrink-0" /> : <TriangleAlert size={14} aria-hidden className="mt-0.5 shrink-0" />}
+                              <span><span className="sr-only">{i.severity === "error" ? "Error: " : "Warning: "}</span>{i.message}</span>
+                            </p>
+                          ))}
                         </div>
                       )}
-                      {errs.map((m, k) => <p key={k} className="text-xs text-[var(--danger)]">✕ {m}</p>)}
+                      {errs.map((m, k) => <p key={k} className="flex items-start gap-1.5 text-[13px] text-[var(--danger)]"><CircleAlert size={14} aria-hidden className="mt-0.5 shrink-0" /><span><span className="sr-only">Error: </span>{m}</span></p>)}
                     </div>
                   )}
                 </li>
               );
             })}
           </ul>
-          <div className="flex flex-col gap-2 text-sm">
-            <div className="flex flex-wrap gap-x-3 gap-y-1" role="radiogroup" aria-label="When to publish">
-              <label className="flex items-center gap-1"><input type="radio" name="when" checked={when === "later"} onChange={() => setWhen("later")} /> Pick a time</label>
-              <label className="flex items-center gap-1"><input type="radio" name="when" checked={when === "queue"} onChange={() => setWhen("queue")} /> Add to queue</label>
-              <label className="flex items-center gap-1"><input type="radio" name="when" checked={when === "now"} onChange={() => setWhen("now")} disabled={options.data.status !== "approved" && options.data.status !== "published"} /> Now</label>
+          <div className="flex flex-col gap-3 text-sm">
+            <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="When to publish">
+              <label className={pill}><input type="radio" name="when" checked={when === "later"} onChange={() => setWhen("later")} /> Pick a time</label>
+              <label className={pill}><input type="radio" name="when" checked={when === "queue"} onChange={() => setWhen("queue")} /> Add to queue</label>
+              <label className={pill}><input type="radio" name="when" checked={when === "now"} onChange={() => setWhen("now")} disabled={options.data.status !== "approved" && options.data.status !== "published"} /> Now</label>
             </div>
             {when === "queue" && (
-              <ul className="flex flex-col gap-1 text-xs text-[var(--text-muted)]">
+              <ul className="flex flex-col gap-1 rounded-[10px] bg-[var(--bg)] px-3 py-2 text-[13px] text-[var(--text-muted)]">
                 {!queueAccounts.length && <li>Pick accounts to see their next free posting time.</li>}
                 {queueAccounts.map((a) => (
                   <li key={a.id}>
-                    <span className="text-[var(--text)]">{a.display_name}</span>:{" "}
-                    {a.next_slot ? `next free ${slotText(a.next_slot)}` : <>no free posting time. <Link className="text-[var(--accent)] underline" href={`/w/${workspaceId}/settings/channels`}>Set posting times</Link></>}
+                    <span className="font-medium text-[var(--text)]">{a.display_name}</span>:{" "}
+                    {a.next_slot ? `next free ${slotText(a.next_slot)}` : <>no free posting time. <Link className="font-medium text-[var(--accent-ink)] hover:underline" href={`/w/${workspaceId}/settings/channels`}>Set posting times</Link></>}
                   </li>
                 ))}
               </ul>
             )}
             {when === "later" && <Input type="datetime-local" value={at} onChange={(e) => setAt(e.target.value)} aria-label="Publish at" />}
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               <Button variant="secondary" disabled={busy || !chosen.length} onClick={() => void run(() => check(), "Checked.")}>Check</Button>
               <Button disabled={busy || !chosen.length || queueBlocked} onClick={() => void schedule()}>{when === "now" ? "Publish" : when === "queue" ? "Queue" : "Schedule"} to {chosen.length || "…"}</Button>
             </div>
-            <p className="text-xs text-[var(--text-muted)]">Posts go out only if this content is approved and unchanged at that time; otherwise they&apos;re marked missed.</p>
+            <p className="text-[13px] text-[var(--text-subtle)]">Posts go out only if this content is approved and unchanged at that time; otherwise they&apos;re marked missed.</p>
           </div>
         </>
       )}
-      {msg && <p className={cn("text-xs", msg.err ? "text-[var(--danger)]" : "text-[var(--success)]")} role="status">{msg.text}</p>}
+      {msg && <p className={cn("text-[13px]", msg.err ? "text-[var(--danger)]" : "text-[var(--success)]")} role="status">{msg.text}</p>}
     </Card>
   );
 }

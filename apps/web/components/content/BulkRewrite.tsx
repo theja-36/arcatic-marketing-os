@@ -2,7 +2,8 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import type { Estimate } from "@arcatic/core";
-import { Button, Card, Input } from "@arcatic/ui";
+import { Check, Wand2, X } from "lucide-react";
+import { Button, Card, Input, Skeleton } from "@arcatic/ui";
 import { api } from "@/lib/api";
 import { costLabel, shortCost } from "@/lib/credits";
 import { ProviderNotice } from "@/components/ProviderNotice";
@@ -52,22 +53,32 @@ export function BulkRewrite({ workspaceId, brandId, ids, title = "Rewrite drafts
   }
 
   return (
-    <Card className="flex flex-col gap-3">
-      <div className="flex items-center justify-between gap-2">
-        <h2 className="font-display text-lg font-semibold">{title}</h2>
-        <Button type="button" variant="ghost" className="h-8 px-2 text-xs" onClick={onClose}>Close</Button>
+    <Card className="rise flex flex-col gap-4">
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex min-w-0 items-start gap-3">
+          <span aria-hidden className="grid h-9 w-9 shrink-0 place-items-center rounded-[10px] bg-[var(--accent-soft)] text-[var(--accent-ink)]"><Wand2 size={18} /></span>
+          <div className="min-w-0">
+            <h2 className="font-display text-[17px] font-medium leading-tight">{title}</h2>
+            <p className="mt-1 max-w-2xl text-[13px] leading-relaxed text-[var(--text-muted)]">The AI writes its own blocks again using the approved Brand Kit. Blocks you wrote or locked stay as they are, and approved drafts are left alone.</p>
+          </div>
+        </div>
+        <Button type="button" variant="ghost" size="sm" onClick={onClose}><X size={15} aria-hidden />Close</Button>
       </div>
-      <p className="text-sm text-[var(--text-muted)]">The AI writes its own blocks again using the approved Brand Kit. Blocks you wrote or locked stay as they are, and approved drafts are left alone.</p>
       <ProviderNotice workspaceId={workspaceId} need="ai" what="Rewriting with AI" />
       {ids.length > LIMIT && <p className="text-sm text-[var(--warning)]">Only the first {LIMIT} of {ids.length} drafts are listed. Run this again for the rest.</p>}
-      {!preview && !err && wanted && <p className="text-sm text-[var(--text-muted)]">Working out what this would cost…</p>}
+      {!preview && !err && wanted && (
+        <div className="flex flex-col gap-2">
+          <p role="status" className="text-[13px] text-[var(--text-muted)]">Working out what this would cost…</p>
+          <Skeleton className="h-10" /><Skeleton className="h-10" />
+        </div>
+      )}
       {!wanted && <p className="text-sm text-[var(--text-muted)]">There are no drafts to rewrite.</p>}
       {preview && (
-        <ul className="divide-y divide-[var(--border)] rounded-[var(--radius-sm)] border border-[var(--border)] text-sm">
+        <ul className="divide-y divide-[var(--border)] overflow-hidden rounded-[12px] bg-[var(--bg)] text-sm shadow-[inset_0_0_0_1px_var(--border)]">
           {preview.data.map((r) => (
-            <li key={r.id} className="flex flex-col gap-0.5 px-3 py-2 sm:flex-row sm:items-center sm:gap-3">
+            <li key={r.id} className="flex flex-col gap-0.5 px-3.5 py-2.5 sm:flex-row sm:items-center sm:gap-3">
               <Link href={`/w/${workspaceId}/b/${brandId}/content/${r.id}`} className="min-w-0 flex-1 truncate font-medium hover:underline">{r.title ?? "Untitled"}</Link>
-              <span className={r.cost ? "tabular" : "text-[var(--text-muted)]"}>{done?.get(r.id) ?? (r.cost ? shortCost(price(r.cost)) : r.skipped)}</span>
+              <span className={r.cost ? "tabular text-[var(--text)]" : "text-[13px] text-[var(--text-muted)]"}>{done?.get(r.id) ?? (r.cost ? shortCost(price(r.cost)) : r.skipped)}</span>
               {r.note && !done && <span className="text-xs text-[var(--warning)]">{r.note}</span>}
             </li>
           ))}
@@ -75,7 +86,7 @@ export function BulkRewrite({ workspaceId, brandId, ids, title = "Rewrite drafts
       )}
       {preview && !done && (
         <>
-          <p className="text-sm">{ready.length ? <><strong>{ready.length} draft{ready.length === 1 ? "" : "s"}</strong>, {costLabel(price(preview.total))}.</> : "None of these can be rewritten."}</p>
+          <p className="text-sm">{ready.length ? <><span className="font-medium">{ready.length} draft{ready.length === 1 ? "" : "s"}</span>, {costLabel(price(preview.total))}.</> : "None of these can be rewritten."}</p>
           {ready.length > 0 && (
             <div className="flex flex-col gap-2 sm:flex-row">
               <Input value={focus} maxLength={1000} onChange={(e) => setFocus(e.target.value)} placeholder="Direction for all of them (optional), e.g. mention free delivery" aria-label="Direction for the rewrite" />
@@ -84,7 +95,7 @@ export function BulkRewrite({ workspaceId, brandId, ids, title = "Rewrite drafts
           )}
         </>
       )}
-      {done && <p role="status" className="text-sm">Started drafts update when their jobs finish, and go back to draft for review.</p>}
+      {done && <p role="status" className="flex items-center gap-2 rounded-[10px] bg-[color-mix(in_srgb,var(--success)_10%,var(--surface))] px-3 py-2 text-sm"><Check size={16} aria-hidden className="shrink-0 text-[var(--success)]" />Started drafts update when their jobs finish, and go back to draft for review.</p>}
       {err && <p role="alert" className="text-sm text-[var(--danger)]">{err}</p>}
     </Card>
   );

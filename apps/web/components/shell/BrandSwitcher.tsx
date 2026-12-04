@@ -1,32 +1,70 @@
 "use client";
+import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect } from "react";
-import { ChevronsUpDown } from "lucide-react";
+import { Check, ChevronsUpDown, Plus } from "lucide-react";
+import { cn } from "@arcatic/ui";
 import { brandFromPath, sectionFor } from "@/lib/nav";
+import { Popover, menuItem } from "./Popover";
 
-export interface BrandLite { id: string; name: string }
+export interface BrandLite { id: string; name: string; industry?: string | null }
 
 /** Sent on `window` when a brand is added or renamed. */
 export const BRANDS_CHANGED = "arcatic:brands-changed";
 
+const TILE = ["var(--art-marigold)", "var(--accent)", "var(--art-door)", "var(--art-leaf)", "var(--art-clay)"];
+/** The brand's initial on a tile whose colour stays the same for that brand. */
+export function BrandTile({ name, index = 0, size = 32 }: { name: string; index?: number; size?: number }) {
+  const ink = index % TILE.length === 0 ? "#3b2506" : "#fff";
+  return (
+    <span aria-hidden className="grid shrink-0 place-items-center rounded-[9px] font-display font-semibold"
+      style={{ width: size, height: size, fontSize: Math.round(size * 0.46), background: TILE[index % TILE.length], color: ink }}>
+      {[...name.trim()][0]?.toUpperCase() ?? "?"}
+    </span>
+  );
+}
+
 /** The brand every section is scoped to. Switching keeps you in the same section. */
-export function BrandSwitcher({ ws, brands, current }: { ws: string; brands: BrandLite[]; current: string | null }) {
+export function BrandSwitcher({ ws, brands, current, compact }: { ws: string; brands: BrandLite[]; current: string | null; compact?: boolean }) {
   const router = useRouter();
   const path = usePathname();
   useEffect(() => { if (current) try { localStorage.setItem(`arcatic:brand:${ws}`, current); } catch { /* ignore */ } }, [ws, current]);
   if (!brands.length) return null;
+  const idx = Math.max(0, brands.findIndex((b) => b.id === current));
+  const cur = brands[idx]!;
   const change = (id: string) => {
     const from = brandFromPath(path);
     router.push(from ? path.replace(`/b/${from}`, `/b/${id}`).split("/").slice(0, 6).join("/") : `/w/${ws}/b/${id}/${sectionFor(path)?.key === "home" ? "kit" : "content"}`);
   };
   return (
-    <label className="relative inline-flex min-w-0 flex-1 items-center sm:flex-none">
-      <span className="sr-only">Brand</span>
-      <select value={current ?? ""} onChange={(e) => change(e.target.value)}
-        className="h-9 w-full max-w-[16rem] appearance-none truncate rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--surface)] py-0 pl-3 pr-8 text-sm font-medium text-[var(--text)] hover:bg-[var(--surface-2)]">
-        {brands.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
-      </select>
-      <ChevronsUpDown size={14} aria-hidden className="pointer-events-none absolute right-2.5 text-[var(--text-subtle)]" />
-    </label>
+    <Popover label="Choose a brand" className="w-[17rem]" trigger={({ open, toggle }) => (
+      <button type="button" onClick={toggle} aria-expanded={open} aria-haspopup="dialog" aria-label={`Brand: ${cur.name}. Change brand`}
+        className={cn("group flex w-full min-w-0 items-center gap-2.5 rounded-[12px] text-left transition-colors duration-[var(--dur)]",
+          compact ? "h-10 px-1.5 hover:bg-[var(--surface-2)]" : "p-2 shadow-[inset_0_0_0_1px_var(--border)] hover:bg-[var(--surface-2)]", open && "bg-[var(--surface-2)]")}>
+        <BrandTile name={cur.name} index={idx} size={compact ? 28 : 32} />
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-sm font-medium leading-tight text-[var(--text)]">{cur.name}</span>
+          {!compact && <span className="block truncate text-xs text-[var(--text-subtle)]">{brands.length === 1 ? "Your brand" : `${brands.length} brands`}</span>}
+        </span>
+        <ChevronsUpDown size={15} aria-hidden className="shrink-0 text-[var(--text-subtle)]" />
+      </button>
+    )}>
+      {(close) => (
+        <>
+          <p className="px-2.5 pb-1 pt-1.5 text-xs text-[var(--text-subtle)]">Brands</p>
+          <div className="max-h-72 overflow-y-auto">
+            {brands.map((b, i) => (
+              <button key={b.id} type="button" className={cn(menuItem, "h-11")} onClick={() => { close(); if (b.id !== current) change(b.id); }}>
+                <BrandTile name={b.name} index={i} size={26} />
+                <span className="min-w-0 flex-1 truncate">{b.name}</span>
+                {b.id === current && <Check aria-label="Current" className="!text-[var(--accent)]" />}
+              </button>
+            ))}
+          </div>
+          <div className="my-1 h-px bg-[var(--border)]" />
+          <Link href={`/w/${ws}/brands`} onClick={close} className={menuItem}><Plus aria-hidden /> Manage brands</Link>
+        </>
+      )}
+    </Popover>
   );
 }

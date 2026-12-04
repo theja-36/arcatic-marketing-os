@@ -2,19 +2,22 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { CONTENT_TYPE_DEFS, LANGUAGES, validateDoc, type ContentDoc } from "@arcatic/core";
-import { Button, Card, cn } from "@arcatic/ui";
+import { Button, Card, Skeleton, buttonClass, cn } from "@arcatic/ui";
 import { api } from "@/lib/api";
 import { useApi } from "@/lib/use-api";
 import type { MediaAsset } from "@/lib/media";
 import { Attachments } from "@/components/content/Attachments";
 import { PublishPanel } from "@/components/publish/PublishPanel";
 import type { AttachedFile } from "@/components/content/types";
+import { channelLabel } from "@/lib/channels";
 
 type Options = { canCreate: boolean; brands: Array<{ id: string; name: string; languages: string[] }> };
 type Saved = { id: string; version: number; text: string; media: string; passed: boolean; issues: string[]; sent: boolean };
 
 const CHANNELS = CONTENT_TYPE_DEFS.social_post.channels as readonly string[];
-const select = "h-11 w-full rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] px-3 text-base";
+const select = "field h-11 text-base";   // 16px text stops phones zooming into a focused field
+const label = "flex flex-col gap-1.5 text-[13px] font-medium";
+const calm = "rounded-[12px] bg-[var(--surface-2)] px-4 py-3 text-sm text-[var(--text-muted)]";
 const docOf = (text: string): ContentDoc => ({ format: 1, blocks: [{ id: "b1", kind: "body", text, origin: "human" }] });
 
 /** Writing a post by hand on a phone: words, pictures, then approval and scheduling. No AI. */
@@ -48,9 +51,9 @@ export function Composer({ ws }: { ws: string }) {
   const here = `/w/${ws}/b/${brandId}`;
   const base = `/workspaces/${ws}/brands/${brandId}`;
 
-  if (!data) return <p className="p-4 text-sm text-[var(--text-muted)]">Loading…</p>;
-  if (!data.canCreate) return <p className="p-4 text-sm text-[var(--text-muted)]">Your role can&apos;t create content.</p>;
-  if (!chosen) return <p className="p-4 text-sm text-[var(--text-muted)]">Add a brand in the full app first.</p>;
+  if (!data) return <div className="flex flex-col gap-3" aria-busy="true"><Skeleton className="h-11" /><Skeleton className="h-40" /><Skeleton className="h-12" /></div>;
+  if (!data.canCreate) return <p className={calm}>Your role can&apos;t create content.</p>;
+  if (!chosen) return <div className={cn(calm, "flex flex-col items-start gap-2")}><p>Add a brand in the full app first.</p><Link href={`/w/${ws}/brands`} className={buttonClass("secondary")}>Open brands</Link></div>;
 
   async function run(fn: () => Promise<void>) {
     setBusy(true);
@@ -81,39 +84,39 @@ export function Composer({ ws }: { ws: string }) {
   }
 
   return (
-    <div className="flex flex-col gap-3 p-4">
-      <div className="grid grid-cols-2 gap-2">
-        <label className="col-span-2 flex flex-col gap-1 text-sm">Brand
+    <div className="flex flex-col gap-4">
+      <div className="grid grid-cols-2 gap-3">
+        <label className={cn(label, "col-span-2")}>Brand
           <select className={select} value={brandId} disabled={!!draftId || media.length > 0} onChange={(e) => setBrand(e.target.value)}>{data.brands.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</select>
         </label>
-        <label className="flex flex-col gap-1 text-sm">Channel
-          <select className={select} value={channel} disabled={!!draftId} onChange={(e) => setChannel(e.target.value)}>{CHANNELS.map((c) => <option key={c}>{c}</option>)}</select>
+        <label className={label}>Channel
+          <select className={select} value={channel} disabled={!!draftId} onChange={(e) => setChannel(e.target.value)}>{CHANNELS.map((c) => <option key={c} value={c}>{channelLabel(c)}</option>)}</select>
         </label>
-        <label className="flex flex-col gap-1 text-sm">Language
+        <label className={label}>Language
           <select className={select} value={language} disabled={!!draftId} onChange={(e) => setLanguage(e.target.value)}>{Object.entries(LANGUAGES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
         </label>
       </div>
-      <label className="flex flex-col gap-1 text-sm">Post
-        <textarea className="min-h-40 rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] p-3 text-base" value={text} maxLength={20000} onChange={(e) => type(e.target.value)} placeholder="Write your post. Hashtags can go at the end." />
-        <span className={cn("self-end text-xs", live.stats.limit && live.stats.length > live.stats.limit ? "text-[var(--danger)]" : "text-[var(--text-muted)]")}>{live.stats.length}{live.stats.limit ? ` / ${live.stats.limit}` : ""} characters</span>
+      <label className={label}>Post
+        <textarea className="field min-h-44 py-3 text-base font-normal" value={text} maxLength={20000} onChange={(e) => type(e.target.value)} placeholder="Write your post. Hashtags can go at the end." />
+        <span className={cn("tabular self-end text-[13px] font-normal", live.stats.limit && live.stats.length > live.stats.limit ? "text-[var(--danger)]" : "text-[var(--text-muted)]")}>{live.stats.length}{live.stats.limit ? ` / ${live.stats.limit}` : ""} characters</span>
       </label>
-      {text.trim() && live.issues.filter((i) => i.code !== "empty").map((i) => <p key={i.message} className={cn("text-xs", i.severity === "error" ? "text-[var(--danger)]" : "text-[var(--warning)]")}>{i.message}</p>)}
+      {text.trim() && live.issues.filter((i) => i.code !== "empty").map((i) => <p key={i.message} className={cn("text-[13px]", i.severity === "error" ? "text-[var(--danger)]" : "text-[var(--warning)]")}>{i.message}</p>)}
 
       <Attachments key={brandId} workspaceId={ws} brandId={brandId} channel={channel} ids={media} files={files} readOnly={false} afterDesign={false}
         onChange={(ids, added) => { if (added) setFiles((f) => ({ ...f, ...Object.fromEntries(added.map((a) => [a.id, a])) })); setMedia(ids); }}
         onUploaded={(a: MediaAsset) => { setFiles((f) => ({ ...f, [a.id]: a })); setMedia((list) => (list.includes(a.id) ? list : [...list, a.id])); }} />
 
-      <Button className="h-12 text-base" disabled={busy || empty || !dirty} onClick={() => void save()}>{busy ? "Working…" : saved && !dirty ? "Saved" : saved ? "Save changes" : "Save draft"}</Button>
-      {err && <p className="text-sm text-[var(--danger)]" role="alert">{err}</p>}
+      <Button size="lg" className="w-full" disabled={busy || empty || !dirty} onClick={() => void save()}>{busy ? "Working…" : saved && !dirty ? "Saved" : saved ? "Save changes" : "Save draft"}</Button>
+      {err && <p className="rounded-[12px] bg-[color-mix(in_srgb,var(--danger)_8%,var(--surface))] px-3.5 py-2.5 text-sm text-[var(--danger)]" role="alert">{err}</p>}
 
       {saved && (
-        <Card className="flex flex-col gap-2 p-4">
-          <p className="text-sm" role="status">{dirty ? "You have changes that aren't saved yet." : saved.sent ? "Sent for approval." : "Draft saved."}</p>
-          {!dirty && !saved.passed && saved.issues.map((m) => <p key={m} className="text-xs text-[var(--danger)]">{m}</p>)}
-          <Button variant="secondary" className="h-11" disabled={busy || dirty || saved.sent || !saved.passed} onClick={() => void submit()}>Send for approval</Button>
-          <div className="flex justify-between text-sm">
-            <Link className="inline-flex min-h-9 items-center text-[var(--accent)]" href={`${here}/content/${saved.id}`}>Open the full draft</Link>
-            <button type="button" className="min-h-9 text-[var(--accent)]" onClick={startOver}>New post</button>
+        <Card className="pop flex flex-col gap-3 p-4">
+          <p className={cn("text-sm font-medium", !dirty && "text-[var(--success)]")} role="status">{dirty ? "You have changes that aren't saved yet." : saved.sent ? "Sent for approval." : "Draft saved."}</p>
+          {!dirty && !saved.passed && saved.issues.map((m) => <p key={m} className="text-[13px] text-[var(--danger)]">{m}</p>)}
+          <Button variant="secondary" size="lg" className="w-full" disabled={busy || dirty || saved.sent || !saved.passed} onClick={() => void submit()}>Send for approval</Button>
+          <div className="flex justify-between gap-2 text-sm">
+            <Link className="inline-flex min-h-11 items-center font-medium text-[var(--accent-ink)]" href={`${here}/content/${saved.id}`}>Open the full draft</Link>
+            <button type="button" className="min-h-11 rounded-[10px] px-2 font-medium text-[var(--accent-ink)] hover:bg-[var(--surface-2)]" onClick={startOver}>New post</button>
           </div>
         </Card>
       )}

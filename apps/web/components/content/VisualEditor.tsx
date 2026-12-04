@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import { Download, TriangleAlert } from "lucide-react";
 import type { Scene } from "@arcatic/core";
 import { Button } from "@arcatic/ui";
 import { api } from "@/lib/api";
@@ -165,14 +166,14 @@ export function VisualEditor({ scene, workspaceId, brandId, readOnly, maxWidth =
   }
 
   return (
-    <div ref={host} className="flex w-full min-w-0 flex-col gap-2 [contain:inline-size]">
-      <div className="overflow-hidden rounded-md border border-[var(--border)]" style={{ width: scene.width * scale, background: "repeating-conic-gradient(#ddd 0% 25%, #fff 0% 50%) 50% / 16px 16px" }}>
+    <div ref={host} className="flex w-full min-w-0 flex-col gap-2.5 [contain:inline-size]">
+      <div className="overflow-hidden rounded-[10px] border border-[var(--border)] shadow-[var(--shadow-1)]" style={{ width: scene.width * scale, background: "repeating-conic-gradient(#ddd 0% 25%, #fff 0% 50%) 50% / 16px 16px" }}>
         <canvas ref={el} />
       </div>
-      <p className="text-xs text-[var(--text-muted)]">{scene.width}×{scene.height}px{readOnly ? "" : " · double-click text to edit · drag to move"}</p>
-      {missing.length > 0 && <p className="text-xs text-[var(--warning)]" role="note">{missing.join(", ")} {missing.length > 1 ? "aren't" : "isn't"} available on this device, so another font is drawn here and in the exported image.</p>}
-      {!readOnly && <div><Button variant="secondary" onClick={exportImage} disabled={busy}>{busy ? "Exporting…" : scene.exportAssetId ? "Export again" : `Export ${format.toUpperCase()} to media`}</Button></div>}
-      {err && <p className="text-xs text-[var(--danger)]">{err}</p>}
+      <p className="tabular text-xs text-[var(--text-subtle)]">{scene.width}×{scene.height}px{readOnly ? "" : " · double-click text to edit · drag to move"}</p>
+      {missing.length > 0 && <p className="flex gap-1.5 text-[13px] text-[var(--warning)]" role="note"><TriangleAlert size={14} aria-hidden className="mt-0.5 shrink-0" /><span>{missing.join(", ")} {missing.length > 1 ? "aren't" : "isn't"} available on this device, so another font is drawn here and in the exported image.</span></p>}
+      {!readOnly && <div><Button variant="secondary" onClick={exportImage} disabled={busy}><Download size={16} aria-hidden />{busy ? "Exporting…" : scene.exportAssetId ? "Export again" : `Export ${format.toUpperCase()} to media`}</Button></div>}
+      {err && <p className="text-[13px] text-[var(--danger)]">{err}</p>}
     </div>
   );
 }

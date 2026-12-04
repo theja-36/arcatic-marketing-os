@@ -301,6 +301,7 @@ const JOURNEYS = [
     await p.click("Upcoming");
     await p.until(`[...document.querySelectorAll("main li")].filter((li) => li.innerText.includes("Queued post")).length === 2`, "both posts waiting");
     await p.click("Cancel post");
+    await p.click("Yes, cancel it");   // the app's own confirmation dialog (it replaced window.confirm)
     await p.shows("Cancelled “Queued post”.");
     await p.click("Done");
     await p.shows("Cancelled");

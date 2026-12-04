@@ -1,11 +1,15 @@
 import type { Metadata, Viewport } from "next";
-import { Fraunces, Geist } from "next/font/google";
+import { Anek_Telugu, Bricolage_Grotesque, Figtree } from "next/font/google";
 import { RegisterSW } from "@/components/mobile/RegisterSW";
 import { LoadFailureNotice } from "@/components/LoadFailureNotice";
+import { Celebrations } from "@/components/art/Celebrate";
+import { ConfirmHost } from "@/components/shell/Confirm";
 import "./globals.css";
 
-const geist = Geist({ subsets: ["latin"], variable: "--font-geist", display: "swap" });
-const fraunces = Fraunces({ subsets: ["latin"], variable: "--font-fraunces", display: "swap", axes: ["opsz"] });
+// Figtree for the interface, Bricolage Grotesque for headings and figures, Anek Telugu for Telugu text in both
+const figtree = Figtree({ subsets: ["latin"], variable: "--font-figtree", display: "swap" });
+const bricolage = Bricolage_Grotesque({ subsets: ["latin"], variable: "--font-bricolage", display: "swap", axes: ["opsz"] });
+const anekTelugu = Anek_Telugu({ subsets: ["telugu", "latin"], variable: "--font-anek-telugu", display: "swap" });
 
 export const metadata: Metadata = {
   title: "Arcatic Marketing OS",
@@ -17,12 +21,12 @@ export const metadata: Metadata = {
 };
 export const viewport: Viewport = {
   width: "device-width", initialScale: 1, viewportFit: "cover",
-  themeColor: [{ media: "(prefers-color-scheme: light)", color: "#f5f2ec" }, { media: "(prefers-color-scheme: dark)", color: "#0b0e17" }],
+  themeColor: [{ media: "(prefers-color-scheme: light)", color: "#f7f3ea" }, { media: "(prefers-color-scheme: dark)", color: "#15120e" }],
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${geist.variable} ${fraunces.variable}`} suppressHydrationWarning>
+    <html lang="en" className={`${figtree.variable} ${bricolage.variable} ${anekTelugu.variable}`} suppressHydrationWarning>
       <head>
         {/* apply the saved theme before first paint (no flash) */}
         <script dangerouslySetInnerHTML={{ __html: `try{var t=localStorage.getItem("arcatic:theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}` }} />
@@ -31,6 +35,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-md focus:bg-[var(--surface)] focus:px-3 focus:py-2">Skip to content</a>
         {children}
         <LoadFailureNotice />
+        <Celebrations />
+        <ConfirmHost />
         <RegisterSW />
       </body>
     </html>

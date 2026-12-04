@@ -1,8 +1,10 @@
 "use client";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Button } from "@arcatic/ui";
+import { Button, EmptyState } from "@arcatic/ui";
 import { api, ApiError } from "@/lib/api";
+import { PageLoading } from "@/components/art/Muggu";
+import { Spot } from "@/components/art/Spots";
 
 /** Send people to their first workspace, or to onboarding if they have none. */
 export default function Root() {
@@ -17,11 +19,13 @@ export default function Root() {
         else setProblem(e instanceof ApiError ? e.message : "Arcatic couldn't reach its server.");
       });
   }, [router]);
-  if (!problem) return <p className="p-8 text-sm text-[var(--text-muted)]">Loading…</p>;
+  if (!problem) return <main id="main" className="grid min-h-dvh place-items-center"><PageLoading text="Opening your workspace" /></main>;
   return (
-    <main id="main" className="p-8 text-sm">
-      <p role="alert" className="mb-3">{problem}</p>
-      <Button type="button" variant="secondary" onClick={() => window.location.reload()}>Try again</Button>
+    <main id="main" className="mx-auto grid min-h-dvh max-w-xl place-items-center p-6">
+      <div role="alert" className="w-full">
+        <EmptyState art={<Spot name="kite-loose" />} title="Couldn't open your workspace" body={problem}
+          action={<Button type="button" variant="secondary" onClick={() => window.location.reload()}>Try again</Button>} />
+      </div>
     </main>
   );
 }

@@ -2,14 +2,15 @@
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Badge, Button, Card, Input, cn } from "@arcatic/ui";
+import { ChevronRight, ExternalLink, Globe, PenLine, Quote, RefreshCw, Search } from "lucide-react";
+import { Badge, Button, Card, CardHeader, Input, PageHeader, Skeleton, cn } from "@arcatic/ui";
 import { api, ApiError } from "@/lib/api";
 import { supabase } from "@/lib/supabase";
 import { useApi } from "@/lib/use-api";
 import { useAiPrice } from "@/lib/ai";
 import { ProviderNotice } from "@/components/ProviderNotice";
-import { BrandTabs } from "@/components/BrandTabs";
 import { JobProgress } from "@/components/plan/JobProgress";
+import { Spot } from "@/components/art/Spots";
 
 type Idea = { keyword: string; avgMonthlySearches: number | null; competition?: string | null; intent?: string };
 type Cluster = { label: string; keywords: string[]; volume: number | null; intent?: string };
@@ -21,6 +22,9 @@ type Competitor = {
 type Account = { id: string; provider: string; account_ref: string; display_name: string | null };
 const statusTone = (s: string) => (s === "ready" ? "success" : s === "failed" ? "danger" : "neutral");
 const fmt = (n: number | null) => (n == null ? "—" : n.toLocaleString("en-IN"));
+const lbl = "flex flex-col gap-1.5 text-[13px] font-medium text-[var(--text)] [&_input]:font-normal [&_select]:font-normal [&_textarea]:font-normal";
+const sub = "text-[13px] font-medium text-[var(--text-muted)]";
+const link = "font-medium text-[var(--accent-ink)] hover:underline";
 
 export default function SeoPage() {
   const { workspaceId, brandId } = useParams<{ workspaceId: string; brandId: string }>();
@@ -103,115 +107,144 @@ export default function SeoPage() {
   const readyComps = (comps.data?.data ?? []).filter((c) => c.status === "ready");
 
   return (
-    <div className="flex flex-col gap-5">
-      <div>
-        <h1 className="text-xl font-semibold">SEO & answer engines</h1>
-        <div className="mt-3"><BrandTabs workspaceId={workspaceId} brandId={brandId} /></div>
-      </div>
-      <ProviderNotice workspaceId={workspaceId} need="ai" what="Keyword research, competitor analysis and article drafting" />
-      <p className="text-sm text-[var(--text-muted)]">Find what people search for, see what competitors cover, then write articles that answer the question directly, back their claims with your sources and link to your own pages. Search volumes come only from Google Keyword Planner (when a Google Ads account is connected); AI suggestions have no numbers.</p>
-      {msg && <p className={cn("text-sm", msg.err ? "text-[var(--danger)]" : "text-[var(--success)]")} role="status">{msg.text}</p>}
-      {job && <JobProgress workspaceId={workspaceId} jobId={job.id} label={job.label} onDone={(j) => { const after = job.after; setJob(undefined); void sets.reload(); void comps.reload(); if (j.status === "succeeded") after?.(j.output); else setMsg({ err: true, text: j.error?.message ?? "It didn't finish." }); }} />}
+    <div>
+      <PageHeader eyebrow="Insights" title="SEO & answer engines" art={<Spot name="magnifier" />}
+        description="Find what people search for, see what competitors cover, then write articles that answer the question directly, back their claims with your sources and link to your own pages." />
 
-      <div className="grid gap-4 lg:grid-cols-2">
-        <Card className="flex flex-col gap-3">
-          <h2 className="font-semibold">Keyword research</h2>
-          <form className="flex flex-col gap-2 text-sm" onSubmit={research}>
-            <Input placeholder="Seed keywords, comma separated (e.g. tiffin service, office lunch)" value={seeds} onChange={(e) => setSeeds(e.target.value)} aria-label="Seed keywords" />
-            <Input type="url" placeholder="…or a page URL to get ideas from (optional)" value={seedUrl} onChange={(e) => setSeedUrl(e.target.value)} aria-label="Seed URL" />
-            <div className="flex flex-wrap gap-2">
-              <Input className="w-40" placeholder="Name (optional)" value={kName} onChange={(e) => setKName(e.target.value)} aria-label="Name" />
-              <Input className="w-32" value={geo} onChange={(e) => setGeo(e.target.value)} aria-label="Country or region" />
-              <select className="h-9 rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] px-2" value={planner} onChange={(e) => setPlanner(e.target.value)} aria-label="Source">
-                <option value="">AI suggestions (no volumes)</option>
-                {googleAccounts.map((a) => <option key={a.id} value={a.id}>Keyword Planner · {a.display_name ?? a.account_ref}</option>)}
-              </select>
-            </div>
-            <div><Button type="submit" disabled={!!job || (!seeds.trim() && !seedUrl)}>Find keywords</Button> <span className="text-xs text-[var(--text-muted)]">{credits(2)} credits</span></div>
-          </form>
-          <ul className="flex flex-col gap-1 text-sm">
-            {sets.data?.data.map((s) => (
-              <li key={s.id}><button className={cn("flex w-full items-center gap-2 rounded px-2 py-1 text-left hover:bg-[var(--surface-2)]", openSet === s.id && "bg-[var(--surface-2)]")} onClick={() => setOpenSet(openSet === s.id ? undefined : s.id)}>
-                <span className="flex-1 truncate">{s.name}</span><Badge>{s.source === "google_ads_keyword_planner" ? "Keyword Planner" : "AI"}</Badge><Badge tone={statusTone(s.status)}>{s.status}</Badge>
-              </button></li>
-            ))}
-          </ul>
-        </Card>
+      <div className="flex flex-col gap-5">
+        <ProviderNotice workspaceId={workspaceId} need="ai" what="Keyword research, competitor analysis and article drafting" />
+        {msg && <p className={cn("rounded-[12px] px-3.5 py-2.5 text-sm", msg.err ? "bg-[color-mix(in_srgb,var(--danger)_10%,var(--surface))] text-[var(--danger)]" : "bg-[color-mix(in_srgb,var(--success)_10%,var(--surface))] text-[var(--success)]")} role="status">{msg.text}</p>}
+        {job && <JobProgress workspaceId={workspaceId} jobId={job.id} label={job.label} onDone={(j) => { const after = job.after; setJob(undefined); void sets.reload(); void comps.reload(); if (j.status === "succeeded") after?.(j.output); else setMsg({ err: true, text: j.error?.message ?? "It didn't finish." }); }} />}
 
-        <Card className="flex flex-col gap-3">
-          <h2 className="font-semibold">Competitors</h2>
-          <form className="flex flex-wrap gap-2 text-sm" onSubmit={addCompetitor}>
-            <Input className="w-40" required placeholder="Name" value={cName} onChange={(e) => setCName(e.target.value)} aria-label="Competitor name" />
-            <Input className="min-w-0 flex-1" required type="url" placeholder="https://competitor.example" value={cUrl} onChange={(e) => setCUrl(e.target.value)} aria-label="Competitor website" />
-            <Button type="submit" variant="secondary" disabled={!!job}>Add & analyse</Button>
-          </form>
-          <p className="text-xs text-[var(--text-muted)]">Reads up to 6 public pages (home, pricing, products, blog…). {credits(3)} credits per analysis. Their claims are quoted word for word with the page they came from.</p>
-          <ul className="flex flex-col gap-1 text-sm">
-            {comps.data?.data.map((c) => (
-              <li key={c.id} className="flex items-center gap-2">
-                <button className={cn("flex min-w-0 flex-1 items-center gap-2 rounded px-2 py-1 text-left hover:bg-[var(--surface-2)]", openComp === c.id && "bg-[var(--surface-2)]")} onClick={() => setOpenComp(openComp === c.id ? undefined : c.id)}>
-                  <span className="truncate">{c.name}</span><span className="truncate text-xs text-[var(--text-muted)]">{c.url.replace(/^https?:\/\//, "")}</span>
-                </button>
-                <Badge tone={statusTone(c.status)}>{c.status}</Badge>
-                {c.status !== "analyzing" && <Button variant="ghost" className="h-7 px-2 text-xs" disabled={!!job} onClick={() => void analyze(c.id)}>{c.status === "ready" ? "Refresh" : "Analyse"}</Button>}
-              </li>
-            ))}
-          </ul>
-        </Card>
-      </div>
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+          <Card className="lg:col-span-7">
+            <CardHeader title="Keyword research" description="Search volumes come only from Google Keyword Planner (when a Google Ads account is connected); AI suggestions have no numbers." />
+            <form className="flex flex-col gap-3 text-sm" onSubmit={research}>
+              <label className={lbl}>Seed keywords
+                <Input placeholder="Comma separated, e.g. tiffin service, office lunch" value={seeds} onChange={(e) => setSeeds(e.target.value)} aria-label="Seed keywords" />
+              </label>
+              <label className={lbl}>Or a page to get ideas from
+                <Input type="url" placeholder="https://… (optional)" value={seedUrl} onChange={(e) => setSeedUrl(e.target.value)} aria-label="Seed URL" />
+              </label>
+              <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,8rem)_minmax(0,1.3fr)]">
+                <label className={lbl}>Name<Input placeholder="Optional" value={kName} onChange={(e) => setKName(e.target.value)} aria-label="Name" /></label>
+                <label className={lbl}>Country<Input value={geo} onChange={(e) => setGeo(e.target.value)} aria-label="Country or region" /></label>
+                <label className={lbl}>Source
+                  <select className="field h-10" value={planner} onChange={(e) => setPlanner(e.target.value)} aria-label="Source">
+                    <option value="">AI suggestions (no volumes)</option>
+                    {googleAccounts.map((a) => <option key={a.id} value={a.id}>Keyword Planner · {a.display_name ?? a.account_ref}</option>)}
+                  </select>
+                </label>
+              </div>
+              <div className="flex items-center gap-3"><Button type="submit" disabled={!!job || (!seeds.trim() && !seedUrl)}><Search size={16} aria-hidden />Find keywords</Button><span className="tabular text-[13px] text-[var(--text-subtle)]">{credits(2)} credits</span></div>
+            </form>
+            {sets.loading && !sets.data ? <div className="mt-5 space-y-2"><Skeleton className="h-10" /><Skeleton className="h-10" /></div> : (sets.data?.data.length ?? 0) > 0 && (
+              <div className="mt-5 border-t border-[var(--border)] pt-4">
+                <p className={cn(sub, "mb-2")}>Earlier research</p>
+                <ul className="flex flex-col gap-1 text-sm">
+                  {sets.data!.data.map((s) => (
+                    <li key={s.id}><button type="button" aria-expanded={openSet === s.id} className={cn("flex min-h-10 w-full items-center gap-2 rounded-[10px] px-3 py-1.5 text-left transition-colors duration-[var(--dur)]", openSet === s.id ? "bg-[var(--accent-soft)]" : "hover:bg-[var(--surface-2)]")} onClick={() => setOpenSet(openSet === s.id ? undefined : s.id)}>
+                      <span className="min-w-0 flex-1 truncate font-medium">{s.name}</span><Badge>{s.source === "google_ads_keyword_planner" ? "Keyword Planner" : "AI"}</Badge><Badge tone={statusTone(s.status)}>{s.status}</Badge>
+                      <ChevronRight size={15} aria-hidden className={cn("shrink-0 text-[var(--text-subtle)] transition-transform duration-[var(--dur)]", openSet === s.id && "rotate-90")} />
+                    </button></li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </Card>
 
-      {set && (
-        <Card className="flex flex-col gap-2">
-          <h2 className="font-semibold">{set.name} <span className="text-sm font-normal text-[var(--text-muted)]">· {set.ideas.length} keywords in {set.clusters.length} topics</span></h2>
-          {set.error && <p className="text-sm text-[var(--danger)]">{set.error}</p>}
-          {set.source !== "google_ads_keyword_planner" && <p className="text-xs text-[var(--text-muted)]">AI suggestions: plausible queries, not measured demand. Connect Google Ads to see real monthly searches.</p>}
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead><tr className="text-left text-xs text-[var(--text-muted)]"><th className="py-1">Topic</th><th>Intent</th><th className="text-right">Monthly searches</th><th>Keywords</th><th /></tr></thead>
-              <tbody>
-                {set.clusters.slice(0, 40).map((c) => (
-                  <tr key={c.label} className="border-t border-[var(--border)] align-top">
-                    <td className="py-1 font-medium">{c.label}</td><td><Badge>{c.intent ?? "—"}</Badge></td><td className="text-right tabular-nums">{fmt(c.volume)}</td>
-                    <td className="text-xs text-[var(--text-muted)]">{c.keywords.slice(0, 6).join(" · ")}{c.keywords.length > 6 ? ` +${c.keywords.length - 6}` : ""}</td>
-                    <td><Button variant="ghost" className="h-7 px-2 text-xs" onClick={() => pickKeyword(c.label, c.keywords, set.id)}>Write</Button></td>
-                  </tr>
+          <Card className="lg:col-span-5">
+            <CardHeader title="Competitors" description={`Reads up to 6 public pages (home, pricing, products, blog…). ${credits(3)} credits per analysis. Their claims are quoted word for word with the page they came from.`} />
+            <form className="flex flex-col gap-3 text-sm" onSubmit={addCompetitor}>
+              <div className="grid gap-3 sm:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:grid-cols-1 xl:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]">
+                <label className={lbl}>Name<Input required placeholder="Name" value={cName} onChange={(e) => setCName(e.target.value)} aria-label="Competitor name" /></label>
+                <label className={lbl}>Website<Input required type="url" placeholder="https://competitor.example" value={cUrl} onChange={(e) => setCUrl(e.target.value)} aria-label="Competitor website" /></label>
+              </div>
+              <div><Button type="submit" variant="secondary" disabled={!!job}>Add & analyse</Button></div>
+            </form>
+            {comps.loading && !comps.data ? <div className="mt-5 space-y-2"><Skeleton className="h-10" /><Skeleton className="h-10" /></div> : (comps.data?.data.length ?? 0) === 0 ? (
+              <p className="mt-5 rounded-[12px] bg-[var(--bg)] px-4 py-4 text-[13px] leading-relaxed text-[var(--text-muted)]">No competitors yet. Add one to see what they cover and where you could stand out.</p>
+            ) : (
+              <ul className="mt-5 flex flex-col gap-1 border-t border-[var(--border)] pt-4 text-sm">
+                {comps.data!.data.map((c) => (
+                  <li key={c.id} className="flex items-center gap-1.5">
+                    <button type="button" aria-expanded={openComp === c.id} className={cn("flex min-h-10 min-w-0 flex-1 items-center gap-2.5 rounded-[10px] px-3 py-1.5 text-left transition-colors duration-[var(--dur)]", openComp === c.id ? "bg-[var(--accent-soft)]" : "hover:bg-[var(--surface-2)]")} onClick={() => setOpenComp(openComp === c.id ? undefined : c.id)}>
+                      <Globe size={15} aria-hidden className="shrink-0 text-[var(--text-subtle)]" />
+                      <span className="min-w-0 flex-1"><span className="block truncate font-medium">{c.name}</span><span className="block truncate text-xs text-[var(--text-subtle)]">{c.url.replace(/^https?:\/\//, "")}</span></span>
+                      <Badge tone={statusTone(c.status)}>{c.status}</Badge>
+                    </button>
+                    {c.status !== "analyzing" && <Button variant="ghost" size="sm" disabled={!!job} onClick={() => void analyze(c.id)}>{c.status === "ready" ? <><RefreshCw size={13} aria-hidden />Refresh</> : "Analyse"}</Button>}
+                  </li>
                 ))}
-              </tbody>
-            </table>
-          </div>
-        </Card>
-      )}
+              </ul>
+            )}
+          </Card>
 
-      {comp?.analysis && (
-        <Card className="flex flex-col gap-3 text-sm">
-          <h2 className="font-semibold">{comp.name}</h2>
-          <p>{comp.analysis.positioning}</p>
-          <div className="grid gap-3 md:grid-cols-2">
-            <div><h3 className="text-xs font-medium uppercase text-[var(--text-muted)]">Topics they cover</h3><ul className="mt-1 list-disc pl-5">{comp.analysis.topics.map((t) => <li key={t.topic}>{t.topic}</li>)}</ul></div>
-            <div><h3 className="text-xs font-medium uppercase text-[var(--text-muted)]">Gaps you could own</h3><ul className="mt-1 list-disc pl-5">{comp.analysis.gaps.map((g) => <li key={g.topic}><button className="text-left text-[var(--accent)] hover:underline" onClick={() => { setKeyword(g.topic.toLowerCase()); setCompIds([comp.id]); document.getElementById("write")?.scrollIntoView({ behavior: "smooth" }); }}>{g.topic}</button> — <span className="text-[var(--text-muted)]">{g.why}</span></li>)}</ul></div>
-            {comp.analysis.offers.length > 0 && <div><h3 className="text-xs font-medium uppercase text-[var(--text-muted)]">Offers</h3><ul className="mt-1 list-disc pl-5">{comp.analysis.offers.map((o) => <li key={o}>{o}</li>)}</ul></div>}
-            {comp.analysis.claims.length > 0 && <div><h3 className="text-xs font-medium uppercase text-[var(--text-muted)]">Their claims (verbatim)</h3><ul className="mt-1 flex flex-col gap-1">{comp.analysis.claims.map((c) => <li key={c.text}>“{c.text}” <a className="text-xs text-[var(--accent)] hover:underline" href={c.url} target="_blank" rel="noreferrer">page</a></li>)}</ul></div>}
-          </div>
-          <p className="text-xs text-[var(--text-muted)]">Read {comp.analysis.pages.length} page(s){comp.analyzed_at ? ` · ${new Date(comp.analyzed_at).toLocaleString()}` : ""}.</p>
-        </Card>
-      )}
-
-      <Card id="write" className="flex flex-col gap-3">
-        <h2 className="font-semibold">Write a research-backed article</h2>
-        <form className="flex flex-col gap-2 text-sm" onSubmit={write}>
-          <Input required minLength={2} placeholder="Target keyword (e.g. tiffin service in pune)" value={keyword} onChange={(e) => { setKeyword(e.target.value); setSetId(null); }} aria-label="Target keyword" />
-          <Input placeholder="Secondary keywords, comma separated" value={secondary} onChange={(e) => setSecondary(e.target.value)} aria-label="Secondary keywords" />
-          {readyComps.length > 0 && (
-            <fieldset className="flex flex-wrap gap-3"><legend className="mb-1 text-xs text-[var(--text-muted)]">Beat these competitors (uses their analysis)</legend>
-              {readyComps.map((c) => <label key={c.id} className="flex items-center gap-1"><input type="checkbox" checked={compIds.includes(c.id)} onChange={(e) => setCompIds(e.target.checked ? [...compIds, c.id].slice(0, 5) : compIds.filter((x) => x !== c.id))} />{c.name}</label>)}
-            </fieldset>
+          {set && (
+            <Card className="pop lg:col-span-12">
+              <CardHeader title={set.name} description={`${set.ideas.length} keywords in ${set.clusters.length} topics`} />
+              {set.error && <p className="mb-3 rounded-[10px] bg-[color-mix(in_srgb,var(--danger)_10%,var(--surface))] px-3 py-2 text-sm text-[var(--danger)]">{set.error}</p>}
+              {set.source !== "google_ads_keyword_planner" && <p className="mb-3 text-[13px] text-[var(--text-muted)]">AI suggestions: plausible queries, not measured demand. Connect Google Ads to see real monthly searches.</p>}
+              <div className="-mx-5 overflow-x-auto px-5 sm:-mx-6 sm:px-6">
+                <table className="w-full min-w-[640px] text-sm">
+                  <thead><tr className="text-left text-[13px] text-[var(--text-subtle)]"><th className="pb-2 font-normal">Topic</th><th className="pb-2 font-normal">Intent</th><th className="pb-2 text-right font-normal">Monthly searches</th><th className="pb-2 pl-4 font-normal">Keywords</th><th className="pb-2"><span className="sr-only">Action</span></th></tr></thead>
+                  <tbody className="border-t border-[var(--border)]">
+                    {set.clusters.slice(0, 40).map((c) => (
+                      <tr key={c.label} className="border-b border-[var(--border)] align-top transition-colors duration-[var(--dur)] last:border-b-0 hover:bg-[var(--bg)]">
+                        <td className="py-2.5 pr-3 font-medium">{c.label}</td><td className="py-2.5"><Badge>{c.intent ?? "—"}</Badge></td><td className="tabular py-2.5 text-right">{fmt(c.volume)}</td>
+                        <td className="py-2.5 pl-4 text-[13px] leading-relaxed text-[var(--text-muted)]">{c.keywords.slice(0, 6).join(" · ")}{c.keywords.length > 6 ? ` +${c.keywords.length - 6}` : ""}</td>
+                        <td className="py-1.5 pl-2 text-right"><Button variant="soft" size="sm" onClick={() => pickKeyword(c.label, c.keywords, set.id)}><PenLine size={13} aria-hidden />Write</Button></td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </Card>
           )}
-          <label className="flex items-center gap-2">Length <Input className="w-24" type="number" min={300} max={3000} step={100} value={words} onChange={(e) => setWords(Number(e.target.value))} aria-label="Words" /> words</label>
-          <p className="text-xs text-[var(--text-muted)]">Builds a brief from your knowledge and competitor gaps, writes an answer-first article with question headings and an FAQ, then scores it. About {credits(11)} credits.</p>
-          <div><Button type="submit" disabled={!!job || keyword.trim().length < 2}>Research & write</Button></div>
-        </form>
-        <p className="text-xs text-[var(--text-muted)]">Already have a draft? Open it in <Link className="text-[var(--accent)] hover:underline" href={`/w/${workspaceId}/b/${brandId}/content`}>Content</Link> and use the SEO panel.</p>
-      </Card>
+
+          {comp?.analysis && (
+            <Card className="pop lg:col-span-12">
+              <CardHeader title={comp.name} description={`Read ${comp.analysis.pages.length} page(s)${comp.analyzed_at ? ` · ${new Date(comp.analyzed_at).toLocaleString()}` : ""}.`} />
+              <p className="max-w-3xl text-[15px] leading-relaxed">{comp.analysis.positioning}</p>
+              <div className="mt-5 grid gap-5 text-sm md:grid-cols-2">
+                <div className="rounded-[12px] bg-[var(--bg)] p-4"><h3 className={sub}>Topics they cover</h3><ul className="mt-2 flex flex-col gap-1.5">{comp.analysis.topics.map((t) => <li key={t.topic} className="flex gap-2"><span aria-hidden className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--text-subtle)]" />{t.topic}</li>)}</ul></div>
+                <div className="rounded-[12px] bg-[var(--accent-soft)] p-4"><h3 className="text-[13px] font-medium text-[var(--accent-ink)]">Gaps you could own</h3><ul className="mt-2 flex flex-col gap-2">{comp.analysis.gaps.map((g) => <li key={g.topic}><button type="button" className={cn(link, "text-left")} onClick={() => { setKeyword(g.topic.toLowerCase()); setCompIds([comp.id]); document.getElementById("write")?.scrollIntoView({ behavior: "smooth" }); }}>{g.topic}</button> <span className="text-[var(--text-muted)]">— {g.why}</span></li>)}</ul></div>
+                {comp.analysis.offers.length > 0 && <div className="rounded-[12px] bg-[var(--bg)] p-4"><h3 className={sub}>Offers</h3><ul className="mt-2 flex flex-col gap-1.5">{comp.analysis.offers.map((o) => <li key={o} className="flex gap-2"><span aria-hidden className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--text-subtle)]" />{o}</li>)}</ul></div>}
+                {comp.analysis.claims.length > 0 && <div className="rounded-[12px] bg-[var(--bg)] p-4"><h3 className={sub}>Their claims (verbatim)</h3><ul className="mt-2 flex flex-col gap-2">{comp.analysis.claims.map((c) => <li key={c.text} className="flex gap-2"><Quote size={13} aria-hidden className="mt-1 shrink-0 text-[var(--text-subtle)]" /><span>“{c.text}” <a className={cn(link, "inline-flex items-center gap-0.5 text-xs")} href={c.url} target="_blank" rel="noreferrer">page<ExternalLink size={11} aria-hidden /></a></span></li>)}</ul></div>}
+              </div>
+            </Card>
+          )}
+
+          <Card id="write" className="scroll-mt-6 lg:col-span-12">
+            <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,18rem)]">
+              <div>
+                <CardHeader title="Write a research-backed article" description="Pick a topic above, or type the keyword you want to rank and be quoted for." />
+                <form className="flex flex-col gap-3 text-sm" onSubmit={write}>
+                  <label className={lbl}>Target keyword<Input required minLength={2} placeholder="e.g. tiffin service in pune" value={keyword} onChange={(e) => { setKeyword(e.target.value); setSetId(null); }} aria-label="Target keyword" /></label>
+                  <label className={lbl}>Secondary keywords<Input placeholder="Comma separated" value={secondary} onChange={(e) => setSecondary(e.target.value)} aria-label="Secondary keywords" /></label>
+                  {readyComps.length > 0 && (
+                    <fieldset className="flex flex-wrap gap-2"><legend className="mb-1.5 text-[13px] font-medium">Beat these competitors (uses their analysis)</legend>
+                      {readyComps.map((c) => (
+                        <label key={c.id} className={cn("inline-flex min-h-9 cursor-pointer items-center gap-2 rounded-[10px] px-3 text-[13px] transition-colors duration-[var(--dur)]", compIds.includes(c.id) ? "bg-[var(--accent-soft)] text-[var(--accent-ink)]" : "bg-[var(--surface-2)] text-[var(--text-muted)] hover:text-[var(--text)]")}>
+                          <input type="checkbox" checked={compIds.includes(c.id)} onChange={(e) => setCompIds(e.target.checked ? [...compIds, c.id].slice(0, 5) : compIds.filter((x) => x !== c.id))} />{c.name}
+                        </label>
+                      ))}
+                    </fieldset>
+                  )}
+                  <label className="flex items-center gap-2 text-[13px] font-medium [&_input]:font-normal">Length <Input className="w-24" type="number" min={300} max={3000} step={100} value={words} onChange={(e) => setWords(Number(e.target.value))} aria-label="Words" /> <span className="font-normal text-[var(--text-muted)]">words</span></label>
+                  <div className="flex flex-wrap items-center gap-3"><Button type="submit" disabled={!!job || keyword.trim().length < 2}><PenLine size={16} aria-hidden />Research & write</Button></div>
+                </form>
+              </div>
+              <aside className="flex flex-col gap-3 rounded-[14px] bg-[var(--bg)] p-4 text-[13px] leading-relaxed text-[var(--text-muted)]">
+                <p className="font-medium text-[var(--text)]">What happens</p>
+                <p>Builds a brief from your knowledge and competitor gaps, writes an answer-first article with question headings and an FAQ, then scores it. About {credits(11)} credits.</p>
+                <p>Already have a draft? Open it in <Link className={link} href={`/w/${workspaceId}/b/${brandId}/content`}>Content</Link> and use the SEO panel.</p>
+              </aside>
+            </div>
+          </Card>
+
+        </div>
+      </div>
     </div>
   );
 }

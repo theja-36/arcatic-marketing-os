@@ -2,11 +2,13 @@
 import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
-import { Badge, Button, Card, EmptyState, Input, cn } from "@arcatic/ui";
+import { ChevronRight, ClipboardCheck, Lock, Megaphone, ShieldCheck } from "lucide-react";
+import { Badge, Button, Card, CardHeader, EmptyState, Input, PageHeader, Skeleton, cn } from "@arcatic/ui";
 import { api } from "@/lib/api";
 import { supabase } from "@/lib/supabase";
 import { useApi } from "@/lib/use-api";
-import { BrandTabs } from "@/components/BrandTabs";
+import { Spot } from "@/components/art/Spots";
+import { celebrate } from "@/components/art/Celebrate";
 import { ConfirmDialog } from "@/components/ads/ConfirmDialog";
 import { OBJECTIVES, money, statusTone } from "@/components/ads/format";
 
@@ -14,6 +16,8 @@ type Account = { id: string; provider: "google_ads" | "meta_ads"; account_ref: s
 type Campaign = { id: string; name: string; platform: "google" | "meta"; objective: string; status: string; daily_budget_minor: number | null; currency: string; updated_at: string; compliance: { passed: boolean } | null; openRequest: { action: string; status: string } | null };
 type Request = { id: string; action: string; summary: string; payload: { confirm?: string }; requested_by: string | null; created_at: string; campaign: { id: string; name: string; platform: string } | Array<{ id: string; name: string; platform: string }> | null };
 
+const lbl = "flex flex-col gap-1.5 text-[13px] font-medium text-[var(--text)] [&_input]:font-normal [&_select]:font-normal [&_textarea]:font-normal";
+const PLATFORM_DOT = { google: "#4285f4", meta: "#1877f2" } as const;
 
 function Ads() {
   const { workspaceId, brandId } = useParams<{ workspaceId: string; brandId: string }>();
@@ -63,83 +67,115 @@ function Ads() {
   const camp = (r: Request) => (Array.isArray(r.campaign) ? r.campaign[0] : r.campaign);
 
   if (ws.data && !canRead) return (
-    <div className="flex flex-col gap-5"><h1 className="text-xl font-semibold">Ads</h1><BrandTabs workspaceId={workspaceId} brandId={brandId} /><p className="text-sm text-[var(--text-muted)]">Your role can't see paid campaigns. Ask an owner or admin.</p></div>
+    <div>
+      <PageHeader eyebrow="Insights" title="Ads" art={<Spot name="speaker" />} />
+      <EmptyState art={<Spot name="key" />} title="Paid campaigns are kept to a few roles" body="Your role can't see paid campaigns. Ask an owner or admin." />
+    </div>
   );
 
+  const campaigns = list.data?.data ?? [];
+
   return (
-    <div className="flex flex-col gap-5">
-      <div>
-        <h1 className="text-xl font-semibold">Ads</h1>
-        <div className="mt-3"><BrandTabs workspaceId={workspaceId} brandId={brandId} /></div>
-      </div>
-      <Card className="border-[var(--warning)] p-4 text-sm">
-        <p className="font-medium">Paid campaigns spend real money.</p>
-        <p className="text-[var(--text-muted)]">Arcatic creates campaigns <b>paused</b>. Creating, turning on and changing budgets each need an approval from an owner or admin who types a confirmation; editing a campaign cancels earlier approvals. Pausing works any time. Limits per ad account are set in <Link className="text-[var(--accent)] hover:underline" href={`/w/${workspaceId}/settings/ads`}>Settings → Ad accounts</Link>.</p>
-      </Card>
-      {msg && <p className={cn("text-sm", msg.err ? "text-[var(--danger)]" : "text-[var(--success)]")} role="status">{msg.text}</p>}
+    <div>
+      <PageHeader eyebrow="Insights" title="Ads" art={<Spot name="speaker" />}
+        description="Turn a post or an offer into a paid campaign. Nothing spends until an owner or admin approves it." />
 
-      {(requests.data?.data.length ?? 0) > 0 && (
-        <Card className="flex flex-col gap-2">
-          <h2 className="font-semibold">Waiting for approval</h2>
-          {requests.data!.data.map((r) => (
-            <div key={r.id} className="flex flex-wrap items-center gap-2 border-t border-[var(--border)] pt-2 text-sm first:border-t-0 first:pt-0">
-              <Badge tone="warning">{r.action.replace("_", " ")}</Badge>
-              <Link className="font-medium hover:underline" href={`/w/${workspaceId}/b/${brandId}/ads/${camp(r)?.id}`}>{camp(r)?.name}</Link>
-              <span className="min-w-0 flex-1 text-[var(--text-muted)]">{r.summary}</span>
-              {canApprove && <><Button className="h-8" onClick={() => setDeciding({ r, decision: "approved" })}>Approve…</Button><Button variant="ghost" className="h-8" onClick={() => setDeciding({ r, decision: "rejected" })}>Reject</Button></>}
-            </div>
-          ))}
-          {!canApprove && <p className="text-xs text-[var(--text-muted)]">Owners and admins approve these.</p>}
-        </Card>
-      )}
+      <div className="flex flex-col gap-5">
+        <div className="flex items-start gap-3 rounded-[14px] bg-[color-mix(in_srgb,var(--warning)_8%,var(--surface))] p-4 text-sm leading-relaxed shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--warning)_30%,transparent)]">
+          <span aria-hidden className="grid h-8 w-8 shrink-0 place-items-center rounded-[10px] bg-[var(--surface)] text-[var(--warning)]"><ShieldCheck size={17} /></span>
+          <div className="min-w-0">
+            <p className="font-medium">Paid campaigns spend real money.</p>
+            <p className="text-[var(--text-muted)]">Arcatic creates campaigns <b className="font-medium text-[var(--text)]">paused</b>. Creating, turning on and changing budgets each need an approval from an owner or admin who types a confirmation; editing a campaign cancels earlier approvals. Pausing works any time. Limits per ad account are set in <Link className="font-medium text-[var(--accent-ink)] hover:underline" href={`/w/${workspaceId}/settings/ads`}>Settings → Ad accounts</Link>.</p>
+          </div>
+        </div>
+        {msg && <p className={cn("rounded-[12px] px-3.5 py-2.5 text-sm", msg.err ? "bg-[color-mix(in_srgb,var(--danger)_10%,var(--surface))] text-[var(--danger)]" : "bg-[color-mix(in_srgb,var(--success)_10%,var(--surface))] text-[var(--success)]")} role="status">{msg.text}</p>}
 
-      {canManage && (
-        <Card className="flex flex-col gap-3">
-          <h2 className="font-semibold">{promote ? "Promote a post as an ad" : "New campaign"}</h2>
-          {accounts.data && !accounts.data.sidecar && <p className="text-sm text-[var(--warning)]">The ads service isn't deployed, so campaigns can be drafted but not launched.</p>}
-          {usable.length === 0 ? (
-            <p className="text-sm text-[var(--text-muted)]">Connect a Google Ads or Meta ad account in Analytics → Sources first.</p>
-          ) : (
-            <form className="flex flex-col gap-2 text-sm" onSubmit={promote ? (e) => { e.preventDefault(); void promoteNow(); } : create}>
-              <div className="flex flex-wrap gap-2">
-                <select required className="h-9 rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] px-2" value={form.connectionId} onChange={(e) => setForm({ ...form, connectionId: e.target.value, objective: "" })} aria-label="Ad account">
-                  <option value="">Ad account…</option>
-                  {usable.map((a) => <option key={a.id} value={a.id}>{a.provider === "google_ads" ? "Google Ads" : "Meta"} · {a.display_name ?? a.account_ref}{a.policy?.manage_enabled ? "" : " (management off)"}</option>)}
-                </select>
-                {!promote && platform && (
-                  <select className="h-9 rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] px-2" value={form.objective} onChange={(e) => setForm({ ...form, objective: e.target.value })} aria-label="Objective">
-                    {Object.entries(OBJECTIVES[platform]).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
-                  </select>
-                )}
-                <label className="flex items-center gap-1">Daily budget ₹<Input className="w-28" type="number" min={1} step="1" value={form.budget} onChange={(e) => setForm({ ...form, budget: e.target.value })} aria-label="Daily budget" /></label>
-              </div>
-              {!promote && <div className="flex flex-wrap gap-2">
-                <Input className="w-64" required placeholder="Campaign name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} aria-label="Campaign name" />
-                <Input className="min-w-0 flex-1" type="url" placeholder="Landing page (https://…)" value={form.landingUrl} onChange={(e) => setForm({ ...form, landingUrl: e.target.value })} aria-label="Landing page" />
-              </div>}
-              {acct?.policy && <p className="text-xs text-[var(--text-muted)]">This account allows up to {money(acct.policy.max_daily_budget_minor, acct.policy.currency)} per day per campaign.</p>}
-              <div><Button type="submit" disabled={!form.connectionId}>{promote ? "Create draft from post" : "Create draft"}</Button></div>
-            </form>
-          )}
-        </Card>
-      )}
+        {(requests.data?.data.length ?? 0) > 0 && (
+          <Card className="shadow-[inset_0_0_0_1.5px_var(--accent),var(--shadow-1)]">
+            <CardHeader title="Waiting for approval" description={canApprove ? "Approving asks you to type the confirmation shown." : undefined} />
+            <ul className="flex flex-col gap-2">
+              {requests.data!.data.map((r) => (
+                <li key={r.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-[12px] bg-[var(--bg)] p-3 text-sm">
+                  <span aria-hidden className="grid h-9 w-9 shrink-0 place-items-center rounded-[10px] bg-[var(--accent-soft)] text-[var(--accent-ink)]"><ClipboardCheck size={17} /></span>
+                  <div className="min-w-0 flex-1">
+                    <p className="flex flex-wrap items-center gap-2"><Link className="font-medium hover:underline" href={`/w/${workspaceId}/b/${brandId}/ads/${camp(r)?.id}`}>{camp(r)?.name}</Link><Badge tone="warning">{r.action.replace("_", " ")}</Badge></p>
+                    <p className="mt-0.5 text-[13px] text-[var(--text-muted)]">{r.summary}</p>
+                  </div>
+                  {canApprove && <div className="flex gap-1.5"><Button size="sm" onClick={() => setDeciding({ r, decision: "approved" })}>Approve…</Button><Button variant="ghost" size="sm" onClick={() => setDeciding({ r, decision: "rejected" })}>Reject</Button></div>}
+                </li>
+              ))}
+            </ul>
+            {!canApprove && <p className="mt-3 inline-flex items-center gap-1.5 text-[13px] text-[var(--text-subtle)]"><Lock size={13} aria-hidden />Owners and admins approve these.</p>}
+          </Card>
+        )}
 
-      <section className="flex flex-col gap-2">
-        <h2 className="font-semibold">Campaigns</h2>
-        {list.data?.data.length === 0 && <EmptyState title="No campaigns yet" body="Draft one above, or promote a top post from Analytics." />}
-        {list.data?.data.map((c) => (
-          <Link key={c.id} href={`/w/${workspaceId}/b/${brandId}/ads/${c.id}`} className="block">
-            <Card className="flex flex-wrap items-center gap-2 p-3 text-sm hover:border-[var(--accent)]">
-              <span className="font-medium">{c.name}</span>
-              <Badge>{c.platform === "google" ? "Google" : "Meta"}</Badge>
-              <Badge tone={statusTone(c.status)}>{c.status}</Badge>
-              {c.compliance && !c.compliance.passed && c.status === "draft" && <Badge tone="danger">needs fixes</Badge>}
-              {c.openRequest && <Badge tone="warning">{c.openRequest.action.replace("_", " ")} {c.openRequest.status}</Badge>}
-              <span className="ml-auto tabular-nums text-[var(--text-muted)]">{money(c.daily_budget_minor, c.currency)}/day</span>
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+          {canManage && (
+            <Card className={cn("self-start lg:order-2 lg:col-span-5", promote && "shadow-[inset_0_0_0_1.5px_var(--accent),var(--shadow-1)]")}>
+              <CardHeader title={promote ? "Promote a post as an ad" : "New campaign"} description="Starts as a paused draft. You can edit everything before asking for approval." />
+              {accounts.data && !accounts.data.sidecar && <p className="mb-3 rounded-[10px] bg-[color-mix(in_srgb,var(--warning)_10%,var(--surface))] px-3 py-2 text-[13px] text-[var(--warning)]">The ads service isn&apos;t deployed, so campaigns can be drafted but not launched.</p>}
+              {accounts.loading && !accounts.data ? <div className="space-y-2"><Skeleton className="h-10" /><Skeleton className="h-10" /></div> : usable.length === 0 ? (
+                <p className="rounded-[12px] bg-[var(--bg)] px-4 py-4 text-sm leading-relaxed text-[var(--text-muted)]">Connect a Google Ads or Meta ad account in Analytics → Sources first.</p>
+              ) : (
+                <form className="flex flex-col gap-3 text-sm" onSubmit={promote ? (e) => { e.preventDefault(); void promoteNow(); } : create}>
+                  <label className={lbl}>Ad account
+                    <select required className="field h-10" value={form.connectionId} onChange={(e) => setForm({ ...form, connectionId: e.target.value, objective: "" })} aria-label="Ad account">
+                      <option value="">Ad account…</option>
+                      {usable.map((a) => <option key={a.id} value={a.id}>{a.provider === "google_ads" ? "Google Ads" : "Meta"} · {a.display_name ?? a.account_ref}{a.policy?.manage_enabled ? "" : " (management off)"}</option>)}
+                    </select>
+                  </label>
+                  {!promote && platform && (
+                    <label className={lbl}>Objective
+                      <select className="field h-10" value={form.objective} onChange={(e) => setForm({ ...form, objective: e.target.value })} aria-label="Objective">
+                        {Object.entries(OBJECTIVES[platform]).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+                      </select>
+                    </label>
+                  )}
+                  {!promote && <>
+                    <label className={lbl}>Campaign name<Input required placeholder="Campaign name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} aria-label="Campaign name" /></label>
+                    <label className={lbl}>Landing page<Input type="url" placeholder="https://…" value={form.landingUrl} onChange={(e) => setForm({ ...form, landingUrl: e.target.value })} aria-label="Landing page" /></label>
+                  </>}
+                  <label className={lbl}>Daily budget
+                    <span className="relative block w-40">
+                      <span aria-hidden className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-subtle)]">₹</span>
+                      <Input className="pl-7" type="number" min={1} step="1" value={form.budget} onChange={(e) => setForm({ ...form, budget: e.target.value })} aria-label="Daily budget" />
+                    </span>
+                  </label>
+                  {acct?.policy && <p className="text-[13px] text-[var(--text-muted)]">This account allows up to {money(acct.policy.max_daily_budget_minor, acct.policy.currency)} per day per campaign.</p>}
+                  <div className="pt-1"><Button type="submit" disabled={!form.connectionId}><Megaphone size={16} aria-hidden />{promote ? "Create draft from post" : "Create draft"}</Button></div>
+                </form>
+              )}
             </Card>
-          </Link>
-        ))}
-      </section>
+          )}
+
+          <Card className={cn("lg:order-1", canManage ? "lg:col-span-7" : "lg:col-span-12")}>
+            <CardHeader title="Campaigns" description={campaigns.length ? `${campaigns.length} in this brand` : undefined} />
+            {list.loading && !list.data ? <div className="space-y-2" aria-busy="true"><Skeleton className="h-14" /><Skeleton className="h-14" /><Skeleton className="h-14" /></div>
+              : campaigns.length === 0 ? <EmptyState compact art={<Spot name="speaker" />} title="No campaigns yet" body="Draft one with the form, or promote a top post from Analytics." /> : (
+              <ul className="flex flex-col gap-1.5">
+                {campaigns.map((c, i) => (
+                  <li key={c.id} className={i < 6 ? "rise" : undefined} style={{ "--i": i } as React.CSSProperties}>
+                    <Link href={`/w/${workspaceId}/b/${brandId}/ads/${c.id}`} className="group flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-[12px] bg-[var(--bg)] p-3 pr-4 text-sm transition-colors duration-[var(--dur)] hover:bg-[var(--surface-2)]">
+                      <span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: PLATFORM_DOT[c.platform] }} />
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate font-medium group-hover:underline">{c.name}</span>
+                        <span className="block text-xs text-[var(--text-subtle)]">{c.platform === "google" ? "Google" : "Meta"} · updated {new Date(c.updated_at).toLocaleDateString()}</span>
+                      </span>
+                      <span className="flex flex-wrap items-center gap-1.5">
+                        <Badge tone={statusTone(c.status)}>{c.status}</Badge>
+                        {c.compliance && !c.compliance.passed && c.status === "draft" && <Badge tone="danger">needs fixes</Badge>}
+                        {c.openRequest && <Badge tone="warning">{c.openRequest.action.replace("_", " ")} {c.openRequest.status}</Badge>}
+                      </span>
+                      <span className="tabular w-full text-[13px] text-[var(--text-muted)] sm:w-auto sm:text-right">{money(c.daily_budget_minor, c.currency)}/day</span>
+                      <ChevronRight size={16} aria-hidden className="hidden shrink-0 text-[var(--text-subtle)] transition-transform duration-[var(--dur)] group-hover:translate-x-0.5 sm:block" />
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Card>
+        </div>
+      </div>
 
       {deciding && (
         <ConfirmDialog
@@ -151,6 +187,7 @@ function Ads() {
           onClose={() => setDeciding(undefined)}
           onConfirm={async (typed) => {
             await api(`${base}/ads/requests/${deciding.r.id}/decide`, { method: "POST", body: JSON.stringify({ decision: deciding.decision, confirmation: typed }) });
+            if (deciding.decision === "approved") celebrate();
             setMsg({ text: deciding.decision === "approved" ? "Approved. Running it now — the campaign updates in a moment." : "Rejected." });
             void requests.reload(); void list.reload();
           }}

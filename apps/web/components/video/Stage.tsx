@@ -1,7 +1,8 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { clipDuration, clipStarts, timelineDuration, type AudioTrack, type Overlay, type Timeline } from "@arcatic/core";
-import { cn } from "@arcatic/ui";
+import { Pause, Play } from "lucide-react";
+import { Button, cn } from "@arcatic/ui";
 import { useSignedUrl } from "@/lib/media";
 import { fontStack } from "@/lib/fonts";
 
@@ -123,18 +124,20 @@ export function Stage({ workspaceId, t, playhead, playing, onPlayhead, onPlaying
 
   const portrait = t.height > t.width;
   return (
-    <div className="flex flex-col items-center gap-2">
-      <div ref={box} className="relative w-full overflow-hidden rounded-md" style={{ aspectRatio: `${t.width} / ${t.height}`, maxWidth: portrait ? 300 : 640, background: t.background }}>
+    <div className="flex flex-col items-center gap-3">
+      <div ref={box} className="relative w-full overflow-hidden rounded-[12px] shadow-[0_0_0_1px_rgb(0_0_0/12%),var(--shadow-2)]" style={{ aspectRatio: `${t.width} / ${t.height}`, maxWidth: portrait ? 300 : 640, background: t.background }}>
         <ClipLayer workspaceId={workspaceId} t={t} playhead={playhead} playing={playing} />
         {t.overlays.filter((o) => playhead >= o.startMs && playhead < o.endMs).map((o) => (
           <OverlayView key={o.id} workspaceId={workspaceId} o={o} scale={width / t.width} selected={selectedId === o.id} onPointerDown={(e) => drag(o, e)} />
         ))}
         {t.audio.map((a) => <AudioLayer key={a.id} workspaceId={workspaceId} a={a} playhead={playhead} playing={playing} />)}
-        {!t.clips.length && <p className="absolute inset-0 flex items-center justify-center p-4 text-center text-sm text-white/70">Add clips or images to start.</p>}
+        {!t.clips.length && <p className="absolute inset-0 flex items-center justify-center p-4 text-center text-sm text-white/80">Add clips or images to start.</p>}
       </div>
       <div className="flex items-center gap-3 text-sm">
-        <button type="button" className="rounded-md bg-[var(--surface-2)] px-3 py-1" onClick={() => { if (playhead >= dur) onPlayhead(0); onPlaying(!playing); }} disabled={!dur}>{playing ? "Pause" : "Play"}</button>
-        <span className="tabular-nums text-[var(--text-muted)]">{(playhead / 1000).toFixed(1)}s / {(dur / 1000).toFixed(1)}s</span>
+        <Button type="button" variant="secondary" size="sm" className="min-w-[88px]" onClick={() => { if (playhead >= dur) onPlayhead(0); onPlaying(!playing); }} disabled={!dur}>
+          {playing ? <Pause size={15} aria-hidden /> : <Play size={15} aria-hidden />}{playing ? "Pause" : "Play"}
+        </Button>
+        <span className="tabular text-[13px] text-[var(--text-muted)]"><span className="text-[var(--text)]">{(playhead / 1000).toFixed(1)}s</span> / {(dur / 1000).toFixed(1)}s</span>
       </div>
     </div>
   );
