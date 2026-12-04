@@ -1,7 +1,7 @@
 import { AppError, PaginationSchema, apiKeyCan, estimateCredits, JOB_STATUSES, roleCan, type CostedKind } from "@arcatic/core";
 import { Hono } from "hono";
 import { z } from "zod";
-import { body, check, idempotencyKey, parse } from "../http.js";
+import { body, check, idempotencyKey, ok, parse } from "../http.js";
 import { enterBrand, requirePermission as can } from "../middleware/workspace.js";
 import { startCostedJob } from "../job-start.js";
 import type { ApiDeps, AppEnv } from "../types.js";
@@ -72,6 +72,15 @@ export const jobRoutes = (deps: ApiDeps) => {
     const role = await enterBrand(c, input.brandId);
     const who = c.get("principal");
     if (!(who.kind === "api_key" ? apiKeyCan(role, who.scopes, "content.create") : roleCan(role, "content.create"))) throw new AppError("forbidden", "Missing permission content.create.");
+    // the activity writes the new version onto this item by id alone, so it must belong to the brand checked above
+    if (input.contentItemId) {
+      const item = await c.get("db").from("content_items").select("id, status").eq("workspace_id", ws).eq("brand_id", input.brandId).eq("id", input.contentItemId).maybeSingle();
+      ok(item);
+      if (!item.data) throw new AppError("not_found", "Content not found.");
+      // a new version resets the item to draft, which would drop its approval and any schedule (as campaigns.ts refuses)
+      const status = item.data.status as string;
+      if (["approved", "scheduled", "published", "archived"].includes(status)) throw new AppError("conflict", `This content is ${status}. Open it if you want to change it.`);
+    }
 
     let cost;
     try {

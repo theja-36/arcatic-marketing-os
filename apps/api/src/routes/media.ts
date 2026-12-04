@@ -2,7 +2,7 @@ import { assertUploadSize } from "../upload-limit.js";
 import { randomUUID } from "node:crypto";
 import { lookup } from "node:dns/promises";
 import {
-  AppError, FinalizeUploadSchema, IMAGE_KINDS, ImportImageUrlSchema, KNOWLEDGE_DOC_KINDS, PaginationSchema, UpdateMediaSchema,
+  AppError, FinalizeUploadSchema, apiKeyCan, roleCan, type Permission, IMAGE_KINDS, ImportImageUrlSchema, KNOWLEDGE_DOC_KINDS, PaginationSchema, UpdateMediaSchema,
   fromDbError, imageDimensions, sniffFile, type FileKind,
 } from "@arcatic/core";
 import { Hono, type Context } from "hono";
@@ -10,7 +10,7 @@ import { z } from "zod";
 import { body, check, idempotencyKey, ok, parse } from "../http.js";
 import { startCostedJob } from "../job-start.js";
 import { encryptSecret } from "@arcatic/database";
-import { requirePermission as can } from "../middleware/workspace.js";
+import { enterBrand, requirePermission as can } from "../middleware/workspace.js";
 import { webGuard } from "../web.js";
 import type { ApiDeps, AppEnv } from "../types.js";
 
@@ -48,6 +48,17 @@ export const mediaRoutes = (deps: ApiDeps) => {
   };
   const getAsset = async (c: Context<AppEnv>, id: string) =>
     check(await c.get("db").from("media_assets").select("id, brand_id, storage_path, status, kind, mime_type, title, bytes, metadata").eq("workspace_id", c.get("workspaceId")).eq("id", id).single());
+
+  /**
+   * The brand's role override (and brand restriction) on top of the workspace-level can(). Needed where a
+   * route writes with the service role, which skips the row-level security that would otherwise apply it.
+   */
+  async function brandCan(c: Context<AppEnv>, brandId: string | null | undefined, permission: Permission) {
+    if (!brandId) return;
+    const role = await enterBrand(c, brandId);
+    const p = c.get("principal");
+    if (!(p.kind === "api_key" ? apiKeyCan(role, p.scopes, permission) : roleCan(role, permission))) throw new AppError("forbidden", `Missing permission ${permission}.`);
+  }
 
   /** Video/audio need ffprobe (duration, size, audio, poster) — a free background job. */
   async function startProbe(c: Context<AppEnv>, assetId: string) {
@@ -89,6 +100,7 @@ export const mediaRoutes = (deps: ApiDeps) => {
     const i = await body(c, ReplaceSchema);
     assertUploadSize(i.bytes);
     const asset = await getAsset(c, c.req.param("assetId"));
+    await brandCan(c, asset.brand_id as string | null, "media.update");
     const safe = i.filename.normalize("NFKC").replace(/[^\p{L}\p{N}._-]+/gu, "_").slice(0, 120);
     const path = `${c.get("workspaceId")}/${asset.brand_id ?? "_"}/${asset.id}/r${Date.now()}-${safe}`;
     const signed = check(await deps.serviceDb().storage.from("media").createSignedUploadUrl(path));
@@ -97,6 +109,7 @@ export const mediaRoutes = (deps: ApiDeps) => {
   r.post("/media/:assetId/replace/finalize", can("media.update"), async (c) => {
     const { path } = await body(c, z.object({ path: z.string().min(1).max(500) }));
     const asset = await getAsset(c, c.req.param("assetId"));
+    await brandCan(c, asset.brand_id as string | null, "media.update");   // the writes below use the service role
     if (!path.startsWith(`${c.get("workspaceId")}/`) || !path.includes(`/${asset.id}/`)) throw new AppError("validation_failed", "That upload doesn't belong to this file.");
     const svc = deps.serviceDb();
     const signed = check(await svc.storage.from("media").createSignedUrl(path, 60));
@@ -125,6 +138,9 @@ export const mediaRoutes = (deps: ApiDeps) => {
     const i = await body(c, DriveMediaSchema);
     if (!deps.encryptionKey) throw new AppError("internal", "Drive import is not configured (ENCRYPTION_KEY).");
     const ws = c.get("workspaceId");
+    // the import job inserts with the service role, so the brand and folder are checked here as the caller
+    await brandCan(c, i.brandId, "media.create");
+    if (i.collectionId) check(await c.get("db").from("media_collections").select("id").eq("workspace_id", ws).eq("id", i.collectionId).single());
     const secret = check(await deps.serviceDb().from("ephemeral_secrets").insert({
       workspace_id: ws, purpose: "drive_media_import", ciphertext: encryptSecret(i.accessToken, `${ws}:drive`, deps.encryptionKey), expires_at: new Date(Date.now() + 55 * 60_000).toISOString(),
     }).select("id").single());

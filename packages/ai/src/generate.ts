@@ -2,7 +2,7 @@ import { AppError, numericClaims, stableStringify, validateDoc, type ContentDoc,
 import type { z } from "zod";
 import { resolveModel } from "./models.js";
 import type { GenerateUsage, LlmProvider, Served } from "./provider.js";
-import { type PromptTemplate, type TemplateContext, renderSystem, renderUser, templateKey } from "./templates.js";
+import { type PromptTemplate, type TemplateContext, renderSystem, renderUser, templateKey, untrusted } from "./templates.js";
 
 export interface GenerationProvenance {
   promptTemplate: string;
@@ -91,7 +91,8 @@ export async function runTemplate<I extends z.ZodType, O extends z.ZodType>(
     signal: meta.signal,
   });
 
-  refuseLeakedPrompt(res.output, stableStringify([input, ctx.knowledge.map((k) => k.content)]));
+  // the model saw sources with their tags defused, so a real tag in its answer is its own
+  refuseLeakedPrompt(res.output, stableStringify([input, ctx.knowledge.map((k) => untrusted(k.content))]));
   refuseFillerAnswer(res.output);
   const { doc, variants = [] } = template.toDoc(res.output, input);
   const validation = validateDoc(template.contentType, doc, template.channel?.(input) ?? (input as { channel?: string }).channel ?? null, { ...brandRules(ctx.brand, ctx.knowledge), ...meta.rules });

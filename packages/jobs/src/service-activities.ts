@@ -1,6 +1,6 @@
-import { ROLES, customerNotice, dueForReview, fromDbError, isOverdue, isTimeZone, reviewReminderNotice, roleCan, staffNotice, type ServiceStatus } from "@arcatic/core";
+import { customerNotice, dueForReview, fromDbError, isOverdue, isTimeZone, reviewReminderNotice, staffNotice, type ServiceStatus } from "@arcatic/core";
 import type { Db } from "@arcatic/database";
-import { createNotifier, requestCustomers, serviceManagers, type Notifier } from "./notifier.js";
+import { brandAudience, createNotifier, requestCustomers, serviceManagers, type Notifier } from "./notifier.js";
 
 /**
  * Service upkeep, run with billing maintenance (every 15 minutes), BEFORE stale holds expire:
@@ -25,7 +25,6 @@ export function createServiceActivities(deps: { db: Db; now?: () => Date; notifi
   };
   const event = (r: Req, kind: string, note: string) => db.from("service_events").insert({ request_id: r.id, workspace_id: r.workspace_id, brand_id: r.brand_id, kind, actor_kind: "system", note, visibility: "internal" }).then(() => undefined);
 
-  const approvers = ROLES.filter((r) => roleCan(r, "approval.decide"));
   const inChunks = async <T>(ids: string[], read: (part: string[]) => PromiseLike<{ data: unknown; error: { message: string; code?: string } | null }>): Promise<T[]> => {
     const all: T[] = [];
     for (let i = 0; i < ids.length; i += 100) all.push(...await q<T[]>(read(ids.slice(i, i + 100))));
@@ -50,17 +49,17 @@ export function createServiceActivities(deps: { db: Db; now?: () => Date; notifi
       if (!topics.length) return { reminded: 0 };
       const status = new Map((await inChunks<{ id: string; status: string }>([...new Set(topics.flatMap((x) => (x.content_item_id ? [x.content_item_id] : [])))], (part) => db.from("content_items").select("id, status").in("id", part))).map((i) => [i.id, i.status]));
       const due = campaigns.filter((c) => topics.some((x) => x.campaign_id === c.id));
-      const members = await inChunks<{ workspace_id: string; user_id: string }>([...new Set(due.map((c) => c.workspace_id))], (part) =>
-        db.from("workspace_members").select("workspace_id, user_id").in("workspace_id", part).eq("status", "active").in("role", approvers));
-      const zones = new Map((await inChunks<{ id: string; timezone: string | null }>([...new Set(members.map((m) => m.user_id))], (part) => db.from("users").select("id, timezone").in("id", part))).map((u) => [u.id, u.timezone]));
+      // who can approve on each campaign's brand (brand restriction and per-brand roles), not the whole workspace
+      const approversOf = await brandAudience(db, due.map((c) => c.workspace_id), due.map((c) => c.brand_id), "approval.decide");
+      const zones = new Map((await inChunks<{ id: string; timezone: string | null }>([...new Set(due.flatMap((c) => approversOf(c.workspace_id, c.brand_id)))], (part) => db.from("users").select("id, timezone").in("id", part))).map((u) => [u.id, u.timezone]));
 
       let reminded = 0;
       for (const c of due) {
         const mine = topics.filter((x) => x.campaign_id === c.id).map((x) => ({ plannedFor: x.planned_for, contentStatus: x.content_item_id ? status.get(x.content_item_id) ?? null : null }));
-        const send = members.filter((m) => m.workspace_id === c.workspace_id).flatMap((m) => {
-          const zone = zones.get(m.user_id);
+        const send = approversOf(c.workspace_id, c.brand_id).flatMap((userId) => {
+          const zone = zones.get(userId);
           return dueForReview(mine, c.review_window_hours, zone && isTimeZone(zone) ? zone : "UTC", t).map((d) => ({
-            to: { userId: m.user_id, audience: "customer" as const, workspaceId: c.workspace_id },
+            to: { userId, audience: "customer" as const, workspaceId: c.workspace_id },
             notice: reviewReminderNotice({ ...d, workspaceId: c.workspace_id, brandId: c.brand_id, campaignId: c.id, campaignName: c.name }),
             dedupeKey: `review_window:${c.id}:${d.plannedFor}`,
           }));

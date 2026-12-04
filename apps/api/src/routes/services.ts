@@ -254,7 +254,8 @@ export const serviceRoutes = (deps: ApiDeps) => {
 
     const up = await moveRequest(svc(), req, "approved", { approved_at: new Date().toISOString(), rating: i.rating ?? null, feedback: i.feedback ?? null, result_content_item_id: resultItem, result_version_id: resultVersion, result_asset_ids: assetIds }, { actorId: who, actorKind: "customer" });
     ok(await svc().from("service_deliverables").update({ status: "accepted" }).eq("id", del.id));
-    // charge: base price + every paid revision (each held separately)
+    // charge: base price + every paid revision (each held separately). After the move, so a "revise" that wins the
+    // lock first charges nothing; prepareHolds has just checked or renewed every hold, so they are held here
     for (const h of holds) await ledger.settle(svc(), h.holdId, h.amount);
     const charged = holds.reduce((t, h) => t + h.amount, 0);
     await svc().from("service_events").insert({ request_id: req.id, workspace_id: req.workspace_id, brand_id: req.brand_id, kind: "charge", actor_id: who, actor_kind: "customer", note: `${charged} credits` });
@@ -293,11 +294,20 @@ export const serviceRoutes = (deps: ApiDeps) => {
       ...(req.extra_reservation_ids ?? []).map((id, i) => ({ id, amount: Number(o.extra_revision_credits), key: `rev${i + 1}` })),
     ];
     const ready: Array<{ holdId: string; amount: number }> = [];
+    // "settled" can only be left by an approval that charged: settling it again is a no-op
+    const usable = (s: string) => s === "held" || s === "settled";
     for (const p of parts) {
       let holdId = p.id ?? null;
       const cur = holdId ? maybe(await svc().from("credit_reservations").select("id, status").eq("id", holdId).maybeSingle()) as { id: string; status: string } | null : null;
-      if (!cur || cur.status !== "held") {
-        const re = await ledger.reserve(svc(), { workspaceId: req.workspace_id as string, amount: p.amount, idempotencyKey: `service:${req.id}:recharge:${p.key}`, reason: `service.${o.key}.recharge`, ttlSeconds: 3600 });
+      if (!cur || !usable(cur.status)) {
+        // the same key replays an earlier re-hold, which may itself have expired by now: then chain a fresh key off it
+        let key = `service:${req.id}:recharge:${p.key}`;
+        let re = await ledger.reserve(svc(), { workspaceId: req.workspace_id as string, amount: p.amount, idempotencyKey: key, reason: `service.${o.key}.recharge`, ttlSeconds: 3600 });
+        for (let n = 0; !usable(re.status); n++) {
+          if (n >= 5) throw new AppError("conflict", "The credits for this request couldn't be held; try again.", { retryable: true });
+          key = `service:${req.id}:recharge:${p.key}:after:${re.id}`;
+          re = await ledger.reserve(svc(), { workspaceId: req.workspace_id as string, amount: p.amount, idempotencyKey: key, reason: `service.${o.key}.recharge`, ttlSeconds: 3600 });
+        }
         holdId = re.id;
         await svc().from("service_events").insert({ request_id: req.id, workspace_id: req.workspace_id, brand_id: req.brand_id, kind: "hold", actor_id: who, actor_kind: "customer", note: `re-held ${p.amount} credits (previous hold ${cur?.status ?? "missing"})` });
       }

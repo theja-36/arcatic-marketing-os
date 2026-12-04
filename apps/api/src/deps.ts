@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { lookup } from "node:dns/promises";
 import { effectiveKeyRole, isRole, sendModeFromEnv } from "@arcatic/core";
 import { createUserClient, dbConfigFromEnv, getServiceClient } from "@arcatic/database";
 import { AdsSyncClient, LagoClient, embedderFromEnv, mailerFromEnv, pushFromEnv } from "@arcatic/integrations";
@@ -40,6 +41,8 @@ export function realDeps(env: NodeJS.ProcessEnv = process.env): ApiDeps {
     receiptSecret: env.PUSH_RECEIPT_SECRET || env.VAPID_PRIVATE_KEY || undefined,
     appUrl: env.APP_URL || (env.API_CORS_ORIGINS ?? "http://localhost:3000").split(",")[0]!.trim(),
     corsOrigins: (env.API_CORS_ORIGINS ?? "http://localhost:3000").split(",").map((s) => s.trim()),
+    // real DNS for the SSRF checks: some routes fall back to "no addresses" without it, which rejects every hostname
+    resolveHost: async (h) => (await lookup(h, { all: true })).map((a) => a.address),
     verifyJwt,
     async resolveApiKey(raw) {
       const hash = createHash("sha256").update(raw).digest("hex");

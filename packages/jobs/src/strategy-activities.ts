@@ -3,7 +3,7 @@ import { generateStrategy, generateWeeklyTopics, type LlmProvider } from "@arcat
 import {
   AppError, OnboardingAnswersSchema, StrategyPlanSchema, allocateWeekSlots, builtInMoments, contentCost, fromDbError, maturityFromLabel,
   mergeMoments, regionsForLocation, topicGenerationInput, addDays, type BrandContext, type SeasonalMoment, type SlotCampaign, type StrategyPlan,
-  GenerationScheduleSchema, generationLeadDays, type ContentType,
+  GenerationScheduleSchema, generationLeadDays, type ContentType, billingState, zonedDate, zonedDayBounds, type SubscriptionRow,
 } from "@arcatic/core";
 import { ledger, type Db } from "@arcatic/database";
 import type { Embedder } from "@arcatic/integrations";
@@ -27,8 +27,6 @@ async function wrap<T>(fn: () => Promise<T>): Promise<T> {
     throw err;
   }
 }
-
-const today = (now: Date) => now.toISOString().slice(0, 10);
 
 export function createStrategyActivities({ db, llm, embedder, now = () => new Date() }: StrategyDeps) {
   async function activeContext(workspaceId: string, brandId: string) {
@@ -176,7 +174,8 @@ export function createStrategyActivities({ db, llm, embedder, now = () => new Da
         if (status === "paused") return { stop: false, paused: true, finished: false, due: [], nextDueAt: null };
         const sched = GenerationScheduleSchema.parse(c.data.generation_schedule ?? {});
         const t = now();
-        const todayISO = today(t);
+        // the brand's calendar day (IST, like the brief), not UTC: otherwise 00:00–05:30 IST counts as yesterday
+        const todayISO = zonedDate(t);
 
         const pending = await db.from("campaign_topics").select("id, planned_for, status").eq("campaign_id", input.campaignId).in("status", ["approved", "in_production"]).order("planned_for").limit(500);
         if (pending.error) throw fromDbError(pending.error);
@@ -190,7 +189,7 @@ export function createStrategyActivities({ db, llm, embedder, now = () => new Da
         const dueDate = (planned: string | null) => (planned ? addDays(planned, -lead) : todayISO);
         const isDue = (x: { planned_for: string | null }) => sched.mode === "immediate" || dueDate(x.planned_for) <= todayISO;
         const doneToday = await db.from("generation_jobs").select("id", { count: "exact", head: true }).eq("workspace_id", input.workspaceId)
-          .contains("input", { campaignId: input.campaignId }).gte("created_at", `${todayISO}T00:00:00Z`);
+          .contains("input", { campaignId: input.campaignId }).gte("created_at", zonedDayBounds(todayISO).start.toISOString());
         const budget = Math.max(0, sched.maxPerDay - (doneToday.count ?? 0));
         const due = approved.filter(isDue).slice(0, Math.min(5, budget)).map((x) => x.id as string);
         const later = approved.filter((x) => !isDue(x)).map((x) => dueDate(x.planned_for as string)).sort()[0];
@@ -227,6 +226,16 @@ export function createStrategyActivities({ db, llm, embedder, now = () => new Da
         const key = `topicgen:${topicId}:${attempt}`;
         // a blog costs what a blog costs; on the workspace's own AI account only the platform fee
         const { cost } = await aiCreditCost(db, input.workspaceId, contentCost(gen.contentType as ContentType));
+        if (cost.max > 0) {
+          // the same rule the API applies before any paid job: a runner started earlier must not outlive the plan
+          const sub = await db.from("subscriptions").select("plan_key, status, current_period_start, current_period_end, cancel_at_period_end, pending_plan_key, past_due_since").eq("workspace_id", input.workspaceId).maybeSingle();
+          if (sub.error) throw fromDbError(sub.error);
+          const bill = billingState((sub.data as SubscriptionRow | null) ?? null, now());
+          if (!bill.canSpend) {
+            await db.from("campaign_topics").update({ status: "blocked", status_note: `${bill.reason ?? "Your plan doesn't allow this right now."} Then resume the campaign.` }).eq("id", topicId);
+            return null;
+          }
+        }
         const jobId = crypto.randomUUID();
         let reservation;
         try {

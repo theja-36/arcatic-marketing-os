@@ -29,6 +29,31 @@ async function planByCode(db: Db, code: string | null | undefined): Promise<Plan
   return one<PlanRow | null>(db.from("plans").select("*").eq("lago_plan_code", code).maybeSingle());
 }
 
+/**
+ * Credits a paid subscription invoice is worth, valued against the plan each subscription fee bills (Lago puts
+ * the plan code on the fee), not the workspace's plan now: plan_key may already have moved on (an upgrade after
+ * an old invoice went past due, or a downgrade's invoice arriving before subscription.started). Usage charges
+ * aren't plan fees and earn nothing. Only an invoice whose fees don't say what they bill falls back to the current plan.
+ */
+async function invoicePlanCredits(db: Db, ws: string, inv: LagoInvoice): Promise<number> {
+  const fees = ((inv.fees ?? []) as Array<{ item?: { type?: string; code?: string }; amount_cents?: number | string }>)
+    .filter((f) => f.item?.type === "subscription" && f.item.code);
+  // fees that say what they are, none of them a plan (usage charges only), earn nothing
+  const typed = ((inv.fees ?? []) as Array<{ item?: { type?: string } }>).some((f) => !!f.item?.type);
+  if (typed && !fees.length) return 0;
+  if (fees.length) {
+    let credits = 0;
+    for (const f of fees) {
+      const plan = await planByCode(db, f.item!.code);
+      if (plan) credits += creditsForInvoice(plan, Number(f.amount_cents ?? 0));
+    }
+    return credits;
+  }
+  const sub = await one<{ plan_key: string } | null>(db.from("subscriptions").select("plan_key").eq("workspace_id", ws).maybeSingle());
+  const plan = sub ? await one<PlanRow | null>(db.from("plans").select("*").eq("key", sub.plan_key).maybeSingle()) : null;
+  return plan ? creditsForInvoice(plan, inv.fees_amount_cents) : 0;
+}
+
 function invoiceStatus(i: LagoInvoice) {
   if (i.payment_status === "succeeded") return "paid";
   if (i.status === "deleted") return "voided";
@@ -57,9 +82,7 @@ export async function processLagoWebhook(db: Db, payload: { webhook_type: string
         await one(db.from("credit_topups").update({ status: "paid", paid_at: new Date().toISOString(), credit_transaction_id: t.id }).eq("id", topup.id));
         actions.push(`top-up credited ${topup.credits}`);
       } else if (inv.invoice_type === "subscription") {
-        const sub = await one<{ plan_key: string } | null>(db.from("subscriptions").select("plan_key").eq("workspace_id", ws).maybeSingle());
-        const plan = sub ? await one<PlanRow | null>(db.from("plans").select("*").eq("key", sub.plan_key).maybeSingle()) : null;
-        const credits = plan ? creditsForInvoice(plan, inv.fees_amount_cents) : 0;
+        const credits = await invoicePlanCredits(db, ws, inv);
         if (credits > 0) {
           await one(db.rpc("grant_credits", { p_workspace: ws, p_amount: credits, p_kind: "grant", p_reference: `invoice:${inv.lago_id}`, p_actor: null }));
           actions.push(`plan credits granted ${credits}`);

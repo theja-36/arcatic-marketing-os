@@ -2,7 +2,7 @@ import type { BrandContext, Digest } from "@arcatic/core";
 import { z } from "zod";
 import { resolveModel } from "./models.js";
 import type { GenerateUsage, LlmProvider } from "./provider.js";
-import { renderSystem, renderUser, type KnowledgeSnippet } from "./templates.js";
+import { renderSystem, renderUser, untrusted, type KnowledgeSnippet } from "./templates.js";
 
 export const DIGEST_TEMPLATE = "repurpose.digest@1";
 
@@ -33,7 +33,7 @@ export async function digestSource(
   const choice = resolveModel("standard");
   const system = renderSystem(ctx.brand);
   const user = renderUser([
-    `Read this ${ctx.kindLabel} ("${ctx.title}"), given in order as knowledge snippets${truncated ? " (the first part only)" : ""}, and prepare it for repurposing into social posts, emails, articles and scripts.`,
+    `Read this ${ctx.kindLabel} ("${untrusted(ctx.title)}"), given in order as knowledge snippets${truncated ? " (the first part only)" : ""}, and prepare it for repurposing into social posts, emails, articles and scripts.`,
     "Return: a short title; a 3–4 sentence summary; 5–10 key points, each with the snippet ids it comes from; up to 3 short quotes copied word for word from the snippets (with their snippet id) — only real sentences from the source; and 3–5 angles (how to present it), each with the format it suits best.",
     `Write in ${ctx.language}. Use only what the source says.`,
   ].join("\n"), chunks);

@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { ApplicationFailure, Context } from "@temporalio/activity";
 import { buildImagePrompt, checkImagePrompt, sdxlSize } from "@arcatic/ai";
 import { AppError, docFrom, fromDbError, imageDimensions, sniffFile, IMAGE_KINDS } from "@arcatic/core";
@@ -27,13 +28,22 @@ async function wrap<T>(fn: () => Promise<T>): Promise<T> {
 /** Deterministic seed from the job id (repeatable on retry, different per job). */
 const seedFrom = (id: string) => [...id.replace(/-/g, "")].reduce((h, c) => (h * 31 + parseInt(c, 16)) % 2_147_483_647, 7);
 
+/** The n-th output's asset id, derived from the job (UUID-shaped), so a retry finds what an earlier attempt stored instead of adding a copy. */
+export function imageAssetId(jobId: string, n: number): string {
+  const h = createHash("sha256").update(`${jobId}:image:${n}`).digest("hex");
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-5${h.slice(13, 16)}-${(8 | (parseInt(h[16]!, 16) & 3)).toString(16)}${h.slice(17, 20)}-${h.slice(20, 32)}`;
+}
+const MAX_IMAGES = 4;
+const IMAGE_API_ASKED = "Asked the image service";
+
 export function createImageActivities({ db, comfy, imageApi = null, pollMs = 3000 }: ImageDeps) {
   const notConfigured = (what: string) => new AppError("not_configured", `${what} is not configured, so no image was made.`, { retryable: false });
   return {
     /**
      * Prompt check → licence check → the model's service → store outputs as media assets → content version.
      * ComfyUI: idempotent (the job id is the ComfyUI prompt id), polled with heartbeats.
-     * Image API: one request, never repeated, because it may be billed.
+     * Image API: one request, never repeated, because it may be billed. Only the first attempt sends it;
+     * a retry keeps whatever that attempt stored, or stops.
      */
     async generateImage(input: GenerateImageInput): Promise<GenerateContentResult & { assetIds: string[] }> {
       return wrap(async () => {
@@ -61,13 +71,29 @@ export function createImageActivities({ db, comfy, imageApi = null, pollMs = 300
         };
 
         const ctx = Context.current();
+        const prior = await db.from("media_assets").select("id").eq("workspace_id", input.workspaceId).eq("generation_job_id", input.jobId);
+        if (prior.error) throw fromDbError(prior.error);
+        const stored = new Set(((prior.data ?? []) as Array<{ id: string }>).map((r) => r.id));
         let produced: Uint8Array[];
         if (model.data.provider === "other") {
           if (!imageApi) throw notConfigured("The image service");
           if (isProduct) throw new AppError("validation_failed", "This image model can't restyle a photo. Choose a ComfyUI model.");
+        }
+        // an attempt writes this marker just before asking the image service, so a retry knows whether it was asked
+        const asked = model.data.provider === "other" && (ctx.info?.attempt ?? 1) > 1
+          ? await db.from("job_events").select("id").eq("job_id", input.jobId).eq("type", "log").eq("message", IMAGE_API_ASKED).limit(1)
+          : { data: [], error: null };
+        if (asked.error) throw fromDbError(asked.error);
+        if (model.data.provider === "other" && (asked.data ?? []).length) {
+          // an earlier attempt already sent the request (and may have been billed for it): use what it stored, never ask again
+          if (!stored.size) throw new AppError("upstream_error", "The image service was already asked once for this job and nothing was saved. It isn't asked again because each request may be billed; start a new generation.", { retryable: false });
+          produced = [];
+        } else if (model.data.provider === "other") {
+          const mark = await db.from("job_events").insert({ job_id: input.jobId, workspace_id: input.workspaceId, type: "log", message: IMAGE_API_ASKED });
+          if (mark.error) throw fromDbError(mark.error);
           const beat = setInterval(() => ctx.heartbeat({ status: "waiting for the image service" }), 10_000);
           try {
-            produced = await imageApi.generate({ model: model.data.checkpoint as string, prompt: p.positive, width: size.width, height: size.height, count: Math.max(1, Math.min(4, input.count)), signal: ctx.cancellationSignal });
+            produced = await imageApi!.generate({ model: model.data.checkpoint as string, prompt: p.positive, width: size.width, height: size.height, count: Math.max(1, Math.min(MAX_IMAGES, input.count)), signal: ctx.cancellationSignal });
           } finally {
             clearInterval(beat);
           }
@@ -118,7 +144,11 @@ export function createImageActivities({ db, comfy, imageApi = null, pollMs = 300
         for (const [n, bytes] of produced.entries()) {
           const sniff = sniffFile(bytes, "generated");
           if (!IMAGE_KINDS.has(sniff.kind)) throw new AppError("upstream_error", "The image service returned a file that isn't an image.", { retryable: false });
-          const id = crypto.randomUUID();
+          const id = imageAssetId(input.jobId, n);
+          if (stored.has(id)) {
+            assetIds.push(id);
+            continue;
+          }
           const path = `${input.workspaceId}/${input.brandId}/${id}/generated-${n + 1}.${sniff.mime.split("/")[1]!.replace("jpeg", "jpg")}`;
           const up = await db.storage.from("media").upload(path, bytes, { contentType: sniff.mime, upsert: true });
           if (up.error) throw new AppError("upstream_error", `Storage upload failed: ${up.error.message}`, { retryable: true });
@@ -133,6 +163,7 @@ export function createImageActivities({ db, comfy, imageApi = null, pollMs = 300
           assetIds.push(id);
           ctx.heartbeat({ stored: n + 1 });
         }
+        if (!produced.length) for (let n = 0; n < MAX_IMAGES; n++) if (stored.has(imageAssetId(input.jobId, n))) assetIds.push(imageAssetId(input.jobId, n));
 
         let itemId = input.contentItemId;
         if (!itemId) {

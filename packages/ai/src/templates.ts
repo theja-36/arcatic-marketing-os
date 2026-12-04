@@ -59,9 +59,23 @@ export function renderSystem(brand: BrandContext): string {
   ].join("\n");
 }
 
+// every tag the prompts use to fence data from instructions
+const DELIMITER_TAG = /<(?=\s*\/?\s*(?:knowledge|snippet|task|learnings|brand_context|page|content|competitor_coverage)\b)/gi;
+
+/**
+ * Untrusted text (crawled pages, imported sources, model output derived from them) must not be
+ * able to close the block it sits in and open a fake <task>: the opening bracket of any of our
+ * delimiter tags becomes "‹", which a model still reads but never takes for a real tag.
+ */
+export const untrusted = (text: string) => text.replace(DELIMITER_TAG, "‹");
+/** Undo untrusted() in text the model wrote back, for a block whose own text really had such a tag (a post about HTML). */
+export const restoreDefused = (text: string) => text.replace(/‹(?=\s*\/?\s*(?:knowledge|snippet|task|learnings|brand_context|page|content|competitor_coverage)\b)/gi, "<");
+/** For a value inside a double-quoted attribute: a quote would end the attribute early. */
+export const untrustedAttr = (text: string) => untrusted(text).replace(/"/g, "&quot;");
+
 export function renderUser(task: string, knowledge: KnowledgeSnippet[], learnings?: string): string {
-  const k = knowledge.map((s) => `<snippet id="${s.chunkId}"${s.url ? ` url="${s.url}"` : ""}>\n${s.content}\n</snippet>`).join("\n");
-  return `${knowledge.length ? `<knowledge>\n${k}\n</knowledge>\n\n` : ""}${learnings ? `<learnings>\n${learnings}\nFollow these unless the task says otherwise.\n</learnings>\n\n` : ""}<task>\n${task}\n</task>`;
+  const k = knowledge.map((s) => `<snippet id="${untrustedAttr(s.chunkId)}"${s.url ? ` url="${untrustedAttr(s.url)}"` : ""}>\n${untrusted(s.content)}\n</snippet>`).join("\n");
+  return `${knowledge.length ? `<knowledge>\n${k}\n</knowledge>\n\n` : ""}${learnings ? `<learnings>\n${untrusted(learnings)}\nFollow these unless the task says otherwise.\n</learnings>\n\n` : ""}<task>\n${task}\n</task>`;
 }
 
 // ---------------------------------------------------------------- shared input

@@ -4,6 +4,7 @@ import {
 import { z } from "zod";
 import { resolveModel } from "./models.js";
 import type { GenerateUsage, LlmProvider } from "./provider.js";
+import { untrusted, untrustedAttr } from "./templates.js";
 
 /**
  * Website → Brand Kit suggestions. The model must cite verbatim quotes; we keep a citation only
@@ -113,7 +114,7 @@ export function renderExtractionPrompt(input: ExtractionInput) {
     if (p.text.length > take) truncated++;
     const text = p.text.slice(0, take);
     budget -= text.length;
-    blocks.push(`<page id="${p.pageId}" type="${p.type}" url="${p.url}">\n${text}\n</page>`);
+    blocks.push(`<page id="${untrustedAttr(p.pageId)}" type="${untrustedAttr(p.type)}" url="${untrustedAttr(p.url)}">\n${untrusted(text)}\n</page>`);
   }
   const ob = input.onboarding;
   const known = ob

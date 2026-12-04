@@ -1,4 +1,4 @@
-import type { NoticeContent } from "@arcatic/core";
+import { isRole, roleCan, type NoticeContent, type Permission } from "@arcatic/core";
 import { signReceipt, type Db } from "@arcatic/database";
 import type { Mailer, WebPushSender } from "@arcatic/integrations";
 
@@ -74,8 +74,42 @@ export async function serviceManagers(db: Db): Promise<string[]> {
   const r = await db.from("service_staff").select("user_id").eq("role", "manager").eq("active", true);
   return ((r.data ?? []) as Array<{ user_id: string }>).map((m) => m.user_id);
 }
-/** Customer-side recipients of a request: whoever asked, plus members who can approve. */
-export async function requestCustomers(db: Db, req: { workspace_id?: string; created_by: string | null }): Promise<string[]> {
-  const r = req.workspace_id ? await db.from("workspace_members").select("user_id").eq("workspace_id", req.workspace_id).eq("status", "active").in("role", ["owner", "admin", "editor", "reviewer"]) : { data: [] };
-  return [...new Set([req.created_by, ...((r.data ?? []) as Array<{ user_id: string }>).map((m) => m.user_id)].filter((x): x is string => !!x))];
+/**
+ * Active members who hold `perm` on a brand, by the same rule as app.brand_perm: the per-brand role
+ * (brand_members.role) overrides the workspace role, and a brand-restricted member needs a
+ * brand_members row for that brand. Jobs run with the service key, so RLS does not do this for them.
+ * Returns a lookup (workspace, brand) → user ids, in workspace_members order. A null brand allows
+ * only unrestricted members.
+ */
+export async function brandAudience(db: Db, workspaceIds: string[], brandIds: string[], perm: Permission): Promise<(workspaceId: string, brandId: string | null | undefined) => string[]> {
+  const read = async <T>(ids: string[], get: (part: string[]) => PromiseLike<{ data: unknown; error: unknown }>): Promise<T[]> => {
+    const all: T[] = [];
+    for (let i = 0; i < ids.length; i += 100) {
+      const r = await get(ids.slice(i, i + 100));
+      if (r.error) throw new Error(`brand audience: ${String((r.error as { message?: string }).message ?? r.error)}`);
+      all.push(...((r.data ?? []) as T[]));
+    }
+    return all;
+  };
+  const members = await read<{ workspace_id: string; user_id: string; role: string; brand_restricted: boolean | null }>([...new Set(workspaceIds)], (part) =>
+    db.from("workspace_members").select("workspace_id, user_id, role, brand_restricted").in("workspace_id", part).eq("status", "active"));
+  const overrides = await read<{ brand_id: string; user_id: string; role: string | null }>([...new Set(brandIds)], (part) =>
+    db.from("brand_members").select("brand_id, user_id, role").in("brand_id", part));
+  const bm = new Map(overrides.map((o) => [`${o.brand_id}:${o.user_id}`, o]));
+  return (workspaceId, brandId) => members.flatMap((m) => {
+    if (m.workspace_id !== workspaceId) return [];
+    const o = brandId ? bm.get(`${brandId}:${m.user_id}`) : undefined;
+    if (m.brand_restricted && !o) return [];
+    const role = o?.role ?? m.role;
+    return isRole(role) && roleCan(role, perm) ? [m.user_id] : [];
+  });
+}
+
+/** Customer-side recipients of a request: whoever asked, plus members who can approve on the request's brand. */
+export async function requestCustomers(db: Db, req: { workspace_id?: string; brand_id?: string | null; created_by: string | null }): Promise<string[]> {
+  // a failed read notifies only the requester, as before: it must not fail the action that caused it
+  const who = req.workspace_id
+    ? await brandAudience(db, [req.workspace_id], req.brand_id ? [req.brand_id] : [], "approval.decide").then((f) => f(req.workspace_id!, req.brand_id), () => [])
+    : [];
+  return [...new Set([req.created_by, ...who].filter((x): x is string => !!x))];
 }

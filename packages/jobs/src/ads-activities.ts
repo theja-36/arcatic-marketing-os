@@ -2,7 +2,7 @@ import { ApplicationFailure, Context } from "@temporalio/activity";
 import { adsBrief, googleRsaCopy, metaAdCopy, type LlmProvider } from "@arcatic/ai";
 import {
   AdAudienceSchema, AppError, campaignsToPause, checkCompliance, docText, estimateCredits, fromDbError, GoogleCreativeSchema, MetaCreativeSchema,
-  seedGoogleCreative, seedMetaCreative, statusAfter, type AdAction, type AdStatus, type ContentDoc,
+  seedGoogleCreative, seedMetaCreative, spendLevel, statusAfter, type AdAction, type AdStatus, type ContentDoc,
   type SendMode
 } from "@arcatic/core";
 import type { Db } from "@arcatic/database";
@@ -59,6 +59,12 @@ export function createAdsActivities({ db, llm, ads, embedder = null, encryptionK
     if (r.error || !r.data?.signedUrl) throw new AppError("upstream_error", "Couldn't prepare the ad image.", { retryable: true });
     return r.data.signedUrl;
   };
+  /** Month-to-date spend on one ad account, from the synced ad metrics. */
+  const monthSpend = async (workspaceId: string, connectionId: string) => {
+    const monthStart = new Date().toISOString().slice(0, 8) + "01";
+    const rows = await one<Array<{ spend_minor: number | null }>>(db.from("performance_metrics").select("spend_minor").eq("workspace_id", workspaceId).eq("kind", "ad").like("metric_key", `ad:${connectionId}:%`).gte("metric_date", monthStart));
+    return rows.reduce((s, r) => s + Number(r.spend_minor ?? 0), 0);
+  };
 
   return {
     /** AI brief, audience suggestions and copy for a draft campaign (a person reviews everything). */
@@ -113,10 +119,12 @@ export function createAdsActivities({ db, llm, ads, embedder = null, encryptionK
           startDate: c.start_date, endDate: c.end_date, specialAdCategories: c.special_ad_categories, hasImage: !!(creative as { mediaAssetId?: string }).mediaAssetId,
           policy: policy && { manageEnabled: policy.manage_enabled, maxDailyBudgetMinor: policy.max_daily_budget_minor, monthlySpendCapMinor: policy.monthly_spend_cap_minor, autoPauseOnCap: policy.auto_pause_on_cap },
         });
-        await one(db.from("ad_campaigns").update({
+        const saved = await one<Array<{ id: string }>>(db.from("ad_campaigns").update({
           brief: { ...c.brief, summary: br.output.summary, angles: br.output.angles, audiences: br.output.audiences },
           audience, creative, compliance, revision: c.revision + 1,
-        }).eq("id", c.id).eq("revision", c.revision));
+        }).eq("id", c.id).eq("revision", c.revision).select("id"));
+        // edited while the model ran: nothing was saved, so fail the job (the credit hold is released)
+        if (!saved.length) throw new AppError("conflict", "The campaign changed while drafting; draft it again.");
         return { issues: compliance.issues.length, credits: estimateCredits({ kind: "ads.draft" }).estimate };
       });
     },
@@ -138,9 +146,21 @@ export function createAdsActivities({ db, llm, ads, embedder = null, encryptionK
         }
         const policy = await one<PolicyRow | null>(db.from("ad_account_policies").select("*").eq("connection_id", c.connection_id).maybeSingle());
         const raises = act.action === "launch" || act.action === "activate" || act.action === "budget_change";
-        if (raises && !policy?.manage_enabled) throw new AppError("forbidden", "Campaign management is switched off for this ad account.");
+        // a refused request is finished, not left "approved" (which would also block any new request for this campaign)
+        const refuse = async (msg: string): Promise<never> => {
+          await one(db.from("ad_actions").update({ status: "failed", error: msg }).eq("id", act.id));
+          await one(db.from("ad_campaigns").update({ last_error: msg }).eq("id", c.id));
+          throw new AppError("forbidden", msg);
+        };
+        if (raises && !policy?.manage_enabled) await refuse("Campaign management is switched off for this ad account.");
         const budget = act.action === "budget_change" ? act.payload.dailyBudgetMinor ?? 0 : c.daily_budget_minor ?? 0;
-        if (raises && policy && budget > policy.max_daily_budget_minor) throw new AppError("forbidden", "Above this ad account's daily budget limit.");
+        if (raises && policy && budget > policy.max_daily_budget_minor) await refuse("Above this ad account's daily budget limit.");
+        // the spend guard paused it for the month: don't restart or raise spend until the cap resets
+        // (launch creates everything PAUSED, so it spends nothing)
+        const spendsMore = act.action === "activate" || (act.action === "budget_change" && budget > (c.daily_budget_minor ?? 0));
+        if (spendsMore && policy?.auto_pause_on_cap && spendLevel(await monthSpend(c.workspace_id, c.connection_id), policy.monthly_spend_cap_minor) === "over") {
+          await refuse("This ad account has reached its monthly spend cap; spending can't be restarted or raised until next month.");
+        }
 
         // pausing and ending stay available so spending can always be stopped
         if (raises && adsMode !== "live") {
@@ -196,11 +216,9 @@ export function createAdsActivities({ db, llm, ads, embedder = null, encryptionK
       return wrap(async () => {
         const policies = await one<PolicyRow[]>(db.from("ad_account_policies").select("*").eq("workspace_id", a.workspaceId).not("monthly_spend_cap_minor", "is", null));
         if (!policies.length) return { paused: 0 };
-        const monthStart = new Date().toISOString().slice(0, 8) + "01";
         let paused = 0;
         for (const p of policies) {
-          const rows = await one<Array<{ spend_minor: number | null }>>(db.from("performance_metrics").select("spend_minor").eq("workspace_id", a.workspaceId).eq("kind", "ad").like("metric_key", `ad:${p.connection_id}:%`).gte("metric_date", monthStart));
-          const spent = rows.reduce((s, r) => s + Number(r.spend_minor ?? 0), 0);
+          const spent = await monthSpend(a.workspaceId, p.connection_id);
           const active = await one<CampaignRow[]>(db.from("ad_campaigns").select("*").eq("connection_id", p.connection_id).eq("status", "active"));
           const ids = campaignsToPause(spent, { manageEnabled: p.manage_enabled, maxDailyBudgetMinor: p.max_daily_budget_minor, monthlySpendCapMinor: p.monthly_spend_cap_minor, autoPauseOnCap: p.auto_pause_on_cap }, active);
           if (!ids.length) continue;

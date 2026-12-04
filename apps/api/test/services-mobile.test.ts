@@ -153,7 +153,7 @@ describe("service desk", () => {
   it("QA approval delivers to the customer and notifies the requester and approvers", async () => {
     const m = setup("viewer", {
       service_staff: [staffRow("manager")], service_requests: [request({ status: "in_review", assignee_id: "spec1" })],
-      service_deliverables: [{ id: "d1", request_id: REQ, round: 1, doc, files: [], status: "in_review", note: "Here you go" }], workspace_members: [{ user_id: "owner1", role: "owner" }],
+      service_deliverables: [{ id: "d1", request_id: REQ, round: 1, doc, files: [], status: "in_review", note: "Here you go" }], workspace_members: [{ workspace_id: WS, user_id: "owner1", role: "owner", status: "active", brand_restricted: false }],
     });
     expect((await m.v1("POST", `/desk/requests/${REQ}/qa`, { decision: "approve" })).status).toBe(200);
     expect(ops(m.svc, "service_requests")[0]).toMatchObject({ status: "delivered", qa_by: "u1" });

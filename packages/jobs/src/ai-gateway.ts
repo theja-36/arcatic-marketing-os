@@ -69,6 +69,26 @@ export function createAiGateway(o: GatewayOptions): LlmProvider {
   const limits = aiLimitsFromEnv(o.env);
   const hooks = o.hooks ?? activityHooks(o.db);
   const now = o.now ?? (() => new Date());
+  // Paid calls let through but not yet in ai_usage (their cost is written only after the reply), by run and by day.
+  // Counting them stops calls running at the same time on this worker from all passing one check.
+  // (Other workers are not covered: that needs a reservation in the database.)
+  const inFlight = new Map<string, number>();
+  let releases = 0;
+  const held = (key: string | null) => (key ? inFlight.get(key) ?? 0 : 0);
+  const hold = (keys: Array<string | null>, micros: number) => {
+    const ks = keys.filter((k): k is string => !!k);
+    for (const k of ks) inFlight.set(k, held(k) + micros);
+    let done = false;
+    return () => {
+      if (done) return;
+      done = true;
+      releases++;
+      for (const k of ks) {
+        const left = held(k) - micros;
+        if (left > 0.5) inFlight.set(k, left); else inFlight.delete(k);
+      }
+    };
+  };
 
   async function account(workspaceId: string): Promise<{ mode: AiMode; apiKey: string } | null> {
     const own = await readAiConnection(o.db, workspaceId);
@@ -80,12 +100,16 @@ export function createAiGateway(o: GatewayOptions): LlmProvider {
     return cfg?.provider === "openrouter" ? { mode: "managed", apiKey: cfg.apiKey } : null;
   }
 
-  async function assertCanAfford(spec: ModelSpec, mode: AiMode, workspaceId: string, jobId: string | undefined, inputTokens: number, outputTokens: number) {
-    if (isFreeModelId(spec.id)) return;
+  /** Checks the spending limits and holds this call's worst case until the returned release is called. */
+  async function assertCanAfford(spec: ModelSpec, mode: AiMode, workspaceId: string, jobId: string | undefined, inputTokens: number, outputTokens: number): Promise<() => void> {
+    if (isFreeModelId(spec.id)) return () => undefined;
     const refuse = (message: string) => new AppError("upstream_error", message, { retryable: false });
     if (!limits.allowPaid) throw refuse(`${spec.id} is a paid model and paid AI calls are switched off here.`);
     if (!Number.isFinite(spec.priceIn) || !Number.isFinite(spec.priceOut)) throw refuse(`No price is known for ${spec.id}, so the spending limits can't be applied.`);
     const worst = inputTokens * spec.priceIn + outputTokens * spec.priceOut;   // micro-dollars
+    const day = startOfUtcDay(now());
+    const runKey = jobId && UUID.test(jobId) ? `run:${jobId}` : null;
+    const dayKey = mode === "byo" ? `day:${day}:byo:${workspaceId}` : `day:${day}:managed`;
     const total = async (filter: { jobId?: string; byoSince?: string }) => {
       let q = o.db.from("ai_usage").select("cost_usd_micros");
       q = filter.jobId ? q.eq("job_id", filter.jobId) : q.eq("workspace_id", workspaceId).eq("mode", "byo").gte("created_at", filter.byoSince!);
@@ -93,17 +117,23 @@ export function createAiGateway(o: GatewayOptions): LlmProvider {
       if (r.error) throw new AppError("upstream_error", "AI spending couldn't be checked; try again shortly.", { retryable: true });
       return ((r.data ?? []) as Array<{ cost_usd_micros: number | null }>).reduce((a, b) => a + Number(b.cost_usd_micros ?? 0), 0);
     };
-    const run = jobId && UUID.test(jobId) ? await total({ jobId }) : 0;
-    if (run + worst > limits.runSpendUsd * 1e6) throw refuse(`This request could cost more than the $${limits.runSpendUsd} limit for one run.`);
-    const day = startOfUtcDay(now());
-    let today: number;
-    if (mode === "byo") today = await total({ byoSince: day });
-    else {
-      const r = await o.db.rpc("ai_spend_micros", { p_since: day, p_workspace: null });
-      if (r.error || r.data === null) throw new AppError("upstream_error", "AI spending couldn't be checked; try again shortly.", { retryable: true });
-      today = Number(r.data);
+    for (let read = 1; ; read++) {
+      const seen = releases;
+      const run = runKey ? await total({ jobId }) : 0;
+      let today: number;
+      if (mode === "byo") today = await total({ byoSince: day });
+      else {
+        const r = await o.db.rpc("ai_spend_micros", { p_since: day, p_workspace: null });
+        if (r.error || r.data === null) throw new AppError("upstream_error", "AI spending couldn't be checked; try again shortly.", { retryable: true });
+        today = Number(r.data);
+      }
+      // a held call that finished while we read may have written its cost after our read: read again
+      if (releases !== seen && read < 3) continue;
+      // no await from here to the hold, so two calls on this worker can't both pass on the same totals
+      if (run + held(runKey) + worst > limits.runSpendUsd * 1e6) throw refuse(`This request could cost more than the $${limits.runSpendUsd} limit for one run.`);
+      if (today + held(dayKey) + worst > limits.dailySpendUsd * 1e6) throw refuse(`Today's AI spending limit of $${limits.dailySpendUsd} would be passed. It starts again at 00:00 UTC.`);
+      return hold([runKey, dayKey], worst);
     }
-    if (today + worst > limits.dailySpendUsd * 1e6) throw refuse(`Today's AI spending limit of $${limits.dailySpendUsd} would be passed. It starts again at 00:00 UTC.`);
   }
 
   return {
@@ -123,59 +153,63 @@ export function createAiGateway(o: GatewayOptions): LlmProvider {
       if (inputTokens > limits.maxInputTokens) throw new AppError("validation_failed", `This is too long to send to the model (about ${inputTokens} tokens; the limit is ${limits.maxInputTokens}).`);
       const maxTokens = Math.min(req.maxTokens ?? limits.maxOutputTokens, limits.maxOutputTokens);
       if (who.mode === "managed" && o.monthly) await assertMonthlyLimit(o.db, o.monthly, workspaceId, now());
-      await assertCanAfford(spec, who.mode, workspaceId, jobId, inputTokens, maxTokens);
-
-      const provider = new OpenRouterProvider({ apiKey: who.apiKey, mode: who.mode, freeOnly: !limits.allowPaid, dataCollection: limits.dataCollection, tracer: o.tracer, fetchImpl: o.fetchImpl });
-      const alive = hooks.keepAlive();
-      const signal = alive.signal && req.signal ? AbortSignal.any([alive.signal, req.signal]) : req.signal ?? alive.signal;
-      let waited = 0;
-      const wait = async (ms: number, why: string, giveUp: string) => {
-        if (waited + ms > limits.maxWaitMs) throw new AppError("rate_limited", giveUp, { retryable: false });
-        waited += ms;
-        await hooks.waiting(jobId, `${why} (about ${Math.ceil(ms / 1000)} s)`);
-        await hooks.sleep(ms, signal);
-      };
-      const claim = async () => {
-        for (;;) {
-          if (signal?.aborted) throw cancelled();
-          const r = await o.db.rpc("ai_claim_request", {
-            p_bucket: requestBucket(who.mode, workspaceId), p_per_minute: isFreeModelId(spec.id) ? limits.perMinute : null, p_per_day: limits.perDay,
-            p_job: jobId && UUID.test(jobId) ? jobId : null, p_per_job: limits.runRequests,
-          });
-          const c = r.data as { ok?: boolean; reason?: "minute" | "day" | "job"; wait_ms?: number } | null;
-          if (r.error || !c) throw new AppError("upstream_error", "The request limits couldn't be checked, so nothing was sent.", { retryable: true });
-          if (c.ok) return;
-          if (c.reason === "day") throw new AppError("rate_limited", `Today's limit of ${limits.perDay} model requests is used up. It starts again at 00:00 UTC.`, { retryable: false });
-          if (c.reason === "job") throw new AppError("upstream_error", `This run reached its limit of ${limits.runRequests} model requests.`, { retryable: false });
-          await wait(c.wait_ms ?? 5000, `Waiting for the limit of ${limits.perMinute} requests a minute`, "The model queue is full. Try again in a few minutes.");
-        }
-      };
-
+      const release = await assertCanAfford(spec, who.mode, workspaceId, jobId, inputTokens, maxTokens);
       try {
-        let ranLong = false;
-        for (let attempt = 0; ; ) {
-          await claim();
-          try {
-            const res = await provider.generateStructured({ ...req, ...(spec.effort && { effort: spec.effort }), model: spec.id, maxTokens, signal, responseMode: spec.structured ? "json_schema" : "json_object", reasoning: spec.reasoning });
-            // the draft records what was really sent
-            return spec.effort && res.served ? { ...res, served: { ...res.served, effort: spec.effort } } : res;
-          } catch (err) {
-            // a free model sometimes loops until it runs out of room, and answers properly when asked again; a paid one would be charged twice
-            if (!ranLong && isFreeModelId(spec.id) && err instanceof AppError && (err.details as { reason?: string } | undefined)?.reason === "length") {
-              ranLong = true;
-              await hooks.waiting(jobId, "The answer ran too long; asking once more");
-              continue;
-            }
-            if (!(err instanceof AppError) || err.code !== "rate_limited") throw err;
-            const ms = (err.details as { retryAfterMs?: number } | undefined)?.retryAfterMs ?? 5000 * 2 ** attempt;
-            const giveUp = `The model service is limiting requests. Try again in about ${Math.max(1, Math.ceil(ms / 60_000))} minute(s).`;
-            if (attempt >= 3) throw new AppError("rate_limited", giveUp, { retryable: false });
-            await wait(ms, "The model service asked us to slow down", giveUp);
-            attempt++;
+        const provider = new OpenRouterProvider({ apiKey: who.apiKey, mode: who.mode, freeOnly: !limits.allowPaid, dataCollection: limits.dataCollection, tracer: o.tracer, fetchImpl: o.fetchImpl });
+        const alive = hooks.keepAlive();
+        const signal = alive.signal && req.signal ? AbortSignal.any([alive.signal, req.signal]) : req.signal ?? alive.signal;
+        let waited = 0;
+        const wait = async (ms: number, why: string, giveUp: string) => {
+          if (waited + ms > limits.maxWaitMs) throw new AppError("rate_limited", giveUp, { retryable: false });
+          waited += ms;
+          await hooks.waiting(jobId, `${why} (about ${Math.ceil(ms / 1000)} s)`);
+          await hooks.sleep(ms, signal);
+        };
+        const claim = async () => {
+          for (;;) {
+            if (signal?.aborted) throw cancelled();
+            const r = await o.db.rpc("ai_claim_request", {
+              p_bucket: requestBucket(who.mode, workspaceId), p_per_minute: isFreeModelId(spec.id) ? limits.perMinute : null, p_per_day: limits.perDay,
+              p_job: jobId && UUID.test(jobId) ? jobId : null, p_per_job: limits.runRequests,
+            });
+            const c = r.data as { ok?: boolean; reason?: "minute" | "day" | "job"; wait_ms?: number } | null;
+            if (r.error || !c) throw new AppError("upstream_error", "The request limits couldn't be checked, so nothing was sent.", { retryable: true });
+            if (c.ok) return;
+            if (c.reason === "day") throw new AppError("rate_limited", `Today's limit of ${limits.perDay} model requests is used up. It starts again at 00:00 UTC.`, { retryable: false });
+            if (c.reason === "job") throw new AppError("upstream_error", `This run reached its limit of ${limits.runRequests} model requests.`, { retryable: false });
+            await wait(c.wait_ms ?? 5000, `Waiting for the limit of ${limits.perMinute} requests a minute`, "The model queue is full. Try again in a few minutes.");
           }
+        };
+
+        try {
+          let ranLong = false;
+          for (let attempt = 0; ; ) {
+            await claim();
+            try {
+              const res = await provider.generateStructured({ ...req, ...(spec.effort && { effort: spec.effort }), model: spec.id, maxTokens, signal, responseMode: spec.structured ? "json_schema" : "json_object", reasoning: spec.reasoning });
+              // the draft records what was really sent
+              return spec.effort && res.served ? { ...res, served: { ...res.served, effort: spec.effort } } : res;
+            } catch (err) {
+              // a free model sometimes loops until it runs out of room, and answers properly when asked again; a paid one would be charged twice
+              if (!ranLong && isFreeModelId(spec.id) && err instanceof AppError && (err.details as { reason?: string } | undefined)?.reason === "length") {
+                ranLong = true;
+                await hooks.waiting(jobId, "The answer ran too long; asking once more");
+                continue;
+              }
+              if (!(err instanceof AppError) || err.code !== "rate_limited") throw err;
+              const ms = (err.details as { retryAfterMs?: number } | undefined)?.retryAfterMs ?? 5000 * 2 ** attempt;
+              const giveUp = `The model service is limiting requests. Try again in about ${Math.max(1, Math.ceil(ms / 60_000))} minute(s).`;
+              if (attempt >= 3) throw new AppError("rate_limited", giveUp, { retryable: false });
+              await wait(ms, "The model service asked us to slow down", giveUp);
+              attempt++;
+            }
+          }
+        } finally {
+          alive.stop();
         }
       } finally {
-        alive.stop();
+        // by now the cost is in ai_usage (or nothing was charged)
+        release();
       }
     },
   };

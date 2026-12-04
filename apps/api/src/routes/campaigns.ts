@@ -185,11 +185,20 @@ export const campaignRoutes = (deps: ApiDeps) => {
     if (action === "start" || action === "resume") {
       // runner first: if Temporal is down the campaign stays as it was
       await starter!.ensureRunner({ workspaceId: c.get("workspaceId"), brandId: brandId(c), campaignId: cmp.id });
-      if (action === "resume") await withTimeout(starter!.signalRunner(cmp.id, "resume"));
     }
     const upd = await deps.serviceDb().from("campaigns").update({ status: target, runner_workflow_id: `campaign-runner:${cmp.id}` }).eq("id", cmp.id).eq("status", cmp.status).select(CAMPAIGN_COLUMNS);
     if (upd.error) throw fromDbError(upd.error);
     if (!upd.data?.length) throw new AppError("conflict", "The campaign changed; reload and try again.");
+    // only once the row says active: the woken runner re-reads it, and would pause itself again on the old status
+    if (action === "resume") {
+      try {
+        await withTimeout(starter!.signalRunner(cmp.id, "resume"));
+      } catch (err) {
+        // the runner is still paused and has no timeout: leave the row paused too, so resume can be tried again
+        await deps.serviceDb().from("campaigns").update({ status: "paused" }).eq("id", cmp.id).eq("status", "active");
+        throw err;
+      }
+    }
 
     let signalled = action === "start" || action === "resume";
     if (starter && (action === "pause" || action === "cancel" || action === "complete")) {

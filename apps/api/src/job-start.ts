@@ -12,6 +12,25 @@ import { DEFAULT_LIMITS, enforce } from "./middleware/rate-limit.js";
 type JobRow = { id: string; kind: string; status: string };
 
 /**
+ * How long a job's credit hold lives. It must outlast the workflow: billing maintenance expires an
+ * old hold, an expired hold can't be settled, and the finished work would then end "failed" and free.
+ * Worst-case run time per kind (Temporal startToClose × attempts in jobs/workflows), plus slack for a
+ * backed-up queue. A long TTL costs nothing for lost jobs: reconcileStuckJobs releases their holds.
+ */
+const QUEUE_SLACK_HOURS = 6;
+const RUN_HOURS: Array<[prefix: string, hours: number]> = [
+  ["ingest.media", 14],   // transcription 4 h × 3 attempts, then indexing and the summary
+  ["ingest.crawl", 14],   // ≤ 2 h polling the crawl, then up to 200 pages indexed 4 at a time
+  ["render.", 4],         // renderer 90 min × 2 attempts
+  ["generate.image", 4], ["generate.product_photo", 4],   // GPU 60 min × 3 attempts
+  ["repurpose", 3], ["brand.extract", 3],
+];
+export function holdTtlSeconds(kind: string): number {
+  const run = RUN_HOURS.find(([p]) => kind.startsWith(p))?.[1] ?? 2;
+  return (run + QUEUE_SLACK_HOURS) * 3600;
+}
+
+/**
  * Refuses work whose provider isn't configured. Routes that save a record before starting a job
  * call this first, so a refused request leaves nothing behind.
  */
@@ -63,7 +82,7 @@ export async function startCostedJob(
 
   const jobId = randomUUID();
   const reservation = cost.max > 0
-    ? await ledger.reserve(svc, { workspaceId: ws, amount: cost.max, idempotencyKey: `job:${opts.idempotencyKey}`, jobId, reason: opts.kind })
+    ? await ledger.reserve(svc, { workspaceId: ws, amount: cost.max, idempotencyKey: `job:${opts.idempotencyKey}`, jobId, reason: opts.kind, ttlSeconds: holdTtlSeconds(opts.kind) })
     : null;
 
   const ins = await svc.from("generation_jobs").insert({
