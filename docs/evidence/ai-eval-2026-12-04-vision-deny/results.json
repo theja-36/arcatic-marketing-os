@@ -1,0 +1,20 @@
+{
+ "rows": [
+  {
+   "model": "nvidia/nemotron-3.5-super-vl:free",
+   "caseId": "extract",
+   "task": "extraction",
+   "language": "en",
+   "ok": false,
+   "checks": {},
+   "text": "",
+   "at": "2026-12-04T13:42:34.594Z",
+   "rep": 0,
+   "ms": 92,
+   "inputTokens": 0,
+   "outputTokens": 0,
+   "costUsd": 0,
+   "error": "No company offering this model accepts these settings. Pick another model, or review the data-collection setting."
+  }
+ ]
+}
