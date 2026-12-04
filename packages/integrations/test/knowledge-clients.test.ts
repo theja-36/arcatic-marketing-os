@@ -46,10 +46,23 @@ describe("DoclingClient", () => {
       if (url.includes("/v1/status/poll/t1")) return json({ task_id: "t1", task_status: calls.length > 2 ? "success" : "started" });
       return json({ document: { filename: "menu.pdf", md_content: "# Menu\n\nIdli ₹40" }, status: "success", errors: [], processing_time: 1.2 });
     });
-    const r = await new DoclingClient({ baseUrl: "http://docling:5001", apiKey: "k", fetchImpl: f as never }).convertFile(new Uint8Array([37, 80, 68, 70]), "menu.pdf");
+    const r = await new DoclingClient({ baseUrl: "http://docling:5001", apiKey: "k", fetchImpl: f as never, minPollMs: 1 }).convertFile(new Uint8Array([37, 80, 68, 70]), "menu.pdf");
     expect(r.markdown).toBe("# Menu\n\nIdli ₹40");
     expect(calls).toEqual(["POST /v1/convert/file/async", "GET /v1/status/poll/t1", "GET /v1/status/poll/t1", "GET /v1/result/t1"]);
     expect((f.mock.calls[0]![1].headers as Record<string, string>)["X-Api-Key"]).toBe("k");
+  });
+  it("spaces its polls itself when the server answers a poll at once", async () => {
+    // a real Docling Serve answered every poll immediately; 120 polls ran out in about a second
+    let polls = 0;
+    const f = async (url: string) => {
+      if (url.endsWith("/v1/convert/file/async")) return json({ task_id: "t2", task_status: "pending" });
+      if (url.includes("/v1/status/poll/")) return json({ task_id: "t2", task_status: ++polls >= 4 ? "success" : "started" });
+      return json({ document: { md_content: "Terms" }, status: "success" });
+    };
+    const t0 = Date.now();
+    const r = await new DoclingClient({ baseUrl: "http://d", fetchImpl: f as never, minPollMs: 50, maxPolls: 5 }).convertFile(new Uint8Array([1]), "x.pdf");
+    expect(r.markdown).toBe("Terms");
+    expect(Date.now() - t0).toBeGreaterThanOrEqual(140);   // three paused polls before the fourth said success
   });
   it("reports failed conversions as non-retryable", async () => {
     const f = async (url: string) => (url.endsWith("async") ? json({ task_id: "t", task_status: "failure", error_message: "encrypted PDF" }) : json({}));

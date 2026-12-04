@@ -9,8 +9,16 @@ import { AppError } from "@arcatic/core";
  */
 type TaskStatus = { task_id: string; task_status: string; error_message?: string | null };
 
+const sleep = (ms: number, signal?: AbortSignal) => new Promise<void>((resolve, reject) => {
+  if (signal?.aborted) return reject(signal.reason);
+  const t = setTimeout(() => { signal?.removeEventListener("abort", stop); resolve(); }, ms);
+  const stop = () => { clearTimeout(t); reject(signal!.reason); };
+  signal?.addEventListener("abort", stop, { once: true });
+});
+
 export class DoclingClient {
-  constructor(private readonly opts: { baseUrl: string; apiKey?: string; fetchImpl?: typeof fetch; pollWaitSeconds?: number; maxPolls?: number }) {}
+  /** minPollMs: the least time between status polls, whether or not the server held the poll open. */
+  constructor(private readonly opts: { baseUrl: string; apiKey?: string; fetchImpl?: typeof fetch; pollWaitSeconds?: number; maxPolls?: number; minPollMs?: number }) {}
 
   private async call(path: string, init: RequestInit = {}) {
     const f = this.opts.fetchImpl ?? fetch;
@@ -38,9 +46,15 @@ export class DoclingClient {
     }
     let status = (await this.call("/v1/convert/file/async", { method: "POST", body: form, signal: opts.signal })) as TaskStatus;
     const wait = this.opts.pollWaitSeconds ?? 10;
+    // Some Docling Serve versions answer a poll at once instead of holding it for `wait` seconds; without our own
+    // pause, all polls were used up within a second and a normal 9-second conversion "timed out".
+    const pause = this.opts.minPollMs ?? 1000;
     for (let i = 0; i < (this.opts.maxPolls ?? 120) && !["success", "partial_success", "failure", "skipped"].includes(status.task_status); i++) {
       opts.onProgress?.(status.task_status);
+      const started = Date.now();
       status = (await this.call(`/v1/status/poll/${encodeURIComponent(status.task_id)}?wait=${wait}`, { signal: opts.signal })) as TaskStatus;
+      const left = pause - (Date.now() - started);
+      if (left > 0 && !["success", "partial_success", "failure", "skipped"].includes(status.task_status)) await sleep(left, opts.signal);
     }
     if (status.task_status === "failure" || status.task_status === "skipped") {
       throw new AppError("validation_failed", `Could not read this document: ${status.error_message ?? status.task_status}`);
