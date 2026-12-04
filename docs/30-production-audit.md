@@ -823,7 +823,7 @@ Not part of the 185 and not counted with them. 13 gaps: V 1 · U 2 · P 8 · M 1
 
 | Area | Risk |
 |---|---|
-| Security | Open items of the 2026-12-04 audit ([evidence](evidence/local-programme/audit-20261204.md)): brand-limited admins on publishing and analytics connections, the daily brief's recipients, `max_brands` through direct Supabase inserts, plan limits before payment. D-01…D-04, D-07, D-10. DNS rebinding remains possible between the URL check and the fetch (needs egress filtering). JWTs stay valid until expiry after sign-out |
+| Security | The 2026-12-04 audit's findings are fixed ([evidence](evidence/local-programme/audit-20261204.md)); migration 0041 still needs your approval before any shared database. D-01…D-04, D-07, D-10. DNS rebinding remains possible between the URL check and the fetch (needs egress filtering). JWTs stay valid until expiry after sign-out |
 | Privacy | D-05. Customer content will be sent to AI, crawling and publishing providers: needs a DPA list, retention terms and a privacy notice. Langfuse traces include prompts and outputs |
 | Reliability | D-09, D-11. Single worker process. No backups or restore drill. Supabase Free pauses and caps uploads at 50 MB. Local Temporal is in-memory |
 | Performance | No load test. No pagination on some lists (limits of 5,000–20,000 rows read into memory in places). No caching or CDN plan |
