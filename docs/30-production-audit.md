@@ -618,8 +618,8 @@ The reason for each ID is in §3.3.
 | ID | Read as | St | Why |
 |---|---|---|---|
 | 133 | Engagement learning | B | Needs real performance data |
-| 134 | Edit learning | V | Six real drafts edited and approved; the proposals matched the edits. Real free model through the API, local stack (2026-11-28, `docs/evidence/local-ai-real/20261128.md`) |
-| 135 | Voice refinement | V | Proposals accepted and applied; the next real draft followed them. Real free model through the API, local stack (2026-11-28, `docs/evidence/local-ai-real/20261128.md`) |
+| 134 | Edit learning | V | Six real drafts edited and approved; the proposals matched the edits. Real free model through the API, local stack (2026-11-28, re-checked on current code 2026-12-04: `docs/evidence/local-ai-real/20261204.md`) |
+| 135 | Voice refinement | V | Proposals accepted and applied; the next real draft followed them. Real free model through the API, local stack (2026-11-28, re-checked on current code 2026-12-04: `docs/evidence/local-ai-real/20261204.md`) |
 | 136 | Future adaptation | V | Accepted guidance was in the next prompt, recorded on the draft, and that draft was shorter. One draft, so how reliably is not known. Real free model through the API, local stack (2026-11-28, `docs/evidence/local-ai-real/20261128.md`) |
 
 **137-140 † — Brainstorming and guided text/visual creation**
