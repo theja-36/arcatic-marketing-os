@@ -167,6 +167,11 @@ export const workspaceRoutes = (deps: ApiDeps) => {
   r.patch("/:workspaceId/members/:userId", can("member.update"), async (c) => {
     const input = await body(c, UpdateMemberSchema);
     if (input.role && !canAssignRole(c.get("role"), input.role)) throw new AppError("forbidden", "You cannot grant a role above your own.");
+    if (input.brandRestricted !== undefined) {
+      // same rules as PUT …/brands: nobody lifts their own limit, and a limited member can't change anyone's
+      if (actorId(c) === c.req.param("userId")) throw new AppError("validation_failed", "You can't change your own brand access.");
+      await assertCanGrantBrands(c, null);
+    }
     await assertCanManageMember(c, c.req.param("userId")!);
     const row = check(
       await c.get("db").from("workspace_members")
@@ -243,6 +248,11 @@ export const workspaceRoutes = (deps: ApiDeps) => {
   r.post("/:workspaceId/api-keys", can("apikey.manage"), async (c) => {
     const input = await body(c, CreateApiKeySchema);
     if (!canAssignRole(c.get("role"), input.role)) throw new AppError("forbidden", "Key role cannot exceed your own.");
+    // A key acts for the person who made it (see effectiveKeyRole), so it must be made by a signed-in person;
+    // a key minting keys could also shed its own scopes.
+    if (c.get("principal").kind !== "user") throw new AppError("forbidden", "Sign in to create API keys; a key can't create another key.");
+    // a key sees every brand, so it would undo the limit
+    if (c.get("brandRestricted")) throw new AppError("forbidden", "Your access is limited to some brands, so you can't create API keys.");
     const id = randomUUID();
     const prefix = `ak_live_${id.slice(0, 8)}`;
     const key = `${prefix}.${randomBytes(32).toString("base64url")}`;

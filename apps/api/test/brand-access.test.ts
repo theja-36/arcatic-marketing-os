@@ -53,3 +53,56 @@ describe("brand access for members", () => {
     }
   });
 });
+
+describe("audit 2026-12-01: brand limits can't be undone sideways", () => {
+
+  function setupWith(membership: Membership, principal: "user" | "key" = "user") {
+    const db = fakeDb({ brands: [{ id: A }, { id: B }], workspace_members: [{ user_id: THEM, role: "reviewer" }], api_keys: [{ id: "k2", name: "ci" }] });
+    const deps: ApiDeps = {
+      corsOrigins: [], jobs: vi.fn(async () => { throw new Error("unused"); }), verifyJwt: async () => ({ sub: ME }),
+      resolveApiKey: async () => (principal === "key" ? { kind: "api_key", keyId: "k1", workspaceId: WS, role: "admin", scopes: [] } : null),
+      resolveMembership: async () => membership, userDb: () => db.db, serviceDb: () => db.db,
+    };
+    const app = buildApp(deps);
+    const token = principal === "key" ? "ak_live_x.y" : "t";
+    return {
+      request: (path: string, method: string, payload: unknown) =>
+        app.request(path, { method, headers: { authorization: `Bearer ${token}`, "content-type": "application/json" }, body: JSON.stringify(payload) }),
+      writes: () => db.ops.filter((o) => o.op !== "rpc" && o.op !== "select"),
+    };
+  }
+  type T = ReturnType<typeof setupWith>;
+  const patch = (t: T, userId: string, payload: unknown) => t.request(`/v1/workspaces/${WS}/members/${userId}`, "PATCH", payload);
+  const limitedAdmin: Membership = { role: "admin", brandRestricted: true };
+
+  it("a limited admin can't lift their own limit or change anyone else's", async () => {
+    for (const [who, status] of [[ME, 422], [THEM, 403]] as const) {
+      const t = setupWith(limitedAdmin);
+      expect((await patch(t, who, { brandRestricted: false })).status).toBe(status);
+      expect(t.writes()).toEqual([]);
+    }
+  });
+
+  it("nobody changes their own brand limit through PATCH, but an unlimited admin can change others'", async () => {
+    const self = setupWith(admin);
+    expect((await patch(self, ME, { brandRestricted: true })).status).toBe(422);
+    expect(self.writes()).toEqual([]);
+    const other = setupWith(admin);
+    expect((await patch(other, THEM, { brandRestricted: true })).status).toBe(200);
+    expect(other.writes().map((o) => o.payload)).toEqual([{ brand_restricted: true }]);
+  });
+
+  it("a limited admin can still change a role without touching brand access", async () => {
+    const t = setupWith(limitedAdmin);
+    expect((await patch(t, THEM, { role: "viewer" })).status).toBe(200);
+  });
+
+  it("API keys: not for limited members, and a key can't create another key", async () => {
+    const create = (t: T) => t.request(`/v1/workspaces/${WS}/api-keys`, "POST", { name: "ci", role: "editor" });
+    for (const t of [setupWith(limitedAdmin), setupWith(admin, "key")]) {
+      expect((await create(t)).status).toBe(403);
+      expect(t.writes()).toEqual([]);
+    }
+    expect((await create(setupWith(admin))).status).toBe(201);
+  });
+});

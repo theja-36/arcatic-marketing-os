@@ -81,6 +81,19 @@ export function canAssignRole(actor: Role, target: Role): boolean {
   return ROLE_RANK[target] <= ROLE_RANK[actor];
 }
 
+/**
+ * The role an API key may use right now. A key acts for the member who created it: it stops working when
+ * that person is removed, suspended or limited to some brands (a key sees every brand), and it never
+ * outranks their current role. null → refuse the key.
+ */
+export function effectiveKeyRole(
+  keyRole: unknown,
+  creator: { role: unknown; status: unknown; brand_restricted: unknown } | null | undefined,
+): Role | null {
+  if (!isRole(keyRole) || !creator || creator.status !== "active" || creator.brand_restricted !== false || !isRole(creator.role)) return null;
+  return ROLE_RANK[keyRole] <= ROLE_RANK[creator.role] ? keyRole : creator.role;
+}
+
 /** API-key scopes narrow a key's role; an empty scope list means "everything the role allows". */
 export function apiKeyCan(role: Role, scopes: readonly string[], permission: Permission): boolean {
   if (!roleCan(role, permission)) return false;

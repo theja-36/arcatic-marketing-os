@@ -1300,4 +1300,89 @@ begin
 end $$;
 select set_config('request.jwt.claim.sub', '', false);
 
+-- 30. Audit 2026-12-01 (0035): a limited admin can't widen brand access; media storage follows brands;
+--     trial credits once per person; invitations with brands still work.
+\set o30 '30000000-0000-4000-8000-000000000001'
+\set a30 '30000000-0000-4000-8000-000000000002'
+\set e30 '30000000-0000-4000-8000-000000000003'
+\set i30 '30000000-0000-4000-8000-000000000004'
+insert into auth.users (id, email) values (:'o30','o30@example.test'), (:'a30','a30@example.test'), (:'e30','e30@example.test'), (:'i30','i30@example.test');
+set role authenticated;
+select set_config('request.jwt.claim.sub', :'o30', false);
+insert into ctx select 'ws30', public.create_organization('Org 30', 'Workspace 30', 'ws-30');
+with x as (insert into public.brands (workspace_id, name) select v, 'Mine' from ctx where k='ws30' returning id) insert into ctx select 'b30a', id from x;
+with x as (insert into public.brands (workspace_id, name) select v, 'Other client' from ctx where k='ws30' returning id) insert into ctx select 'b30b', id from x;
+reset role; select set_config('request.jwt.claim.sub', '', false);
+update public.subscriptions set plan_key = 'agency', status = 'active' where workspace_id = (select v from ctx where k='ws30');   -- room for the seats below
+insert into public.workspace_members (workspace_id, user_id, role) select v, :'a30'::uuid, 'admin' from ctx where k='ws30'
+  union all select v, :'e30'::uuid, 'editor' from ctx where k='ws30';
+-- the owner limits the admin to one brand, as PUT /members/:id/brands does with a user token
+set role authenticated;
+select set_config('request.jwt.claim.sub', :'o30', false);
+update public.workspace_members set brand_restricted = true where workspace_id = (select v from ctx where k='ws30') and user_id = :'a30';
+insert into public.brand_members (workspace_id, user_id, brand_id) select w.v, :'a30', b.v from ctx w, ctx b where w.k='ws30' and b.k='b30a';
+do $$
+declare ws uuid := (select v from ctx where k='ws30');
+begin
+  begin
+    insert into public.brand_members (workspace_id, user_id, brand_id) values (ws, auth.uid(), (select v from ctx where k='b30a'));
+    raise exception 'the owner changed their own brand access';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+select set_config('request.jwt.claim.sub', :'a30', false);   -- the limited admin (holds member.update)
+do $$
+declare ws uuid := (select v from ctx where k='ws30'); other uuid := (select v from ctx where k='b30b'); mine uuid := (select v from ctx where k='b30a');
+begin
+  assert (select count(*) from public.brands where workspace_id = ws) = 1, 'limited admin sees one brand';
+  begin update public.workspace_members set brand_restricted = false where workspace_id = ws and user_id = auth.uid(); raise exception 'limited admin lifted their own limit'; exception when insufficient_privilege then null; end;
+  begin update public.workspace_members set brand_restricted = true where workspace_id = ws and user_id = '30000000-0000-4000-8000-000000000003'; raise exception 'limited admin changed someone else''s limit'; exception when insufficient_privilege then null; end;
+  begin insert into public.brand_members (workspace_id, user_id, brand_id) values (ws, auth.uid(), other); raise exception 'limited admin granted themselves a brand'; exception when insufficient_privilege then null; end;
+  begin insert into public.brand_members (workspace_id, user_id, brand_id) values (ws, '30000000-0000-4000-8000-000000000003', other); raise exception 'limited admin granted a brand'; exception when insufficient_privilege then null; end;
+  begin update public.brand_members set role = 'owner' where workspace_id = ws and user_id = auth.uid(); raise exception 'limited admin raised their own brand role'; exception when insufficient_privilege then null; end;
+  -- storage paths follow the same brand rule
+  assert app.media_object_perm(ws || '/' || mine || '/x/a.png', 'media.read'), 'reads files of their brand';
+  assert not app.media_object_perm(ws || '/' || other || '/x/a.png', 'media.read'), 'not another brand''s files';
+  assert not app.media_object_perm(ws || '/' || other || '/x/a.png', 'media.update'), 'nor overwrite them';
+  assert app.media_object_perm(ws || '/_/x/a.png', 'media.read'), 'workspace-level files follow the workspace rule';
+  assert not app.media_object_perm(ws || '/not-a-brand/x/a.png', 'media.read'), 'a malformed path is refused';
+  assert not app.media_object_perm('11111111-1111-1111-1111-111111111111/_/x/a.png', 'media.read'), 'another workspace is refused';
+end $$;
+select set_config('request.jwt.claim.sub', :'e30', false);   -- an unlimited editor sees every brand's files
+do $$
+declare ws uuid := (select v from ctx where k='ws30');
+begin
+  assert app.media_object_perm(ws || '/' || (select v from ctx where k='b30b') || '/x/a.png', 'media.read'), 'editor reads every brand';
+end $$;
+-- the owner can still change the limit; the limited admin can still leave (their brand rows go with them)
+select set_config('request.jwt.claim.sub', :'o30', false);
+update public.workspace_members set brand_restricted = false where workspace_id = (select v from ctx where k='ws30') and user_id = :'a30';
+update public.workspace_members set brand_restricted = true where workspace_id = (select v from ctx where k='ws30') and user_id = :'a30';
+select set_config('request.jwt.claim.sub', :'a30', false);
+delete from public.workspace_members where workspace_id = (select v from ctx where k='ws30') and user_id = auth.uid();
+reset role; select set_config('request.jwt.claim.sub', '', false);
+do $$ begin assert (select count(*) from public.brand_members where user_id = '30000000-0000-4000-8000-000000000002') = 0, 'leaving removed the brand rows'; end $$;
+
+-- an invitation limited to one brand still creates the brand row
+insert into public.workspace_invites (workspace_id, email, role, brand_ids, token_hash, invited_by)
+select w.v, 'i30@example.test', 'reviewer', array[b.v], encode(extensions.digest('invite-30', 'sha256'), 'hex'), :'o30' from ctx w, ctx b where w.k='ws30' and b.k='b30b';
+set role authenticated;
+select set_config('request.jwt.claim.sub', :'i30', false);
+select public.accept_invite('invite-30');
+do $$
+begin
+  assert (select count(*) from public.brands where workspace_id = (select v from ctx where k='ws30')) = 1, 'invited reviewer sees the one brand';
+end $$;
+
+-- trial credits: the first organisation only
+select set_config('request.jwt.claim.sub', :'o30', false);
+insert into ctx select 'ws30b', public.create_organization('Org 30 again', 'Workspace 30 again', 'ws-30-again');
+reset role; select set_config('request.jwt.claim.sub', '', false);
+do $$
+begin
+  assert (select balance from public.credits where workspace_id = (select v from ctx where k='ws30')) = 100, 'first organisation gets the trial credits';
+  assert coalesce((select balance from public.credits where workspace_id = (select v from ctx where k='ws30b')), 0) = 0, 'a second organisation gets none';
+  assert (select status from public.subscriptions where workspace_id = (select v from ctx where k='ws30b')) = 'trialing', 'but still starts on the trial plan';
+end $$;
+
 select 'RLS SMOKE: ALL PASSED' as result;

@@ -176,3 +176,31 @@ describe("topics", () => {
     expect((await call("GET", "/plan?from=2027-02-01&to=2027-01-01")).status).toBe(422);
   });
 });
+
+describe("seasonal events stay inside the workspace (audit 2026-12-01)", () => {
+  /** Records every query-builder call; an API key reads with the service role, so this filter is all that separates tenants. */
+  function recordingDb() {
+    const calls: Array<[string, unknown[]]> = [];
+    const b: any = new Proxy(() => undefined, {
+      get: (_t, prop) => (prop === "then" ? (res: (v: unknown) => void) => res({ data: [], error: null }) : (...args: unknown[]) => (calls.push([String(prop), args]), b)),
+      apply: () => b,
+    });
+    return { db: { from: (t: string) => (calls.push(["from", [t]]), b) } as never, calls };
+  }
+  it("an API key's reads are limited to shared events and the key's own workspace", async () => {
+    for (const path of ["/seasonal-events", `/brands/${BRAND}/plan?from=2027-01-01&to=2027-01-31`]) {
+      const rec = recordingDb();
+      const app = buildApp({
+        corsOrigins: [], verifyJwt: async () => null, jobs: vi.fn() as never,
+        resolveApiKey: async () => ({ kind: "api_key", keyId: "k1", workspaceId: WS, role: "viewer", scopes: [] }),
+        resolveMembership: async () => null, userDb: () => rec.db, serviceDb: () => rec.db,
+      });
+      const res = await app.request(`/v1/workspaces/${WS}${path}`, { headers: { authorization: "Bearer ak_live_x.y" } });
+      expect(res.status, path).toBe(200);
+      const fromSeasonal = rec.calls.findIndex(([m, a]) => m === "from" && a[0] === "seasonal_events");
+      const next = rec.calls.slice(fromSeasonal + 1).findIndex(([m]) => m === "from");
+      const chain = rec.calls.slice(fromSeasonal + 1, next === -1 ? undefined : fromSeasonal + 1 + next);
+      expect(chain, path).toContainEqual(["or", [`workspace_id.is.null,workspace_id.eq.${WS}`]]);
+    }
+  });
+});

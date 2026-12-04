@@ -90,6 +90,26 @@ describe("attachments", () => {
       expect((await setup(null, t).req("POST", `/v1/desk/requests/${REQ}/files/confirm`, { path, name: "x.png", mime: "image/png", size: 10 })).status, path).toBe(409);
     }
   });
+  it("a specialist can only remove files of the current round of their own request (audit 2026-12-01)", async () => {
+    const t = { service_staff: [staffRow("u1", "specialist")], service_requests: [request({ status: "in_progress", assignee_id: "u1" })], service_deliverables: [{ id: "d1", request_id: REQ, round: 1, doc, files: [{ path: `${REQ}/r1/x.png` }], status: "draft" }] };
+    const del = async (path: string) => {
+      const s = setup(null, t);
+      const removed: string[][] = [];
+      s.svc.db.storage = { from: () => ({ remove: async (paths: string[]) => (removed.push(paths), { data: [], error: null }) }) };
+      const res = await s.req("DELETE", `/v1/desk/requests/${REQ}/files?path=${encodeURIComponent(path)}`);
+      return { status: res.status, removed, writes: s.svc.ops.filter((o) => o.op === "update") };
+    };
+    // another customer's deliverable, an earlier round, a way out of this request's folder, nothing
+    for (const path of ["55555555-5555-4555-8555-555555555555/r1/their-file.pdf", `${REQ}/r0/x.png`, `${REQ}/r1/../../55555555-5555-4555-8555-555555555555/r1/f.pdf`, ""]) {
+      const r = await del(path);
+      expect(r.status, path).toBe(409);
+      expect(r.removed, path).toEqual([]);
+      expect(r.writes, path).toEqual([]);
+    }
+    const ok = await del(`${REQ}/r1/x.png`);
+    expect(ok.status).toBe(204);
+    expect(ok.removed).toEqual([[`${REQ}/r1/x.png`]]);
+  });
   it("confirming a file that was never uploaded is refused", async () => {
     const t = { service_staff: [staffRow("u1", "specialist")], service_requests: [request({ status: "in_progress", assignee_id: "u1" })], service_deliverables: [{ id: "d1", request_id: REQ, round: 1, doc, files: [], status: "draft" }], storage: [] };
     expect((await setup(null, t).req("POST", `/v1/desk/requests/${REQ}/files/confirm`, { path: `${REQ}/r1/x.png`, name: "x.png", mime: "image/png", size: 10 })).status).toBe(422);

@@ -2,7 +2,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { PERMISSIONS, ROLE_PERMISSIONS, ROLE_RANK, ROLES, apiKeyCan, canAssignRole, roleCan } from "../src/rbac.js";
+import { PERMISSIONS, ROLE_PERMISSIONS, ROLE_RANK, ROLES, apiKeyCan, canAssignRole, effectiveKeyRole, roleCan } from "../src/rbac.js";
 
 const migrationsDir = fileURLToPath(new URL("../../../supabase/migrations/", import.meta.url));
 const sql = readdirSync(migrationsDir)
@@ -60,5 +60,22 @@ describe("rbac helpers", () => {
     expect(apiKeyCan("editor", ["content.*"], "content.create")).toBe(true);
     expect(apiKeyCan("editor", ["content.read"], "content.create")).toBe(false);
     expect(apiKeyCan("viewer", ["content.*"], "content.create")).toBe(false);
+  });
+});
+
+describe("effectiveKeyRole: a key acts for the member who made it", () => {
+  const active = (role: string, brand_restricted = false) => ({ role, status: "active", brand_restricted });
+  it("keeps the key's role while the creator still holds at least that role", () => {
+    expect(effectiveKeyRole("editor", active("admin"))).toBe("editor");
+    expect(effectiveKeyRole("admin", active("admin"))).toBe("admin");
+  });
+  it("is capped at the creator's current role after a demotion", () => {
+    expect(effectiveKeyRole("admin", active("viewer"))).toBe("viewer");
+  });
+  it("stops when the creator left, was suspended, or is limited to some brands", () => {
+    expect(effectiveKeyRole("editor", null)).toBeNull();
+    expect(effectiveKeyRole("editor", { role: "admin", status: "suspended", brand_restricted: false })).toBeNull();
+    expect(effectiveKeyRole("editor", active("admin", true))).toBeNull();
+    expect(effectiveKeyRole("nonsense", active("admin"))).toBeNull();
   });
 });

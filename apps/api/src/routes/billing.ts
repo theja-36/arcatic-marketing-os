@@ -166,10 +166,18 @@ export const billingRoutes = (deps: ApiDeps) => {
     if (sub.status === "cancelled") throw new AppError("plan_limit", "Reactivate your plan to buy credits.");
     const pack = maybe(await svc().from("credit_packs").select("*").eq("key", i.packKey).eq("active", true).maybeSingle()) as { key: string; name: string; credits: number; price_minor: number; currency: string; lago_add_on_code: string } | null;
     if (!pack) throw new AppError("not_found", "Unknown credit pack.");
-    // same request key → same top-up (no double invoice); the row exists before the invoice so the webhook always finds it
-    const prior = maybe(await svc().from("credit_topups").select("id, status, lago_invoice_id").eq("workspace_id", ws(c)).eq("idempotency_key", key).maybeSingle()) as { id: string; lago_invoice_id: string | null } | null;
-    if (prior?.lago_invoice_id) return c.json(prior, 202);
-    const row = prior ?? check(await svc().from("credit_topups").insert({
+    // Same request key → same top-up, never a second invoice. The row exists before the invoice so the webhook always
+    // finds it, and the webhook grants the row's credits, so a key can't be reused for another pack (pay for a small
+    // pack, receive a big one). Only the request that inserted the row invoices it: a row without an invoice is either
+    // being invoiced right now by a concurrent request or belongs to an attempt that failed.
+    const prior = maybe(await svc().from("credit_topups").select("id, status, pack_key, lago_invoice_id").eq("workspace_id", ws(c)).eq("idempotency_key", key).maybeSingle()) as { id: string; status: string; pack_key: string; lago_invoice_id: string | null } | null;
+    if (prior) {
+      if (prior.pack_key !== pack.key) throw new AppError("conflict", "This request was already used to buy a different credit pack. Start a new purchase.");
+      if (prior.lago_invoice_id) return c.json({ id: prior.id, status: prior.status, lago_invoice_id: prior.lago_invoice_id }, 202);
+      throw new AppError("conflict", prior.status === "pending" ? "This purchase is still being set up; check Billing in a moment." : "That purchase didn't go through. Start a new one.");
+    }
+    // a concurrent request with the same key loses on the unique (workspace, key) index → 409
+    const row = check(await svc().from("credit_topups").insert({
       workspace_id: ws(c), pack_key: pack.key, credits: pack.credits, amount_minor: pack.price_minor, currency: pack.currency, idempotency_key: key, requested_by: actor(c),
     }).select("id, status, lago_invoice_id").single()) as { id: string };
     await ensureCustomer(c);

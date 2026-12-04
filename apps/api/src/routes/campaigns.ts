@@ -15,6 +15,8 @@ const TOPIC_COLUMNS = "id, campaign_id, strategy_id, title, angle, pillar, chann
 const RangeSchema = z.object({ from: z.iso.date(), to: z.iso.date() }).refine((r) => r.to >= r.from, "to must be after from");
 const BulkSchema = z.object({ ids: z.array(z.uuid()).min(1).max(200), action: z.enum(["approve", "drop", "reset"]) });
 const EDITABLE_TOPIC = ["idea", "approved", "failed", "blocked"];
+/** PostgREST filter for seasonal events everyone shares (no workspace) plus the workspace's own; `ws` is a checked UUID. */
+export const ownOrShared = (ws: string) => `workspace_id.is.null,workspace_id.eq.${ws}`;
 
 /** Bound a Temporal call so the API stays responsive if the cluster is slow. */
 async function withTimeout<T>(p: Promise<T>, ms = 3000): Promise<T | undefined> {
@@ -283,7 +285,8 @@ export const campaignRoutes = (deps: ApiDeps) => {
       .gte("planned_for", q.from).lte("planned_for", q.to).neq("status", "dropped").order("planned_for").limit(2000));
     const strat = await c.get("db").from("strategies").select("id, plan, title").eq("brand_id", brandId(c)).eq("status", "active").maybeSingle();
     const weeks = ((strat.data?.plan as { weeks?: Array<{ weekStart: string; theme: string; focus: string }> } | null)?.weeks ?? []).filter((w) => w.weekStart >= q.from && w.weekStart <= q.to);
-    const ev = check(await c.get("db").from("seasonal_events").select("name, on_date, region, kind, note").gte("on_date", q.from).lte("on_date", q.to));
+    // shared events plus this workspace's own: an API key reads with the service role, which skips row-level security
+    const ev = check(await c.get("db").from("seasonal_events").select("name, on_date, region, kind, note").or(ownOrShared(ws)).gte("on_date", q.from).lte("on_date", q.to));
     const moments: SeasonalMoment[] = mergeMoments(builtInMoments(q.from, q.to, ["IN", "IN-TG", "IN-AP"]),
       (ev as Array<{ name: string; on_date: string; region: string; kind: SeasonalMoment["kind"]; note: string | null }>).map((e) => ({ name: e.name, date: e.on_date, region: e.region, kind: e.kind, note: e.note ?? undefined })));
     return c.json({ topics, weeks, moments, strategy: strat.data ? { id: strat.data.id, title: strat.data.title } : null });
@@ -292,7 +295,7 @@ export const campaignRoutes = (deps: ApiDeps) => {
   // ---- seasonal events ----------------------------------------------------
   r.get("/seasonal-events", can("campaign.read"), async (c) => {
     const q = parse(PaginationSchema.extend({ from: z.iso.date().optional(), to: z.iso.date().optional() }), c.req.query());
-    let query = c.get("db").from("seasonal_events").select("id, workspace_id, name, on_date, region, kind, note").order("on_date").limit(500);
+    let query = c.get("db").from("seasonal_events").select("id, workspace_id, name, on_date, region, kind, note").or(ownOrShared(c.get("workspaceId"))).order("on_date").limit(500);
     if (q.from) query = query.gte("on_date", q.from);
     if (q.to) query = query.lte("on_date", q.to);
     return c.json({ data: check(await query) });

@@ -93,9 +93,24 @@ describe("top-ups", () => {
     expect(svc.ops.find((o) => o.table === "credit_topups" && o.op === "insert")!.payload).toMatchObject({ credits: 200, idempotency_key: "key-0000000001" });
   });
   it("replaying the same request doesn't create a second invoice", async () => {
-    const { call, lago } = setup("owner", { subscriptions: [sub({})], plans: [plans.growth], credit_packs: [{ key: "pack_200", credits: 200, price_minor: 24900, currency: "INR", lago_add_on_code: "x" }], credit_topups: [{ id: "t1", status: "pending", lago_invoice_id: "inv-1", idempotency_key: "key-0000000001" }] });
+    const { call, lago } = setup("owner", { subscriptions: [sub({})], plans: [plans.growth], credit_packs: [{ key: "pack_200", credits: 200, price_minor: 24900, currency: "INR", lago_add_on_code: "x" }], credit_topups: [{ id: "t1", status: "pending", pack_key: "pack_200", lago_invoice_id: "inv-1", idempotency_key: "key-0000000001" }] });
     expect((await call("POST", "/billing/topups", { packKey: "pack_200" })).status).toBe(202);
     expect(lago!.oneOffInvoice).not.toHaveBeenCalled();
+  });
+  it("a request key can't be reused for another pack, and a row without an invoice is never invoiced again (audit 2026-12-01)", async () => {
+    const packs = [{ key: "pack_200", credits: 200, price_minor: 24900, currency: "INR", lago_add_on_code: "x" }, { key: "pack_50", credits: 50, price_minor: 7900, currency: "INR", lago_add_on_code: "y" }];
+    const cases: Array<[Record<string, unknown>, string]> = [
+      [{ id: "t1", status: "pending", pack_key: "pack_200", lago_invoice_id: "inv-1", idempotency_key: "key-0000000001" }, "pack_50"],   // pay for 50, get 200
+      [{ id: "t1", status: "pending", pack_key: "pack_200", lago_invoice_id: null, idempotency_key: "key-0000000001" }, "pack_200"],   // a concurrent request is invoicing it
+      [{ id: "t1", status: "cancelled", pack_key: "pack_200", lago_invoice_id: null, idempotency_key: "key-0000000001" }, "pack_200"], // an attempt that failed
+    ];
+    for (const [prior, packKey] of cases) {
+      const { call, lago, svc } = setup("owner", { subscriptions: [sub({})], plans: [plans.growth], credit_packs: packs.filter((p) => p.key === packKey), credit_topups: [prior] });
+      const res = await call("POST", "/billing/topups", { packKey });
+      expect(res.status).toBe(409);
+      expect(lago!.oneOffInvoice).not.toHaveBeenCalled();
+      expect(svc.ops.filter((o) => o.table === "credit_topups" && o.op !== "select")).toEqual([]);
+    }
   });
 });
 

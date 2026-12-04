@@ -46,6 +46,9 @@ export const deskRoutes = (deps: ApiDeps) => {
   }
   const offering = async (key: string) => check(await svc().from("service_offerings").select("*").eq("key", key).single()) as Offering;
   const round = (req: ServiceRequest) => req.revisions_used + 1;
+  /** A file of this request's current round: the bucket holds every customer's deliverables, so a path from outside is refused. */
+  const inThisRound = (req: ServiceRequest, path: string) =>
+    path.startsWith(`${req.id}/r${round(req)}/`) && !path.split("/").some((seg) => seg === ".." || seg === ".");
   async function currentDeliverable(req: ServiceRequest) {
     return maybe(await svc().from("service_deliverables").select("*").eq("request_id", req.id).eq("round", round(req)).maybeSingle()) as Deliverable | null;
   }
@@ -188,7 +191,7 @@ export const deskRoutes = (deps: ApiDeps) => {
     assertUploadSize(i.size);
     const s = await staff(c);
     const req = await request(c, s);
-    if (req.assignee_id !== s.user_id || req.status !== "in_progress" || !i.path.startsWith(`${req.id}/r${round(req)}/`)) throw new AppError("conflict", "That upload doesn't belong to this round.");
+    if (req.assignee_id !== s.user_id || req.status !== "in_progress" || !inThisRound(req, i.path)) throw new AppError("conflict", "That upload doesn't belong to this round.");
     const d = await currentDeliverable(req);
     if (!d) throw new AppError("conflict", "Start the work first.");
     const head = await svc().storage.from("service-files").createSignedUrl(i.path, 60);
@@ -221,6 +224,8 @@ export const deskRoutes = (deps: ApiDeps) => {
     const req = await request(c, s);
     const d = await currentDeliverable(req);
     if (req.assignee_id !== s.user_id || req.status !== "in_progress" || !d) throw new AppError("conflict", "Start the work first.");
+    // only this round's files: before this check any path in the bucket, another customer's included, could be removed
+    if (!inThisRound(req, path)) throw new AppError("conflict", "That file doesn't belong to this round.");
     ok(await svc().from("service_deliverables").update({ files: (d.files ?? []).filter((f) => f.path !== path) }).eq("id", d.id));
     await svc().storage.from("service-files").remove([path]);
     return c.body(null, 204);

@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { isRole, sendModeFromEnv } from "@arcatic/core";
+import { effectiveKeyRole, isRole, sendModeFromEnv } from "@arcatic/core";
 import { createUserClient, dbConfigFromEnv, getServiceClient } from "@arcatic/database";
 import { AdsSyncClient, LagoClient, embedderFromEnv, mailerFromEnv, pushFromEnv } from "@arcatic/integrations";
 import { JobStarter, connectTemporal, temporalConfigFromEnv } from "@arcatic/jobs";
@@ -43,10 +43,16 @@ export function realDeps(env: NodeJS.ProcessEnv = process.env): ApiDeps {
     verifyJwt,
     async resolveApiKey(raw) {
       const hash = createHash("sha256").update(raw).digest("hex");
-      const { data } = await service().from("api_keys").select("id, workspace_id, role, scopes, expires_at, revoked_at").eq("secret_hash", hash).maybeSingle();
-      if (!data || data.revoked_at || (data.expires_at && new Date(data.expires_at) < new Date()) || !isRole(data.role)) return null;
+      const { data } = await service().from("api_keys").select("id, workspace_id, role, scopes, expires_at, revoked_at, created_by").eq("secret_hash", hash).maybeSingle();
+      if (!data || data.revoked_at || (data.expires_at && new Date(data.expires_at) < new Date()) || !isRole(data.role) || !data.created_by) return null;
+      // the key works only while its creator is still an active member with access to every brand
+      const { data: creator, error } = await service().from("workspace_members").select("role, status, brand_restricted")
+        .eq("workspace_id", data.workspace_id).eq("user_id", data.created_by).maybeSingle();
+      if (error) throw error;
+      const role = effectiveKeyRole(data.role, creator);
+      if (!role) return null;
       void service().from("api_keys").update({ last_used_at: new Date().toISOString() }).eq("id", data.id).then(() => undefined);
-      return { kind: "api_key", keyId: data.id, workspaceId: data.workspace_id, role: data.role, scopes: data.scopes ?? [] };
+      return { kind: "api_key", keyId: data.id, workspaceId: data.workspace_id, role, scopes: data.scopes ?? [] };
     },
     async resolveMembership(workspaceId, userId) {
       const { data } = await service().from("workspace_members").select("role, brand_restricted, status")
